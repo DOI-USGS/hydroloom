@@ -204,7 +204,7 @@ test_that("make fromid", {
   expect_equal(y$from$froms[, which(y$to$to_list$id == 8893420)], c(534, 25, NA))
 })
 
-test_that("sf flownetwork repeated rows collapse regardless of geometry (D3-208)", {
+test_that("sf flownetwork repeated rows stop at ingest (S-6, replacing D3-208)", {
 
   geom <- sf::st_sfc(lapply(1:5, function(i) {
     sf::st_linestring(matrix(c(i, 0, i, 1), 2, byrow = TRUE))
@@ -213,11 +213,9 @@ test_that("sf flownetwork repeated rows collapse regardless of geometry (D3-208)
   x <- sf::st_sf(id = c(1L, 1L, 1L, 2L, 3L), toid = c(2L, 2L, 3L, 0L, 0L),
     geometry = geom)
 
-  x <- hy(x)
+  expect_error(make_index_ids(x), "^These flowlines are given the same downstream flowline")
 
-  expect_s3_class(x, "hy_flownetwork")
-
-  i <- make_index_ids(x)
+  i <- make_index_ids(hy(x[-1, ]))
 
   expect_equal(i$to_list$toindid[[1]], c(2, 3))
 

@@ -44,7 +44,7 @@ test_that("hy() classifies leveled data as hy_leveled", {
 })
 
 test_that("hy() warns on non-unique id with toid when add_topo = TRUE", {
-  x <- data.frame(id = c(1, 1, 2), toid = c(2, 2, 0))
+  x <- data.frame(id = c(1, 1, 2), toid = c(2, 3, 0))
 
   expect_warning(h <- hy(x, add_topo = TRUE), "Non-unique id")
   # hy_flownetwork is NOT an hy subclass: non-unique id+toid routes here
@@ -147,7 +147,7 @@ test_that("new_hy_topo rejects duplicated id", {
   # hy() routes non-unique id+toid to hy_flownetwork (not hy), so
   # new_hy_topo() rejects via the inherits-hy guard before the
   # uniqueness check.
-  x <- hy(data.frame(id = c(1, 1, 2), toid = c(2, 2, 0)))
+  x <- hy(data.frame(id = c(1, 1, 2), toid = c(2, 3, 0)))
   expect_error(new_hy_topo(x), "inherits")
 })
 

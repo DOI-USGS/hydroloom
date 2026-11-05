@@ -417,18 +417,6 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # python_omitted: R-only (D3-46, D3-57); R returns both rows as
-  # hy_flownetwork; S-6 "raises" not applied in M3
-  - id: hy_duplicated_edge
-    function: hy
-    fixture: duplicated_edge.gpkg
-    args: {}
-    compare: exact
-    order: exact
-    supported_by: [r]
-    generator: [r]
-    r_only: hy.md §Edge cases
-
   # probed: pass-through, da_sqkm NA on row 2 stays NA; R class hy_topo
   - id: hy_missing_weight
     function: hy
@@ -507,58 +495,56 @@ cases:
     generator: [r]
     columns: [id, toid]
 
-  # D3-217, D3-210: Python-only by design (B-5); as_hy raises
-  # id_toid_pair_repeated on the 3 repeated (id, toid) pairs; R keeps them
-  # until M6 (D3-57)
+  # D3-217, D3-210, S-6: hy raises id_toid_pair_repeated on the 3 repeated
+  # (id, toid) pairs in both languages (M6 §4 row)
   - id: hy_sort_network_dups_pair_repeated
     function: hy
     fixture: sort_network_dups.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [python]
-    generator: [python]
+    supported_by: [r, python]
+    generator: [r]
     raises: error
     raises_key: id_toid_pair_repeated
 
-  # H-05 (M5 run 4 unit 4): Python-only by design (B-5); as_hy raises
-  # id_toid_pair_repeated on the repeated (1, 2) pair; R keeps both rows
-  # until M6 (D3-57; case hy_duplicated_edge)
+  # H-05 (M5 run 4 unit 4), S-6: hy raises id_toid_pair_repeated on the
+  # repeated (1, 2) pair in both languages (M6 §4 row, D3-57)
   - id: hy_duplicated_edge_pair_repeated
     function: hy
     fixture: duplicated_edge.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [python]
-    generator: [python]
+    supported_by: [r, python]
+    generator: [r]
     raises: error
     raises_key: id_toid_pair_repeated
 
-  # M5 run 2 unit 2 H-04: Python-only by design (B-5); COMID missing on row 2
-  # raises id_missing naming COMID and row 2; R keeps the row (BACKLOG M6)
+  # M5 run 2 unit 2 H-04, B-1: COMID missing on row 2 raises id_missing naming
+  # COMID and row 2 in both languages (M6 §4 row)
   - id: hy_id_missing
     function: hy
     fixture: hy_id_missing.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [python]
-    generator: [python]
+    supported_by: [r, python]
+    generator: [r]
     raises: error
     raises_key: id_missing
 
-  # M5 run 2 unit 2 H-04: Python-only by design (B-5); COMID missing on rows 2
-  # and 3, both carrying toid, raises id_missing naming rows 2, 3; R reads the
-  # table as a flownetwork (BACKLOG M6)
+  # M5 run 2 unit 2 H-04, B-1: COMID missing on rows 2 and 3, both carrying
+  # toid, raises id_missing naming rows 2, 3 in both languages, ahead of the
+  # repeated-pair check (M6 §4 row)
   - id: hy_id_missing_two
     function: hy
     fixture: hy_id_missing_two.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [python]
-    generator: [python]
+    supported_by: [r, python]
+    generator: [r]
     raises: error
     raises_key: id_missing
 
@@ -665,19 +651,6 @@ cases:
     supported_by: [r]
     generator: [r]
     r_only: hy_reverse.md §Preconditions
-
-  # S-6 boundary; repeated id -> hy() gives hy_flownetwork carrying
-  # orig_names; hy_reverse() restores the names and drops the class (D3-16)
-  - id: hy_reverse_flownetwork
-    function: hy_reverse
-    fixture: duplicated_edge.gpkg
-    prepare: {function: hy}
-    args: {}
-    compare: exact
-    order: exact
-    supported_by: [r]
-    generator: [r]
-    r_only: hy.md §Edge cases
 
   # ID 1 -> 2 and 1 -> 3: hy() gives hy_flownetwork carrying orig_names;
   # hy_reverse() restores ID and toID (D3-16)
@@ -847,9 +820,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # shared: true; S-6 duplicated row (1 -> 2 twice); FALSE as read (TRUE after
-  # hy(), D3-64); Python False by condition 2 (integer ids); no raise
-  # (D3-46, D3-57)
+  # shared: true; S-6 duplicated row (1 -> 2 twice); FALSE as read (hy()
+  # raises id_toid_pair_repeated on it, M6 §4 row); Python False by condition
+  # 2 (integer ids); no raise (D3-46, D3-57)
   - id: is_hy_boundary_duplicated_edge
     function: is.hy
     fixture: duplicated_edge.gpkg
@@ -1371,19 +1344,6 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # shared: true; expect hy_flownetwork; the pattern, not a raise
-  # r only: S-4 runs prepare hy first and Python's as_hy raises
-  # id_toid_pair_repeated there (D3-57) until R's hy() raises too (M6)
-  - id: hy_network_type_duplicated_edge
-    function: hy_network_type
-    fixture: duplicated_edge.gpkg
-    prepare: {function: hy}
-    compare: exact
-    order: exact
-    supported_by: [r]
-    generator: [r]
-    r_only: hy.md §Edge cases
-
   # shared: true; expect hy_topo; weight not read
   - id: hy_network_type_missing_weight
     function: hy_network_type
@@ -1751,32 +1711,6 @@ cases:
     supported_by: [python]
     generator: [python]
 
-  # changes_with: A-4; duplicated edge; hy_flownetwork; navigate_network_dfs and
-  # make_index_ids TRUE (A-4 adds sort_network, add_topo_sort, check_hy_graph,
-  # D3-42); does not raise; available is blind to the repeated row (D3-46, D3-57)
-  - id: hy_capabilities_duplicated_edge
-    function: hy_capabilities
-    fixture: duplicated_edge.gpkg
-    prepare: {function: hy, args: {}}
-    compare: exact
-    order: exact
-    supported_by: [r]
-    generator: [r]
-    r_only: hy.md §Edge cases
-
-  # changes_with: A-4; no via entry for hy_flownetwork, same values as the
-  # direct call
-  - id: hy_capabilities_duplicated_edge_conversions
-    function: hy_capabilities
-    fixture: duplicated_edge.gpkg
-    prepare: {function: hy, args: {}}
-    args: {include_conversions: true}
-    compare: exact
-    order: exact
-    supported_by: [r]
-    generator: [r]
-    r_only: hy_capabilities.md §Signature
-
   # changes_with: A-4; missing weight; not read
   - id: hy_capabilities_missing_weight
     function: hy_capabilities
@@ -1952,13 +1886,12 @@ cases:
 
   # is_dendritic --------------------------------------------------------------
   # Annotations from the proposed cases (D3-14): every case is shared except
-  # is_dendritic_new_hope_source_names (D3-197) and the duplicated-edge cases
-  # (D3-57, H-01), which carry r_only; the shared cases are [r, python], since
-  # the Python definition gives the same value (M5 run 4 unit 8). Values are
-  # those probed against R. No case raises or carries changes_with; the Python
-  # raises on sort_network_dups.gpkg and duplicated_edge.gpkg are
-  # hy_sort_network_dups_pair_repeated and hy_duplicated_edge_pair_repeated,
-  # under hy (M5 run 4 unit 4, D3-210, D3-217). prepare:
+  # is_dendritic_new_hope_source_names (D3-197), which carries r_only; the
+  # shared cases are [r, python], since the Python definition gives the same
+  # value (M5 run 4 unit 8). Values are those probed against R. The two
+  # duplicated-edge cases raise id_toid_pair_repeated in both languages (S-6,
+  # D3-57, M6 §4 row); the raise on sort_network_dups.gpkg is
+  # hy_sort_network_dups_pair_repeated, under hy (D3-210, D3-217). prepare:
   # hy (D3-11) where the fixture is in source names; R reads hydroloom names
   # only, Python aligns names first.
 
@@ -2134,28 +2067,29 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # python_omitted: R-only for the result (D3-57, D3-197); duplicated edge,
-  # read as a repeat, no raise in R; Python raises at alignment; expect FALSE
+  # S-6, D3-57: duplicated edge; a repeated (id, toid) pair is a data error,
+  # not a divergence, and raises at ingest in both languages (M6 §4 row)
   - id: is_dendritic_duplicated_edge
     function: is_dendritic
     fixture: duplicated_edge.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: is_dendritic.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
-  # python_omitted: R-only for the result (D3-57, D3-197); duplicated edge,
-  # validate_data false; Python raises at alignment; expect TRUE
+  # S-6, D3-57: duplicated edge, validate_data false; raises as above
   - id: is_dendritic_duplicated_edge_no_validate
     function: is_dendritic
     fixture: duplicated_edge.gpkg
     args: {validate_data: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: is_dendritic.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
   # missing weight value; not read; expect TRUE
   - id: is_dendritic_missing_weight
@@ -2648,19 +2582,18 @@ cases:
     raises: error
     raises_key: needs_node
 
-  # D3-38: repeated id with toid (the flownetwork pattern) stops as a
-  # representation error
+  # S-6, D3-57: the repeated (id, toid) pair raises at ingest in both
+  # languages, ahead of the D3-38 flownetwork stop (M6 §4 row)
   - id: add_toids_duplicated_edge
     function: add_toids
     fixture: duplicated_edge.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: hy.md §Edge cases
     raises: error
-    raises_key: toid_already_present
+    raises_key: id_toid_pair_repeated
 
   # make_index_ids ------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
@@ -2904,42 +2837,44 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # S-6 duplicated edge; R collapses it (to (1,0,2), from (2,0,1)); S-6
-  # "raises" not applied; R-only (D3-46)
+  # S-6 duplicated edge: the repeated (id, toid) pair raises at ingest in both
+  # languages (M6 §4 row, D3-57)
   - id: make_index_ids_duplicated_edge
     function: make_index_ids
     fixture: duplicated_edge.gpkg
     args: {mode: both}
     compare: exact
     order: ignore
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: make_index_ids.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
-  # one connection on two rows differing in downmain; both kept, to
-  # (1,0,2,main TRUE), (1,1,2,main FALSE); R-only (D3-46)
+  # one connection on two rows differing in downmain: a repeated (id, toid)
+  # pair, which raises at ingest in both languages whether or not the rows
+  # differ elsewhere (S-6, M6 §4 row)
   - id: make_index_ids_conflicting_downmain
     function: make_index_ids
     fixture: make_index_ids_conflicting_downmain.gpkg
     args: {mode: to}
     compare: exact
     order: ignore
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: make_index_ids.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
-  # from (2,0,1), (2,1,1), no main (no upmain); separate from the "to" case
-  # because mode "both" fails in graph_to_layer when only one direction has
-  # main; R-only (D3-46)
+  # the same fixture with mode from; raises as above
   - id: make_index_ids_conflicting_downmain_from
     function: make_index_ids
     fixture: make_index_ids_conflicting_downmain.gpkg
     args: {mode: from}
     compare: exact
     order: ignore
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: make_index_ids.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
   # I-11; shared: an index with no nodes and a graph layer with no rows (D3-46;
   # R 1.3.0 stopped "subscript out of bounds" after a max() warning)
@@ -3635,16 +3570,18 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # S-6 says raises; R returns 3 rows, no warning; captured (D3-46, D3-57)
+  # S-6: the repeated (id, toid) pair raises at ingest in both languages (M6
+  # §4 row, D3-57)
   - id: sort_network_duplicated_edge
     function: sort_network
     fixture: duplicated_edge.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: sort_network.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
   # I-11; shared: zero rows with id and toid typed (D3-46; R 1.3.0 stopped in
   # the index build, "subscript out of bounds")
@@ -4081,9 +4018,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # changes_with: D-4; R-only for the result (D3-57, D3-210): nextgen wb-/nex-
-  # ids, repeated (id, toid) rows differing in divide_id/poi_id keep input
-  # order; Python raises id_toid_pair_repeated at ingest; the shared form is
+  # D3-57, D3-210: nextgen wb-/nex- ids, repeated (id, toid) rows differing in
+  # divide_id/poi_id raise id_toid_pair_repeated at ingest in both languages
+  # (M6 §4 row); the shared form with a result is
   # sort_network_sort_network_dups_distinct
   - id: sort_network_sort_network_dups
     function: sort_network
@@ -4091,9 +4028,10 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: sort_network.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
   # changes_with: D-4; one terminal; distinct (id, toid) rows (D3-210)
   - id: sort_network_sort_network_dups_split
@@ -4626,17 +4564,18 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # S-6 lists raises; R returns 3 rows, both 1->2 rows topo_sort 2 (R-only
-  # after port, D3-46, D3-57)
+  # S-6: the repeated (id, toid) pair raises at ingest in both languages (M6
+  # §4 row, D3-57)
   - id: add_topo_sort_duplicated_edge
     function: add_topo_sort
     fixture: duplicated_edge.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: add_topo_sort.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
   # note: a reciprocal pair stops (D-8)
   - id: add_topo_sort_reciprocal_pair
@@ -5040,17 +4979,18 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # note: S-6 says raises; R collapses the repeated edge and returns [[1,2]]
-  # (captured)
+  # S-6: the repeated (id, toid) pair raises at ingest in both languages (M6
+  # §4 row, D3-57)
   - id: navigate_network_dfs_duplicated_edge
     function: navigate_network_dfs
     fixture: duplicated_edge.gpkg
     args: {starts: ["1"]}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: navigate_network_dfs.md §Edge cases
+    raises: error
+    raises_key: id_toid_pair_repeated
 
   # I-11; shared: empty starts on a zero-row network give an empty list, a
   # traversal layer with no rows (D3-46; R 1.3.0 stopped in make_index_ids)

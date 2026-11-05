@@ -691,6 +691,10 @@ hy_network_type <- function(x) {
 #'
 is_dendritic <- function(x, validate_data = TRUE) {
 
+  # A repeated (id, toid) pair is a data error, not a divergence (S-6, D3-57);
+  # hy() output has already been checked.
+  if (!inherits(x, c("hy", "hy_flownetwork"))) stop_repeated_pairs(x)
+
   if (divergence %in% names(x) && any(x[[divergence]] == 2, na.rm = TRUE)) {
     return(FALSE)
   }

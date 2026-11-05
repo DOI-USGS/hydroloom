@@ -303,7 +303,7 @@ fixture(data.frame(
   toid = c(2L, 2L, 0L)),
   "duplicated_edge",
   "synthetic",
-  "S-6 duplicated edge in a flownetwork (the 1 -> 2 row repeated): raises at ingest (Python now, R in M6, D3-57); check_hy_graph lists the rows (D3-166)",
+  "S-6 duplicated edge in a flownetwork (the 1 -> 2 row repeated): raises at ingest in R and Python (D3-57); check_hy_graph lists the rows (D3-166)",
   c("S-6", "I-6"))
 
 fixture(data.frame(
@@ -412,7 +412,7 @@ fixture(data.frame(
   ToCOMID = c(30L, 30L, NA)),
   "hy_id_missing",
   "synthetic",
-  "INTEGER identifier with one missing value (COMID, row 2): Python raises id_missing naming row 2; R keeps the row (M5 BACKLOG, D3-210)",
+  "INTEGER identifier with one missing value (COMID, row 2): R and Python raise id_missing naming row 2 (B-1, D3-210)",
   c("I-2", "I-12"))
 
 fixture(data.frame(
@@ -420,7 +420,7 @@ fixture(data.frame(
   ToCOMID = c(NA, 10L, 10L)),
   "hy_id_missing_two",
   "synthetic",
-  "INTEGER identifier with two missing values carrying toid (COMID, rows 2 and 3): Python raises id_missing naming rows 2, 3; R reads the repeated missing id as a flownetwork (M5 BACKLOG, D3-210)",
+  "INTEGER identifier with two missing values carrying toid (COMID, rows 2 and 3): R and Python raise id_missing naming rows 2, 3, ahead of the repeated (id, toid) pair the two rows also hold (B-1, D3-210)",
   c("I-2", "I-12"))
 
 fixture(data.frame(
@@ -847,7 +847,7 @@ fixture(data.frame(
   downmain = c(TRUE, FALSE, TRUE)),
   "make_index_ids_conflicting_downmain",
   "synthetic (duplicated_edge with a downmain column; the repeated 1 -> 2 row is FALSE)",
-  "one connection on two rows that differ in downmain: both rows are kept as edges",
+  "one connection on two rows that differ in downmain: a repeated (id, toid) pair, which raises at ingest (S-6, D3-57)",
   c("S-6", "I-6"))
 
 # return_divergence as an id, toid edge list with the main flags to_flownetwork()
@@ -1012,7 +1012,7 @@ lpe$toid[lpe$id == "31325125"] <- ""
 
 fixture(lpe, "loop_outlets",
   "tests/testthat/data/loop.rds with toid outside the table and toid of 31325125 set to \"\" (test_check_hy_graph.R \"big_check\")",
-  "character identifier flownetwork with no cycle after the edit",
+  "character identifier flownetwork with no cycle after the edit; the edit repeats an (id, toid) pair at 31325125, so hy() stops on it (S-6), and no case reads it (D8-3)",
   "D-8")
 
 lp2 <- rds("loop2")

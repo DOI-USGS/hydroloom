@@ -832,7 +832,7 @@ fixtures:
   - id
   - toid
   exercises: 'S-6 duplicated edge in a flownetwork (the 1 -> 2 row repeated): raises
-    at ingest (Python now, R in M6, D3-57); check_hy_graph lists the rows (D3-166)'
+    at ingest in R and Python (D3-57); check_hy_graph lists the rows (D3-166)'
   rules:
   - S-6
   - I-6
@@ -1004,8 +1004,8 @@ fixtures:
   columns:
   - COMID
   - ToCOMID
-  exercises: 'INTEGER identifier with one missing value (COMID, row 2): Python raises
-    id_missing naming row 2; R keeps the row (M5 BACKLOG, D3-210)'
+  exercises: 'INTEGER identifier with one missing value (COMID, row 2): R and Python
+    raise id_missing naming row 2 (B-1, D3-210)'
   rules:
   - I-2
   - I-12
@@ -1018,8 +1018,8 @@ fixtures:
   - COMID
   - ToCOMID
   exercises: 'INTEGER identifier with two missing values carrying toid (COMID, rows
-    2 and 3): Python raises id_missing naming rows 2, 3; R reads the repeated missing
-    id as a flownetwork (M5 BACKLOG, D3-210)'
+    2 and 3): R and Python raise id_missing naming rows 2, 3, ahead of the repeated
+    (id, toid) pair the two rows also hold (B-1, D3-210)'
   rules:
   - I-2
   - I-12
@@ -1405,7 +1405,9 @@ fixtures:
   - tonode
   - gnis_id
   - feature_type
-  exercises: character identifier flownetwork with no cycle after the edit
+  exercises: character identifier flownetwork with no cycle after the edit; the edit
+    repeats an (id, toid) pair at 31325125, so hy() stops on it (S-6), and no case reads
+    it (D8-3)
   rules:
   - D-8
   bytes: 131072
@@ -1418,8 +1420,8 @@ fixtures:
   - id
   - toid
   - downmain
-  exercises: 'one connection on two rows that differ in downmain: both rows are kept
-    as edges'
+  exercises: 'one connection on two rows that differ in downmain: a repeated (id,
+    toid) pair, which raises at ingest (S-6, D3-57)'
   rules:
   - S-6
   - I-6

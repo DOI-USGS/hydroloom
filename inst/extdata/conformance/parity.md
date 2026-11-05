@@ -9,18 +9,18 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 
 | function | Python | supported_by | cases | r_only | python_only |
 | --- | --- | --- | --- | --- | --- |
-| `hy` | `as_hy` | r, python | 42 | 12 | 4 |
-| `hy_reverse` | `hy_reverse` | r, python | 11 | 9 | 0 |
+| `hy` | `as_hy` | r, python | 41 | 11 | 0 |
+| `hy_reverse` | `hy_reverse` | r, python | 10 | 8 | 0 |
 | `is.hy` | `is_hy` | r, python | 15 | 2 | 0 |
 | `align_names` | `align_names` | r, python | 26 | 2 | 0 |
 | `hydroloom_name_definitions` | `name_definitions` | r, python | 1 | 0 | 0 |
 | `hydroloom_names` | `register_names` | r, python | 2 | 2 | 0 |
-| `hy_network_type` | `representation` | r, python | 21 | 7 | 0 |
-| `hy_capabilities` | `capabilities` | r, python | 40 | 26 | 14 |
-| `is_dendritic` | `is_dendritic` | r, python | 26 | 3 | 0 |
-| `add_toids` | `add_toids` | r, python | 35 | 19 | 0 |
-| `make_index_ids` | `make_index_ids` | r | 33 | 3 | 0 |
+| `hy_network_type` | `representation` | r, python | 20 | 6 | 0 |
+| `hy_capabilities` | `capabilities` | r, python | 38 | 24 | 14 |
+| `is_dendritic` | `is_dendritic` | r, python | 26 | 1 | 0 |
+| `add_toids` | `add_toids` | r, python | 35 | 18 | 0 |
+| `make_index_ids` | `make_index_ids` | r | 33 | 0 | 0 |
 | `check_hy_graph` | `check_hy_graph` | r | 47 | 0 | 0 |
-| `sort_network` | `sort_network` | r, python | 72 | 15 | 0 |
-| `add_topo_sort` | `add_topo_sort` | r, python | 37 | 8 | 0 |
-| `navigate_network_dfs` | `navigate_network_dfs` | r | 67 | 1 | 0 |
+| `sort_network` | `sort_network` | r, python | 72 | 13 | 0 |
+| `add_topo_sort` | `add_topo_sort` | r, python | 37 | 7 | 0 |
+| `navigate_network_dfs` | `navigate_network_dfs` | r | 67 | 0 | 0 |

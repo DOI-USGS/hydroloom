@@ -42,8 +42,7 @@ Changes to behavior:
 - `add_topo_sort()` writes an integer `topo_sort` and replaces an existing
   one (e.g. `Hydroseq`) rather than keeping both. `sort_network()` and
   `add_topo_sort()` stop when `outlets` names an unknown `id`.
-- `make_index_ids()` drops geometry on an `sf` flownetwork before
-  collapsing repeated rows; `mode = "from"` reads `upmain` from each
+- `make_index_ids()` with `mode = "from"` reads `upmain` from each
   connection's own row.
 - `add_toids()` stops when `divergence` is missing or a split has no
   main path or more than one; connects a lone `divergence = 2` outflow
@@ -65,6 +64,12 @@ Changes to behavior:
   appear on more than one row, one row per pair, where it returned `TRUE`
   or listed the repeated rows as cycle rows. It looks for repeated pairs
   before cycles and lists cycles only when no pair repeats.
+- `hy()` stops when an `id` and `toid` pair appears on more than one row,
+  naming the flowlines by `id`, where it returned the rows as a
+  flownetwork, and stops on a missing `id` value, naming the rows by
+  position, where it kept the value. Every function that calls `hy()`
+  stops the same way. `is_dendritic()` stops on a repeated pair rather
+  than reading it as a divergence.
 
 hydroloom 1.3.0
 ==========

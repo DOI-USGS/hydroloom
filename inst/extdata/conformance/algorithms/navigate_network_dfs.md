@@ -104,7 +104,7 @@ O(n + m) time and space per start with `reset = TRUE`, O(n + m) over all starts 
 - No connections (all terminals): each start returns a one-identifier path; every start is its own element.
 - Empty `starts`: returns an empty list.
 - Zero-row network: with empty `starts`, returns an empty list, a zero-row traversal layer (I-11, D3-46); any start raises `start_not_in_network`.
-- Duplicated row (the same `id`/`toid` pair twice in a flownetwork): R collapses it with `distinct()` in `make_index_ids` and returns `[[1, 2]]` without raising; case `navigate_network_dfs_duplicated_edge` captures this and is R-only. S-6 makes a repeated (`id`, `toid`) pair an error raised at ingest (D3-57): Python `as_hy` raises `id_toid_pair_repeated` from its first release, and R follows under the M6 §4 row.
+- Duplicated row (the same `id`/`toid` pair twice): S-6 makes a repeated (`id`, `toid`) pair an error raised at ingest (D3-57); R `hy()` and Python `as_hy` raise `id_toid_pair_repeated` (ROADMAP §4 S-6 row), and case `navigate_network_dfs_duplicated_edge` asserts the error.
 - Repeated start: kept once.
 - A start already returned for an earlier start, with `reset = FALSE`: its element is an empty list.
 - A cycle in a `hy_flownetwork`: raises `network_cycle` from `make_index_ids`, as in a `hy_topo` (D3-41). `loop2.gpkg`, which holds two three-flowline cycles, raises.
@@ -161,3 +161,4 @@ Flowline 1 divides into 10 and 9, which join at 4, the outlet. `navigate_network
 - 2026-10-29 (M3 close run 3, reader round D3-201): H-01, H-02, H-03, H-04, H-05.
 - 2026-11-04 (M5 run 4 unit 6 SP-01, an implementer finding on a frozen description, P-4): the Postcondition on one-path elements states the "if" direction only. The "only if" direction fails where a flowline divides and its branches rejoin: on 1 → {2, 3}, 2 → 3, walked down, R returns `list(list(c(1, 2, 3)))`, one path, though 1 has two neighbors. SP-02: Remedies gains the Python-only `node_main_needs_flownetwork`, an agent-drafted key for a `hy_node` table in a main direction, which Python cannot convert until `to_flownetwork` is ported (BACKLOG M6).
 - 2026-11-05 (M6a run 1 unit 1 fix round, style S-01; RULES P-2, after a394915): the cycle Precondition and Algorithm step 1 say `make_index_ids()` runs the cycle check of `check_hy_graph` (its steps 4 to 8), not `check_hy_graph()`. No behavior change.
+- 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row (D3-57, D3-209, RULES B-1): R `hy()` raises `id_toid_pair_repeated` at ingest, as Python does. Case `navigate_network_dfs_duplicated_edge` is a raise case `[r, python]`, its layer deleted; the duplicated-row Edge case is restated. No binding change.

@@ -118,9 +118,9 @@ column's values must be read to confirm they are strings.
   matching R after `hy()`. Cases `is_hy_loop` and `is_hy_loop_after_hy`, both shared,
   hold the two values.
 - Duplicated row (the same `id`/`toid` pair listed twice, `duplicated_edge.gpkg`): S-6
-  lists this as a raise; D3-46 and D3-57 keep it from raising. `is.hy` reads no rows and
-  does not raise; `hy()` does not raise either and returns `hy_flownetwork`, so R is
-  `FALSE` as read and `TRUE` after `hy()` (D3-64). Python `False` by condition 2: the
+  lists this as a raise at ingest. `is.hy` reads no rows and does not raise, so R is
+  `FALSE` as read; `hy()` stops on the table (`id_toid_pair_repeated`, D3-57, ROADMAP §4
+  S-6 row). Python `False` by condition 2: the
   fixture's identifiers are integers (case `is_hy_boundary_duplicated_edge`, shared).
 - Missing `toid`: accepted; R `TRUE` on an `hy` object whose `toid` holds `NA`.
 - Zero-row table (`empty_network.gpkg`): R `FALSE` as read, `TRUE` after `hy()`.
@@ -208,3 +208,4 @@ object altered after `hy()`, stays in testthat as an interface test.
   divergence bullet in Edge cases called `is_hy_loop_after_hy` R only; the case passes
   in the Python harness, so it and `is_hy_after_hy` and `is_hy_comid_nodes_after_hy`
   are shared, and the bullet says so. No behavior change.
+- 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row (D3-57, D3-209, RULES B-1): R `hy()` raises `id_toid_pair_repeated` at ingest, as Python does. `hy()` stops on `duplicated_edge.gpkg`, so the duplicated-row Edge case no longer gives a value after `hy()`. No binding change.

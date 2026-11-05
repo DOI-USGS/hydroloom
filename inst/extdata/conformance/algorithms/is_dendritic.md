@@ -19,7 +19,8 @@ validate_data=True)` (SPEC A-16; A-9 keeps the R argument).
 
 Returns one value of vocabulary type `flag`: R `logical` of length one, never `NA`;
 Python `bool`. The expectation is the S-7 scalar layer: one row, one column named
-`value`, compared `exact`. In R no case raises or warns, so every case stores a layer.
+`value`, compared `exact`. A case on a fixture that repeats an (`id`, `toid`) pair raises
+(`id_toid_pair_repeated`) and stores no layer; every other case stores a layer.
 
 Roxygen gives the argument and return prose: "Checks whether the network contains any
 divergences"; `x` "data.frame or hy object to test"; `validate_data` "If `FALSE`, only
@@ -31,7 +32,11 @@ No kernel is involved (K-1, K-11).
 ## Preconditions
 
 None. The function accepts any table, including a zero-row table and one in source
-names; `requires` is `[any]`. R raises nothing. Python aligns names and types `id` as
+names; `requires` is `[any]`. R raises one condition: on input that is not `hy()`
+output, a repeated (`id`, `toid`) pair stops (`id_toid_pair_repeated`, S-6, D3-57), for
+both values of `validate_data`, since a repeated pair is a data error, not a divergence;
+`hy()` output has passed the same check. R reads `id` without `hy()`, so it raises no
+other ingest condition. Python aligns names and types `id` as
 `as_hy` does and raises what `as_hy` raises (D3-29), including the S-6 repeated (`id`,
 `toid`) pair (D3-57). No representation check and no
 conversion is applied. It reads three columns when present, by their hydroloom names:
@@ -66,6 +71,8 @@ aligned table (D3-197). The `dendritic` attribute that R's `hy()` sets is not re
 
 ## Algorithm
 
+0. R, input that is not `hy()` output, with `id` and `toid` columns: if two rows repeat
+   an (`id`, `toid`) pair, stop (`id_toid_pair_repeated`). Python raises it in `as_hy`.
 1. If `divergence` is a column and any non-missing value equals 2, return `FALSE`.
 2. If `validate_data`, `toid` is a column, and any `id` value is a repeat of an earlier
    one, return `FALSE`. When `id` is absent the test finds no repeat. How missing `id`
@@ -106,19 +113,16 @@ repeat test, O(1) otherwise.
 - Divergence in flownetwork form (a repeated `id` with distinct `toid` values, I-6): `FALSE`
   with `validate_data` true; `TRUE` with it false when there is no `divergence` 2.
 - Duplicated edge (the same `id`/`toid` pair listed twice, S-6 `duplicated_edge.gpkg`): a
-  data error, not a divergence, but the repeat test cannot tell the two apart, so the
-  result is the same as for a divergence: `FALSE` with `validate_data` true
-  (`is_dendritic_duplicated_edge`), `TRUE` with it false
-  (`is_dendritic_duplicated_edge_no_validate`). These values are R's. S-6 places the raise
-  on a repeated (`id`, `toid`) pair in the ingest step, `hy()` (Python `as_hy`). Python
-  raises at alignment from its first release (D3-57); R returns the values above until
-  the M6 row lands. The R raise, with `is_dendritic` no longer reading such a repeat as a
-  divergence, is the ROADMAP §4 row for M6 (D3-57). The NextGen table
+  data error, not a divergence. S-6 places the raise on a repeated (`id`, `toid`) pair in
+  the ingest step, `hy()` (Python `as_hy`), and `is_dendritic` raises it in both languages
+  and for both values of `validate_data` (`id_toid_pair_repeated`, D3-57, ROADMAP §4 S-6
+  row): cases `is_dendritic_duplicated_edge` and
+  `is_dendritic_duplicated_edge_no_validate` assert the error. The NextGen table
   `sort_network_dups.gpkg` repeats three (`id`, `toid`) pairs and no other `id`, so under
   D3-57 the fixture is the defect: the shared cases `is_dendritic_sort_network_dups` and
   `is_dendritic_sort_network_dups_no_validate` read its distinct rows,
   `sort_network_dups_distinct.gpkg`, whose `id` is unique, and both are `TRUE` (D3-210).
-  The Python raise case on `sort_network_dups.gpkg` is `hy_sort_network_dups_pair_repeated`
+  The raise case on `sort_network_dups.gpkg` is `hy_sort_network_dups_pair_repeated`
   (M5 run 4 unit 4).
 - Divergence shown only by a shared `fromnode` in a node table with no `divergence`
   column (`divergence_no_attribute.gpkg`, case `is_dendritic_divergence_no_attribute`):
@@ -132,8 +136,9 @@ repeat test, O(1) otherwise.
   (`return_divergence.gpkg`): `FALSE` for both values of `validate_data`, by the
   `divergence` 2 test.
 - Repeated `id` without `toid` (node topology): `TRUE`; the repeat test needs `toid`.
-- Missing `divergence` value: ignored. Missing `id` values: in R, two or more count as a
-  repeat (R `duplicated()`). Python raises `id_missing` at ingest (I-12, B-1), so the
+- Missing `divergence` value: ignored. Missing `id` values: in R, which reads `id`
+  without `hy()`, two or more count as a repeat (R `duplicated()`), and two with one
+  `toid` repeat a pair and stop. Python raises `id_missing` at ingest (I-12, B-1), so the
   repeat reading is R's. Both are captured, not contract, with no case
   (REVIEW_10282026 rule 4 as amended: tolerated, not advertised).
 - `divergence` stored as text, or coded outside 0, 1, 2: R compares with `==` against 2,
@@ -146,7 +151,9 @@ repeat test, O(1) otherwise.
 
 none
 
-The function raises and warns on nothing of its own. In Python the keys `as_hy` raises
+The function raises and warns on nothing of its own. In R, the repeated (`id`, `toid`)
+pair stop is `hy()`'s key, `id_toid_pair_repeated`, checked here on input `hy()` has not
+read. In Python the keys `as_hy` raises
 at alignment are inherited from `as_hy`. The base R error on `validate_data = NA` is
 outside A-10.
 
@@ -217,3 +224,10 @@ expectation layer `is_dendritic_divergence_attribute` holds one row, `value = FA
 - 2026-11-03, suite 0.1.0, M5 run 4 unit 8 fix round (SP-06): the missing-`id` Edge
   case says Python raises `id_missing` at ingest (I-12, B-1), so two or more missing ids
   counting as a repeat is R's reading. No binding change.
+- 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row (D3-57, D3-209, RULES
+  B-1): `is_dendritic` no longer reads a repeated (`id`, `toid`) pair as a divergence; R
+  stops with `id_toid_pair_repeated` on input that is not `hy()` output, for both values
+  of `validate_data`, as Python does (Signature, Preconditions, Algorithm step 0, Edge
+  cases, Remedies). Cases `is_dendritic_duplicated_edge` and
+  `is_dendritic_duplicated_edge_no_validate` are raise cases `[r, python]`, their layers
+  deleted. R raises no `id_missing` here, since it reads `id` without `hy()` (BACKLOG M6).

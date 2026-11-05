@@ -92,7 +92,7 @@ required_atts_check_divergence <- c("id", "fromnode", "divergence")
 check_hy_graph <- function(x, divergence_check = FALSE, fraction_tol = 1e-6) {
 
   if (!inherits(x, c("hy", "hy_flownetwork"))) {
-    x <- hy(x)
+    x <- hy_ingest(x, pair_check = FALSE)
   }
 
   if (divergence_check) {

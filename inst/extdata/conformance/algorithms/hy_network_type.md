@@ -64,8 +64,8 @@ flowline has at most one downstream flowline, one row per `id`; a table built wi
 `add_topo` from a source divergence attribute keeps its minor-path flowlines as rows whose
 upstream connection was dropped, so it is `"hy_topo"` while `is_dendritic()` returns
 `FALSE` (case `hy_network_type_new_hope_add_topo`). For `"hy_flownetwork"`, `upmain` and
-`downmain` are optional: repeated `id` with `toid` is the whole pattern, and cases `loop`,
-`duplicated_edge`, and `divergence_add_topo` carry neither column.
+`downmain` are optional: repeated `id` with `toid` is the whole pattern, and cases `loop`
+and `divergence_add_topo` carry neither column.
 
 R: the value is the first of the five class names that appears in `class(x)`, in
 class-vector order, or `"not a hydroloom object"` when none appears. Every hydroloom
@@ -152,15 +152,16 @@ uniqueness test.
   read.
 - No connections (all terminals): `"hy_topo"`; every `toid` is an outlet, which the rule
   does not read.
-- Duplicated row (repeated `id` with `toid`, S-6 duplicated edge): `"hy_flownetwork"`;
-  the function does not raise on it in R or Python, though Python's `as_hy` raises on the
-  same table (`id_toid_pair_repeated`). The value does not tell a divergence from an
-  exactly repeated row; both are a repeated `id` with `toid`.
+- Duplicated row (repeated `id` with `toid`, S-6 duplicated edge): R's `hy()` stops on
+  it (`id_toid_pair_repeated`, D3-57), so R has no value to report. Python's
+  `representation` does not validate edges and returns `"hy_flownetwork"`, though
+  `as_hy` raises on the same table. No case: a case runs `hy()` in `prepare`, which
+  raises in both harnesses, so `hy_network_type_duplicated_edge` was dropped and the
+  raise is case `hy_duplicated_edge_pair_repeated` under `hy`.
 - A `fromnode`, `tonode`, or `toid` value with a fractional part: not read, so Python
   returns the pattern; R's `hy()` in `prepare` stops (`identifier_not_whole`).
-- A missing `id` value: Python raises (`id_missing`), giving the row positions (I-12).
-  R's `hy()` keeps the missing value, and two of them count as a repeated `id`, so a
-  table with `toid` is `"hy_flownetwork"`.
+- A missing `id` value: R's `hy()` and Python raise (`id_missing`), giving the row
+  positions (I-12).
 - Divergence with and without a `divergence` attribute, through `add_topo` (R only):
   `divergence_attribute` gives `"hy_topo"`, since the attribute drops the minor paths;
   `divergence_no_attribute` gives `"hy_flownetwork"`, since both downstream rows stay.
@@ -193,10 +194,10 @@ uniqueness test.
 | `id` column of mixed types (Python, I-3) | the `id` column holds both strings and numbers | the rows whose type differs from the first value's | cast the column to one type before the call | `identifier_mixed_type` |
 | non-whole floating-point identifier (R `hy()` on any identifier column; Python on `id`; D3-07) | the identifier column arrives as floating-point numbers and a value has a fractional part, so it cannot be read as a whole-number identifier without changing the value | the rows whose value has a fractional part | correct the values, or cast the column to text, before the call | `identifier_not_whole` |
 | infinite identifier (R `hy()` on any identifier column; Python on `id`; I2-3; key drafted, D3-180) | the identifier column arrives as floating-point numbers and a value is `Inf` or `-Inf`, which is neither a whole number nor text that names the same identifier | the rows whose value is infinite | correct the values before the call | `identifier_not_finite` |
-| missing `id` value (Python, B-1; key drafted) | a row has no `id`, so the flowline or catchment on it cannot be identified | the row positions whose `id` is missing | give each of those rows its identifier (for catchments joined to flowlines, the catchment's own identifier) before the call; dropping the rows instead removes their area from accumulated values downstream | `id_missing` |
+| missing `id` value (R `hy()`; Python, B-1; key drafted) | a row has no `id`, so the flowline or catchment on it cannot be identified | the row positions whose `id` is missing | give each of those rows its identifier (for catchments joined to flowlines, the catchment's own identifier) before the call; dropping the rows instead removes their area from accumulated values downstream | `id_missing` |
 
 R's `hy_network_type` raises and warns on nothing; in R the `no_id_column` warning and the
-`identifier_not_whole` and `identifier_not_finite` raises come from `hy()` in `prepare`. Python's rows are the conditions `as_hy` raises or warns on in name
+`identifier_not_whole`, `identifier_not_finite`, `id_missing`, and `id_toid_pair_repeated` raises come from `hy()` in `prepare`. Python's rows are the conditions `as_hy` raises or warns on in name
 alignment and in typing `id` (`hy.md` Remedies); the keys are `hy`'s. The
 conditions `as_hy` checks beyond those (`id_toid_pair_repeated`,
 `flownetwork_multiple_downmain`, `flownetwork_multiple_upmain`, `flag_value_not_binary`,
@@ -290,3 +291,9 @@ unique, and `toid` outranks `fromnode`/`tonode`. `representation(network)` is
   `id_missing` fix leads with giving each row its identifier and says that dropping rows
   removes their area from accumulated values (Remedies, mirroring the `remedies.json`
   draft).
+- 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row and §4 `id_missing` row
+  (RULES B-1, D3-191, D3-57, D3-209): R's `hy()` raises `id_toid_pair_repeated` and
+  `id_missing`, so the duplicated-row and missing-`id` Edge cases say R has no value, and
+  the Remedies row and note name the R raise. Case `hy_network_type_duplicated_edge`,
+  whose `prepare: hy` neither harness can run, is dropped and its layer deleted (BACKLOG
+  M6 row); the raise is `hy_duplicated_edge_pair_repeated` under `hy`. No binding change.

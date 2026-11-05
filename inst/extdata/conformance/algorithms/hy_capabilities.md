@@ -186,15 +186,14 @@ only the rows its `@requires` registry holds (B-4).
   columns. The output's row count is the code table's, not the input's. Case
   `hy_capabilities_empty_network_no_conversions` is the call Python can run;
   `hy_capabilities_empty_network` passes `include_conversions = TRUE` and is R only.
-- Duplicated row (the 1 → 2 row of `duplicated_edge.gpkg` repeated): R classes the
-  table `hy_flownetwork`; the call returns with the five flownetwork rows available and
-  every `via` `""`. It does not raise. `available` reflects the flownetwork pattern only.
-  The repeated (`id`, `toid`) pair is a data error that raises at ingest in `hy()` and
-  `as_hy` under D3-57, in Python from its first release and in R from M6 (D3-46);
-  Python `capabilities` returns the same flownetwork answer and does not raise (D3-196).
-  Case `hy_capabilities_duplicated_edge` captures R's return.
-- Divergence (repeated `id` with distinct `toid`, `loop2.gpkg`): `hy_flownetwork`, the
-  same output as the duplicated row.
+- Duplicated row (the 1 → 2 row of `duplicated_edge.gpkg` repeated): the repeated
+  (`id`, `toid`) pair is a data error that raises at ingest in `hy()` and `as_hy` under
+  D3-57, in both languages (ROADMAP §4 S-6 row), so an R call on `hy()` output never
+  sees it. Python `capabilities` on the table as read returns the flownetwork answer and
+  does not raise (D3-196). No R case: the two cases that ran `hy()` in `prepare` on this
+  fixture were dropped when `hy()` began to raise.
+- Divergence (repeated `id` with distinct `toid`, `loop2.gpkg`): `hy_flownetwork`; the
+  call returns with the five flownetwork rows available and every `via` `""`.
 - Real NextGen table (`sort_network_dups_distinct.gpkg`, which is
   `sort_network_dups.gpkg` with its three repeated (`id`, `toid`) pairs removed): every
   `id` is unique, so `hy()` stamps `hy_topo`. Twelve rows are available, and
@@ -312,3 +311,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
   example's fifteen are stated as R's code table, and Edge cases open with a sentence
   that their row counts and named rows refer to `hy_requires`, with Python reporting
   only its `@requires` registry rows (B-4). No binding section changes.
+- 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row (D3-57, D3-209, RULES B-1): R `hy()` raises `id_toid_pair_repeated` at ingest, as Python does. Cases `hy_capabilities_duplicated_edge` and `hy_capabilities_duplicated_edge_conversions`, whose `prepare: hy` now raises in both harnesses, are dropped and their layers deleted; the duplicated-row and divergence Edge cases are restated. No binding change.

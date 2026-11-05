@@ -721,8 +721,10 @@
       "rows": "the rows that repeat an (id, toid) pair, by id",
       "fix": "Drop the repeated rows, keeping the one that is correct, before as_hy().",
       "raised_by": ["hy"],
-      "languages": ["python"],
-      "r_text": [],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines are given the same downstream flowline (toid) on more than one row: <rows>. Each connection between two flowlines is one row, and a repeated one is an error whether or not the rows differ in other columns. Drop the repeated rows, keeping the one that is correct, and call again."
+      ],
       "python_class": "HydroloomError"
     },
     "id_missing": {
@@ -736,8 +738,10 @@
       "rows": "the row positions whose id is missing",
       "fix": "Give each of those rows its identifier (for catchments joined to flowlines, the catchment's own identifier) before as_hy(). Dropping the rows instead removes their area from accumulated values downstream.",
       "raised_by": ["hy", "hy_network_type"],
-      "languages": ["python"],
-      "r_text": [],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column <column>, read as id, has no value on these rows: <rows>. Each flowline or catchment needs an id, since results and messages identify it by that value. Give each of those rows its identifier (for catchments joined to flowlines, the catchment's own identifier) and call again; dropping the rows instead removes their area from accumulated values downstream."
+      ],
       "python_class": "HydroloomError"
     },
     "unnamed_name_mapping": {

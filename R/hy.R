@@ -54,6 +54,15 @@
 #'
 hy <- function(x, clean = FALSE, add_topo = FALSE) {
 
+  hy_ingest(x, clean, add_topo)
+
+}
+
+# The body of hy(). pair_check = FALSE skips only the repeated (id, toid)
+# pair raise, so check_hy_graph() can list the pairs (D3-166, D3-209).
+#' @noRd
+hy_ingest <- function(x, clean = FALSE, add_topo = FALSE, pair_check = TRUE) {
+
   orig_names <- names(x)
 
   g <- NULL
@@ -97,6 +106,8 @@ hy <- function(x, clean = FALSE, add_topo = FALSE) {
     out_val <- get_outlet_value(x)
 
     x$toid <- replace_na(x$toid, out_val)
+
+    if (pair_check) stop_repeated_pairs(x)
   }
 
   # strip tbl
@@ -159,7 +170,9 @@ hy <- function(x, clean = FALSE, add_topo = FALSE) {
 # 32 bits, else its exact decimal string. id/toid and fromnode/tonode are
 # typed as pairs: if either is character, both are (D3-06). A double column
 # with a fractional value stops (identifier_not_whole, D3-07), as does one
-# with an infinite value (identifier_not_finite, I2-3); character,
+# with an infinite value (identifier_not_finite, I2-3); a missing id value
+# stops after those checks, naming the rows by position (id_missing, B-1,
+# I-12); character,
 # factor, and logical columns are left as they arrive. in_names are the input
 # column names, position for position with names(x), for the error message.
 #' @noRd
@@ -193,6 +206,17 @@ ingest_ids <- function(x, in_names) {
     }
 
     x[[n]] <- ingest_id(v)
+
+    if (n == id && any(is.na(x[[n]]))) {
+      stop("Column ", in_names[match(n, names(x))],
+        ", read as id, has no value on these rows: ",
+        paste(which(is.na(x[[n]])), collapse = ", "),
+        ". Each flowline or catchment needs an id, since results and messages ",
+        "identify it by that value. Give each of those rows its identifier ",
+        "(for catchments joined to flowlines, the catchment's own identifier) ",
+        "and call again; dropping the rows instead removes their area from ",
+        "accumulated values downstream.", call. = FALSE)
+    }
   }
 
   for (p in list(c(id, toid), c(fromnode, tonode))) {
@@ -234,6 +258,29 @@ ingest_flags <- function(x, in_names) {
   }
 
   x
+}
+
+# A repeated (id, toid) pair stops, naming the flowlines by id in order of
+# first row (id_toid_pair_repeated, S-6, D3-57). Read after the toid fill.
+#' @noRd
+stop_repeated_pairs <- function(x) {
+
+  if (!all(c(id, toid) %in% names(x))) return(invisible(NULL))
+
+  pair <- data.frame(id = x[[id]], toid = x[[toid]])
+
+  repeated <- duplicated(pair) | duplicated(pair, fromLast = TRUE)
+
+  if (any(repeated)) {
+    stop("These flowlines are given the same downstream flowline (toid) on ",
+      "more than one row: ", paste(unique(pair$id[repeated]), collapse = ", "),
+      ". Each connection between two flowlines is one row, and a repeated one ",
+      "is an error whether or not the rows differ in other columns. Drop the ",
+      "repeated rows, keeping the one that is correct, and call again.",
+      call. = FALSE)
+  }
+
+  invisible(NULL)
 }
 
 #' @noRd

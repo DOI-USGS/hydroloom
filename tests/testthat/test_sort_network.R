@@ -77,7 +77,8 @@ test_that("duplicated attributes", {
   dedup <- dplyr::distinct(dplyr::select(network, id, toid))
 
   # Non-canonical and implicit-absence outlets are both valid under the
-  # is_outlet() rule -- no warnings expected.
-  expect_no_warning(sort_network(network))
+  # is_outlet() rule -- no warnings expected. The source table repeats three
+  # (id, toid) pairs, which stop at ingest (S-6, D3-57).
+  expect_error(sort_network(network), "^These flowlines are given the same downstream flowline")
   expect_no_warning(sort_network(dedup))
 })

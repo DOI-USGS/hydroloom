@@ -106,6 +106,37 @@ test_that("flag_value_not_binary stops any function that ingests (I23-2)", {
   expect_error(navigate_network_dfs(x, x$COMID[1], "up"), "^Flag column TerminalFl")
 })
 
+test_that("hy ingest: a missing id and a repeated (id, toid) pair stop", {
+
+  # B-1, I-12: rows named by position, after the identifier type checks
+  x <- data.frame(COMID = c(10L, NA, NA), ToCOMID = c(NA, 10L, 10L))
+
+  expect_error(hy(x), "^Column COMID, read as id, has no value on these rows: 2, 3\\.")
+
+  x <- data.frame(COMID = c(10, NA, 3.5), ToCOMID = c(NA, 10, 10))
+
+  expect_error(hy(x), "^Column COMID holds numbers with a fractional part")
+
+  # S-6, D3-57: flowlines named by id, read after the toid fill
+  x <- data.frame(id = c(1L, 1L, 2L, 3L, 3L), toid = c(2L, 2L, NA, NA, NA),
+    a = 1:5)
+
+  expect_error(hy(x),
+    "^These flowlines are given the same downstream flowline \\(toid\\) on more than one row: 1, 3\\.")
+  expect_error(sort_network(x), "^These flowlines are given the same downstream flowline")
+  expect_error(is_dendritic(x, validate_data = FALSE),
+    "^These flowlines are given the same downstream flowline")
+
+  # check_hy_graph lists the pairs rather than raising (D3-166, D3-209)
+  expect_equal(check_hy_graph(x), data.frame(id = c(1L, 3L), toid = c(2L, 0L)))
+
+  # a repeated id with distinct toid is a divergence, not a repeat (I-6)
+  x <- data.frame(id = c(1L, 1L, 2L, 3L), toid = c(2L, 3L, 0L, 0L))
+
+  expect_s3_class(hy(x), "hy_flownetwork")
+  expect_false(is_dendritic(x))
+})
+
 test_that("test print", {
 
   p <- capture_output(print(hydroloom_name_definitions))
