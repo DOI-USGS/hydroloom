@@ -162,6 +162,7 @@ Each is a NEWS entry and new expectations, landed on `python-port` in the milest
 | A repeated (`id`, `toid`) pair raises at ingest; `check_hy_graph` lists the rows as their own table, columns `id` and `toid`, one row per distinct pair, checked after the divergence check and before the cycle check (D3-209); `is_dendritic` no longer reads a repeat as a divergence | S-6 | M6 |
 | `hy()` raises `flag_value_not_binary` on a flag column holding a missing value or a value other than 0, 1, `TRUE`, `FALSE`, naming the column and the rows by `id`, in place of the D3-152 warning; `hy_flag_missing` and `hy_flag_value_not_binary` become raise cases in both languages (RULES B-1, 2026-11-05) | S-2, I-9 | M6 |
 | `hy()` raises `id_missing` on a missing `id` value, naming the rows by position, as Python `as_hy` does, in place of keeping the value (RULES B-1, D3-191, M5 run 2 unit 2 hydro H-03) | I-12 | M6 |
+| `to_flownetwork` stops on a missing `divergence` it reads, naming the flowlines, in place of reading it as the main path (M6a run 1 unit 4 hydro H-01) | I-9 | M6 |
 | 3DHP `dnlevelpath`, `uplevelpath`, `arbolatesum`, `terminalpath`, `streamorder`, `streamcalculator`, `terminalflag`, and `streamlevel` become `3dhp` aliases in the vocabulary, each when the description that reads it lands, as D3-70 does for the code table (D3-205) | S-2 | M6 |
 | Zero-length geometry yields measure 0 with a warning | S-6 | M6 |
 | Projection-based point indexing in place of nearest vertex | G-6 | M6 |
