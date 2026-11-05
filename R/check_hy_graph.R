@@ -135,8 +135,10 @@ check_repeated_pairs_internal <- function(x) {
 
 # Rows of x whose id and toid lie on a common cycle, with `component` and
 # `reciprocal` appended (D-8, D3-54); TRUE when there is none. Builds its own
-# CSR index: make_index_ids() and sort_network() call it directly, so a
-# repeated (id, toid) pair does not read as a cycle there.
+# CSR index because make_index_ids() and sort_network() call it, and an
+# exported index builder would call back into the check. Those two call it
+# directly, not through check_hy_graph(), so a repeated (id, toid) pair does
+# not read as a cycle there.
 check_cycles_internal <- function(x) {
 
   if (!"toid" %in% names(x)) hy_representation_error("check_hy_graph requires toid. ",

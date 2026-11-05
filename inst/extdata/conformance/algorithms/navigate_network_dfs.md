@@ -50,7 +50,7 @@ A table input goes through `hy(x, clean = TRUE)` (R) or `as_hy` (Python) and mus
 - list input without `main` for a main direction: stop (`index_ids_missing_main`).
 - input neither a data.frame nor a `make_index_ids()` list: stop (`network_not_frame_or_index_ids`).
 - table not convertible to `hy_topo`/`hy_flownetwork`: stop from `make_index_ids()` with the representation guidance (`needs_topo`).
-- table with a cycle, `hy_topo` or `hy_flownetwork`: stop from `make_index_ids()` (`network_cycle`), which runs `check_hy_graph()` on both routes (D-8, D3-41). A list or `IndexIds` input is not checked again.
+- table with a cycle, `hy_topo` or `hy_flownetwork`: stop from `make_index_ids()` (`network_cycle`), which runs the cycle check of `check_hy_graph()` (its steps 4 to 8) on both routes (D-8, D3-41). A list or `IndexIds` input is not checked again.
 - main direction with no main-path columns or element after conversion: stop (`main_path_required`). A `hy_node` table lacking `divergence` or `levelpath` first warns from `to_flownetwork()` (`node_to_flownetwork_no_main`), then stops here.
 - a start not among `id`, or missing: stop (`start_not_in_network`).
 
@@ -64,7 +64,7 @@ As a property of the input: element k holds every flowline reachable from start 
 
 ## Algorithm
 
-1. Input route. A `make_index_ids()` list (R: names `to`, `lengths`, `to_list`, or `froms`, `lengths`, `froms_list`; Python: `IndexIds`, by `mode`) is checked against `direction` and used as is. Otherwise: `hy(x, clean = TRUE)`; `try_add_toids()` (Preconditions); `make_index_ids(mode = "from")` when `direction` contains `"up"`, else `mode = "to"`. On both routes `make_index_ids` runs `check_hy_graph` first (D-8, D3-41), and on a `hy_topo` table `check_hy_outlets` as well.
+1. Input route. A `make_index_ids()` list (R: names `to`, `lengths`, `to_list`, or `froms`, `lengths`, `froms_list`; Python: `IndexIds`, by `mode`) is checked against `direction` and used as is. Otherwise: `hy(x, clean = TRUE)`; `try_add_toids()` (Preconditions); `make_index_ids(mode = "from")` when `direction` contains `"up"`, else `mode = "to"`. On both routes `make_index_ids` runs the cycle check of `check_hy_graph` (its steps 4 to 8) first (D-8, D3-41), and on a `hy_topo` table `check_hy_outlets` as well.
 2. A main direction needs the `main` element (R) or `main` array (Python); `make_index_ids` writes it from `downmain` in `"to"` mode and, in `"from"` mode, from the `upmain` of the row that defines each edge (D3-43).
 3. Starts: every start must match an `id` (R `%in%`, which compares a numeric start with a character `id` as text). Map them to dense positions and keep the unique ones in first-appearance order (R `unique(match(starts, id))`). An empty `starts` returns an empty list, on a zero-row network as on any other (I-11, D3-46).
 4. Walk, below the kernel boundary (K-1, K-5), per start s in order. Binding rules:
@@ -160,3 +160,4 @@ Flowline 1 divides into 10 and 9, which join at 4, the outlet. `navigate_network
 - 2026-10-28, suite 0.1.0: description sweep before M3 closes. D3-157: the Signature places `dfs_paths` in `_kernels/sequential.py` and `R/kernel-sequential.R`, as the K-1 module table and K-10 do; neither file exists yet. D3-159, D3-172: the Signature states what the R body does without dating it. Unit-4 fixture pass: the D-3 and D-14 anchors leave Algorithm, since the function sorts nothing and returns no frame. D3-165: case `navigate_network_dfs_two_outlets_character_start` is dropped as the same call as `navigate_network_dfs_two_outlets_down`. The Remedies table matches `remedies.json` (D3-146). No R change in this run touches the function.
 - 2026-10-29 (M3 close run 3, reader round D3-201): H-01, H-02, H-03, H-04, H-05.
 - 2026-11-04 (M5 run 4 unit 6 SP-01, an implementer finding on a frozen description, P-4): the Postcondition on one-path elements states the "if" direction only. The "only if" direction fails where a flowline divides and its branches rejoin: on 1 → {2, 3}, 2 → 3, walked down, R returns `list(list(c(1, 2, 3)))`, one path, though 1 has two neighbors. SP-02: Remedies gains the Python-only `node_main_needs_flownetwork`, an agent-drafted key for a `hy_node` table in a main direction, which Python cannot convert until `to_flownetwork` is ported (BACKLOG M6).
+- 2026-11-05 (M6a run 1 unit 1 fix round, style S-01; RULES P-2, after a394915): the cycle Precondition and Algorithm step 1 say `make_index_ids()` runs the cycle check of `check_hy_graph` (its steps 4 to 8), not `check_hy_graph()`. No behavior change.
