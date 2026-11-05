@@ -38,20 +38,22 @@ if (file.exists(record)) {
   note("milestone record exists", FALSE, record)
 }
 
-# 3. No BACKLOG row under the milestone being closed.
+# 3. No BACKLOG row under the milestone being closed. A lettered record
+#    (M6a.md, one per function group) reads the unlettered section (## M6).
 backlog <- readLines(file.path("dev", "plan", "BACKLOG.md"), warn = FALSE)
 heads <- grep("^## ", backlog)
-this <- which(backlog[heads] == paste("##", milestone))
+section <- sub("[a-z]$", "", milestone)
+this <- which(backlog[heads] == paste("##", section))
 if (length(this)) {
   from <- heads[this] + 1
   to <- if (this < length(heads)) heads[this + 1] - 1 else length(backlog)
   rows <- backlog[from:to]
   rows <- rows[grepl("^\\|", rows) & !grepl("^\\| Item \\||^\\| ---", rows) &
     !grepl("^\\| none \\|", rows)]
-  note(sprintf("no BACKLOG row under %s", milestone), length(rows) == 0,
+  note(sprintf("no BACKLOG row under %s", section), length(rows) == 0,
     if (length(rows)) sprintf("%d rows", length(rows)) else "")
 } else {
-  note(sprintf("no BACKLOG row under %s", milestone), TRUE, "no section")
+  note(sprintf("no BACKLOG row under %s", section), TRUE, "no section")
 }
 
 for (r in results) {

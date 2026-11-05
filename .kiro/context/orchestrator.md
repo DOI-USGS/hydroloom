@@ -95,7 +95,8 @@ user-visible behavior change nothing names (RULES B-3). Never push.
 
 ## Reporting
 
-A milestone's done-check is `Rscript dev/done_check.R M<n>` at the end of a run, plus the
+A milestone's done-check is `Rscript dev/done_check.R M<n>` at the end of a run (`M6a` for
+a lettered record, which reads the `## M6` BACKLOG section), plus the
 Done-when items it cannot check (a reader round dispositioned, `R CMD check`), each read
 once and reported in one clause. When every item passes, the orchestrator writes the
 milestone's `## Summary` marked `DRAFT:` for the maintainer to edit, and no review file. When it fails, the orchestrator writes
