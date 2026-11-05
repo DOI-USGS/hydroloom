@@ -50,3 +50,17 @@ test_that("divergence check counts each flowline once per fromnode (D3-213)", {
   expect_s3_class(out, "hy_topo")
 
 })
+
+test_that("repeated (id, toid) pairs return before cycles (D3-166, D3-209)", {
+
+  # 3 -> 4 and 1 -> 2 repeat; 4 <-> 5 is a cycle not listed
+  x <- data.frame(id = c(3, 1, 3, 1, 2, 4, 5),
+    toid = c(4, 2, 4, 2, 0, 5, 4))
+
+  out <- check_hy_graph(x)
+
+  expect_equal(names(out), c("id", "toid"))
+  expect_equal(out$id, c(3L, 1L))
+  expect_equal(out$toid, c(4L, 2L))
+
+})

@@ -3204,9 +3204,10 @@ cases:
     supported_by: [r]
     generator: [r]
 
-  # R-only until M6 (D3-166): R returns TRUE; Python lists both rows as the
-  # repeated-pair table (M6 case, added with the check_hy_graph port;
-  # BACKLOG M6 row, D3-209).
+  # shared. The 1 -> 2 row repeated: one row, id 1, toid 2, the
+  # repeated-pair table (D3-166, D3-209). Not a B-5 raise, so R closes under
+  # B-3 and no [python] case is added (P-5 2026-11-04). Goes [r, python]
+  # with the other shared cases when check_hy_graph is in __all__ (A-18).
   - id: check_hy_graph_duplicated_edge
     function: check_hy_graph
     fixture: duplicated_edge.gpkg

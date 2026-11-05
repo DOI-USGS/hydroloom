@@ -44,8 +44,8 @@ problem it finds; it returns the problem rows (A-10).
 
 3. A repeated (`id`, `toid`) pair (always checked, D3-166, D3-209): a table with the
    columns `id` and `toid` only, one row per distinct pair held by more than one input
-   row, in order of each pair's first row in the input. It carries no geometry. Python
-   returns it from its first release and R in M6 (D3-166).
+   row, in order of each pair's first row in the input. It carries no geometry. Both
+   languages return it (D3-166).
 
 4. A cycle (always checked, D-8): the rows on a cycle, in input row order, with two
    columns appended (D-14). The cycle result carries no `row` column either: `id`
@@ -159,7 +159,7 @@ Any number of `divergence == 2` features at one node is valid.
    `divergence` is absent; otherwise evaluate checks 1 to 7 of Definition per row, joining
    labels with `"; "` in check order. If any row has a label, return those rows with
    `divergence_issue`, in input order. The repeated-pair and cycle checks do not run.
-3. Python (R in M6, D3-166): find the (`id`, `toid`) pairs held by more than one row. If
+3. Both languages (D3-166): find the (`id`, `toid`) pairs held by more than one row. If
    any, return them as a table of `id` and `toid`, one row per distinct pair, in order of
    each pair's first row in the input (D3-209). The cycle check does not run.
 4. Map identifiers to dense positions; keep the edges whose `toid` is an `id` (I-4).
@@ -182,9 +182,10 @@ the order of its rows, which follows the input (D-7). The repeated-pair table fo
 each pair's first row in the input. There is no sentinel: a terminal has an empty
 neighbor range (K-4). Row order of the result is input order (D-14).
 
-`sort_network()` and `make_index_ids()` call `check_hy_graph(x)` with the defaults on
-both routes, `hy_topo` and `hy_flownetwork`, and stop with `network_cycle` unless it
-returns `TRUE` (D-8, D3-41); their descriptions carry that stop. A cycle in a
+`sort_network()` and `make_index_ids()` run the cycle check of steps 4 to 8 on both
+routes, `hy_topo` and `hy_flownetwork`, and stop with `network_cycle` unless it returns
+`TRUE` (D-8, D3-41); their descriptions carry that stop. They do not run the
+repeated-pair check of step 3: a repeated pair is not a cycle. A cycle in a
 flownetwork, as in `loop2` and `flownetwork_cycle`, stops there. The `loop` fixture
 holds braided reaches that rejoin downstream and no cycle (D3-150), so
 `check_hy_graph_loop` returns `TRUE` and the `loop` cases of those functions return.
@@ -195,13 +196,10 @@ For every input that does not stop:
 
 - The result is `TRUE` or a table; it is `TRUE` exactly when no row is on a cycle,
   no (`id`, `toid`) pair is repeated, and, with `divergence_check`, no row has a
-  divergence issue. The repeated-pair clause holds in Python from its first release and
-  in R from M6 (D3-57, D3-166); until M6, R returns `TRUE` on a repeated pair on no
-  cycle.
+  divergence issue (D3-57, D3-166).
 - A repeated (`id`, `toid`) pair does not raise here, unlike every other function,
-  which raises at ingest (S-6, D3-57): Python returns the repeated-pair table, one row
-  of `id` and `toid` per distinct repeated pair (A-10, D3-209); R does so in M6
-  (D3-166).
+  which raises at ingest (S-6, D3-57): the function returns the repeated-pair table,
+  one row of `id` and `toid` per distinct repeated pair (A-10, D3-166, D3-209).
 - With `divergence_check`, a network with a divergence problem returns the divergence
   result only; its repeated pairs and cycles are not listed (D3-75).
 - A network with a repeated pair returns the repeated-pair table only; its cycles are
@@ -244,11 +242,9 @@ O(n).
 - No connections (all terminals): `TRUE`.
 - Duplicated row (the same `id`/`toid` twice, a flownetwork): SPEC S-6 makes a repeated
   pair an error, raised at ingest by every other function (D3-57). `check_hy_graph` is
-  the one function that does not raise on it: Python returns the pair as one row of the
-  repeated-pair table from its first release, and R does so in M6 (D3-166, D3-209). Until M6, R returns `TRUE` when
-  the edge is on no cycle and both copies, as cycle rows, when it is; the case
-  `check_hy_graph_duplicated_edge` holds R's `TRUE` until the Python-only case is added
-  when Python generates (M6).
+  the one function that does not raise on it: it returns the pair as one row of the
+  repeated-pair table, and the cycle check does not run (D3-166, D3-209); case
+  `check_hy_graph_duplicated_edge`, shared.
 - Node-topology input: stops with `needs_topo` in both languages (D3-45), cases
   `check_hy_graph_new_hope_node` and `check_hy_graph_network_node`; with
   `divergence_check`, only after the divergence check passes.
@@ -301,7 +297,8 @@ The `loop_check` warnings and message of 1.3.0 went with the argument and have n
 ## References
 
 - `R/check_hy_graph.R`: `check_hy_graph()`, `check_divergence_internal()`,
-  `add_divergence_issue()`, `check_cycles_internal()`, `scc_labels()`.
+  `add_divergence_issue()`, `check_repeated_pairs_internal()`,
+  `check_cycles_internal()`, `scc_labels()`.
 - `R/sort_network.R` (`sort_network.hy_topo`, `sort_network.hy_flownetwork`) and
   `R/make_index_ids.R` (`make_index_ids.hy_topo`, `make_index_ids.hy_flownetwork`): the
   callers that stop unless the result is `TRUE`.
@@ -403,3 +400,11 @@ which drains into the pair, is not returned.
   and before the cycle check; Python from its first release, R in M6 (D3-166). Signature
   gives four return values in check order, Algorithm gains step 3, and Postconditions
   and Edge cases restated; the `component` Postcondition is stated for the cycle result.
+- 2026-11-05 (M6a run 1 unit 1; R change, ROADMAP §4 S-6 row, D3-166, D3-209): R returns
+  the repeated-pair table, checked after the divergence check and before the cycle check,
+  as Python does. Signature item 3, Algorithm step 3, Postconditions, and the duplicated
+  row edge case restated as landed. `sort_network()` and `make_index_ids()` run the cycle
+  check alone, so their stop on a cycle is unchanged. Case
+  `check_hy_graph_duplicated_edge` regenerates to the one-row pair table and is shared:
+  not a B-5 raise, so R closes under B-3 and no `[python]` case is added (P-5
+  2026-11-04).

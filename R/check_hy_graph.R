@@ -58,7 +58,10 @@ required_atts_check_divergence <- c("id", "fromnode", "divergence")
 #' `divergence_fraction` sums to 1 across a `fromnode` group.
 #' @returns if no problems are found, returns TRUE. If problems are found,
 #' problem rows. Rows returned by the divergence check carry a
-#' `divergence_issue` column naming the failed checks. Rows
+#' `divergence_issue` column naming the failed checks. When an `id` and
+#' `toid` pair is held by more than one row, the result is a table of `id`
+#' and `toid` only, one row per repeated pair, in order of each pair's first
+#' row, without geometry. Rows
 #' returned by the cycle check are every row whose `id` and `toid` lie on a
 #' common cycle, in input order, with `component` (which cycle, numbered from
 #' 1 in byte order of each cycle's least identifier compared as text) and
@@ -100,13 +103,40 @@ check_hy_graph <- function(x, divergence_check = FALSE, fraction_tol = 1e-6) {
 
   }
 
+  check <- check_repeated_pairs_internal(x)
+
+  if (!is.null(check)) return(check)
+
   check_cycles_internal(x)
+
+}
+
+# The (id, toid) pairs held by more than one row of x: columns id and toid,
+# one row per distinct pair, in order of each pair's first row, no geometry
+# (D3-166, D3-209); NULL when there is none.
+check_repeated_pairs_internal <- function(x) {
+
+  if (!"toid" %in% names(x)) hy_representation_error("check_hy_graph requires toid. ",
+    hy_guidance_topo, call. = FALSE)
+
+  pair <- data.frame(id = x$id, toid = x$toid)
+
+  repeated <- duplicated(pair) | duplicated(pair, fromLast = TRUE)
+
+  if (!any(repeated)) return(NULL)
+
+  out <- pair[repeated & !duplicated(pair), , drop = FALSE]
+
+  rownames(out) <- NULL
+
+  out
 
 }
 
 # Rows of x whose id and toid lie on a common cycle, with `component` and
 # `reciprocal` appended (D-8, D3-54); TRUE when there is none. Builds its own
-# CSR index: make_index_ids() calls check_hy_graph().
+# CSR index: make_index_ids() and sort_network() call it directly, so a
+# repeated (id, toid) pair does not read as a cycle there.
 check_cycles_internal <- function(x) {
 
   if (!"toid" %in% names(x)) hy_representation_error("check_hy_graph requires toid. ",

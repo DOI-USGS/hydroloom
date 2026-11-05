@@ -317,7 +317,7 @@ sort_network.hy_flownetwork <- function(x, split = FALSE, outlets = NULL) {
 
   x <- check_hy_outlets(x, fix = FALSE)
 
-  if (!isTRUE(check_hy_graph(x))) {
+  if (!isTRUE(check_cycles_internal(x))) {
     stop("Some flowlines drain back into themselves: following toid downstream ",
       "returns to the flowline it started from (a cycle). ",
       "Run check_hy_graph() to list them, then correct their toid.")
@@ -339,7 +339,7 @@ sort_network.hy_topo <- function(x, split = FALSE, outlets = NULL) {
 
   x <- check_hy_outlets(x, fix = FALSE)
 
-  if (!isTRUE(check_hy_graph(x))) {
+  if (!isTRUE(check_cycles_internal(x))) {
     stop("Some flowlines drain back into themselves: following toid downstream ",
       "returns to the flowline it started from (a cycle). ",
       "Run check_hy_graph() to list them, then correct their toid.")

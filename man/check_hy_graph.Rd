@@ -22,7 +22,10 @@ described in details.}
 \value{
 if no problems are found, returns TRUE. If problems are found,
 problem rows. Rows returned by the divergence check carry a
-\code{divergence_issue} column naming the failed checks. Rows
+\code{divergence_issue} column naming the failed checks. When an \code{id} and
+\code{toid} pair is held by more than one row, the result is a table of \code{id}
+and \code{toid} only, one row per repeated pair, in order of each pair's first
+row, without geometry. Rows
 returned by the cycle check are every row whose \code{id} and \code{toid} lie on a
 common cycle, in input order, with \code{component} (which cycle, numbered from
 1 in byte order of each cycle's least identifier compared as text) and

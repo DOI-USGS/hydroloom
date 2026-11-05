@@ -61,6 +61,10 @@ Changes to behavior:
 - `sort_network()` and `add_topo_sort()` no longer stop with "runaway
   while loop" when `outlets` names a flowline upstream of another and
   divergences that rejoin lie above it.
+- `check_hy_graph()` returns a table of the `id` and `toid` pairs that
+  appear on more than one row, one row per pair, where it returned `TRUE`
+  or listed the repeated rows as cycle rows. It looks for repeated pairs
+  before cycles and lists cycles only when no pair repeats.
 
 hydroloom 1.3.0
 ==========
