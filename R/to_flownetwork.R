@@ -9,18 +9,12 @@
 #' for any `downmain` to be `FALSE`.
 #' @details
 #'
-#' Required attributes:
+#' Required attributes: `id` and `toid` or `fromnode` and `tonode`, `divergence`, `levelpath`
 #'
-#' `id` and `toid` or `fromnode` and `tonode`
-#'
-#' `divergence`
-#' an attribute containing 0, 1, or 2 where 0 indicates there is only one
-#' downstream connection, 1 is the main connection downstream
-#' of a diversion and 2 is secondary connection downstream of a diversion.
-#'
-#' `levelpath`,
-#' integer attribute which will have one and only one matching value upstream
-#' at a confluence.
+#' `divergence` holds 0, 1, or 2: 0 where there is only one downstream
+#' connection, 1 for the main connection downstream of a diversion, and 2 for
+#' a secondary connection downstream of a diversion. `levelpath` is an integer
+#' with one and only one matching value upstream at each confluence.
 #'
 #' @return data.frame "id", "toid", "upmain" and "downmain attributes. A check
 #' is run to ensure upmain and downmain are valid with one and only one upmain
