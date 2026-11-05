@@ -15,6 +15,11 @@ a prompt. The unit list here is the run (RULES P-5).
     1. <function or unit name> — <what lands: description | cases and expectations | R change (§4 row) | Python>
     2. …
 
+    ## Who does what
+
+    - Unit <n>: builder <agent>; reviewers <agents>, <one fix round | record only>;
+      `inst/` layers committed by <builder>; <reader> reads the binding diff since <sha>.
+
     ## BACKLOG rows pulled in
 
     - <row's Item, first clause> (BACKLOG <milestone>; §4 row <added | not needed>)

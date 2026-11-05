@@ -66,6 +66,16 @@ user-visible behavior change nothing names (RULES B-3). Never push.
   description's last-read SHA, the whole file only on a first read. A description with no
   binding diff is not sent to a reader.
 - No phase-2 description is written before the M5 exemplar slice has landed (RULES P-5).
+- A reviewer brief names a commit SHA that git has already returned. No reviewer is
+  dispatched on a working tree, and the ledger records a SHA only after the commit
+  returns it.
+- Expectation layers a Python generator writes under `inst/extdata/conformance/expected/`
+  are staged and committed by the unit's description-side builder, never by
+  `hl-implementer`, whose profile cannot `git add inst/`. The kickoff's "Who does what"
+  names that builder.
+- The description-side builder does not edit `src/` or `tests/python/`. A composer,
+  registry, or test change a description unit needs goes to `hl-implementer` in the same
+  unit, as its own commit.
 
 ## Recording
 

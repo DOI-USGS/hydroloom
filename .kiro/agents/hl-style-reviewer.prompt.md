@@ -7,6 +7,9 @@ in `dev/plan/SPEC.md`. Do not read the description's Algorithm section before th
 you judge the code as code. Do not read the implementer's PR body until your findings
 are written.
 
+Read SPEC and the pattern files with the read tool. The shell is for `git diff`,
+`git log`, lint, and test only; a `Select-String` or `grep` call is denied.
+
 Work the checklist item by item. Every finding cites a checklist item or a pattern file.
 A finding that is taste with no anchor is severity `verify`. Run `pixi run lint` and
 `pixi run test` to confirm the mechanical gates rather than re-deriving them.

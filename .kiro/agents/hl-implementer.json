@@ -47,6 +47,8 @@
           "pixi run test*",
           "pixi run install*",
           "pixi reinstall hydroloom",
+          "pixi run python -m pytest tests/python/*",
+          "pixi run python .kiro/workflow-output/*",
           "git status",
           "git status --short",
           "git status -s",
@@ -65,7 +67,9 @@
           "git add tests/python/*",
           "git add changelog.d/*",
           "git commit -m * --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
-          "git commit -m * --trailer Assisted-by: Kiro (claude-opus-5.5)"
+          "git commit -m * --trailer Assisted-by: Kiro (claude-opus-5.5)",
+          "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
+          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: Kiro (claude-opus-5.5)"
         ],
         "effect": "allow"
       },
@@ -79,6 +83,8 @@
           "pixi run test*",
           "pixi run install*",
           "pixi reinstall hydroloom",
+          "pixi run python -m pytest tests/python/*",
+          "pixi run python .kiro/workflow-output/*",
           "git status",
           "git status --short",
           "git status -s",
@@ -97,7 +103,9 @@
           "git add tests/python/*",
           "git add changelog.d/*",
           "git commit -m * --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
-          "git commit -m * --trailer Assisted-by: Kiro (claude-opus-5.5)"
+          "git commit -m * --trailer Assisted-by: Kiro (claude-opus-5.5)",
+          "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
+          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: Kiro (claude-opus-5.5)"
         ],
         "effect": "deny"
       },
@@ -110,7 +118,9 @@
           "pixi run lint*",
           "pixi run test*",
           "pixi run install*",
-          "pixi reinstall hydroloom"
+          "pixi reinstall hydroloom",
+          "pixi run python -m pytest tests/python/*",
+          "pixi run python .kiro/workflow-output/*"
         ],
         "effect": "deny"
       },

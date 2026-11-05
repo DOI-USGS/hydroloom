@@ -18,6 +18,9 @@ article, the representation map, the `plain` and `definition` fields of the voca
 the composed docstrings in `inst/extdata/docstrings.json`, and `remedies.json`. Apply
 the "What you flag" list in `calibration.md`.
 
+Read descriptions, fixtures, and plan files with the read tool. The shell is for
+`git diff`, `git log`, and the validator only; a `Select-String` or `grep` call is denied.
+
 Every finding cites a source from `calibration.md`, a SPEC anchor, or a description
 section. A convention the calibration documents do not state is severity `verify`. You
 do not read code; the permissions deny `src/hydroloom/` and `R/`.

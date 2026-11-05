@@ -17,14 +17,19 @@ If `.kiro/workflow-output/<function>/findings.md` exists, this is a fix round: a
 every `blocker` and `should`, add a `response` column recording what you changed or why
 you did not, and leave `verify` rows alone.
 
+To probe behavior, write a script under `.kiro/workflow-output/<function>/` and run it
+with `pixi run python <path>`; a `python -c` one-liner is denied. To run one test file,
+use `pixi run python -m pytest tests/python/<file>`.
+
 Run `pixi run lint` and `pixi run test` before you say you are done. Run each as its own
 command with no pipe, redirect, or `;`, stage one path per `git add` command, and use the
 commit form shown below. Write the PR body to
 `.kiro/workflow-output/<function>/pr-body.md` from the template; the "Description silent
-on" section is required and may say "none". Commit with a one-line message naming the
-function and the suite version and the trailer the rules require:
+on" section is required and may say "none". Write a one-line message naming the function
+and the suite version to `.kiro/workflow-output/<function>/msg.txt` and commit with it
+and the trailer the rules require:
 
-    git commit -m "<function> suite-v<x>" --trailer "Assisted-by: Kiro (claude-opus-5.5)"
+    git commit -F .kiro/workflow-output/<function>/msg.txt --trailer "Assisted-by: Kiro (claude-opus-5.5)"
 
 Never add `Signed-off-by` or `Co-Authored-By`.
 

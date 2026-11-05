@@ -19,6 +19,9 @@ key from §Remedies. Where the code had to decide something no binding section d
 record it under "Description silent on" as severity `verify`; that list is your most
 valuable output.
 
+Read SPEC, descriptions, and plan files with the read tool. The shell is for `git diff`,
+`git log`, lint, test, and the validator only; a `Select-String` or `grep` call is denied.
+
 Every finding cites a SPEC anchor or a description section. Write
 `.kiro/workflow-output/<function>/findings-spec.md` in the findings format. Your final
 message is the table, the silent list, and the VERDICT line. Finish with `send_message`
