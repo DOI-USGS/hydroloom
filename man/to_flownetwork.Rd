@@ -6,6 +6,7 @@
 \alias{to_flownetwork.hy}
 \alias{to_flownetwork.hy_node}
 \alias{to_flownetwork.hy_topo}
+\alias{to_flownetwork.hy_flownetwork}
 \alias{to_flownetwork.hy_leveled}
 \title{To Flownetwork}
 \usage{
@@ -18,6 +19,8 @@ to_flownetwork(x, warn_dendritic = TRUE)
 \method{to_flownetwork}{hy_node}(x, warn_dendritic = TRUE)
 
 \method{to_flownetwork}{hy_topo}(x, warn_dendritic = TRUE)
+
+\method{to_flownetwork}{hy_flownetwork}(x, warn_dendritic = TRUE)
 
 \method{to_flownetwork}{hy_leveled}(x, warn_dendritic = TRUE)
 }
@@ -33,8 +36,8 @@ for any \code{downmain} to be \code{FALSE}.}
 }
 \value{
 data.frame "id", "toid", "upmain" and "downmain attributes. A check
-is run to ensure upmain and downmain are valid with one and only one upmain
-and one and only one downmain from any given network element.
+is run to ensure upmain and downmain are valid with at most one upmain
+and at most one downmain from any given network element.
 }
 \description{
 converts an \code{hy} object into a flownetwork with "id", "toid",

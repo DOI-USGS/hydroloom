@@ -70,6 +70,21 @@ Changes to behavior:
   position, where it kept the value. Every function that calls `hy()`
   stops the same way. `is_dendritic()` stops on a repeated pair rather
   than reading it as a divergence.
+- `to_flownetwork()` takes its error and warning text from the shared
+  remedies catalog and names the flowlines by `id` where a flowline has two
+  main downstream paths or receives two main rivers, where it stopped with
+  "duplicated down mains?" or "duplicated up mains?". It accepts an `id`,
+  `toid` table that keeps every downstream connection, with `divergence` and
+  `levelpath`, again; it recursed without end on one. In such a table a
+  connection leaving the network is the main path only when no connection
+  of the same flowline inside it is. It stops when a flowline's rows
+  disagree in `divergence` or `levelpath`, and when `levelpath` is missing
+  where a connection is read, where `upmain` came back missing. A table with
+  `toid` and `levelpath` but no `divergence` gets the divergence error
+  rather than the advice to add levelpaths.
+- `hy_capabilities()` reports `to_flownetwork()` available on a node or
+  `toid` table that carries `divergence` and `levelpath`, such as
+  `new_hope` after `hy()`, which it ran on.
 
 hydroloom 1.3.0
 ==========

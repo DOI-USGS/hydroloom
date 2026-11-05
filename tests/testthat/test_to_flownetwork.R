@@ -7,7 +7,9 @@ test_that("to_flownetwork", {
 
   x <- add_toids(f, return_dendritic = TRUE)
 
-  expect_warning(to_flownetwork(x), "toid was provided and appears to be dendritic.")
+  expect_warning(to_flownetwork(x), "toid gives each flowline one downstream flowline")
+
+  expect_no_warning(to_flownetwork(x, warn_dendritic = FALSE))
 
   x <- to_flownetwork(f)
 

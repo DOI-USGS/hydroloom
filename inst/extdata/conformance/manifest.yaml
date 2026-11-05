@@ -62,6 +62,12 @@ functions:
     requires: algorithms/navigate_network_dfs.md#requires
     returns: traversal
     key: [start, order]
+  # One row per connection; rows follow input order of id, a flowline's
+  # connections in input order of its downstream flowlines (D-14).
+  to_flownetwork:
+    requires: algorithms/to_flownetwork.md#requires
+    returns: frame
+    key: [id, toid]
 cases:
   # hy ------------------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
@@ -5540,3 +5546,237 @@ cases:
     generator: [r]
     raises: error
     raises_key: index_ids_missing_main
+
+  # to_flownetwork ------------------------------------------------------------
+  # Every case is [r] until the Python port (M6a run 1 unit 5).
+
+  # worked example, node route: (1,2,T,T), (1,3,F,F), (2,4,T,T), (3,5,T,T),
+  # (4,6,T,T), (5,6,F,T), (6,0,F,T) as (id, toid, upmain, downmain)
+  - id: to_flownetwork_worked_example
+    function: to_flownetwork
+    fixture: to_flownetwork_worked_example.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # D-7, D-14: the same rows and flags in the new input order; 1 -> 3 before
+  # 1 -> 2, as 3 precedes 2 in the input (the row-order tie rule)
+  - id: to_flownetwork_worked_example_shuffled
+    function: to_flownetwork
+    fixture: to_flownetwork_worked_example_shuffled.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # node route on the real network: 832 connections from 746 flowlines
+  - id: to_flownetwork_new_hope
+    function: to_flownetwork
+    fixture: new_hope.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # S-6 single row: (1, 0, FALSE, TRUE)
+  - id: to_flownetwork_single_flowline
+    function: to_flownetwork
+    fixture: to_flownetwork_single_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # I-11: four typed columns, no rows
+  - id: to_flownetwork_zero_rows
+    function: to_flownetwork
+    fixture: to_flownetwork_zero_rows.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # the minor path 3 is not in the node table: 1 -> 2 alone, main path
+  - id: to_flownetwork_node_minor_absent
+    function: to_flownetwork
+    fixture: to_flownetwork_node_minor_absent.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # the main path 2 is not in the node table: 1 -> 3 alone, downmain FALSE,
+  # so 1 has no main downstream connection
+  - id: to_flownetwork_node_main_absent
+    function: to_flownetwork
+    fixture: to_flownetwork_node_main_absent.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # flownetwork route: the worked example's rows and flags
+  - id: to_flownetwork_edge_list
+    function: to_flownetwork
+    fixture: to_flownetwork_edge_list.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # 1 -> 3 leaves the table: (1,3) upmain FALSE, downmain FALSE, since 1 -> 2
+  # is the main path inside it
+  - id: to_flownetwork_minor_leaves
+    function: to_flownetwork
+    fixture: to_flownetwork_minor_leaves.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # 1 -> 2 leaves the table and 1 -> 3 is coded 2: (1,2) downmain TRUE
+  - id: to_flownetwork_main_leaves
+    function: to_flownetwork
+    fixture: to_flownetwork_main_leaves.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # topo route, dendritic toid: no 1 -> 3 row, every downmain TRUE; the
+  # toid_dendritic warning is asserted by the case below
+  - id: to_flownetwork_dendritic_toid
+    function: to_flownetwork
+    fixture: to_flownetwork_dendritic_toid.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: to_flownetwork_dendritic_toid_warns
+    function: to_flownetwork
+    fixture: to_flownetwork_dendritic_toid.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: warning
+    raises_key: toid_dendritic
+
+  # node table without levelpath: id and toid only, every connection kept,
+  # after the node_to_flownetwork_no_main warning (the case below)
+  - id: to_flownetwork_node_no_main
+    function: to_flownetwork
+    fixture: return_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: to_flownetwork_node_no_main_warns
+    function: to_flownetwork
+    fixture: return_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: warning
+    raises_key: node_to_flownetwork_no_main
+
+  # hy_topo with divergence and no levelpath
+  - id: to_flownetwork_topo_no_levelpath
+    function: to_flownetwork
+    fixture: single_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: needs_leveled
+
+  # hy_leveled with no divergence (warns toid_dendritic first)
+  - id: to_flownetwork_no_divergence
+    function: to_flownetwork
+    fixture: hy_leveled.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: flownetwork_divergence_required
+
+  - id: to_flownetwork_edge_list_no_levelpath
+    function: to_flownetwork
+    fixture: to_flownetwork_edge_list_no_levelpath.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: flownetwork_levelpath_required
+
+  # the two rows of 1 carry levelpath 6 and 5
+  - id: to_flownetwork_attribute_inconsistent
+    function: to_flownetwork
+    fixture: to_flownetwork_attribute_inconsistent.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: flownetwork_attribute_inconsistent
+
+  # I-9: levelpath missing on 3, at both ends of connections inside the table
+  - id: to_flownetwork_levelpath_missing
+    function: to_flownetwork
+    fixture: to_flownetwork_levelpath_missing.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: levelpath_missing
+
+  # 2 and 3 both coded 1 below 1
+  - id: to_flownetwork_two_main_paths
+    function: to_flownetwork
+    fixture: to_flownetwork_two_main_paths.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: downmain_divergence_conflict
+
+  # 4 and 5 both carry levelpath 6 into 6
+  - id: to_flownetwork_two_upmain
+    function: to_flownetwork
+    fixture: to_flownetwork_two_upmain.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: upmain_levelpath_conflict

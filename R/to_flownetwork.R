@@ -17,8 +17,8 @@
 #' with one and only one matching value upstream at each confluence.
 #'
 #' @return data.frame "id", "toid", "upmain" and "downmain attributes. A check
-#' is run to ensure upmain and downmain are valid with one and only one upmain
-#' and one and only one downmain from any given network element.
+#' is run to ensure upmain and downmain are valid with at most one upmain
+#' and at most one downmain from any given network element.
 #'
 #' @seealso [hy_flownetwork], [hy_leveled], [hy_node], [add_levelpaths()]
 #' @export
@@ -79,46 +79,113 @@ to_flownetwork.hy_node <- function(x, warn_dendritic = TRUE) {
 #' @export
 to_flownetwork.hy_topo <- function(x, warn_dendritic = TRUE) {
 
-  if (all(c(divergence, levelpath) %in% names(x)))
+  # with levelpath, the body runs and stops on a missing divergence itself
+  # (flownetwork_divergence_required, B-2)
+  if (levelpath %in% names(x))
     return(to_flownetwork.hy_leveled(x, warn_dendritic))
 
   hy_dispatch_error("to_flownetwork", "hy_leveled", x,
     "Use add_levelpaths() to add levelpath attributes.")
 }
 
+# A non-dendritic id/toid table with divergence and levelpath, the input the
+# function took before the hy class split (RULES B-3: it recursed without end).
+#' @name to_flownetwork
+#' @export
+to_flownetwork.hy_flownetwork <- function(x, warn_dendritic = TRUE) {
+
+  to_flownetwork.hy_leveled(x, warn_dendritic)
+}
+
 #' @name to_flownetwork
 #' @export
 to_flownetwork.hy_leveled <- function(x, warn_dendritic = TRUE) {
 
-  if ("toid" %in% names(x) && warn_dendritic) {
-    if (!any(duplicated(x$id)))
-      warning("toid was provided and appears to be dendritic.")
-  }
+  # Condition text is the remedies.json text of each key (A-10).
+  if (toid %in% names(x) && warn_dendritic && !any(duplicated(x$id)))
+    warning("toid gives each flowline one downstream flowline, so the minor ",
+      "paths (divergence 2) where a flowline splits are not in the table and ",
+      "downmain cannot mark them. Pass the network with fromnode and tonode, ",
+      "or as an id/toid table that keeps every downstream connection, to ",
+      "mark them.", call. = FALSE)
 
   if (fromnode %in% names(x) && !toid %in% names(x))
     x <- add_toids(as_hy_node(x), return_dendritic = FALSE)
 
-  if (!divergence %in% names(x)) stop("must provide a divergence attribute")
+  if (!divergence %in% names(x))
+    stop("to_flownetwork() sets downmain from divergence, which marks the ",
+      "main path 1 and minor paths 2 where a flowline splits; the network has ",
+      "no divergence column. Compute it with add_divergence() and call again.",
+      call. = FALSE)
 
-  if (!levelpath %in% names(x)) stop("must provide a levelpath attribute")
+  if (!levelpath %in% names(x))
+    stop("to_flownetwork() sets upmain from levelpath, the identifier of the ",
+      "main river each flowline lies on; the network has no levelpath column. ",
+      "Compute it with add_levelpaths() and call again.", call. = FALSE)
 
   x <- select(st_drop_geometry(x), all_of(c(id, toid, divergence, levelpath)))
 
+  attrs <- distinct(select(x, all_of(c(id, divergence, levelpath))))
+
+  if (anyDuplicated(attrs$id))
+    stop("These flowlines carry more than one value of divergence or ",
+      "levelpath across their rows: ",
+      paste(unique(attrs$id[duplicated(attrs$id)]), collapse = ", "),
+      ". Both describe a flowline, so every row of one id holds the same ",
+      "value. Correct those rows and call again.", call. = FALSE)
+
   x <- x |>
-    left_join(distinct(select(x, toid = id, toid_divergence = divergence)),
+    left_join(select(attrs, toid = id, toid_divergence = divergence),
       by = "toid") |>
-    left_join(distinct(select(x, all_of(c(toid = id, toid_level = levelpath)))),
-      by = "toid") |>
-    mutate(downmain = is.na(.data$toid_divergence) | .data$toid_divergence != 2) |>
-    mutate(upmain = !is.na(.data$toid_level) & .data$toid_level == levelpath) |> # friggin dplyr syntax
-    select(id, toid, upmain, downmain) |>
-    distinct()
+    left_join(select(attrs, all_of(c(toid = id, toid_level = levelpath))),
+      by = "toid")
+
+  # A connection to a flowline outside the table (I-4) has no divergence or
+  # levelpath to read.
+  inside <- x$toid %in% x$id
+
+  read <- unique(c(x$id[inside], x$toid[inside]))
+  lp_missing <- unique(x$id[is.na(x$levelpath) & x$id %in% read])
+
+  if (length(lp_missing))
+    stop("Column levelpath is missing on these flowlines: ",
+      paste(lp_missing, collapse = ", "),
+      ". upmain marks the upstream flowline that continues the levelpath of ",
+      "the flowline it drains to, so every connection needs levelpath at ",
+      "both ends. Compute it with add_levelpaths() and call again.",
+      call. = FALSE)
+
+  # A missing divergence on a downstream flowline reads as not a minor path.
+  dm_inside <- inside & (is.na(x$toid_divergence) | x$toid_divergence != 2)
+
+  # A connection leaving the table is the main path unless one inside is.
+  x$downmain <- dm_inside | (!inside & !x$id %in% x$id[dm_inside])
+  x$upmain <- inside & x$toid_level == x$levelpath
+
+  x <- distinct(select(x, id, toid, upmain, downmain))
 
   dm <- x[x$downmain, ]
   um <- x[x$upmain, ]
 
-  if (any(duplicated(dm$id))) stop("duplicated down mains?")
-  if (any(duplicated(um$toid))) stop("duplicated up mains?")
+  dm_repeat <- unique(dm$id[duplicated(dm$id)])
+
+  if (length(dm_repeat))
+    stop("These downstream flowlines are each read as the main path below one ",
+      "flowline: ", paste(dm$toid[dm$id %in% dm_repeat], collapse = ", "),
+      ". Where a flowline splits, one downstream flowline is the main path ",
+      "(divergence other than 2) and the rest are minor paths (divergence ",
+      "2); a downstream flowline outside the network is read as the main ",
+      "path unless one inside it is. Recompute divergence with ",
+      "add_divergence() and call again.", call. = FALSE)
+
+  um_repeat <- unique(um$toid[duplicated(um$toid)])
+
+  if (length(um_repeat))
+    stop("These upstream flowlines each continue the levelpath of the ",
+      "flowline they drain to: ", paste(um$id[um$toid %in% um_repeat], collapse = ", "),
+      ". Where flowlines join, one upstream flowline carries the downstream ",
+      "flowline's levelpath, the main river, and the rest join it. Recompute ",
+      "levelpath with add_levelpaths() and call again.", call. = FALSE)
 
   # to_flownetwork() is the user-facing producer: drop hy round-trip
   # metadata so the result is a topology-only junction table.

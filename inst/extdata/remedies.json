@@ -446,6 +446,132 @@
       "r_class": "hydroloom_representation_error",
       "python_class": "RepresentationError"
     },
+    "needs_leveled": {
+      "kind": "error",
+      "message": "{function}() requires hy_leveled.\n  Current input is: {current}.\n  Use add_levelpaths() to add levelpath attributes.",
+      "message_python": "{function}() needs levelpath, the identifier of the main river each flowline lies on, and the network (representation {current}) has none. All rows are affected. Compute it with add_levelpaths(), building toid first with add_toids() where the network has none, and call again.",
+      "placeholders": {
+        "function": "the function called",
+        "current": "the representation of the input, as hy_network_type() returns it in R and representation() in Python"
+      },
+      "condition": "The function follows each flowline's levelpath, the identifier of the main river it lies on, and the network has no levelpath column. Where it also has no toid or fromnode/tonode, the representation is hy, and toid comes first.",
+      "rows": "all",
+      "fix": "add_levelpaths(), after add_toids() where the network has no toid, then call again.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<fn>() requires hy_leveled.\n  Current input is: <type>.\n  Use add_levelpaths() to add levelpath attributes.",
+        "<fn>() requires hy_leveled.\n  Current input is: <type>.\n  Use add_toids() then add_levelpaths() to enrich the network."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "toid_dendritic": {
+      "kind": "warning",
+      "message": "toid gives each flowline one downstream flowline, so the minor paths (divergence 2) where a flowline splits are not in the table and downmain cannot mark them. Pass the network with fromnode and tonode, or as an id/toid table that keeps every downstream connection, to mark them.",
+      "placeholders": {},
+      "condition": "to_flownetwork() was given a toid with one downstream flowline per flowline, so the connections into minor paths are absent and every downmain it can set is on a main path. The result is correct for the connections present; the minor paths are missing from it.",
+      "rows": "all",
+      "fix": "Call to_flownetwork() on the network's fromnode/tonode, or on an id/toid table that keeps every downstream connection.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "toid gives each flowline one downstream flowline, so the minor paths (divergence 2) where a flowline splits are not in the table and downmain cannot mark them. Pass the network with fromnode and tonode, or as an id/toid table that keeps every downstream connection, to mark them."
+      ],
+      "python_class": "HydroloomWarning"
+    },
+    "flownetwork_divergence_required": {
+      "kind": "error",
+      "message": "to_flownetwork() sets downmain from divergence, which marks the main path 1 and minor paths 2 where a flowline splits; the network has no divergence column. Compute it with add_divergence() and call again.",
+      "placeholders": {},
+      "condition": "downmain marks the main path where a flowline splits into two or more downstream flowlines, read from the downstream flowlines' divergence, and the network has no divergence column.",
+      "rows": "all",
+      "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "to_flownetwork() sets downmain from divergence, which marks the main path 1 and minor paths 2 where a flowline splits; the network has no divergence column. Compute it with add_divergence() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "flownetwork_levelpath_required": {
+      "kind": "error",
+      "message": "to_flownetwork() sets upmain from levelpath, the identifier of the main river each flowline lies on; the network has no levelpath column. Compute it with add_levelpaths() and call again.",
+      "placeholders": {},
+      "condition": "upmain marks the upstream flowline that continues the main river where flowlines join, read from levelpath, and the network has no levelpath column.",
+      "rows": "all",
+      "fix": "add_levelpaths() to compute levelpath.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "to_flownetwork() sets upmain from levelpath, the identifier of the main river each flowline lies on; the network has no levelpath column. Compute it with add_levelpaths() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "flownetwork_attribute_inconsistent": {
+      "kind": "error",
+      "message": "These flowlines carry more than one value of divergence or levelpath across their rows: {rows}. Both describe a flowline, so every row of one id holds the same value. Correct those rows and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose rows disagree"
+      },
+      "condition": "In an id/toid table that keeps every downstream connection, a flowline above a divergence has one row per downstream flowline. divergence and levelpath describe the flowline, not the connection, and its rows give it more than one value of one of them, so no one value can be read.",
+      "rows": "the flowlines whose rows disagree, by id",
+      "fix": "Give every row of each listed id the same divergence and levelpath.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines carry more than one value of divergence or levelpath across their rows: <rows>. Both describe a flowline, so every row of one id holds the same value. Correct those rows and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "levelpath_missing": {
+      "kind": "error",
+      "message": "Column levelpath is missing on these flowlines: {rows}. upmain marks the upstream flowline that continues the levelpath of the flowline it drains to, so every connection needs levelpath at both ends. Compute it with add_levelpaths() and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines at either end of a connection whose levelpath is missing"
+      },
+      "condition": "levelpath is missing on one or more flowlines at an end of a connection inside the network, so whether the connection continues the main river cannot be told there (I-9).",
+      "rows": "the flowlines at either end of a connection whose levelpath is missing, by id",
+      "fix": "add_levelpaths() to compute levelpath.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column levelpath is missing on these flowlines: <rows>. upmain marks the upstream flowline that continues the levelpath of the flowline it drains to, so every connection needs levelpath at both ends. Compute it with add_levelpaths() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "downmain_divergence_conflict": {
+      "kind": "error",
+      "message": "These downstream flowlines are each read as the main path below one flowline: {rows}. Where a flowline splits, one downstream flowline is the main path (divergence other than 2) and the rest are minor paths (divergence 2); a downstream flowline outside the network is read as the main path unless one inside it is. Recompute divergence with add_divergence() and call again.",
+      "placeholders": {
+        "rows": "the ids of the downstream flowlines at each split with more than one main path"
+      },
+      "condition": "At one or more splits two or more downstream flowlines are coded other than 2, or two or more lie outside the network with none inside coded other than 2, so the flowline above has more than one main downstream connection.",
+      "rows": "the downstream flowlines at each such split, by id",
+      "fix": "add_divergence(), given the coastal and inland outlets, to recompute divergence.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These downstream flowlines are each read as the main path below one flowline: <rows>. Where a flowline splits, one downstream flowline is the main path (divergence other than 2) and the rest are minor paths (divergence 2); a downstream flowline outside the network is read as the main path unless one inside it is. Recompute divergence with add_divergence() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "upmain_levelpath_conflict": {
+      "kind": "error",
+      "message": "These upstream flowlines each continue the levelpath of the flowline they drain to: {rows}. Where flowlines join, one upstream flowline carries the downstream flowline's levelpath, the main river, and the rest join it. Recompute levelpath with add_levelpaths() and call again.",
+      "placeholders": {
+        "rows": "the ids of the upstream flowlines at each confluence where more than one shares the downstream flowline's levelpath"
+      },
+      "condition": "At one or more confluences two or more upstream flowlines carry the levelpath of the flowline they drain to, so that flowline has more than one main upstream connection.",
+      "rows": "the upstream flowlines at each such confluence, by id",
+      "fix": "add_levelpaths() to recompute levelpath.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These upstream flowlines each continue the levelpath of the flowline they drain to: <rows>. Where flowlines join, one upstream flowline carries the downstream flowline's levelpath, the main river, and the rest join it. Recompute levelpath with add_levelpaths() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "divergence_check_missing_columns": {
       "kind": "error",
       "message": "check_hy_graph: divergence_check requires attributes: {columns}",

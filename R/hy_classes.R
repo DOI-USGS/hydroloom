@@ -785,7 +785,8 @@ hy_requires <- local({
     # representation conversions
     add_toids               = none("hy_node"),
     make_node_topology      = topo(),
-    to_flownetwork          = none("hy_leveled", "divergence"),
+    to_flownetwork          = none(c("hy_topo", "hy_node", "hy_flownetwork"),
+      c("divergence", "levelpath")),
 
     # topology operations (edge list)
     sort_network            = topo(fn_topo),

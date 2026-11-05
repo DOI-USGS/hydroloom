@@ -84,7 +84,7 @@ phase-1 entry is its description's `requires` (D3-42); the other entries keep hy
 | --- | --- | --- | --- |
 | `add_toids` | hy_node | | |
 | `make_node_topology` | hy_topo | | hy_node: `add_toids` |
-| `to_flownetwork` | hy_leveled | `divergence` | |
+| `to_flownetwork` | hy_topo, hy_node, hy_flownetwork | `divergence`, `levelpath` | |
 | `sort_network` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `add_topo_sort` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `add_levelpaths` | hy_topo | | hy_node: `add_toids` |
@@ -312,3 +312,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
   that their row counts and named rows refer to `hy_requires`, with Python reporting
   only its `@requires` registry rows (B-4). No binding section changes.
 - 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row (D3-57, D3-209, RULES B-1): R `hy()` raises `id_toid_pair_repeated` at ingest, as Python does. Cases `hy_capabilities_duplicated_edge` and `hy_capabilities_duplicated_edge_conversions`, whose `prepare: hy` now raises in both harnesses, are dropped and their layers deleted; the duplicated-row and divergence Edge cases are restated. No binding change.
+- 2026-11-05, suite 0.1.0, M6a run 1 unit 4 (A-4, BACKLOG M6 code-table row, the `to_flownetwork` row only; RULES P-2): the `to_flownetwork` row of the code table is `algorithms/to_flownetwork.md`'s `requires`, the `hy_topo`, `hy_node`, and `hy_flownetwork` patterns with `divergence` and `levelpath`, in place of 1.3.0's `hy_leveled` with `divergence`. The `to_flownetwork` row of the `new_hope` node and topo cases becomes available; no binding section changes.

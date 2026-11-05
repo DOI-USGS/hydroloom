@@ -850,9 +850,10 @@ fixture(data.frame(
   "one connection on two rows that differ in downmain: a repeated (id, toid) pair, which raises at ingest (S-6, D3-57)",
   c("S-6", "I-6"))
 
-# return_divergence as an id, toid edge list with the main flags to_flownetwork()
-# gives: downmain FALSE on the minor connections out of 1 and 6, upmain FALSE
-# on the minor connections into 4 (from 7) and 5 (from 9).
+# return_divergence as an id, toid edge list with main flags set by hand:
+# downmain FALSE on the minor connections out of 1 and 6, upmain FALSE on the
+# minor connections into 4 (from 7) and 5 (from 9). to_flownetwork() would
+# also set upmain FALSE on 1 -> 6 and 6 -> 8, since each starts a levelpath.
 fixture(data.frame(
   id = c(1L, 1L, 2L, 3L, 4L, 5L, 6L, 6L, 7L, 8L, 9L, 10L),
   toid = c(2L, 6L, 3L, 4L, 5L, 10L, 7L, 8L, 4L, 9L, 5L, 0L),
@@ -1374,6 +1375,102 @@ fixture(data.frame(
   "sort_divergence_leaves with the two rows of 2 swapped",
   "the connection leaving the table (2 -> 9) before the one inside it (2 -> 3): the walk and path split are unchanged (D-7)",
   c("I-4", "D-7"))
+
+# Function fixtures: to_flownetwork (algorithms/to_flownetwork.md) -----------
+
+# add_toids_worked_example with levelpath, named for the most downstream
+# flowline on each path: the main path 1, 2, 4, 6 is levelpath 6 and the
+# minor path 3, 5, which rejoins at 6, is levelpath 5.
+tfw <- data.frame(
+  id = 1:6,
+  fromnode = c(10L, 20L, 20L, 30L, 40L, 50L),
+  tonode = c(20L, 30L, 40L, 50L, 50L, 60L),
+  divergence = c(0L, 1L, 2L, 0L, 0L, 0L),
+  levelpath = c(6L, 6L, 5L, 6L, 5L, 6L))
+
+fixture(tfw, "to_flownetwork_worked_example",
+  "synthetic; the worked example in algorithms/to_flownetwork.md (add_toids_worked_example with levelpath)",
+  "a node table with a divergence at node 20 (main 2, minor 3) rejoining at node 50: downmain FALSE on 1 -> 3, upmain FALSE on 5 -> 6")
+
+# The add_toids_worked_example_shuffled permutation, no seed (D-15).
+fixture(tfw[c(5, 3, 6, 1, 4, 2), ], "to_flownetwork_worked_example_shuffled",
+  "to_flownetwork_worked_example with rows reordered 5, 3, 6, 1, 4, 2",
+  "the same network in another row order: the same rows and flags, in the new input order, 1 -> 3 before 1 -> 2",
+  c("D-7", "D-14"))
+
+fixture(tfw[1, ], "to_flownetwork_single_flowline",
+  "first row of to_flownetwork_worked_example",
+  "S-6 single-row network on the node route: one terminal row, upmain FALSE, downmain TRUE",
+  c("S-6", "I-4"))
+
+fixture(tfw[0, ], "to_flownetwork_zero_rows",
+  "to_flownetwork_worked_example with no rows",
+  "I-11 zero rows on the node route: id, toid, upmain, downmain typed with no rows",
+  "I-11")
+
+fixture(tfw[-3, ], "to_flownetwork_node_minor_absent",
+  "to_flownetwork_worked_example without the minor path 3",
+  "a divergence whose minor branch is not in the node table: 1 has one connection, to 2, and it is the main path")
+
+fixture(tfw[-2, ], "to_flownetwork_node_main_absent",
+  "to_flownetwork_worked_example without the main path 2",
+  "a divergence whose main branch is not in the node table: 1 has one connection, to the minor path 3, with downmain FALSE")
+
+fixture(within(tfw, divergence[3] <- 1L), "to_flownetwork_two_main_paths",
+  "to_flownetwork_worked_example with id 3 divergence 1",
+  "a split with two downstream flowlines coded other than 2: raises downmain_divergence_conflict naming 2 and 3")
+
+fixture(within(tfw, levelpath[5] <- 6L), "to_flownetwork_two_upmain",
+  "to_flownetwork_worked_example with id 5 levelpath 6",
+  "a confluence at node 50 where both upstream flowlines carry the downstream levelpath: raises upmain_levelpath_conflict naming 4 and 5")
+
+fixture(within(tfw, levelpath[3] <- NA_integer_), "to_flownetwork_levelpath_missing",
+  "to_flownetwork_worked_example with id 3 levelpath missing",
+  "a missing levelpath at both ends of connections inside the table: raises levelpath_missing naming 3",
+  "I-9")
+
+# The worked example as an id, toid edge list with every downstream
+# connection kept; divergence and levelpath on every row of a flowline.
+tfe <- data.frame(
+  id = c(1L, 1L, 2L, 3L, 4L, 5L, 6L),
+  toid = c(2L, 3L, 4L, 5L, 6L, 6L, 0L),
+  divergence = c(0L, 0L, 1L, 2L, 0L, 0L, 0L),
+  levelpath = c(6L, 6L, 6L, 5L, 6L, 5L, 6L))
+
+fixture(tfe, "to_flownetwork_edge_list",
+  "to_flownetwork_worked_example as an id, toid edge list with divergence and levelpath",
+  "a flownetwork input: the same rows and flags as the node route",
+  "I-6")
+
+fixture(tfe[tfe$id != 3, ], "to_flownetwork_minor_leaves",
+  "to_flownetwork_edge_list without the row of the minor path 3, so 1 -> 3 leaves the table",
+  "a divergence whose minor branch leaves the table: 1 -> 2 is the main path, 1 -> 3 is not",
+  c("I-4", "I-6"))
+
+fixture(tfe[tfe$id != 2, ], "to_flownetwork_main_leaves",
+  "to_flownetwork_edge_list without the row of the main path 2, so 1 -> 2 leaves the table",
+  "a divergence whose main branch leaves the table: 1 -> 3 is coded 2, so 1 -> 2 is the main path",
+  c("I-4", "I-6"))
+
+fixture(within(tfe, levelpath[2] <- 5L), "to_flownetwork_attribute_inconsistent",
+  "to_flownetwork_edge_list with levelpath 5 on the second row of 1",
+  "the two rows of 1 disagree in levelpath: raises flownetwork_attribute_inconsistent naming 1",
+  "I-6")
+
+fixture(tfe[, c("id", "toid", "divergence")], "to_flownetwork_edge_list_no_levelpath",
+  "to_flownetwork_edge_list without levelpath",
+  "a flownetwork with divergence and no levelpath: raises flownetwork_levelpath_required",
+  "I-6")
+
+# The worked example's main-path toid, one downstream flowline per flowline.
+fixture(data.frame(
+  id = 1:6,
+  toid = c(2L, 4L, 5L, 6L, 6L, 0L),
+  divergence = c(0L, 1L, 2L, 0L, 0L, 0L),
+  levelpath = c(6L, 6L, 5L, 6L, 5L, 6L)),
+  "to_flownetwork_dendritic_toid",
+  "to_flownetwork_worked_example with the dendritic toid add_toids() builds",
+  "a dendritic toid with divergence and levelpath: warns toid_dendritic; 1 -> 3 is absent, so every downmain is TRUE")
 
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
