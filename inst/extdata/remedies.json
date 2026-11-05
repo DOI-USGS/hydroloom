@@ -4,12 +4,12 @@
     "needs_topo": {
       "kind": "error",
       "message": "{function}() requires hy_topo.\n  Current input is: {current}.\n  Use add_toids() to build toid from fromnode/tonode, or hy(x, add_topo = TRUE).",
-      "message_python": "{function}() needs toid, each flowline's downstream flowline, and the network (representation {current}) has neither toid nor the fromnode/tonode identifiers to build it from. All rows are affected. Add a toid column and call again.",
+      "message_python": "{function}() needs toid, each flowline's downstream flowline, and the network (representation {current}) has none. All rows are affected. Add a toid column, or build it from fromnode/tonode with add_toids(), and call again.",
       "placeholders": {
         "function": "the function called",
         "current": "the representation of the input, as hy_network_type() returns it in R and representation() in Python"
       },
-      "condition": "The function needs each flowline's downstream flowline (toid), and the network has neither toid nor fromnode/tonode, the identifiers of the points at each end of every flowline that add_toids() builds toid from; the representation is then hy. Where the network has fromnode/tonode, the functions convert it themselves, except check_hy_graph() in R, which stops here with representation hy_node; add_toids() fixes that case. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
+      "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph(), which stops here in both languages (D3-45); add_toids() builds toid for it. Where the network has neither, the representation is hy. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column giving each flowline's downstream flowline, then call again.",
       "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph"],
@@ -66,7 +66,7 @@
       "condition": "Keeping only the main path where a flowline splits into two or more downstream flowlines (a divergence) needs the divergence column, which marks the main path 1 and minor paths 2; the network has none. To keep every path instead, to_flownetwork() needs no divergence.",
       "rows": "all",
       "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
-      "raised_by": ["add_toids", "sort_network", "add_topo_sort", "check_hy_graph"],
+      "raised_by": ["add_toids", "sort_network", "add_topo_sort"],
       "languages": ["r", "python"],
       "r_text": [
         "To remove non dendritic paths, a divergence attribute is required."
@@ -83,7 +83,10 @@
       "rows": "the rows where divergence is missing",
       "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
       "raised_by": [
-        "add_toids"
+        "add_toids",
+        "sort_network",
+        "add_topo_sort",
+        "hy"
       ],
       "languages": [
         "r",
@@ -104,7 +107,10 @@
       "rows": "the rows of the downstream flowlines at each split whose divergence coding is broken",
       "fix": "add_divergence(), given the coastal and inland outlets, to recompute divergence.",
       "raised_by": [
-        "add_toids"
+        "add_toids",
+        "sort_network",
+        "add_topo_sort",
+        "hy"
       ],
       "languages": [
         "r",
@@ -201,12 +207,12 @@
       "rows": "the rows with a missing toid",
       "fix": "Convert id and toid to one type before the call.",
       "raised_by": ["hy"],
-      "languages": ["r", "python"],
+      "languages": ["r"],
       "r_text": [
         "Can't convert `replace` <double> to match type of `data` <character>."
       ],
       "r_text_from": "vctrs",
-      "python_class": "TypeError"
+      "python_class": null
     },
     "no_outlet": {
       "kind": "warning",
@@ -618,19 +624,20 @@
       "python_class": "HydroloomError"
     },
     "no_id_column": {
-      "kind": "warning",
+      "kind": "error",
       "message": "No column was recognized as the identifier id (of each catchment or flowline). Rename the identifier column to id, or register its name as an alias of id.",
       "placeholders": {},
-      "condition": "No input column is id or one of its aliases, so the catchments or flowlines have no identifier. Registering the identifier column's name as an alias of id (hydroloom_names() in R, register_names() in Python) is the alternative to renaming it.",
+      "condition": "No input column is id or one of its aliases, so the catchments or flowlines have no identifier. Registering the identifier column's name as an alias of id (hydroloom_names() in R, register_names() in Python) is the alternative to renaming it. In R, hy() warns and returns the table with its names unchanged until the M6 change brings it to the raise (D3-147).",
       "rows": "all",
       "fix": "Rename the identifier column to id.",
-      "raised_by": ["hy"],
+      "raised_by": ["hy", "hy_network_type"],
       "languages": ["r", "python"],
       "r_text": [
         "Unknown or uninitialised column: `id`."
       ],
       "r_text_from": "tibble",
-      "python_class": "HydroloomWarning"
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
     },
     "identifier_mixed_type": {
       "kind": "error",
@@ -658,7 +665,8 @@
       "rows": "the rows whose value has a fractional part",
       "fix": "Correct the values, or cast the column to text, before hy().",
       "raised_by": [
-        "hy"
+        "hy",
+        "hy_network_type"
       ],
       "languages": [
         "r",
@@ -782,9 +790,9 @@
       "kind": "error",
       "message": "must be an hy object",
       "placeholders": {},
-      "condition": "The table did not come from hy(), or hy() found flowlines repeated at divergences and returned a flownetwork, whose original names hy_reverse() does not restore.",
+      "condition": "The table did not come from hy().",
       "rows": "all",
-      "fix": "Call hy_reverse() on the object hy() returned. For a flownetwork no call restores the original names today.",
+      "fix": "Call hy_reverse() on the object hy() returned.",
       "raised_by": ["hy_reverse"],
       "languages": ["r"],
       "r_text": [
