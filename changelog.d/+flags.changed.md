@@ -1,0 +1,1 @@
+A flag column (`terminal_flag`, `start_flag`, `upmain`, `downmain`) must hold 0/1 or `True`/`False` on every row. `as_hy` raises `flag_value_not_binary` on a missing value or any other value, naming the column and the rows by `id`, where it warned and returned the column as it arrived; a flag column is always plain `bool`, never nullable `boolean`.

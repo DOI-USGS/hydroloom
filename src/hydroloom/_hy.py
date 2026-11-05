@@ -315,38 +315,36 @@ def _float_identifiers(values: pd.Series, column: Any) -> list[str | None]:
 
 
 def _flag_values(values: pd.Series, column: Any, ids: pd.Series) -> pd.Series:
-    """Return a numeric 0/1 flag column as boolean (M-18).
+    """Return a 0/1 or boolean flag column as plain ``bool`` (M-18).
 
-    ``bool`` when no value is missing, nullable ``boolean`` otherwise. A
-    numeric column holding another value warns and is returned as it arrives;
-    a non-numeric column is returned as it arrives.
+    A flag is true or false on every row: a missing value or a value other
+    than 0, 1, True, False raises ``flag_value_not_binary`` naming the rows
+    (RULES B-1). A column of another type is returned as it arrives.
     """
     dtype = values.dtype
     types = pd.api.types
-    numeric = types.is_integer_dtype(dtype) or types.is_float_dtype(dtype)
-    if types.is_bool_dtype(dtype) or not numeric:
+    if dtype == bool:
+        return values
+    readable = (
+        types.is_integer_dtype(dtype)
+        or types.is_float_dtype(dtype)
+        or types.is_bool_dtype(dtype)
+    )
+    if not readable:
         return values
 
     number = values.to_numpy(dtype=np.float64, na_value=np.nan)
-    missing = np.isnan(number)
-    other = ~missing & (number != 0) & (number != 1)
-    if other.any():
-        warnings.warn(
+    bad = np.isnan(number) | ((number != 0) & (number != 1))
+    if bad.any():
+        raise HydroloomError(
             msg(
                 "flag_value_not_binary",
                 column=column,
-                rows=_join(ids[other].tolist()),
-            ),
-            HydroloomWarning,
-            stacklevel=_stack_level(),
+                rows=_join(ids[bad].tolist()),
+            )
         )
-        return values
 
-    flags = pd.Series(number == 1, index=values.index)
-    if missing.any():
-        flags = flags.astype("boolean").mask(missing)
-
-    return flags
+    return pd.Series(number == 1, index=values.index)
 
 
 def _true(values: pd.Series) -> NDArray[np.bool_]:

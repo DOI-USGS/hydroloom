@@ -330,26 +330,33 @@ def test_permanent_identifier_beside_id_is_not_a_conflict():
 
 
 def test_flag_coding():
-    """1/0 flags become bool, nullable boolean with a missing value (M-18)."""
+    """1/0 and boolean flags become plain bool (M-18)."""
     table = pd.DataFrame(
-        {"id": [1, 2, 3], "StartFlag": [1, 0, 1], "TerminalFl": [0, np.nan, 1]}
+        {
+            "id": [1, 2, 3],
+            "StartFlag": [1, 0, 1],
+            "TerminalFl": pd.array([False, True, False], dtype="boolean"),
+        }
     )
 
     out = as_hy(table)
 
     assert out["start_flag"].dtype == bool
-    assert out["terminal_flag"].dtype == "boolean"
-    assert out["terminal_flag"].isna().tolist() == [False, True, False]
+    assert out["terminal_flag"].dtype == bool
+    assert out["start_flag"].tolist() == [True, False, True]
 
 
-def test_flag_not_binary_warns_and_passes_through():
-    """A flag coded other than 0/1 warns and stays as it arrives (D3-152)."""
-    table = pd.DataFrame({"id": [1, 2], "TerminalFl": [0, 2]})
+@pytest.mark.parametrize(
+    "values",
+    [[0, 2], [0, np.nan], pd.array([False, None], dtype="boolean")],
+    ids=["other-value", "nan", "boolean-na"],
+)
+def test_flag_missing_or_not_binary_raises(values):
+    """A missing flag value or one other than 0/1 raises (RULES B-1)."""
+    table = pd.DataFrame({"id": [1, 2], "TerminalFl": values})
 
-    with pytest.warns(HydroloomWarning, match="Flag column TerminalFl"):
-        out = as_hy(table)
-
-    assert out["terminal_flag"].tolist() == [0, 2]
+    with pytest.raises(HydroloomError, match="Flag column TerminalFl .* rows: 2\\."):
+        as_hy(table)
 
 
 # representation --------------------------------------------------------------
@@ -675,12 +682,10 @@ def test_representation_ignores_toid_values(drawn):
     ("function", "table"),
     [
         (as_hy, pd.DataFrame({"nhdplusid": [1], "featureid": [1]})),
-        (as_hy, pd.DataFrame({"id": [1, 2], "TerminalFl": [0, 2]})),
         (representation, pd.DataFrame({"nhdplusid": [1], "featureid": [1]})),
     ],
     ids=[
         "as_hy-name_alias_duplicate",
-        "as_hy-flag_value_not_binary",
         "representation-name_alias_duplicate",
     ],
 )

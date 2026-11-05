@@ -72,7 +72,7 @@ test_that("a warning key matches its r_text with placeholders as wildcards", {
   skip_if_no_conformance()
 
   expect_true(warning_matches_key(
-    "Flag column TerminalFl holds values other than 0, 1, or missing on these rows: 20, 30. The column is left as it arrives, not read as true and false. Recode those values to 0 or 1 and call again.",
+    "Flag column TerminalFl holds a value other than 0 or 1 (TRUE or FALSE) on these rows: 20, 30. A flag is true or false on every row, and a missing value is neither. Recode those values and call again.",
     "flag_value_not_binary"))
   expect_true(warning_matches_key(
     "Duplicate names found when aligning with hydroloom conventions \n using featureid from nhdplusid, featureid",

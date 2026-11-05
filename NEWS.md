@@ -20,6 +20,10 @@ Changes that do not alter output:
 
 Changes to behavior:
 
+- A flag column (`terminal_flag`, `start_flag`, `upmain`, `downmain`) must hold
+  0/1 or `TRUE`/`FALSE` on every row. `hy()` stops on a missing value or any
+  other value, naming the column and the rows by `id`, where it warned and
+  left the column as it arrived.
 - Row order and neighbor order are deterministic. `sort_network()`,
   `add_topo_sort()`, `make_index_ids()`, and `navigate_network_dfs()`
   order ties by identifier compared as text instead of by input row.

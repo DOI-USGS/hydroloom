@@ -695,21 +695,21 @@
       "python_class": "HydroloomError"
     },
     "flag_value_not_binary": {
-      "kind": "warning",
-      "message": "Flag column {column} holds values other than 0, 1, or missing on these rows: {rows}. The column is left as it arrives, not read as true and false. Recode those values to 0 or 1 and call again.",
+      "kind": "error",
+      "message": "Flag column {column} holds a value other than 0 or 1 (TRUE or FALSE) on these rows: {rows}. A flag is true or false on every row, and a missing value is neither. Recode those values and call again.",
       "placeholders": {
         "column": "the flag column",
-        "rows": "the ids of the rows whose value is not 0, 1, or missing"
+        "rows": "the ids of the rows whose value is missing or not 0, 1, TRUE, FALSE"
       },
-      "condition": "A flag column (terminal_flag, start_flag, upmain, downmain) arrives as numbers and one or more values is not 0, 1, or missing, so the column cannot be read as true and false without changing a value. hy() leaves the column as it arrives and warns.",
-      "rows": "the rows whose value is not 0, 1, or missing, by id",
-      "fix": "Recode the values to 0 or 1 before hy().",
+      "condition": "A flag column (terminal_flag, start_flag, upmain, downmain) arrives as numbers or logicals and one or more values is missing or not 0, 1, TRUE, FALSE, so the column cannot be read as true and false on every row. hy() stops (RULES B-1, 2026-11-05, replacing the D3-152 warning).",
+      "rows": "the rows whose value is missing or not 0, 1, TRUE, FALSE, by id",
+      "fix": "Recode the values to 0 or 1, or TRUE or FALSE, with no missing value, before hy().",
       "raised_by": ["hy"],
       "languages": ["r", "python"],
       "r_text": [
-        "Flag column <column> holds values other than 0, 1, or missing on these rows: <rows>. The column is left as it arrives, not read as true and false. Recode those values to 0 or 1 and call again."
+        "Flag column <column> holds a value other than 0 or 1 (TRUE or FALSE) on these rows: <rows>. A flag is true or false on every row, and a missing value is neither. Recode those values and call again."
       ],
-      "python_class": "HydroloomWarning"
+      "python_class": "HydroloomError"
     },
     "id_toid_pair_repeated": {
       "kind": "error",

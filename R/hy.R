@@ -204,31 +204,30 @@ ingest_ids <- function(x, in_names) {
   x
 }
 
-# Flag ingest (S-2, M1 M-18). Each flag column that is integer or double with
-# every non-missing value 0 or 1 becomes logical; one holding any other value
-# is left as it arrives and warns, naming the rows by id
-# (flag_value_not_binary, D3-152). Other column types are left as they arrive.
-# in_names are the input column names, position for position with names(x).
+# Flag ingest (S-2, M1 M-18). Each flag column that is integer, double, or
+# logical holds 0/1 or TRUE/FALSE on every row and becomes logical; a missing
+# value or any other value stops, naming the rows by id
+# (flag_value_not_binary, RULES B-1 2026-11-05). Other column types are left as
+# they arrive. in_names are the input column names, position for position with
+# names(x).
 #' @noRd
 ingest_flags <- function(x, in_names) {
 
   for (n in intersect(vocab_flag_names(), names(x))) {
     v <- x[[n]]
 
-    if (!(is.integer(v) || is.double(v)) || inherits(v, "integer64")) next
+    if (!(is.integer(v) || is.double(v) || is.logical(v)) || inherits(v, "integer64")) next
 
-    bad <- which(!is.na(v) & !v %in% c(0, 1))
+    bad <- which(is.na(v) | !v %in% c(0, 1))
 
     if (length(bad)) {
       rows <- if ("id" %in% names(x)) x$id[bad] else bad
 
-      warning("Flag column ", in_names[match(n, names(x))],
-        " holds values other than 0, 1, or missing on these rows: ",
+      stop("Flag column ", in_names[match(n, names(x))],
+        " holds a value other than 0 or 1 (TRUE or FALSE) on these rows: ",
         paste(rows, collapse = ", "),
-        ". The column is left as it arrives, not read as true and false. ",
-        "Recode those values to 0 or 1 and call again.", call. = FALSE)
-
-      next
+        ". A flag is true or false on every row, and a missing value is neither. ",
+        "Recode those values and call again.", call. = FALSE)
     }
 
     x[[n]] <- v == 1

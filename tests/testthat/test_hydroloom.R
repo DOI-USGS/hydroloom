@@ -64,47 +64,46 @@ test_that("hy ingest: infinite identifier stops, non-binary flag warns", {
 
   expect_identical(hy(x)$toid, c(2L, 3L, 0L))
 
-  # D3-152: passes through, warning names the column and rows by id
+  # RULES B-1 (2026-11-05): a flag value other than 0/1 stops, naming the
+  # column and the rows by id
   x <- data.frame(COMID = c(10L, 20L, 30L), ToCOMID = c(20L, 30L, NA),
-    TerminalFl = c(0L, 2L, 3L), StartFlag = c(1L, 0L, NA))
+    TerminalFl = c(0L, 2L, 3L), StartFlag = c(1L, 0L, 1L))
 
-  expect_warning(y <- hy(x),
-    "Flag column TerminalFl holds values other than 0, 1, or missing on these rows: 20, 30\\.")
+  expect_error(hy(x),
+    "Flag column TerminalFl holds a value other than 0 or 1 \\(TRUE or FALSE\\) on these rows: 20, 30\\.")
 
-  expect_identical(y$terminal_flag, c(0L, 2L, 3L))
-  expect_identical(y$start_flag, c(TRUE, FALSE, NA))
+  # a missing flag value stops too, in a numeric or a logical column
+  x <- data.frame(COMID = c(10L, 20L, 30L), ToCOMID = c(20L, 30L, NA),
+    TerminalFl = c(0L, 1L, 1L), StartFlag = c(1L, 0L, NA))
+
+  expect_error(hy(x),
+    "Flag column StartFlag holds a value other than 0 or 1 \\(TRUE or FALSE\\) on these rows: 30\\.")
+
+  x$StartFlag <- c(TRUE, FALSE, NA)
+
+  expect_error(hy(x),
+    "Flag column StartFlag holds a value other than 0 or 1 \\(TRUE or FALSE\\) on these rows: 30\\.")
+
+  x$StartFlag <- c(TRUE, FALSE, TRUE)
+
+  expect_identical(hy(x)$start_flag, c(TRUE, FALSE, TRUE))
 })
 
-test_that("flag_value_not_binary warns once per user call (I23-2)", {
+test_that("flag_value_not_binary stops any function that ingests (I23-2)", {
 
   x <- sf::st_drop_geometry(
     sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom")))
 
   x$TerminalFl[1] <- 2
 
-  n_flag_warnings <- function(expr) {
-    n <- 0
-
-    withCallingHandlers(expr, warning = function(w) {
-      if (grepl("^Flag column TerminalFl", conditionMessage(w))) n <<- n + 1
-      invokeRestart("muffleWarning")
-    }, message = function(m) invokeRestart("muffleMessage"))
-
-    n
-  }
-
   nodes <- x[, c("COMID", "FromNode", "ToNode", "Divergence", "TerminalFl")]
 
-  expect_equal(n_flag_warnings(hy(x)), 1)
-  expect_equal(n_flag_warnings(hy(nodes, add_topo = TRUE)), 1)
-  expect_equal(n_flag_warnings(net <- add_toids(x)), 1)
-  expect_equal(n_flag_warnings(add_topo_sort(nodes)), 1)
-  expect_equal(n_flag_warnings(sort_network(net)), 1)
-  expect_equal(n_flag_warnings(
-    lp <- add_levelpaths(net, "GNIS_ID", "ArbolateSu")), 1)
-  expect_equal(n_flag_warnings(to_flownetwork(lp)), 1)
-  expect_equal(n_flag_warnings(add_streamorder(nodes)), 1)
-  expect_equal(n_flag_warnings(navigate_network_dfs(net, net$COMID[1], "up")), 1)
+  expect_error(hy(x), "^Flag column TerminalFl")
+  expect_error(hy(nodes, add_topo = TRUE), "^Flag column TerminalFl")
+  expect_error(add_toids(x), "^Flag column TerminalFl")
+  expect_error(add_topo_sort(nodes), "^Flag column TerminalFl")
+  expect_error(add_streamorder(nodes), "^Flag column TerminalFl")
+  expect_error(navigate_network_dfs(x, x$COMID[1], "up"), "^Flag column TerminalFl")
 })
 
 test_that("test print", {

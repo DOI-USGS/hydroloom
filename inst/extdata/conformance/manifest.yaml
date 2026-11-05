@@ -203,9 +203,9 @@ cases:
     raises: error
     raises_key: identifier_not_finite
 
-  # D3-152: TerminalFl 2 on COMID 30 warns flag_value_not_binary naming COMID 30;
-  # tolerated coding (rule 5): the case asserts the warning and stores no
-  # layer (D3-182)
+  # RULES B-1 (2026-11-05): TerminalFl 2 on COMID 30 stops with
+  # flag_value_not_binary naming COMID 30; the case asserts the error and
+  # stores no layer (D3-182)
   - id: hy_flag_value_not_binary
     function: hy
     fixture: hy_flag_value_not_binary.gpkg
@@ -214,20 +214,22 @@ cases:
     order: exact
     supported_by: [r, python]
     generator: [r]
-    raises: warning
+    raises: error
     raises_key: flag_value_not_binary
 
-  # M-18, step 5: TerminalFl 0, missing, 1 becomes logical FALSE, NA, TRUE;
-  # Python nullable boolean; no warning
+  # RULES B-1 (2026-11-05): TerminalFl 0, missing, 1 stops with
+  # flag_value_not_binary naming the row with the missing value; a flag is
+  # true or false on every row (step 5)
   - id: hy_flag_missing
     function: hy
     fixture: hy_flag_missing.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: hy.md §Algorithm
+    raises: error
+    raises_key: flag_value_not_binary
 
   # changes_with: i2; id and toid become character together and the outlet
   # toid is "" (I-2); R 1.3.0 stopped with a vctrs cast error in the toid fill
