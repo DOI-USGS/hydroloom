@@ -20,7 +20,7 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `is_dendritic` | `is_dendritic` | r, python | 26 | 1 | 0 |
 | `add_toids` | `add_toids` | r, python | 35 | 18 | 0 |
 | `make_index_ids` | `make_index_ids` | r | 33 | 0 | 0 |
-| `check_hy_graph` | `check_hy_graph` | r | 47 | 0 | 0 |
+| `check_hy_graph` | `check_hy_graph` | r, python | 47 | 0 | 0 |
 | `sort_network` | `sort_network` | r, python | 72 | 13 | 0 |
 | `add_topo_sort` | `add_topo_sort` | r, python | 37 | 7 | 0 |
 | `navigate_network_dfs` | `navigate_network_dfs` | r | 67 | 0 | 0 |
