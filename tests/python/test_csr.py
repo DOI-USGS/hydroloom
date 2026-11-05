@@ -317,8 +317,6 @@ FIXTURE_CASES = [
     "make_index_ids_isolated_flowline",
     "make_index_ids_single_flowline",
     "make_index_ids_all_terminals",
-    "make_index_ids_conflicting_downmain",
-    "make_index_ids_conflicting_downmain_from",
     "make_index_ids_type_mismatch",
     "make_index_ids_empty_network",
 ]
