@@ -85,8 +85,8 @@ def networks(draw, *, repeated_id: bool = True):
 
     return pd.DataFrame(
         {
-            "id": pd.Series([r[0] for r in rows], dtype=object),
-            "toid": pd.Series([r[1] for r in rows], dtype=object),
+            "id": [r[0] for r in rows],
+            "toid": [r[1] for r in rows],
             "v": np.arange(len(rows), dtype=np.int64),
         }
     )
@@ -107,11 +107,8 @@ def _check_cycle_result(table: pd.DataFrame, out) -> None:
     assert out["reciprocal"].dtype == bool
     # Exactly the rows on a cycle, in input order, each once, unchanged.
     assert out["v"].tolist() == table["v"][marked].tolist()
-    # Identifiers are text either way; as_hy picks the string dtype (I-1).
     pd.testing.assert_frame_equal(
-        out[["id", "toid", "v"]],
-        table[marked].reset_index(drop=True),
-        check_dtype=False,
+        out[["id", "toid", "v"]], table[marked].reset_index(drop=True)
     )
 
     # Components: 1..k, shared exactly when the ids lie on a common cycle,
@@ -203,7 +200,7 @@ def test_repeated_pairs(table, data):
     assert list(out.columns) == ["id", "toid"]
     held = grown.groupby(["id", "toid"], sort=False)["v"].transform("size") > 1
     want = grown.loc[held, ["id", "toid"]].drop_duplicates()
-    pd.testing.assert_frame_equal(out, want.reset_index(drop=True), check_dtype=False)
+    pd.testing.assert_frame_equal(out, want.reset_index(drop=True))
     pd.testing.assert_frame_equal(grown, before)
 
 
@@ -288,8 +285,17 @@ def test_node_table_divergence_problem_returns_rows():
     out = check_hy_graph(node, divergence_check=True)
 
     assert out["id"].tolist() == ["2", "3"]
-    with pytest.raises(RepresentationError):
-        check_hy_graph(node.assign(divergence=[0, 1, 2]), divergence_check=True)
+
+
+def test_node_table_clean_divergence_raises_needs_topo():
+    """A node table that passes the divergence check stops with needs_topo."""
+    node = pd.DataFrame(
+        {"id": [1, 2, 3], "fromnode": [1, 2, 2], "tonode": [2, 3, 4]}
+    ).assign(divergence=[0, 1, 2])
+    text = msg("needs_topo", function="check_hy_graph", current="hy_node")
+
+    with pytest.raises(RepresentationError, match=re.escape(text)):
+        check_hy_graph(node, divergence_check=True)
 
 
 def test_missing_divergence_columns_raise():

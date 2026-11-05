@@ -44,6 +44,11 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     # tests/python/test_docstrings.py enforces this over docstrings.json.
     (r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)", ""),
     (r" In R,[^\n]*?[.?!](?=\s|\Z)", ""),
+    # Required-attributes lines (A-13, P-4). dev/docstrings.R drops the
+    # "Required attributes:" line; a paragraph that continues it with the
+    # columns one argument adds ("For `divergence_check`: `id`, ...") is
+    # dropped here, with the blank line before.
+    (r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)", ""),
     # The A-13 examples.
     (r"logical if TRUE", "if `True`"),
     (r"logical if `TRUE`", "if `True`"),

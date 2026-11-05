@@ -22,6 +22,7 @@ from hydroloom._docstrings import (
 EXPECTED_FIRES = {
     r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 15,
     r" In R,[^\n]*?[.?!](?=\s|\Z)": 137,
+    r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
     r"logical if TRUE": 29,
     r"logical if `TRUE`": 5,
     r"\Alogical\. ": 7,
@@ -504,3 +505,12 @@ def test_wholly_r_only_fields_add_nothing(monkeypatch):
     )
     assert "Shared details." in text
     assert "network\nmode : default 'to'\n    Shared mode." in text
+
+
+def test_required_attribute_continuation_dropped():
+    """A "For `<arg>`:" attribute paragraph is dropped (A-13, P-4)."""
+    text = "For `divergence_check`: `id`, `fromnode`.\n\nShared."
+
+    assert substitute(text)[0].strip() == "Shared."
+    assert "For `divergence_check`:" not in hydroloom.check_hy_graph.__doc__
+    assert "The divergence check enforces" in hydroloom.check_hy_graph.__doc__

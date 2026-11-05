@@ -595,7 +595,7 @@ def _divergence_issues(
     features = pd.DataFrame(
         {
             "node": fromnode[present],
-            "id": net["id"][present],
+            "id": net.loc[present, "id"],
             "main": divergence[present] == 1,
             "fraction": fraction[present],
         }
