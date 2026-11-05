@@ -166,6 +166,7 @@ def _row_mapped(case: dict[str, Any], base: pd.DataFrame) -> bool:
 
     return (
         case["function"] not in ORDERED
+        and case["function"] not in NOT_ROW_MAPPED
         and spec["returns"] == "frame"
         and isinstance(_network(case["id"]), pd.DataFrame)
         and len(base) == _rows(case)

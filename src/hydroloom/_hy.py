@@ -396,11 +396,14 @@ def _as_hy(
     *,
     id_col: Hashable | None = None,
     toid_col: Hashable | None = None,
+    check_pairs: bool = True,
 ) -> tuple[pd.DataFrame, dict[Any, str]]:
     """Align names and ingest types; return the frame and the rename map.
 
     The map is ``{input column: hy name}`` for every column whose name
     changed, the value `_hy_reverse` takes back (A-17, I-14).
+    ``check_pairs=False`` skips the repeated (id, toid) raise (S-6), for
+    `check_hy_graph`, which lists those pairs (D3-166).
     """
     forced = {
         name: column
@@ -426,7 +429,7 @@ def _as_hy(
 
     if "toid" in attrs.columns:
         repeated = attrs.duplicated(["id", "toid"], keep=False)
-        if repeated.any():
+        if check_pairs and repeated.any():
             rows = pd.unique(attrs.loc[repeated, "id"]).tolist()
             raise HydroloomError(msg("id_toid_pair_repeated", rows=_join(rows)))
 

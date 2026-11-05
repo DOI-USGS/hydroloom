@@ -547,3 +547,180 @@ def navigate_network_dfs(
         raise HydroloomError(msg("main_path_required", direction=direction))
 
     return _navigate_dfs_index(index, starts, direction=direction, reset=reset)
+
+
+# The divergence_issue labels, in check order (check_hy_graph.md Definition).
+_ISSUE_DIVERGENCE = "divergence not in {0, 1, 2}"
+_ISSUE_NOT_ONE_MAIN = "node without exactly one divergence == 1"
+_ISSUE_ZERO_AT_SPLIT = "divergence == 0 at a divergence"
+_ISSUE_NO_SPLIT = "divergence of 1 or 2 where flow does not split"
+_ISSUE_FRACTION = "divergence_fraction not in [0, 1]"
+_ISSUE_FRACTION_SUM = "divergence_fraction does not sum to 1 at a node"
+_ISSUE_ALL_FLOW = "divergence == 2 takes all flow"
+
+
+def _numbers(values: pd.Series) -> NDArray[np.float64]:
+    # A value that is not a number reads as missing.
+    number: NDArray[np.float64] = pd.to_numeric(values, errors="coerce").to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+
+    return number
+
+
+def _divergence_issues(
+    net: pd.DataFrame, *, fraction_tol: float
+) -> pd.DataFrame | None:
+    """Return the rows failing a divergence check, or None (Definition checks 1 to 7).
+
+    Features are grouped by ``fromnode``, each ``id`` once per group, its first
+    row standing for it (D3-213); a missing ``fromnode`` is in no group.
+    """
+    absent = [c for c in ("fromnode", "divergence") if c not in net.columns]
+    if absent:
+        raise HydroloomError(
+            msg("divergence_check_missing_columns", columns=_join(absent))
+        )
+
+    fromnode = net["fromnode"]
+    present = fromnode.notna().to_numpy()
+    divergence = _numbers(net["divergence"])
+    has_fraction = "divergence_fraction" in net.columns
+    fraction = (
+        _numbers(net["divergence_fraction"])
+        if has_fraction
+        else np.full(len(net), np.nan)
+    )
+
+    features = pd.DataFrame(
+        {
+            "node": fromnode[present],
+            "id": net["id"][present],
+            "main": divergence[present] == 1,
+            "fraction": fraction[present],
+        }
+    ).drop_duplicates(["node", "id"])
+    groups = features.groupby("node", sort=False)
+    count = fromnode.map(groups.size()).to_numpy(dtype=np.float64, na_value=np.nan)
+    mains = fromnode.map(groups["main"].sum()).to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+
+    split = count > 1
+    checks = [
+        (~np.isin(divergence, [0, 1, 2]), _ISSUE_DIVERGENCE),
+        (split & (mains != 1), _ISSUE_NOT_ONE_MAIN),
+        (split & (divergence == 0), _ISSUE_ZERO_AT_SPLIT),
+        ((count == 1) & np.isin(divergence, [1, 2]), _ISSUE_NO_SPLIT),
+    ]
+    if has_fraction:
+        total = fromnode.map(groups["fraction"].sum()).to_numpy(
+            dtype=np.float64, na_value=np.nan
+        )
+        checks += [
+            (np.isnan(fraction) | (fraction < 0) | (fraction > 1), _ISSUE_FRACTION),
+            (present & (np.abs(total - 1) > fraction_tol), _ISSUE_FRACTION_SUM),
+            ((divergence == 2) & (fraction >= 1), _ISSUE_ALL_FLOW),
+        ]
+
+    flagged = np.zeros(len(net), dtype=bool)
+    for failed, _ in checks:
+        flagged |= failed
+    rows = np.flatnonzero(flagged)
+    if not rows.size:
+        return None
+
+    issues = ["; ".join(label for failed, label in checks if failed[i]) for i in rows]
+    out = net.iloc[rows].reset_index(drop=True)
+
+    return _insert_computed(
+        out, "divergence_issue", pd.Series(issues, index=out.index, dtype=object)
+    )
+
+
+def _check_hy_graph_impl(net: pd.DataFrame) -> bool | pd.DataFrame:
+    """List repeated (id, toid) pairs, then cycles (Algorithm steps 3 to 8)."""
+    repeated = net.duplicated(["id", "toid"], keep=False).to_numpy()
+    if repeated.any():
+        pairs = pd.DataFrame(net.loc[repeated, ["id", "toid"]]).drop_duplicates()
+        return pairs.reset_index(drop=True)
+
+    # Dense positions; a toid that is no id gives no edge (I-4).
+    codes, uniques = pd.factorize(net["id"])
+    target = uniques.get_indexer(net["toid"])
+    keep = target >= 0
+    graph = _from_edges(
+        uniques, codes[keep].astype(np.int64), target[keep].astype(np.int64), "to"
+    )
+    labels = walk.strong_components(graph.indptr, graph.indices)
+    size = np.bincount(labels, minlength=len(uniques))
+
+    # Step 6: a self-loop, or id and toid in one component of two or more.
+    own = labels[codes]
+    down = np.full(len(net), -1, dtype=np.int64)
+    down[keep] = labels[target[keep]]
+    marked = keep & ((codes == target) | ((own == down) & (size[own] > 1)))
+    if not marked.any():
+        return True
+
+    # Step 8: components numbered by the byte order of their least id (D-1).
+    rows = np.flatnonzero(marked)
+    rank = _byte_rank(uniques)
+    least = np.full(len(size), len(uniques), dtype=np.int64)
+    np.minimum.at(least, labels, rank)
+    found = np.unique(own[rows])
+    number = np.zeros(len(size), dtype=np.int32)
+    number[found[np.argsort(least[found], kind="stable")]] = np.arange(
+        1, len(found) + 1, dtype=np.int32
+    )
+
+    out = net.iloc[rows].reset_index(drop=True)
+    component = pd.Series(number[own[rows]], index=out.index, dtype=np.int32)
+    reciprocal = pd.Series(size[own[rows]] == 2, index=out.index, dtype=bool)
+    out = _insert_computed(out, "component", component)
+
+    return _insert_computed(out, "reciprocal", reciprocal)
+
+
+@requires(
+    Representation.TOPO,
+    Representation.FLOWNETWORK,
+    via={Representation.NODE: "add_toids"},
+)
+@doc("check_hy_graph")
+def check_hy_graph(
+    network: pd.DataFrame,
+    *,
+    divergence_check: bool = False,
+    fraction_tol: float = 1e-6,
+) -> bool | pd.DataFrame:
+    """Check hy graph.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import check_hy_graph
+    >>> net = pd.DataFrame({"id": [1, 2, 3, 4, 5], "toid": [2, 3, 4, 2, 0]})
+    >>> check_hy_graph(net)
+      id toid  component  reciprocal
+    0  2    3          1       False
+    1  3    4          1       False
+    2  4    2          1       False
+    >>> check_hy_graph(pd.DataFrame({"id": [1, 2], "toid": [2, 0]}))
+    True
+    """
+    # The repeated-pair raise is skipped: step 3 lists those pairs (D3-166).
+    df, _ = _as_hy(network, check_pairs=False)
+    # Before the toid requirement, so a node table is checked too (Preconditions).
+    if divergence_check:
+        issues = _divergence_issues(df, fraction_tol=fraction_tol)
+        if issues is not None:
+            return issues
+
+    native = {
+        Representation.TOPO: _check_hy_graph_impl,
+        Representation.FLOWNETWORK: _check_hy_graph_impl,
+    }
+    result: bool | pd.DataFrame = _route(df, check_hy_graph, native)
+
+    return result

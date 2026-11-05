@@ -3000,7 +3000,7 @@ cases:
     fixture: reciprocal_pair.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Worked example: ids 2, 3, 4, component 1, reciprocal FALSE.
@@ -3010,7 +3010,7 @@ cases:
     fixture: three_cycle.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. One row, id 3, component 1, reciprocal FALSE.
@@ -3020,7 +3020,7 @@ cases:
     fixture: self_loop.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Braced GUID ids, flownetwork. 6 rows, two three-flowline cycles;
@@ -3033,7 +3033,7 @@ cases:
     fixture: loop2.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. S-6 tie case for component numbering: every row but ids 1 and 2,
@@ -3045,7 +3045,7 @@ cases:
     fixture: two_cycles_byte_order.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. D-7 pair of check_hy_graph_two_cycles_byte_order: the acyclic
@@ -3058,7 +3058,7 @@ cases:
     fixture: two_cycles_byte_order_shuffled.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Repeated id 6 with an edge out of the cycle (6 -> 7): edges
@@ -3070,7 +3070,7 @@ cases:
     fixture: flownetwork_cycle.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Flownetwork, character ids; TRUE (no strongly connected component
@@ -3080,7 +3080,7 @@ cases:
     fixture: loop.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Nextgen ids, distinct (id, toid) rows, unique id (D3-210; on the
@@ -3090,7 +3090,7 @@ cases:
     fixture: sort_network_dups_distinct.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. String ids, 3dhp aliases; TRUE.
@@ -3099,7 +3099,7 @@ cases:
     fixture: new_hope_3dhp.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Many terminals with missing tocomid (I-5); TRUE.
@@ -3108,7 +3108,7 @@ cases:
     fixture: coastal.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. NHDPlusV2 after add_toids (dendritic); TRUE.
@@ -3118,7 +3118,7 @@ cases:
     prepare: {function: add_toids}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. S-6 one row; TRUE.
@@ -3127,7 +3127,7 @@ cases:
     fixture: single_flowline.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. S-6 no connections; TRUE.
@@ -3136,7 +3136,7 @@ cases:
     fixture: all_terminals.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. The 1 -> 2 row repeated: one row, id 1, toid 2, the
@@ -3148,7 +3148,7 @@ cases:
     fixture: duplicated_edge.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. TRUE.
@@ -3157,7 +3157,7 @@ cases:
     fixture: isolated_flowline.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. S-6; weight not read; TRUE.
@@ -3166,7 +3166,7 @@ cases:
     fixture: missing_weight.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. S-6; geometry not read; TRUE.
@@ -3175,7 +3175,7 @@ cases:
     fixture: zero_length.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. I-11 zero rows; TRUE.
@@ -3184,7 +3184,7 @@ cases:
     fixture: empty_network.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. hy_node (no toid); stops with needs_topo in both languages, no
@@ -3194,7 +3194,7 @@ cases:
     fixture: new_hope.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_topo
@@ -3206,7 +3206,7 @@ cases:
     fixture: network.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_topo
@@ -3217,7 +3217,7 @@ cases:
     fixture: sort_test.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_topo
@@ -3228,7 +3228,7 @@ cases:
     fixture: empty_name.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_topo
@@ -3242,7 +3242,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. TRUE after add_toids.
@@ -3254,7 +3254,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Flownetwork: add_toids(return_dendritic = FALSE) keeps one row per
@@ -3268,7 +3268,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. A divergence problem beside a cycle: with divergence_check the
@@ -3281,7 +3281,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. The same fixture without the divergence check: the cycle rows
@@ -3292,7 +3292,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. ids 2, 3, divergence_issue "node without exactly one divergence
@@ -3304,7 +3304,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. ids 2, 3, divergence_issue "divergence_fraction does not sum to
@@ -3316,7 +3316,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. 1 row, id 2 (divergence 1), divergence_issue "divergence
@@ -3328,7 +3328,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Sum 0.8 is within 0.5; TRUE.
@@ -3340,7 +3340,7 @@ cases:
       fraction_tol: 0.5
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. No fromnode or divergence; the stop comes before cycle detection.
@@ -3351,7 +3351,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: divergence_check_missing_columns
@@ -3366,7 +3366,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: divergence_check_missing_columns
@@ -3381,7 +3381,7 @@ cases:
     fixture: check_reciprocal_chains.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. divergence_check = FALSE equals the default call
@@ -3394,7 +3394,7 @@ cases:
       divergence_check: false
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. One main, one minor path at node 2; TRUE.
@@ -3405,7 +3405,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. One main, two minor paths at node 2; TRUE.
@@ -3416,7 +3416,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. id 3, divergence_issue "divergence == 0 at a divergence".
@@ -3427,7 +3427,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. id 4, divergence_issue "... where flow does not split".
@@ -3438,7 +3438,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. id 4, divergence_issue "divergence not in {0, 1, 2}".
@@ -3449,7 +3449,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Fractions 0.6 and 0.4 at node 2; TRUE.
@@ -3460,7 +3460,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Sum off by 1e-9, within the default fraction_tol; TRUE.
@@ -3471,7 +3471,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. fraction_tol 1e-12; ids 2, 3, "does not sum to 1".
@@ -3483,7 +3483,7 @@ cases:
       fraction_tol: 1.0e-12
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. ids 2, 3 "does not sum to 1"; id 3 also "divergence_fraction not
@@ -3495,7 +3495,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. id 3, divergence_issue "... takes all flow".
@@ -3506,7 +3506,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # shared. Missing fromnode is not one node; TRUE.
@@ -3517,7 +3517,7 @@ cases:
       divergence_check: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # sort_network --------------------------------------------------------------

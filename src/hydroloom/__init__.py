@@ -16,6 +16,7 @@ from hydroloom._hy import (
 from hydroloom.network import (
     add_toids,
     add_topo_sort,
+    check_hy_graph,
     make_index_ids,
     navigate_network_dfs,
     sort_network,
@@ -29,6 +30,7 @@ __all__ = [
     "align_names",
     "as_hy",
     "capabilities",
+    "check_hy_graph",
     "hy_reverse",
     "is_dendritic",
     "is_hy",
