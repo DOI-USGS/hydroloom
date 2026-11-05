@@ -267,6 +267,8 @@ stop_repeated_pairs <- function(x) {
 
   if (!all(c(id, toid) %in% names(x))) return(invisible(NULL))
 
+  if (!anyDuplicated(x[[id]])) return(invisible(NULL))
+
   pair <- data.frame(id = x[[id]], toid = x[[toid]])
 
   repeated <- duplicated(pair) | duplicated(pair, fromLast = TRUE)

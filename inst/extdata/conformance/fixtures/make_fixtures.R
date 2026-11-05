@@ -1012,7 +1012,7 @@ lpe$toid[lpe$id == "31325125"] <- ""
 
 fixture(lpe, "loop_outlets",
   "tests/testthat/data/loop.rds with toid outside the table and toid of 31325125 set to \"\" (test_check_hy_graph.R \"big_check\")",
-  "character identifier flownetwork with no cycle after the edit; the edit repeats an (id, toid) pair at 31325125, so hy() stops on it (S-6), and no case reads it (D8-3)",
+  "character identifier flownetwork with no cycle after the edit; the edit repeats an (id, toid) pair at 31325125, so hy() stops on it (S-6), and no case reads it (D3-87)",
   "D-8")
 
 lp2 <- rds("loop2")

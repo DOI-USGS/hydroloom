@@ -33,7 +33,9 @@ No kernel is involved (K-1, K-11).
 
 None. The function accepts any table, including a zero-row table and one in source
 names; `requires` is `[any]`. R raises one condition: on input that is not `hy()`
-output, a repeated (`id`, `toid`) pair stops (`id_toid_pair_repeated`, S-6, D3-57), for
+output and has hydroloom-named `id` and `toid` columns, a repeated (`id`, `toid`) pair
+stops (`id_toid_pair_repeated`, S-6, D3-57); R does not check source-named input until
+the BACKLOG `align_names()` row lands. The stop holds for
 both values of `validate_data`, since a repeated pair is a data error, not a divergence;
 `hy()` output has passed the same check. R reads `id` without `hy()`, so it raises no
 other ingest condition. Python aligns names and types `id` as
@@ -231,3 +233,6 @@ expectation layer `is_dendritic_divergence_attribute` holds one row, `value = FA
   cases, Remedies). Cases `is_dendritic_duplicated_edge` and
   `is_dendritic_duplicated_edge_no_validate` are raise cases `[r, python]`, their layers
   deleted. R raises no `id_missing` here, since it reads `id` without `hy()` (BACKLOG M6).
+  Fix round: Preconditions scope R's pair stop to hydroloom-named `id` and `toid`
+  columns, as step 0 does (S-07); hy.md scopes its Signature flag sentence (H-01) and
+  states the R and Python `toid` fill difference for the pair check (S-05).

@@ -1407,7 +1407,7 @@ fixtures:
   - feature_type
   exercises: character identifier flownetwork with no cycle after the edit; the edit
     repeats an (id, toid) pair at 31325125, so hy() stops on it (S-6), and no case reads
-    it (D8-3)
+    it (D3-87)
   rules:
   - D-8
   bytes: 131072
