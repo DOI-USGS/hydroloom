@@ -1396,7 +1396,7 @@ fixture(tfw, "to_flownetwork_worked_example",
 fixture(tfw[c(5, 3, 6, 1, 4, 2), ], "to_flownetwork_worked_example_shuffled",
   "to_flownetwork_worked_example with rows reordered 5, 3, 6, 1, 4, 2",
   "the same network in another row order: the same rows and flags, in the new input order, 1 -> 3 before 1 -> 2",
-  c("D-7", "D-14"))
+  c("D-7", "D-14", "D-15"))
 
 fixture(tfw[1, ], "to_flownetwork_single_flowline",
   "first row of to_flownetwork_worked_example",
@@ -1429,6 +1429,11 @@ fixture(within(tfw, levelpath[3] <- NA_integer_), "to_flownetwork_levelpath_miss
   "a missing levelpath at both ends of connections inside the table: raises levelpath_missing naming 3",
   "I-9")
 
+fixture(within(tfw, divergence[3] <- NA_integer_), "to_flownetwork_divergence_missing",
+  "to_flownetwork_worked_example with id 3 divergence missing",
+  "a missing divergence on the downstream flowline of a connection inside the table: raises flownetwork_divergence_missing naming 3",
+  "I-9")
+
 # The worked example as an id, toid edge list with every downstream
 # connection kept; divergence and levelpath on every row of a flowline.
 tfe <- data.frame(
@@ -1441,6 +1446,17 @@ fixture(tfe, "to_flownetwork_edge_list",
   "to_flownetwork_worked_example as an id, toid edge list with divergence and levelpath",
   "a flownetwork input: the same rows and flags as the node route",
   "I-6")
+
+# The rows of 1 apart, 1 -> 3 before 1 -> 2, and no row in identifier order.
+fixture(tfe[c(5, 2, 4, 7, 1, 3, 6), ], "to_flownetwork_edge_list_shuffled",
+  "to_flownetwork_edge_list with rows reordered 5, 2, 4, 7, 1, 3, 6",
+  "the flownetwork route in another row order: output rows are the input rows in input order, 1 -> 3 before 1 -> 2",
+  c("D-7", "D-14"))
+
+fixture(tfe[tfe$id == 1, ], "to_flownetwork_both_leave",
+  "the two rows of 1 in to_flownetwork_edge_list, so 1 -> 2 and 1 -> 3 both leave the table",
+  "a flowline with two connections leaving the table and none inside: both downmain FALSE, no stop",
+  c("I-4", "I-6"))
 
 fixture(tfe[tfe$id != 3, ], "to_flownetwork_minor_leaves",
   "to_flownetwork_edge_list without the row of the minor path 3, so 1 -> 3 leaves the table",
@@ -1463,14 +1479,21 @@ fixture(tfe[, c("id", "toid", "divergence")], "to_flownetwork_edge_list_no_level
   "I-6")
 
 # The worked example's main-path toid, one downstream flowline per flowline.
-fixture(data.frame(
+tfd <- data.frame(
   id = 1:6,
   toid = c(2L, 4L, 5L, 6L, 6L, 0L),
   divergence = c(0L, 1L, 2L, 0L, 0L, 0L),
-  levelpath = c(6L, 6L, 5L, 6L, 5L, 6L)),
+  levelpath = c(6L, 6L, 5L, 6L, 5L, 6L))
+
+fixture(tfd,
   "to_flownetwork_dendritic_toid",
   "to_flownetwork_worked_example with the dendritic toid add_toids() builds",
   "a dendritic toid with divergence and levelpath: warns toid_dendritic; 1 -> 3 is absent, so every downmain is TRUE")
+
+fixture(tfd[c(5, 3, 6, 1, 4, 2), ], "to_flownetwork_dendritic_toid_shuffled",
+  "to_flownetwork_dendritic_toid with rows reordered 5, 3, 6, 1, 4, 2",
+  "the hy_topo route in another row order: output rows are the input rows in input order",
+  c("D-7", "D-14"))
 
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 

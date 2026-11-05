@@ -77,14 +77,18 @@ Changes to behavior:
   `toid` table that keeps every downstream connection, with `divergence` and
   `levelpath`, again; it recursed without end on one. In such a table a
   connection leaving the network is the main path only when no connection
-  of the same flowline inside it is. It stops when a flowline's rows
-  disagree in `divergence` or `levelpath`, and when `levelpath` is missing
-  where a connection is read, where `upmain` came back missing. A table with
+  of the same flowline inside it is and no other connection of that
+  flowline leaves it. It stops when a flowline's rows disagree in
+  `divergence` or `levelpath`, and when `levelpath` is missing where a
+  connection is read, where `upmain` came back missing. It stops, naming
+  the flowlines, when `divergence` is missing on a flowline a connection
+  drains to, where it read that connection as the main path. A table with
   `toid` and `levelpath` but no `divergence` gets the divergence error
   rather than the advice to add levelpaths.
 - `hy_capabilities()` reports `to_flownetwork()` available on a node or
   `toid` table that carries `divergence` and `levelpath`, such as
-  `new_hope` after `hy()`, which it ran on.
+  `new_hope` after `hy()`, where it reported the function unavailable on
+  input the function accepts.
 
 hydroloom 1.3.0
 ==========

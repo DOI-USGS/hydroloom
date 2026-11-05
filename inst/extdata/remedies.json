@@ -454,7 +454,7 @@
         "function": "the function called",
         "current": "the representation of the input, as hy_network_type() returns it in R and representation() in Python"
       },
-      "condition": "The function follows each flowline's levelpath, the identifier of the main river it lies on, and the network has no levelpath column. Where it also has no toid or fromnode/tonode, the representation is hy, and toid comes first.",
+      "condition": "The function follows each flowline's levelpath, the identifier of the main river it lies on, and the network has no levelpath column. Where the network also has no toid or fromnode/tonode, it has no downstream connections; add_toids() builds them first.",
       "rows": "all",
       "fix": "add_levelpaths(), after add_toids() where the network has no toid, then call again.",
       "raised_by": ["to_flownetwork"],
@@ -540,19 +540,35 @@
       ],
       "python_class": "HydroloomError"
     },
+    "flownetwork_divergence_missing": {
+      "kind": "error",
+      "message": "Column divergence is missing on these flowlines: {rows}. downmain marks the main path where a flowline splits, read from the divergence of each downstream flowline (0 not below a divergence, 1 the main path, 2 a minor path), so every flowline a connection drains to needs divergence. Compute it with add_divergence() and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines a connection inside the network drains to whose divergence is missing"
+      },
+      "condition": "divergence is missing on one or more flowlines that a connection inside the network drains to, so whether that connection is the main path or a minor path cannot be told there (I-9).",
+      "rows": "the downstream flowlines of a connection whose divergence is missing, by id",
+      "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
+      "raised_by": ["to_flownetwork"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column divergence is missing on these flowlines: <rows>. downmain marks the main path where a flowline splits, read from the divergence of each downstream flowline (0 not below a divergence, 1 the main path, 2 a minor path), so every flowline a connection drains to needs divergence. Compute it with add_divergence() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "downmain_divergence_conflict": {
       "kind": "error",
-      "message": "These downstream flowlines are each read as the main path below one flowline: {rows}. Where a flowline splits, one downstream flowline is the main path (divergence other than 2) and the rest are minor paths (divergence 2); a downstream flowline outside the network is read as the main path unless one inside it is. Recompute divergence with add_divergence() and call again.",
+      "message": "These downstream flowlines are each read as the main path below one flowline: {rows}. Where a flowline splits, one downstream flowline is the main path (divergence other than 2) and the rest are minor paths (divergence 2). Recompute divergence with add_divergence() and call again.",
       "placeholders": {
         "rows": "the ids of the downstream flowlines at each split with more than one main path"
       },
-      "condition": "At one or more splits two or more downstream flowlines are coded other than 2, or two or more lie outside the network with none inside coded other than 2, so the flowline above has more than one main downstream connection.",
+      "condition": "At one or more splits two or more downstream flowlines are coded other than 2, so the flowline above has more than one main downstream connection.",
       "rows": "the downstream flowlines at each such split, by id",
       "fix": "add_divergence(), given the coastal and inland outlets, to recompute divergence.",
       "raised_by": ["to_flownetwork"],
       "languages": ["r", "python"],
       "r_text": [
-        "These downstream flowlines are each read as the main path below one flowline: <rows>. Where a flowline splits, one downstream flowline is the main path (divergence other than 2) and the rest are minor paths (divergence 2); a downstream flowline outside the network is read as the main path unless one inside it is. Recompute divergence with add_divergence() and call again."
+        "These downstream flowlines are each read as the main path below one flowline: <rows>. Where a flowline splits, one downstream flowline is the main path (divergence other than 2) and the rest are minor paths (divergence 2). Recompute divergence with add_divergence() and call again."
       ],
       "python_class": "HydroloomError"
     },

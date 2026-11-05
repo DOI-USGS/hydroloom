@@ -155,11 +155,25 @@ to_flownetwork.hy_leveled <- function(x, warn_dendritic = TRUE) {
       "both ends. Compute it with add_levelpaths() and call again.",
       call. = FALSE)
 
-  # A missing divergence on a downstream flowline reads as not a minor path.
-  dm_inside <- inside & (is.na(x$toid_divergence) | x$toid_divergence != 2)
+  dv_missing <- unique(x$id[is.na(x$divergence) & x$id %in% x$toid[inside]])
 
-  # A connection leaving the table is the main path unless one inside is.
-  x$downmain <- dm_inside | (!inside & !x$id %in% x$id[dm_inside])
+  if (length(dv_missing))
+    stop("Column divergence is missing on these flowlines: ",
+      paste(dv_missing, collapse = ", "),
+      ". downmain marks the main path where a flowline splits, read from the ",
+      "divergence of each downstream flowline (0 not below a divergence, 1 ",
+      "the main path, 2 a minor path), so every flowline a connection drains ",
+      "to needs divergence. Compute it with add_divergence() and call again.",
+      call. = FALSE)
+
+  dm_inside <- inside & x$toid_divergence != 2
+
+  # A connection leaving the table is the main path only when no connection
+  # inside is and it is the flowline's only connection leaving the table.
+  out_repeat <- x$id[!inside][duplicated(x$id[!inside])]
+
+  x$downmain <- dm_inside |
+    (!inside & !x$id %in% x$id[dm_inside] & !x$id %in% out_repeat)
   x$upmain <- inside & x$toid_level == x$levelpath
 
   x <- distinct(select(x, id, toid, upmain, downmain))
@@ -174,9 +188,8 @@ to_flownetwork.hy_leveled <- function(x, warn_dendritic = TRUE) {
       "flowline: ", paste(dm$toid[dm$id %in% dm_repeat], collapse = ", "),
       ". Where a flowline splits, one downstream flowline is the main path ",
       "(divergence other than 2) and the rest are minor paths (divergence ",
-      "2); a downstream flowline outside the network is read as the main ",
-      "path unless one inside it is. Recompute divergence with ",
-      "add_divergence() and call again.", call. = FALSE)
+      "2). Recompute divergence with add_divergence() and call again.",
+      call. = FALSE)
 
   um_repeat <- unique(um$toid[duplicated(um$toid)])
 

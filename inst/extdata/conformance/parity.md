@@ -24,4 +24,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `sort_network` | `sort_network` | r, python | 72 | 13 | 0 |
 | `add_topo_sort` | `add_topo_sort` | r, python | 37 | 7 | 0 |
 | `navigate_network_dfs` | `navigate_network_dfs` | r | 67 | 0 | 0 |
-| `to_flownetwork` | `to_flownetwork` | r | 21 | 0 | 0 |
+| `to_flownetwork` | `to_flownetwork` | r | 25 | 0 | 0 |
