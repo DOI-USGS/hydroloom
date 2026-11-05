@@ -51,3 +51,31 @@ Findings `.kiro/workflow-output/M6a-run-1/unit-2/` (`style.md`, `hydro.md`; buil
 | H-05 | verify | calibration "What you flag"; hy.md Edge cases flag bullet; RULES B-1 2026-11-05 | Under the new raise, an extract with a missing `StartFlag` or `TerminalFl` (for example, VAA flags joined onto features with no VAA record) stops every ingesting function. Whether NHDPlusV2 or HR ships missing flags is unverified. The Remedies fix gives no value to recode a missing flag to; dropping the flag column loses no information. | Not applied (recorded). | record |
 
 Second review: not required
+
+### check_hy_graph (unit 3) — 2026-11-05 — suite-v0.1.0
+
+Diff `8ee14fc`..`c502392` · commits `6335f52` `707f130` `c502392` · Assisted-by `hl-implementer (claude-opus-5.5)` for `6335f52` and `707f130`, committed by the orchestrator (which also staged the two `inst/` files in `6335f52`) because the hl-implementer permission profile blocks `git commit` and `git add` under `inst/` (same profile fault as M5 run 5 unit 2); `general-task-execution (claude-opus-5.5)` for `c502392` (parity regeneration, BACKLOG row) · effort high · builders `hl-implementer` (Python), `general-task-execution` (parity)
+Rounds 1 review + 1 fix round (`707f130`), no re-review · verdict APPROVED · reviewers `hl-style-reviewer`, `hl-spec-reviewer` (APPROVED/PASS)
+Findings `.kiro/workflow-output/M6a-run-1/unit-3/` (`spec.md`, `style.md`; fix round in `implementer.md`; not committed; this table is the record)
+
+All 47 `check_hy_graph` cases are `supported_by: [r, python]`; the 14 `hy_capabilities_*_python` layers each gain the `check_hy_graph` row (A-4, B-4); parity reads r, python.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| SP-01 | should | description §Remedies; description §Preconditions | The changelog fragment says "build `toid` first with `add_toids`"; Remedies names `add_toids(return_dendritic = FALSE)`, and the default keeps only main paths, missing a cycle through a minor path or stopping with `divergence_required`. | Applied. Fragment names `add_toids(return_dendritic=False)`, following Remedies (that call emits a FutureWarning in favor of `to_flownetwork()`). | accept |
+| SP-02 | verify | none | The fragment lists results as cycle, divergence, repeated pairs; Signature lists them in check order. | Applied. Fragment lists divergence rows, repeated pairs, cycle rows. | accept |
+| S-01 | should | pattern harness primitives (`assert_frame_equal` with `check_dtype=True`) | Two property tests compare with `check_dtype=False`; the mismatch comes from the `networks()` strategy building `id`/`toid` as `dtype=object`, so a change returning numeric or object identifiers (I-1, I-2) would pass. | Applied. The strategy builds `id`/`toid` from plain lists; both `check_dtype=False` arguments and the comment are gone. | accept |
+| S-02 | should | description §Preconditions; checklist `changelog.d/` fragment | "A node-topology table raises `RepresentationError`" is stated without the condition that a node table with a divergence coding problem returns the divergence rows. | Applied. Fragment says a node-topology table raises once it passes any divergence check. | accept |
+| S-03 | should | prose Shape; description §Postconditions | "It does not raise on a repeated pair as other functions do" reads two ways. | Applied. "Unlike other functions, it does not raise on a repeated pair." | accept |
+| S-04 | should | checklist A-13 (no R phrasing left; Required-attributes lines dropped) | The composed docstring keeps "as described in details" in `divergence_check` and the "For `divergence_check`: …" continuation of a Required-attributes line. | Applied in part. The composer drops the `For <arg>:` continuation (new substitution pair, 1 fire in EXPECTED_FIRES, `test_required_attribute_continuation_dropped`). "as described in details" left; no substitution pair points R details to Notes; BACKLOG row in `c502392`. | accept; backlog Any time |
+| S-05 | verify | none (pandas idiom) | `net["id"][present]` is chained indexing; `net.loc[present, "id"]` is the documented form. | Applied. | accept |
+| S-06 | verify | none (scale) | `divergence_issue` labels are built in a Python loop over flagged rows × 7 checks; the one non-vectorized step on a national extract with many miscoded rows. | — | record |
+| S-07 | verify | description §Signature (`fraction_tol` non-negative) | A negative `fraction_tol` is accepted and labels every grouped row "does not sum to 1"; no `remedies.json` key exists (A-10). | — | record |
+| S-08 | verify | none (test shape) | `test_node_table_divergence_problem_returns_rows` tests two behaviors. | Applied. The raise is its own test, `test_node_table_clean_divergence_raises_needs_topo`. | accept |
+| SP-S1 | verify | description §Postconditions (self-loop bullet vs `reciprocal` bullet) | When a self-loop id also lies on a two-flowline cycle, the self-loop bullet (`reciprocal = FALSE`) and the constant-within-component bullet conflict; code and test give `TRUE`. Description silent; `check_hy_graph.md` frozen (P-4). | — | record |
+| SP-S2 | verify | description §Definition check 6 | How a missing `divergence_fraction` enters the group sum; the code skips missing values, so an all-missing group sums to 0 and is flagged. No case has a missing fraction. Description silent; frozen (P-4). | — | record |
+| SP-S3 | verify | description §Remedies, `divergence_check_missing_columns` | Order of the absent columns in the message; code uses `fromnode, divergence`, R order not checked. Description silent; frozen (P-4). | — | record |
+| SP-S4 | verify | description §Signature | A negative or non-numeric `fraction_tol` and a non-bool `divergence_check` have no stated behavior and no catalog key; not validated. Description silent; frozen (P-4). | — | record |
+| SP-S5 | verify | description §Definition checks 1 and 5 | A non-numeric `divergence` or `divergence_fraction` reads as missing and gets the check 1 or check 5 label. Description silent; frozen (P-4). | — | record |
+
+Second review: not required
