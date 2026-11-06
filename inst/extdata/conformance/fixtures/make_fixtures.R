@@ -1495,6 +1495,107 @@ fixture(tfd[c(5, 3, 6, 1, 4, 2), ], "to_flownetwork_dendritic_toid_shuffled",
   "the hy_topo route in another row order: output rows are the input rows in input order",
   c("D-7", "D-14"))
 
+# Function fixtures: make_node_topology (algorithms/make_node_topology.md) ---
+
+# The to_flownetwork worked example's dendritic toid without divergence and
+# levelpath: 1 drains to the main path 2; the minor path 3 is a headwater.
+mnt <- tfd[, c("id", "toid")]
+
+fixture(mnt, "make_node_topology_worked_example",
+  "synthetic; the worked example in algorithms/make_node_topology.md (to_flownetwork_dendritic_toid, id and toid only)",
+  "a dendritic toid: fromnode numbered by sort_network() position, the outlet's tonode one past the last fromnode")
+
+# The to_flownetwork_worked_example_shuffled permutation, no seed (D-15).
+fixture(mnt[c(5, 3, 6, 1, 4, 2), ], "make_node_topology_worked_example_shuffled",
+  "make_node_topology_worked_example with rows reordered 5, 3, 6, 1, 4, 2",
+  "the same network in another row order: the same rows, nodes, and row order, since the dendritic route returns sort_network() order",
+  c("D-7", "D-14", "D-15"))
+
+fixture(data.frame(id = 1L, toid = 3L), "make_node_topology_add_div",
+  "synthetic; second table for make_node_topology_worked_example (the diverted connection 1 -> 3)",
+  "an add_div table: 3 starts at the node where 1 ends, divergence 2 on 3 and 1 on 2")
+
+fixture(data.frame(id = 1L, toid = 0L), "make_node_topology_single_flowline",
+  "synthetic",
+  "S-6 single-row network: fromnode 1 and tonode 2 on the dendritic route; tonode 1 and fromnode 2 with add_div = TRUE",
+  c("S-6", "I-4"))
+
+fixture(mnt[0, ], "make_node_topology_zero_rows",
+  "make_node_topology_worked_example with no rows",
+  "I-11 zero rows on every route: fromnode and tonode typed with no rows; also an empty add_div table",
+  "I-11")
+
+# Identifiers whose byte order (10, 2, 9) and numeric order (2, 9, 10)
+# disagree: 9 and 2 drain to 10, an outlet.
+fixture(data.frame(id = c(9L, 10L, 2L), toid = c(10L, 0L, 10L)),
+  "make_node_topology_byte_order",
+  "synthetic",
+  "node numbers with add_div = TRUE follow identifier byte order, not numeric order: 10 ends at node 1, 2 and 9 at node 2, headwaters 2 and 9 start at 3 and 4",
+  c("D-1", "D-7"))
+
+fixture(data.frame(id = c("1", "2", "3", "4"), toid = c("2", "3", "", "")),
+  "make_node_topology_two_outlets",
+  "synthetic (tests/testthat/test_make_node_topology.R \"terminal tonodes do not collide with fromnodes\")",
+  "two outlets, 3 below 1 -> 2 and the lone 4: each outlet ends at a node no flowline starts at",
+  "I-4")
+
+# A node with two flowlines draining to it and two leaving it, from GUID
+# identifiers holding the "-" the node key must not split on.
+fixture(data.frame(
+  id = c("{D08E57F9-54FB-4565-9F12-36B7BA864674}", "3fbc6c54-634d-425d-a109-81b27b1cdaf0",
+    "{22DFB1D5-7181-49E2-B764-0B8536180297}", "{22DFB1D5-7181-49E2-B764-0B8536180297}",
+    "ba3da26d-7e1a-472f-95dd-4b1d1e73f5f8", "ba3da26d-7e1a-472f-95dd-4b1d1e73f5f8"),
+  toid = c("3fbc6c54-634d-425d-a109-81b27b1cdaf0", "5e09c754-23e6-4ac7-b8e8-3c21efb05f0d",
+    "{D08E57F9-54FB-4565-9F12-36B7BA864674}", "d0b1d83c-b184-42a1-bd94-b3f92f9f6621",
+    "d0b1d83c-b184-42a1-bd94-b3f92f9f6621", "{D08E57F9-54FB-4565-9F12-36B7BA864674}")),
+  "make_node_topology_shared_node",
+  "synthetic (tests/testthat/test_make_node_topology.R \"no duplicates in nodes\")",
+  "a flownetwork where two flowlines (22DF, ba3d) both drain to D08E and to d0b1, outside the table: they end at one node, and each flowline has one row",
+  c("I-4", "I-6"))
+
+fixture(data.frame(id = c(1L, 2L, 2L, 3L, 4L), toid = c(3L, 3L, 4L, 0L, 0L)),
+  "make_node_topology_unrepresentable",
+  "synthetic",
+  "1 drains to 3 and 2 drains to 3 and 4: no node table holds both without adding 1 -> 4; raises node_topology_unrepresentable naming 3",
+  "I-6")
+
+# The worked example with 7 draining to the minor path 3, so 3 would start
+# both where 7 ends and where 1 ends.
+fixture(rbind(mnt, data.frame(id = 7L, toid = 3L)),
+  "make_node_topology_add_div_conflict",
+  "make_node_topology_worked_example with a seventh flowline draining to 3",
+  "with add_div 1 -> 3, 3 has upstream flowlines ending at two nodes: raises node_topology_unrepresentable naming 3")
+
+# The worked example with 7 joining 1 at the head of 2, so with add_div 1 -> 3
+# alone the point 3 would start at is also where 7 ends.
+fixture(rbind(mnt, data.frame(id = 7L, toid = 2L)),
+  "make_node_topology_add_div_confluence",
+  "make_node_topology_worked_example with a seventh flowline draining to 2",
+  "with add_div 1 -> 3 and not 7 -> 3, starting 3 where 1 ends would connect 7 to 3: raises node_topology_unrepresentable naming 3")
+
+# Built with the package source in the checkout, loaded only when selected.
+mnh <- if (build("make_node_topology_new_hope")) {
+  pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
+  out <- sf::st_drop_geometry(add_toids(hy(nh)))
+  data.frame(id = as.integer(out$id), toid = as.integer(out$toid))
+}
+
+fixture(mnh, "make_node_topology_new_hope",
+  "new_hope fixture through hy() and add_toids(); columns id, toid",
+  "the dendritic toid of the real network: one node per flowline start and one past them for the outlet")
+
+mnd <- if (build("make_node_topology_new_hope_add_div")) {
+  pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
+  h <- hy(nh)
+  out <- sf::st_drop_geometry(add_toids(h, return_dendritic = FALSE))
+  out <- out[out$toid %in% h$id[h$divergence == 2], ]
+  data.frame(id = as.integer(out$id), toid = as.integer(out$toid))
+}
+
+fixture(mnd, "make_node_topology_new_hope_add_div",
+  "new_hope fixture through hy() and add_toids(return_dendritic = FALSE), the connections into flowlines with divergence 2; second table for make_node_topology_new_hope",
+  "the diverted connections of the real network (roxygen example of make_node_topology)")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet

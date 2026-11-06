@@ -1509,6 +1509,165 @@ fixtures:
   - D-5
   - D-7
   bytes: 73728
+- file: make_node_topology_add_div.gpkg
+  source: synthetic; second table for make_node_topology_worked_example (the diverted
+    connection 1 -> 3)
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'an add_div table: 3 starts at the node where 1 ends, divergence 2 on
+    3 and 1 on 2'
+  rules: []
+  bytes: 73728
+- file: make_node_topology_add_div_conflict.gpkg
+  source: make_node_topology_worked_example with a seventh flowline draining to 3
+  rows: 7
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'with add_div 1 -> 3, 3 has upstream flowlines ending at two nodes: raises
+    node_topology_unrepresentable naming 3'
+  rules: []
+  bytes: 73728
+- file: make_node_topology_add_div_confluence.gpkg
+  source: make_node_topology_worked_example with a seventh flowline draining to 2
+  rows: 7
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'with add_div 1 -> 3 and not 7 -> 3, starting 3 where 1 ends would connect
+    7 to 3: raises node_topology_unrepresentable naming 3'
+  rules: []
+  bytes: 73728
+- file: make_node_topology_byte_order.gpkg
+  source: synthetic
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'node numbers with add_div = TRUE follow identifier byte order, not numeric
+    order: 10 ends at node 1, 2 and 9 at node 2, headwaters 2 and 9 start at 3 and
+    4'
+  rules:
+  - D-1
+  - D-7
+  bytes: 73728
+- file: make_node_topology_new_hope.gpkg
+  source: new_hope fixture through hy() and add_toids(); columns id, toid
+  rows: 746
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'the dendritic toid of the real network: one node per flowline start
+    and one past them for the outlet'
+  rules: []
+  bytes: 90112
+- file: make_node_topology_new_hope_add_div.gpkg
+  source: new_hope fixture through hy() and add_toids(return_dendritic = FALSE), the
+    connections into flowlines with divergence 2; second table for make_node_topology_new_hope
+  rows: 86
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: the diverted connections of the real network (roxygen example of make_node_topology)
+  rules: []
+  bytes: 73728
+- file: make_node_topology_shared_node.gpkg
+  source: synthetic (tests/testthat/test_make_node_topology.R "no duplicates in nodes")
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'a flownetwork where two flowlines (22DF, ba3d) both drain to D08E and
+    to d0b1, outside the table: they end at one node, and each flowline has one row'
+  rules:
+  - I-4
+  - I-6
+  bytes: 73728
+- file: make_node_topology_single_flowline.gpkg
+  source: synthetic
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'S-6 single-row network: fromnode 1 and tonode 2 on the dendritic route;
+    tonode 1 and fromnode 2 with add_div = TRUE'
+  rules:
+  - S-6
+  - I-4
+  bytes: 73728
+- file: make_node_topology_two_outlets.gpkg
+  source: synthetic (tests/testthat/test_make_node_topology.R "terminal tonodes do
+    not collide with fromnodes")
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'two outlets, 3 below 1 -> 2 and the lone 4: each outlet ends at a node
+    no flowline starts at'
+  rules:
+  - I-4
+  bytes: 73728
+- file: make_node_topology_unrepresentable.gpkg
+  source: synthetic
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: '1 drains to 3 and 2 drains to 3 and 4: no node table holds both without
+    adding 1 -> 4; raises node_topology_unrepresentable naming 3'
+  rules:
+  - I-6
+  bytes: 73728
+- file: make_node_topology_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/make_node_topology.md (to_flownetwork_dendritic_toid,
+    id and toid only)
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'a dendritic toid: fromnode numbered by sort_network() position, the
+    outlet''s tonode one past the last fromnode'
+  rules: []
+  bytes: 73728
+- file: make_node_topology_worked_example_shuffled.gpkg
+  source: make_node_topology_worked_example with rows reordered 5, 3, 6, 1, 4, 2
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'the same network in another row order: the same rows, nodes, and row
+    order, since the dendritic route returns sort_network() order'
+  rules:
+  - D-7
+  - D-14
+  - D-15
+  bytes: 73728
+- file: make_node_topology_zero_rows.gpkg
+  source: make_node_topology_worked_example with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'I-11 zero rows on every route: fromnode and tonode typed with no rows;
+    also an empty add_div table'
+  rules:
+  - I-11
+  bytes: 73728
 - file: missing_weight.gpkg
   source: synthetic
   rows: 3

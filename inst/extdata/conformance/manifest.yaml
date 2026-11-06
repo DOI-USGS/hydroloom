@@ -69,6 +69,12 @@ functions:
     requires: algorithms/to_flownetwork.md#requires
     returns: frame
     key: [id, toid]
+  # One row per flowline. Dendritic route: sort_network() order. add_div =
+  # TRUE route: input order of each id's first row.
+  make_node_topology:
+    requires: algorithms/make_node_topology.md#requires
+    returns: frame
+    key: [id]
 cases:
   # hy ------------------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
@@ -5876,3 +5882,475 @@ cases:
     generator: [r]
     raises: error
     raises_key: upmain_levelpath_conflict
+
+  # make_node_topology --------------------------------------------------------
+  # Layers that keep the input toid list columns without it: R writes an
+  # outlet toid as 0L and Python as "" (I-5), and toid passes through.
+
+  # worked example, dendritic route: rows in sort_network() order 1, 2, 4, 3,
+  # 5, 6; fromnode the row position, the outlet 6 ends at node 7
+  - id: make_node_topology_worked_example
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {}
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_worked_example_add_false
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # D-7, D-14: the same rows, nodes, and row order as the worked example
+  - id: make_node_topology_worked_example_shuffled
+    function: make_node_topology
+    fixture: make_node_topology_worked_example_shuffled.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # add_div 1 -> 3: 3 starts at node 2, where 1 ends; divergence 1 on 2, 2 on
+  # 3, 0 elsewhere; node 4 is no flowline's
+  - id: make_node_topology_add_div
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {add_div: make_node_topology_add_div.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_add_div_shuffled
+    function: make_node_topology
+    fixture: make_node_topology_worked_example_shuffled.gpkg
+    args: {add_div: make_node_topology_add_div.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # every connection given as add_div, the ones toid holds included: nodes
+  # as the worked example, divergence 2 on every flowline named as a toid
+  - id: make_node_topology_add_div_redundant
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {add_div: to_flownetwork_edge_list.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # add_div = TRUE on the edge list: (1,6,1), (2,1,2), (3,1,3), (4,2,4),
+  # (5,3,4), (6,4,5) as (id, fromnode, tonode); divergence and levelpath
+  # pass through, one row per flowline
+  - id: make_node_topology_edge_list
+    function: make_node_topology
+    fixture: to_flownetwork_edge_list.gpkg
+    args: {add_div: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_edge_list_add_false
+    function: make_node_topology
+    fixture: to_flownetwork_edge_list.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # D-7, D-14: the edge list's nodes, rows in input order of each id's first
+  # row, 4, 1, 3, 6, 2, 5
+  - id: make_node_topology_edge_list_shuffled
+    function: make_node_topology
+    fixture: to_flownetwork_edge_list_shuffled.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # add_div = TRUE on a dendritic toid: the headwater 3 starts at node 7
+  - id: make_node_topology_topo_add_div_true
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # D-1: node numbers in identifier byte order 10, 2, 9
+  - id: make_node_topology_byte_order
+    function: make_node_topology
+    fixture: make_node_topology_byte_order.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_byte_order_dendritic
+    function: make_node_topology
+    fixture: make_node_topology_byte_order.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # S-6 single row: (1, 1, 2)
+  - id: make_node_topology_single_flowline
+    function: make_node_topology
+    fixture: make_node_topology_single_flowline.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # S-6 single row with add_div = TRUE: (1, 2, 1)
+  - id: make_node_topology_single_flowline_add_div_true
+    function: make_node_topology
+    fixture: make_node_topology_single_flowline.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # I-11 on each route
+  - id: make_node_topology_zero_rows
+    function: make_node_topology
+    fixture: make_node_topology_zero_rows.gpkg
+    args: {}
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_zero_rows_add_false
+    function: make_node_topology
+    fixture: make_node_topology_zero_rows.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_zero_rows_add_div_true
+    function: make_node_topology
+    fixture: make_node_topology_zero_rows.gpkg
+    args: {add_div: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_zero_rows_add_div
+    function: make_node_topology
+    fixture: make_node_topology_zero_rows.gpkg
+    args: {add_div: make_node_topology_zero_rows.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # I-4: two outlets; their tonodes 5 and 6 are no flowline's fromnode
+  - id: make_node_topology_two_outlets
+    function: make_node_topology
+    fixture: make_node_topology_two_outlets.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_two_outlets_add_div_true
+    function: make_node_topology
+    fixture: make_node_topology_two_outlets.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # I-4, I-5: an outlet marked by a missing toid, an identifier outside the
+  # table, a foreign reserved value, and unique per-outlet identifiers
+  - id: make_node_topology_outlet_na
+    function: make_node_topology
+    fixture: outlet_na.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_outlet_implicit
+    function: make_node_topology
+    fixture: outlet_implicit.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_outlet_foreign
+    function: make_node_topology
+    fixture: outlet_foreign.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  - id: make_node_topology_outlet_unique_ids
+    function: make_node_topology
+    fixture: outlet_unique_ids.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # 22DF and ba3d end at one node, from which D08E starts; one row per id
+  - id: make_node_topology_shared_node
+    function: make_node_topology
+    fixture: make_node_topology_shared_node.gpkg
+    args: {add_div: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # S-6 zero-length geometry: nodes as for any one-row network; length_km
+  # passes through
+  - id: make_node_topology_zero_length
+    function: make_node_topology
+    fixture: zero_length.gpkg
+    args: {}
+    columns: [id, fromnode, tonode, length_km]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # real network, dendritic route: 746 flowlines
+  - id: make_node_topology_new_hope
+    function: make_node_topology
+    fixture: make_node_topology_new_hope.gpkg
+    args: {add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # the roxygen example: divergence from the diverted connections
+  - id: make_node_topology_new_hope_add_div
+    function: make_node_topology
+    fixture: make_node_topology_new_hope.gpkg
+    args: {add_div: make_node_topology_new_hope_add_div.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # real network, add_div = TRUE route: every downstream connection kept
+  - id: make_node_topology_new_hope_not_dendritic
+    function: make_node_topology
+    fixture: new_hope_toids_not_dendritic.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # a flownetwork with upmain and downmain: both dropped with toid, one row
+  # per flowline
+  - id: make_node_topology_new_hope_flownetwork
+    function: make_node_topology
+    fixture: new_hope_flownetwork.gpkg
+    args: {add_div: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # 1 -> 3, 2 -> 3, 2 -> 4: no fromnode for 3 keeps both and adds none
+  - id: make_node_topology_unrepresentable
+    function: make_node_topology
+    fixture: make_node_topology_unrepresentable.gpkg
+    args: {add_div: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_unrepresentable
+
+  # 3 below 7 through toid and below 1 through add_div
+  - id: make_node_topology_add_div_conflict
+    function: make_node_topology
+    fixture: make_node_topology_add_div_conflict.gpkg
+    args: {add_div: make_node_topology_add_div.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_unrepresentable
+
+  # 1 and 7 end where 2 starts; add_div names 1 -> 3 and not 7 -> 3
+  - id: make_node_topology_add_div_confluence
+    function: make_node_topology
+    fixture: make_node_topology_add_div_confluence.gpkg
+    args: {add_div: make_node_topology_add_div.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_unrepresentable
+
+  - id: make_node_topology_flownetwork_no_add_div
+    function: make_node_topology
+    fixture: to_flownetwork_edge_list.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: add_div_true_required
+
+  - id: make_node_topology_flownetwork_add_div_table
+    function: make_node_topology
+    fixture: to_flownetwork_edge_list.gpkg
+    args: {add_div: make_node_topology_add_div.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: add_div_true_required
+
+  # the two rows of 1 carry levelpath 6 and 5
+  - id: make_node_topology_rows_differ
+    function: make_node_topology
+    fixture: to_flownetwork_attribute_inconsistent.gpkg
+    args: {add_div: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_rows_differ
+
+  # with add = FALSE no column but id is carried, so the rows of 1 agree
+  - id: make_node_topology_rows_differ_add_false
+    function: make_node_topology
+    fixture: to_flownetwork_attribute_inconsistent.gpkg
+    args: {add_div: true, add: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # a node table, hy_node
+  - id: make_node_topology_node_table
+    function: make_node_topology
+    fixture: to_flownetwork_worked_example.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_present
+
+  # S-6 fixtures carrying toid with fromnode and tonode, hy_topo
+  - id: make_node_topology_single_flowline_nodes
+    function: make_node_topology
+    fixture: single_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_present
+
+  - id: make_node_topology_all_terminals
+    function: make_node_topology
+    fixture: all_terminals.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_present
+
+  - id: make_node_topology_missing_weight
+    function: make_node_topology
+    fixture: missing_weight.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: node_topology_present
+
+  # S-6: an identifier and no topology, hy
+  - id: make_node_topology_no_topology
+    function: make_node_topology
+    fixture: empty_name.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # S-6: the repeated 1 -> 2 row stops at ingest (D3-57)
+  - id: make_node_topology_duplicated_edge
+    function: make_node_topology
+    fixture: duplicated_edge.gpkg
+    args: {add_div: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # D-8 through sort_network() on the dendritic route
+  - id: make_node_topology_cycle
+    function: make_node_topology
+    fixture: two_cycles_byte_order.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
