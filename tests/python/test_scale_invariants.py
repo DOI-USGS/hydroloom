@@ -15,9 +15,7 @@ Unset, the parametrization is empty and ``benchmarks/`` is not imported.
 
 from __future__ import annotations
 
-import functools
 import os
-from typing import Any
 
 import numpy as np
 import pyogrio
@@ -44,47 +42,19 @@ IDS = (
 )
 
 
-def _remap(case: dict[str, Any], ids: dict[str, str]) -> dict[str, Any] | None:
-    """Return the case with ``starts`` and ``outlet`` mapped, or ``None``."""
-    args = dict(case.get("args") or {})
-    for name in ("starts", "outlet"):
-        if name not in args:
-            continue
-        value = args[name]
-        values = [value] if isinstance(value, str) else list(value)
-        if any(v not in ids for v in values):
-            return None
-        mapped = [ids[v] for v in values]
-        args[name] = mapped[0] if isinstance(value, str) else mapped
-
-    return {**case, "args": args}
-
-
-@pytest.fixture
-def on_scale_network(scale_network: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
-    """Point ``test_permutation_invariance``'s readers at the scale network."""
-    network = pyogrio.read_dataframe(scale_network.path)
-    monkeypatch.setattr(perm, "_fixture", lambda case_id: network)
-    for name in ("_network", "_base_layer"):
-        wrapped = getattr(perm, name).__wrapped__
-        monkeypatch.setattr(perm, name, functools.cache(wrapped))
-
-    return scale_network
-
-
 @pytest.mark.parametrize("case_id", IDS)
-def test_permutation_invariance_on_scale_network(
-    case_id, on_scale_network, monkeypatch
-):
+def test_permutation_invariance_on_scale_network(case_id, scale_network):
     """Reversed and seeded-shuffle input rows give the network's own values (D-7)."""
-    case = perm.CASES_BY_ID[case_id]
-    if on_scale_network.path.name != BASE:
-        case = _remap(case, on_scale_network.ids)
-    if case is None:
-        pytest.skip(f"no {on_scale_network.name} flowline for the case's identifiers")
-    monkeypatch.setitem(perm.CASES_BY_ID, case_id, case)
+    import scale_fixture  # on sys.path once the scale_network fixture has run
 
-    n = perm._rows(case)
-    perm._check(case, perm._reversed(n))
+    base_case = perm.CASES_BY_ID[case_id]
+    args = scale_fixture.remap_args(base_case.get("args"), scale_network)
+    if isinstance(args, str):
+        pytest.skip(args)
+    fixture = pyogrio.read_dataframe(scale_network.path)
+    inp = perm.CaseInput({**base_case, "args": args}, fixture)
+
+    n = inp.rows
+    perm.check_case(inp, list(range(n - 1, -1, -1)))
     for seed in SEEDS:
-        perm._check(case, np.random.default_rng(seed).permutation(n).tolist())
+        perm.check_case(inp, np.random.default_rng(seed).permutation(n).tolist())

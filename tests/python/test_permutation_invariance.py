@@ -133,72 +133,83 @@ def _prepare(case: dict[str, Any], network: pd.DataFrame) -> Any:
     return network
 
 
-@functools.cache
-def _network(case_id: str) -> Any:
-    """Return the function's input for a case: the fixture after ``prepare``."""
-    return _prepare(CASES_BY_ID[case_id], _fixture(case_id).copy())
-
-
-def _shuffled(case: dict[str, Any], perm: list[int]) -> Any:
-    """Return the function's input with its rows in ``perm`` order.
-
-    A frame input is shuffled after ``prepare``. An ``IndexIds`` input has no rows
-    of its own, so the fixture rows are shuffled before ``prepare`` builds it.
-    """
-    network = _network(case["id"])
-    if isinstance(network, pd.DataFrame):
-        return network.iloc[perm].reset_index(drop=True)
-    fixture = _fixture(case["id"]).iloc[perm].reset_index(drop=True)
-
-    return _prepare(case, fixture)
-
-
-def _rows(case: dict[str, Any]) -> int:
-    network = _network(case["id"])
-    if isinstance(network, pd.DataFrame):
-        return len(network)
-
-    return len(_fixture(case["id"]))
-
-
 def _target(case: dict[str, Any]) -> Callable[..., Any]:
     return getattr(hydroloom, python_name(case["function"]))
 
 
-def _layer(
-    case: dict[str, Any], network: Any, target: Callable[..., Any] | None = None
-) -> pd.DataFrame:
-    spec = MANIFEST["functions"][case["function"]]
-    target = target or _target(case)
-    result = target(network, **case_args(case))
+class CaseInput:
+    """A manifest case with the fixture it reads and the input built from it.
 
-    return result_to_layer(result, case, spec["returns"])
+    ``fixture`` is the frame the case reads; ``network`` is the function's input,
+    the fixture after the case's ``prepare``. The scale harness builds one on a
+    basin-scale frame and passes it to ``check_case``.
+    """
 
+    def __init__(self, case: dict[str, Any], fixture: pd.DataFrame) -> None:
+        self.case = case
+        self.fixture = fixture
+        self.network = _prepare(case, fixture.copy())
 
-def _unshuffled_input(case_id: str) -> Any:
-    network = _network(case_id)
-    if isinstance(network, pd.DataFrame):
-        network = network.copy()
+    @property
+    def rows(self) -> int:
+        """The number of input rows a permutation reorders."""
+        if isinstance(self.network, pd.DataFrame):
+            return len(self.network)
 
-    return network
+        return len(self.fixture)
+
+    def shuffled(self, perm: list[int]) -> Any:
+        """Return the function's input with its rows in ``perm`` order.
+
+        A frame input is shuffled after ``prepare``. An ``IndexIds`` input has no
+        rows of its own, so the fixture rows are shuffled before ``prepare``
+        builds it.
+        """
+        if isinstance(self.network, pd.DataFrame):
+            return self.network.iloc[perm].reset_index(drop=True)
+        fixture = self.fixture.iloc[perm].reset_index(drop=True)
+
+        return _prepare(self.case, fixture)
+
+    def unshuffled(self) -> Any:
+        """Return the function's input in fixture order."""
+        if isinstance(self.network, pd.DataFrame):
+            return self.network.copy()
+
+        return self.network
+
+    def layer(
+        self, network: Any, target: Callable[..., Any] | None = None
+    ) -> pd.DataFrame:
+        """Run the case's function (or ``target``) on ``network`` as a layer."""
+        spec = MANIFEST["functions"][self.case["function"]]
+        target = target or _target(self.case)
+        result = target(network, **case_args(self.case))
+
+        return result_to_layer(result, self.case, spec["returns"])
+
+    @functools.cached_property
+    def base(self) -> pd.DataFrame:
+        """The layer the function returns on the fixture order."""
+        return self.layer(self.unshuffled())
+
+    def row_mapped(self, base: pd.DataFrame) -> bool:
+        """Whether a non-sorting frame return has one row per input row (D-14)."""
+        case = self.case
+        spec = MANIFEST["functions"][case["function"]]
+
+        return (
+            not _ordered(case)
+            and case["function"] not in NOT_ROW_MAPPED
+            and spec["returns"] == "frame"
+            and isinstance(self.network, pd.DataFrame)
+            and len(base) == self.rows
+        )
 
 
 @functools.cache
-def _base_layer(case_id: str) -> pd.DataFrame:
-    return _layer(CASES_BY_ID[case_id], _unshuffled_input(case_id))
-
-
-def _row_mapped(case: dict[str, Any], base: pd.DataFrame) -> bool:
-    """Whether a non-sorting frame return has one row per input row (D-14)."""
-    spec = MANIFEST["functions"][case["function"]]
-
-    return (
-        not _ordered(case)
-        and case["function"] not in NOT_ROW_MAPPED
-        and spec["returns"] == "frame"
-        and isinstance(_network(case["id"]), pd.DataFrame)
-        and len(base) == _rows(case)
-    )
+def _input(case_id: str) -> CaseInput:
+    return CaseInput(CASES_BY_ID[case_id], _fixture(case_id))
 
 
 def _check_first_row_geometry(actual: pd.DataFrame, shuffled: pd.DataFrame) -> None:
@@ -211,19 +222,20 @@ def _check_first_row_geometry(actual: pd.DataFrame, shuffled: pd.DataFrame) -> N
     assert all(same), "a flowline does not carry its first row's line"
 
 
-def _check(
-    case: dict[str, Any], perm: list[int], target: Callable[..., Any] | None = None
+def check_case(
+    inp: CaseInput, perm: list[int], target: Callable[..., Any] | None = None
 ) -> None:
     """Assert the case's return is invariant to input rows in ``perm`` order (D-7).
 
     ``target`` replaces the case's function, for the self-check.
     """
-    shuffled = _shuffled(case, perm)
-    actual = _layer(case, shuffled, target)
+    case = inp.case
+    shuffled = inp.shuffled(perm)
+    actual = inp.layer(shuffled, target)
     if target is None:
-        base = _base_layer(case["id"])
+        base = inp.base
     else:
-        base = _layer(case, _unshuffled_input(case["id"]), target)
+        base = inp.layer(inp.unshuffled(), target)
     spec = MANIFEST["functions"][case["function"]]
     returns = spec["returns"]
     compare = "values" if case["compare"] == "values" else "exact"
@@ -247,7 +259,7 @@ def _check(
         compare=compare,
         order="ignore",
     )
-    if _row_mapped(case, base):
+    if inp.row_mapped(base):
         # D-14: a non-sorting function keeps input row order.
         expected = base.iloc[perm].reset_index(drop=True)
         assert_layer_equal(
@@ -266,7 +278,8 @@ def _check_row_order_reach() -> None:
     reached = {
         c["function"]
         for c in CASES
-        if c["function"] in frame_functions and _row_mapped(c, _base_layer(c["id"]))
+        if c["function"] in frame_functions
+        and _input(c["id"]).row_mapped(_input(c["id"]).base)
     }
     unreached = frame_functions - reached - set(NOT_ROW_MAPPED)
     if unreached:
@@ -297,66 +310,74 @@ def test_cases_cover_every_python_function_with_a_fixture():
 
 
 def test_shuffled_reorders_rows():
-    """``_shuffled`` puts the input rows in a non-identity permutation's order."""
+    """``shuffled`` puts the input rows in a non-identity permutation's order."""
     case = _first_case(
-        lambda c: isinstance(_network(c["id"]), pd.DataFrame) and _rows(c) >= 3
-    )
-    network = _network(case["id"])
-    perm = _reversed(len(network))
-    shuffled = _shuffled(case, perm)
-
-    assert not shuffled.equals(network.reset_index(drop=True))
-    pd.testing.assert_frame_equal(shuffled, network.iloc[perm].reset_index(drop=True))
-
-
-def _frame_case() -> dict[str, Any]:
-    """Return a non-sorting frame case with all columns and one row per input row."""
-    return _first_case(
         lambda c: (
-            _row_mapped(c, _base_layer(c["id"]))
-            and "columns" not in c
-            and _rows(c) >= 3
+            isinstance(_input(c["id"]).network, pd.DataFrame)
+            and _input(c["id"]).rows >= 3
         )
     )
+    inp = _input(case["id"])
+    perm = _reversed(len(inp.network))
+    shuffled = inp.shuffled(perm)
+
+    assert not shuffled.equals(inp.network.reset_index(drop=True))
+    pd.testing.assert_frame_equal(
+        shuffled, inp.network.iloc[perm].reset_index(drop=True)
+    )
+
+
+def _frame_case() -> CaseInput:
+    """Return a non-sorting frame case with all columns and one row per input row."""
+    case = _first_case(
+        lambda c: (
+            _input(c["id"]).row_mapped(_input(c["id"]).base)
+            and "columns" not in c
+            and _input(c["id"]).rows >= 3
+        )
+    )
+
+    return _input(case["id"])
 
 
 def test_self_check_fails_a_position_column():
     """A column recording input row position fails the D-7 sorted comparison."""
-    case = _frame_case()
-    real = _target(case)
+    inp = _frame_case()
+    real = _target(inp.case)
 
     def fake(network: Any, **kwargs: Any) -> Any:
         result = real(network, **kwargs)
         return result.assign(topo_sort=np.arange(len(result), dtype=np.int32))
 
-    n = _rows(case)
-    _check(case, list(range(n)), fake)
+    n = inp.rows
+    check_case(inp, list(range(n)), fake)
     with pytest.raises(AssertionError):
-        _check(case, _reversed(n), fake)
+        check_case(inp, _reversed(n), fake)
 
 
 def test_self_check_fails_a_row_order_change():
     """Correct rows in an order not following the input fail the D-14 check."""
-    case = _frame_case()
+    inp = _frame_case()
+    case = inp.case
     real = _target(case)
 
     def fake(network: Any, **kwargs: Any) -> Any:
         result = real(network, **kwargs)
         return result.iloc[::-1].reset_index(drop=True)
 
-    n = _rows(case)
+    n = inp.rows
     # A rotation: reversing the input would undo the fake's own reversal.
     perm = [*range(1, n), 0]
-    _check(case, list(range(n)), fake)
+    check_case(inp, list(range(n)), fake)
     # The D-7 sorted comparison alone passes: the rows are right.
     assert_layer_equal(
-        _layer(case, _shuffled(case, perm), fake),
-        _layer(case, _unshuffled_input(case["id"]), fake),
+        inp.layer(inp.shuffled(perm), fake),
+        inp.layer(inp.unshuffled(), fake),
         key=MANIFEST["functions"][case["function"]].get("key"),
         order="ignore",
     )
     with pytest.raises(AssertionError):
-        _check(case, perm, fake)
+        check_case(inp, perm, fake)
 
 
 def test_self_check_fails_input_order_in_a_sorting_function():
@@ -364,7 +385,7 @@ def test_self_check_fails_input_order_in_a_sorting_function():
     tag = "_input_row"
 
     def eligible(c: dict[str, Any]) -> bool:
-        network = _network(c["id"])
+        network = _input(c["id"]).network
         if (
             c["function"] != "sort_network"
             or "columns" in c
@@ -376,8 +397,8 @@ def test_self_check_fails_input_order_in_a_sorting_function():
         result = _target(c)(tagged, **(c.get("args") or {}))
         return tag in result.columns and len(result) == len(network)
 
-    case = _first_case(eligible)
-    real = _target(case)
+    inp = _input(_first_case(eligible)["id"])
+    real = _target(inp.case)
 
     def fake(network: Any, **kwargs: Any) -> Any:
         tagged = network.assign(**{tag: np.arange(len(network))})
@@ -388,10 +409,10 @@ def test_self_check_fails_input_order_in_a_sorting_function():
             .reset_index(drop=True)
         )
 
-    n = _rows(case)
-    _check(case, list(range(n)), fake)
+    n = inp.rows
+    check_case(inp, list(range(n)), fake)
     with pytest.raises(AssertionError):
-        _check(case, _reversed(n), fake)
+        check_case(inp, _reversed(n), fake)
 
 
 PARAMS = [pytest.param(c, id=c["id"]) for c in CASES]
@@ -400,7 +421,8 @@ PARAMS = [pytest.param(c, id=c["id"]) for c in CASES]
 @pytest.mark.parametrize("case", PARAMS)
 def test_permutation_invariance_reversed(case):
     """Input rows in reverse order give the same values as the fixture order (D-7)."""
-    _check(case, _reversed(_rows(case)))
+    inp = _input(case["id"])
+    check_case(inp, _reversed(inp.rows))
 
 
 @pytest.mark.parametrize("case", PARAMS)
@@ -408,5 +430,6 @@ def test_permutation_invariance_reversed(case):
 @given(data=st.data())
 def test_permutation_invariance(case, data):
     """Shuffled input rows give the same values as the fixture order (D-7)."""
-    perm = data.draw(_permutations(_rows(case)), label="permutation")
-    _check(case, perm)
+    inp = _input(case["id"])
+    perm = data.draw(_permutations(inp.rows), label="permutation")
+    check_case(inp, perm)
