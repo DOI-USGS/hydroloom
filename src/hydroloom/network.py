@@ -1158,3 +1158,163 @@ def make_node_topology(
     out: pd.DataFrame = _route(df, make_node_topology, native, add_div=add_div, add=add)
 
     return _hy_reverse(out, names)
+
+
+def _reach(index: IndexIds, starts: NDArray[np.bool_]) -> NDArray[np.bool_]:
+    """Flowlines a walk from every start reaches, starts included (Definition).
+
+    Only the set is read, so sibling order (D-5, D-6) does not reach the result.
+    """
+    visit, _, _ = sequential.dfs_paths(
+        index.indptr,
+        index.indices,
+        np.flatnonzero(starts).astype(np.int64),
+        None,
+        False,
+    )
+    reached = np.zeros(len(starts), dtype=bool)
+    reached[visit] = True
+
+    return reached
+
+
+def _kept(
+    o: int,
+    *,
+    down: IndexIds,
+    up: IndexIds,
+    terminal: NDArray[np.bool_],
+    codes: NDArray[np.intp],
+    fromnode: pd.Series,
+    tonode: pd.Series,
+    only_up: bool,
+) -> NDArray[np.bool_]:
+    """K(o) for one outlet (Algorithm steps 4 and 5, Postconditions)."""
+    k = len(terminal)
+    start = np.zeros(k, dtype=bool)
+    start[o] = True
+    kept = _reach(up, start)
+    if only_up:
+        return kept
+
+    # Flowlines starting where the outlet ends are below it.
+    outlet_ends = tonode[codes == o].dropna()
+    has_from = fromnode.notna().to_numpy()
+    below_outlet = fromnode.isin(outlet_ends).to_numpy()
+    while True:
+        rows = kept[codes]
+        ends = tonode[rows].dropna()
+        missed_rows = ~rows & has_from & fromnode.isin(ends).to_numpy() & ~below_outlet
+        if not missed_rows.any():
+            return kept
+        missed = np.zeros(k, dtype=bool)
+        missed[codes[missed_rows]] = True
+        # M taken whole: every terminal its walk reaches, M's own included.
+        kept |= _reach(up, _reach(down, missed) & terminal)
+
+
+def _subset_network_impl(
+    net: pd.DataFrame, *, outlet: Any, only_up: bool
+) -> pd.DataFrame:
+    """Keep the flowlines of each outlet, in input row order (subset_network.md)."""
+    # Step 2: every outlet an id; each value named once, in the order given.
+    values = _outlet_values(outlet)
+    ids = set(net["id"])
+    absent = [v for v in values if v not in ids]
+    if absent:
+        names = _join(list(dict.fromkeys(absent)))
+        raise HydroloomError(msg("outlet_not_in_network", outlets=names))
+
+    # Step 3: toid gives the connections where present; else every node
+    # connection, each path leaving a divergence kept.
+    if "toid" in net.columns:
+        edges = pd.DataFrame(net[["id", "toid"]])
+    else:
+        nodes = pd.DataFrame(net[["id", "fromnode", "tonode"]])
+        edges = _add_toids_impl(nodes, return_dendritic=False)[["id", "toid"]]
+    down, up = cast(tuple[IndexIds, IndexIds], _make_index_ids_impl(edges, mode="both"))
+    uniques = down.uniques
+    codes = uniques.get_indexer(net["id"])
+
+    # A terminal: a flowline with a row whose toid is no id (I-4).
+    edge_codes = uniques.get_indexer(edges["id"])
+    leaves = uniques.get_indexer(edges["toid"]) < 0
+    terminal = np.zeros(len(uniques), dtype=bool)
+    terminal[edge_codes[leaves]] = True
+
+    # Steps 4 and 5: each distinct outlet alone, then the union.
+    fromnode = net["fromnode"].reset_index(drop=True)
+    tonode = net["tonode"].reset_index(drop=True)
+    kept = np.zeros(len(uniques), dtype=bool)
+    for o in np.unique(uniques.get_indexer(pd.Index(values, dtype=object))):
+        kept |= _kept(
+            int(o),
+            down=down,
+            up=up,
+            terminal=terminal,
+            codes=codes,
+            fromnode=fromnode,
+            tonode=tonode,
+            only_up=only_up,
+        )
+
+    # Step 6: each row takes the line of its flowline's first row (G-14).
+    geometry = _geometry_name(net)
+    out = net.copy()
+    if geometry is not None and len(net):
+        _, first = np.unique(codes, return_index=True)
+        out[geometry] = net.geometry.array[first[codes]]
+
+    return out.iloc[np.flatnonzero(kept[codes])].reset_index(drop=True)
+
+
+@requires(
+    Representation.NODE,
+    via={
+        Representation.TOPO: "make_node_topology",
+        Representation.FLOWNETWORK: "make_node_topology",
+    },
+)
+@doc("subset_network")
+def subset_network(
+    network: pd.DataFrame,
+    outlet: str | int | Sequence[str | int],
+    *,
+    only_up: bool = False,
+) -> pd.DataFrame:
+    """Subset a network upstream of an outlet.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import subset_network
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3, 4, 5, 6],
+    ...         "fromnode": [10, 20, 20, 30, 40, 50],
+    ...         "tonode": [20, 30, 40, 40, 50, 60],
+    ...     }
+    ... )
+    >>> subset_network(net, 4, only_up=True)["id"].tolist()
+    ['1', '2', '4']
+    >>> subset_network(net, 4)["id"].tolist()
+    ['1', '2', '3', '4', '5', '6']
+    """
+    df, names = _as_hy(network)
+    current = _classify(df)
+    nodes = {"fromnode", "tonode"} <= set(df.columns)
+    if current is Representation.NODE:
+        native = {Representation.NODE: _subset_network_impl}
+        out: pd.DataFrame = _route(
+            df, subset_network, native, outlet=outlet, only_up=only_up
+        )
+    elif current is not Representation.HY and nodes:
+        # A toid table or flownetwork carrying nodes: walked on its own toid,
+        # the node downcast of Preconditions (D3-32).
+        out = _subset_network_impl(df, outlet=outlet, only_up=only_up)
+    else:
+        raise RepresentationError(
+            msg("needs_node_topology", function="subset_network", current=current.value)
+        )
+
+    return _hy_reverse(out, names)

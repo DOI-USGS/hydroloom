@@ -21,6 +21,7 @@ from hydroloom.network import (
     make_node_topology,
     navigate_network_dfs,
     sort_network,
+    subset_network,
     to_flownetwork,
 )
 
@@ -43,5 +44,6 @@ __all__ = [
     "register_names",
     "representation",
     "sort_network",
+    "subset_network",
     "to_flownetwork",
 ]

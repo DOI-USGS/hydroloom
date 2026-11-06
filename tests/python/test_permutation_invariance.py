@@ -91,6 +91,9 @@ FIRST_ROW_GEOMETRY: dict[str, str] = {
     "make_node_topology_edge_list_geometry": "each flowline keeps the line of its "
     "first row, and the rows of 1 carry two lines (make_node_topology.md "
     "§Edge cases)",
+    "subset_network_flownetwork_geometry": "each row takes the line of its "
+    "flowline's first input row, and the rows of 1 carry two lines "
+    "(subset_network.md §Edge cases)",
 }
 
 
