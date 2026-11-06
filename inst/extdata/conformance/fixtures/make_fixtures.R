@@ -1830,6 +1830,68 @@ fixture(data.frame(id = 1:4, fromnode = c(1L, 1L, 2L, 2L), tonode = c(2L, 2L, 3L
   "synthetic",
   "a node table whose headwaters 1, 2 share both nodes and whose outlets 3, 4 share both nodes: junctions are rebuilt from toid, where each headwater starts and each outlet ends at its own, so all four are bridges")
 
+# Function fixtures: add_levelpaths (algorithms/add_levelpaths.md) -----------
+
+alw <- data.frame(id = c(1L, 2L, 3L, 4L, 5L, 7L, 6L), toid = c(3L, 3L, 6L, 6L, 4L, 4L, 0L),
+  name = c("A", " ", "A", "B", " ", "C", "A"), weight = c(1, 4, 6, 3, 2, 1, 10))
+
+fixture(alw, "add_levelpaths_worked_example",
+  "synthetic; the worked example in algorithms/add_levelpaths.md",
+  "a name match beats a heavier unnamed flowline at 3, a name beats no name at 4 (C over a heavier unnamed 5), and the downstream name decides at 6",
+  "D-11")
+
+fixture(alw[7:1, ], "add_levelpaths_worked_example_shuffled",
+  "add_levelpaths_worked_example with its rows reversed",
+  "the same level paths whatever the row order",
+  c("D-7", "D-11"))
+
+fixture(data.frame(id = 1:7, toid = c(3L, 3L, 7L, 6L, 6L, 7L, 0L),
+  name = c(" ", " ", "A", "B", "C", "A", "A"), weight = c(2, 5, 8, 1, 4, 6, 20)),
+  "add_levelpaths_weight",
+  "synthetic",
+  "weight decides within a name tier: two matching names at 7 (3 over 6), two unnamed at 3 (2 over 1), two non-matching names at 6 (5 over 4)",
+  "D-11")
+
+alt <- data.frame(id = c(9L, 10L, 3L), toid = c(3L, 3L, 0L), name = "A",
+  weight = c(1, 1, 2), topo_sort = c(2L, 3L, 1L))
+
+fixture(alt, "add_levelpaths_tie",
+  "synthetic",
+  "9 and 10 tie on name and weight at 3, with topo_sort supplied: 10, first in identifier byte order, continues the river",
+  c("D-1", "D-11"))
+
+fixture(alt[c(2, 1, 3), ], "add_levelpaths_tie_shuffled",
+  "add_levelpaths_tie with rows reordered 2, 1, 3",
+  "the byte-order tie gives 10 whatever the row order (R 1.3.0 took the first row)",
+  c("D-1", "D-7", "D-11"))
+
+fixture(data.frame(id = 1:4, toid = c(4L, 4L, 4L, 0L), name = c("", NA, "-1", ""),
+  weight = c(1, 2, 3, 9)),
+  "add_levelpaths_empty_names",
+  "synthetic",
+  "\"\", a missing name, and -1 are no name: 1 and 4, both \"\", do not match, so the heaviest, 3, continues",
+  "D-11")
+
+alf <- data.frame(id = c(1L, 1L, 2L, 3L, 4L), toid = c(2L, 3L, 4L, 4L, 0L),
+  divergence = c(0L, 0L, 1L, 2L, 0L), name = c("A", "A", "A", " ", "A"),
+  weight = c(1, 1, 2, 1, 4))
+
+fixture(alf, "add_levelpaths_flownetwork",
+  "synthetic",
+  "a flownetwork: 1 divides into the main path 2 and the minor path 3, which rejoin at 4; the connection 1 -> 3 is dropped, so 3 starts a level path of its own",
+  c("I-6", "D-11"))
+
+fixture(alf[, c("id", "toid", "name", "weight")], "add_levelpaths_flownetwork_no_divergence",
+  "add_levelpaths_flownetwork without divergence",
+  "a flownetwork without divergence: divergence_required",
+  "I-6")
+
+fixture(data.frame(id = integer(), toid = integer(), name = character(), weight = numeric()),
+  "add_levelpaths_zero_rows",
+  "synthetic",
+  "I-11 zero rows with name and weight columns: the three computed columns typed",
+  "I-11")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet

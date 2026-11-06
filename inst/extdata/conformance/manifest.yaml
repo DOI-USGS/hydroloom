@@ -90,6 +90,13 @@ functions:
     requires: algorithms/get_bridge_flowlines.md#requires
     returns: frame
     key: [id]
+  # One row per flowline (a flownetwork's minor connections dropped). R
+  # returns rows in ascending topo_sort, Python in input order (D-14), so the
+  # cases compare under order: ignore; no key, since data.frame-route layers
+  # carry the input's identifier name.
+  add_levelpaths:
+    requires: algorithms/add_levelpaths.md#requires
+    returns: frame
 cases:
   # hy ------------------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
@@ -7183,3 +7190,167 @@ cases:
     generator: [r]
     raises: warning
     raises_key: node_to_flownetwork_no_main
+
+  # add_levelpaths -----------------------------------------------------------
+  # worked example: name match at 6 and 3, a name over no name at 4; level
+  # paths 6-3-1, 4-7, 5, 2
+  - id: add_levelpaths_worked_example
+    function: add_levelpaths
+    fixture: add_levelpaths_worked_example.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: the worked example with its rows reversed; the same values
+  - id: add_levelpaths_worked_example_shuffled
+    function: add_levelpaths
+    fixture: add_levelpaths_worked_example_shuffled.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # override_factor 2: weight decides, the name only through the factor;
+  # 6-3-2, 4-5, 7, 1
+  - id: add_levelpaths_override_factor
+    function: add_levelpaths
+    fixture: add_levelpaths_worked_example.gpkg
+    args: {name_attribute: name, weight_attribute: weight, override_factor: 2}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-11: weight decides within a name tier; 7-3-2, 6-5, 1, 4
+  - id: add_levelpaths_weight
+    function: add_levelpaths
+    fixture: add_levelpaths_weight.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-11, ROADMAP §4: 9 and 10 tie on name and weight, topo_sort supplied;
+  # 10, first in byte order, continues: 3-10, 9
+  - id: add_levelpaths_tie
+    function: add_levelpaths
+    fixture: add_levelpaths_tie.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: the tie with 10's row first; the same values
+  - id: add_levelpaths_tie_shuffled
+    function: add_levelpaths
+    fixture: add_levelpaths_tie_shuffled.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-3: "", missing, and -1 are no name; the heaviest, 3, continues: 4-3
+  - id: add_levelpaths_empty_names
+    function: add_levelpaths
+    fixture: add_levelpaths_empty_names.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # flownetwork: 1 -> 3, into the minor path, is dropped; one row per
+  # flowline; 4-2-1, 3
+  - id: add_levelpaths_flownetwork
+    function: add_levelpaths
+    fixture: add_levelpaths_flownetwork.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 single-row network: a level path of one, levelpath 1
+  - id: add_levelpaths_single_flowline
+    function: add_levelpaths
+    fixture: single_flowline.gpkg
+    args: {name_attribute: name, weight_attribute: da_sqkm}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 all terminals: five singleton level paths, levelpath 1 to 5 in
+  # add_topo_sort order
+  - id: add_levelpaths_all_terminals
+    function: add_levelpaths
+    fixture: all_terminals.gpkg
+    args: {name_attribute: name, weight_attribute: da_sqkm}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, the three columns typed
+  - id: add_levelpaths_zero_rows
+    function: add_levelpaths
+    fixture: add_levelpaths_zero_rows.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    columns: [id, toid, levelpath_outlet_id, topo_sort, levelpath]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table through add_toids(), NHDPlus names and
+  # ArbolateSu, its own Hydroseq as topo_sort; 228 level paths. toid is left
+  # out: its outlet fill is R-only (add_toids.md §Algorithm step 6)
+  - id: add_levelpaths_new_hope
+    function: add_levelpaths
+    fixture: new_hope.gpkg
+    args: {name_attribute: GNIS_ID, weight_attribute: ArbolateSu}
+    columns: [COMID, levelpath_outlet_id, Hydroseq, LevelPathI]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6, ROADMAP §4: da_sqkm missing on 2; names 2
+  - id: add_levelpaths_missing_weight
+    function: add_levelpaths
+    fixture: missing_weight.gpkg
+    args: {name_attribute: name, weight_attribute: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: weight_missing
+
+  # a flownetwork without divergence
+  - id: add_levelpaths_flownetwork_no_divergence
+    function: add_levelpaths
+    fixture: add_levelpaths_flownetwork_no_divergence.gpkg
+    args: {name_attribute: name, weight_attribute: weight}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_required
