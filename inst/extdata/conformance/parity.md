@@ -26,3 +26,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `navigate_network_dfs` | `navigate_network_dfs` | r, python | 67 | 0 | 0 |
 | `to_flownetwork` | `to_flownetwork` | r, python | 25 | 7 | 0 |
 | `make_node_topology` | `make_node_topology` | r, python | 51 | 0 | 0 |
+| `subset_network` | `subset_network` | r | 37 | 0 | 0 |

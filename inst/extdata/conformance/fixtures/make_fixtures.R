@@ -1632,6 +1632,121 @@ fixture(mnd, "make_node_topology_new_hope_add_div",
   "new_hope fixture through hy() and add_toids(return_dendritic = FALSE), the connections into flowlines with divergence 2; second table for make_node_topology_new_hope",
   "the diverted connections of the real network (roxygen example of make_node_topology)")
 
+# Function fixtures: subset_network (algorithms/subset_network.md) ---------
+
+# The worked example: 1 divides at node 20 into the main path 2 and the minor
+# path 3; 2 and the tributary 4 join at node 30 above the outlet 5; 6 is
+# below 5; the minor path runs 3 -> 7 -> 9, a closed basin whose sink 9 also
+# receives the tributary 8; 10 is unconnected. divergence is NHDPlus coding,
+# carried and not read.
+snw <- data.frame(
+  id = 1:10,
+  fromnode = c(10L, 20L, 20L, 25L, 30L, 50L, 40L, 45L, 70L, 90L),
+  tonode = c(20L, 30L, 40L, 30L, 50L, 60L, 70L, 70L, 80L, 95L),
+  divergence = c(0L, 1L, 2L, 0L, 0L, 0L, 0L, 0L, 0L, 0L))
+
+fixture(snw, "subset_network_worked_example",
+  "synthetic; the worked example in algorithms/subset_network.md",
+  "outlet 5: upstream 1, 2, 4, 5; the minor path 3 leaves at node 20, so the closed basin 3, 7, 8, 9 it drains to is added; 6, below 5, and the unconnected 10 are not",
+  "I-4")
+
+# A fixed permutation, no seed (D-15).
+fixture(snw[c(7, 2, 10, 5, 1, 9, 3, 6, 8, 4), ], "subset_network_worked_example_shuffled",
+  "subset_network_worked_example with rows reordered 7, 2, 10, 5, 1, 9, 3, 6, 8, 4",
+  "the same network in another row order: the same flowlines, returned in input row order",
+  c("D-7", "D-14", "D-15"))
+
+fixture(snw[, c("id", "fromnode", "tonode")], "subset_network_no_divergence",
+  "subset_network_worked_example without divergence",
+  "a node table without divergence: the same subset, since divergence is not read")
+
+# The dendritic toid add_toids() builds, and the edge list that keeps 1 -> 3.
+snw_toid <- c(2L, 5L, 7L, 5L, 6L, 0L, 9L, 9L, 0L, 0L)
+
+fixture(cbind(snw[, "id", drop = FALSE], toid = snw_toid, snw[, -1]), "subset_network_toid",
+  "subset_network_worked_example with the dendritic toid add_toids() builds",
+  "a toid table carrying fromnode and tonode (hy_topo): walked on its toid, the missed pass on its nodes; toid returned as it arrives",
+  "I-4")
+
+fixture(within(cbind(snw[, "id", drop = FALSE], toid = snw_toid, snw[, -1]), {
+  toid[9] <- NA
+  toid[6] <- -1L
+  toid[10] <- 999L
+}), "subset_network_toid_terminals",
+  "subset_network_toid with the terminals 9, 6, and 10 marked by NA, -1, and 999",
+  "terminals found by a toid outside id whatever its value: the subset of subset_network_toid",
+  c("I-4", "I-5"))
+
+fixture(cbind(snw[c(1, 1:10), "id", drop = FALSE], toid = c(2L, 3L, snw_toid[-1]),
+  snw[c(1, 1:10), -1]), "subset_network_flownetwork",
+  "subset_network_worked_example as an edge list keeping 1 -> 3, fromnode and tonode on every row",
+  "a flownetwork carrying fromnode and tonode: walked on its toid; every row of a kept flowline returned",
+  "I-6")
+
+# Rows ordered so that, with outlets 5 and 10, R 1.3.0 compared 6's fromnode
+# with the tonode of 10 and took 6 for a missed diversion.
+fixture(snw[c(2, 6, 1, 3, 4, 5, 7, 8, 9, 10), ], "subset_network_two_outlets",
+  "subset_network_worked_example with rows reordered 2, 6, 1, 3, 4, 5, 7, 8, 9, 10",
+  "outlets 5 and 10: the union of their subsets; 6, starting where 5 ends, stays out")
+
+fixture(within(snw, tonode[7] <- 50L), "subset_network_intersecting",
+  "subset_network_worked_example with 7 ending at node 50, the head of 6",
+  "the minor path 3 -> 7 rejoins below the outlet 5, at 6: the basin above 6 is added, 6 included")
+
+fixture(rbind(within(snw, tonode[8] <- 72L),
+  data.frame(id = 11:12, fromnode = c(72L, 72L), tonode = c(70L, 99L), divergence = c(1L, 2L))),
+  "subset_network_second_pass",
+  "subset_network_worked_example with 8 dividing at node 72 into 11, to the sink, and 12, to its own terminal",
+  "a second missed pass: 12 leaves 8, which only the first pass added; 12 is added on the second",
+  "I-4")
+
+fixture(snw[0, ], "subset_network_zero_rows",
+  "subset_network_worked_example with no rows",
+  "I-11 zero rows: with no outlet, zero rows typed; with an outlet, outlet_not_in_network",
+  "I-11")
+
+fixture(snw[c(1, 1:10), ], "subset_network_repeated_row",
+  "subset_network_worked_example with the row of 1 repeated",
+  "a node table that repeats an id has no representation but hy: needs_node_topology")
+
+fixture(data.frame(id = 1:3, fromnode = c(10L, 20L, 20L), tonode = c(20L, 10L, 30L)),
+  "subset_network_cycle",
+  "synthetic",
+  "1 and 2 drain into each other through nodes 10 and 20: network_cycle",
+  "D-8")
+
+snw_lines <- list(c(0, 4000, 0, 3000), c(0, 3000, 0, 2000), c(0, 3000, 1000, 3000),
+  c(-1000, 2000, 0, 2000), c(0, 2000, 0, 1000), c(0, 1000, 0, 0), c(1000, 3000, 2000, 3000),
+  c(2000, 4000, 2000, 3000), c(2000, 3000, 3000, 3000), c(5000, 0, 6000, 0))
+
+fixture(sf::st_sf(snw, geom = lines_5070(snw_lines)), "subset_network_lines",
+  "subset_network_worked_example with a line per flowline",
+  "geometry passes through: each kept flowline keeps its line")
+
+# The flownetwork as lines, the second row of 1 a different line.
+fixture(sf::st_sf(cbind(snw[c(1, 1:10), "id", drop = FALSE], toid = c(2L, 3L, snw_toid[-1]),
+  snw[c(1, 1:10), -1]), geom = lines_5070(c(snw_lines[1], list(c(0, 4000, 1000, 4000)),
+  snw_lines[2:10]))),
+  "subset_network_flownetwork_lines",
+  "subset_network_flownetwork with a line per row; the second row of 1 a different line",
+  "geometry on a flownetwork: every row of a kept flowline takes the line of its first row",
+  "I-6")
+
+# The sink 9 with no tonode and the unconnected 10 with no fromnode.
+fixture(within(snw, {
+  tonode[9] <- NA
+  fromnode[10] <- NA
+}), "subset_network_missing_node",
+  "subset_network_worked_example with tonode of 9 and fromnode of 10 missing",
+  "a missing tonode ends at no node and a missing fromnode starts at none: 10 is not taken for a missed diversion below 9",
+  "I-4")
+
+fixture(data.frame(id = as.integer(nh$COMID), fromnode = as.integer(nh$FromNode),
+  tonode = as.integer(nh$ToNode), divergence = as.integer(nh$Divergence)),
+  "subset_network_new_hope",
+  "new_hope fixture COMID, FromNode, ToNode, Divergence as id, fromnode, tonode, divergence",
+  "the real network: 8893420 (roxygen example) has no missed diversion; above 8894322 a minor path leaves and rejoins below it, so the whole network is returned")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet
