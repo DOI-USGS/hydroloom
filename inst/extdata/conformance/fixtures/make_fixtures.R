@@ -1909,6 +1909,45 @@ fixture(data.frame(id = integer(), toid = integer(), name = character(), weight 
   "I-11 zero rows with name and weight columns: the three computed columns typed",
   "I-11")
 
+# Function fixtures: add_pathlength (algorithms/add_pathlength.md) -----------
+
+apw <- data.frame(id = c(1L, 2L, 3L, 4L, 6L, 5L), toid = c(2L, 4L, 4L, 5L, 3L, 0L),
+  length_km = c(1.5, 2, 0.5, 3, 1.25, 4))
+
+fixture(apw, "add_pathlength_worked_example",
+  "synthetic; the worked example in algorithms/add_pathlength.md",
+  "path length adds the downstream flowline's length: 2 and 3 join at 4, a chain 6, 3, 4, 5 of different lengths; 9, 7, 7, 4, 7.5, 0",
+  c("D-12", "D-13"))
+
+fixture(apw[6:1, ], "add_pathlength_worked_example_shuffled",
+  "add_pathlength_worked_example with its rows reversed",
+  "the same path lengths whatever the row order, returned in input row order",
+  c("D-7", "D-12", "D-14"))
+
+fixture(data.frame(id = 1:5, toid = c(2L, 999L, 4L, 0L, 4L), length_km = c(1, 2, 3, 4, 5)),
+  "add_pathlength_terminal_outside",
+  "synthetic",
+  "2 drains to 999, a flowline outside the table, and is an outlet with path length 0, as 4 (toid 0) is; R 1.3.0 returned NA on 1 and 2",
+  "I-4")
+
+fixture(data.frame(id = 1:4, toid = c(2L, 3L, 0L, 3L), length_km = c(1, NA, 1, 1)),
+  "add_pathlength_missing_length",
+  "synthetic",
+  "length_km missing on 2: 2 keeps its path length 1, 1 above it is missing, 3 and 4 are unaffected",
+  "D-12")
+
+fixture(data.frame(id = 1:4, toid = c(2L, 3L, 2L, 0L), length_km = 1),
+  "add_pathlength_cycle",
+  "synthetic",
+  "2 and 3 drain to each other, a cycle above 1; 4 is an outlet: network_cycle from the sort",
+  "D-8")
+
+fixture(data.frame(id = integer(), toid = integer(), length_km = numeric()),
+  "add_pathlength_zero_rows",
+  "synthetic",
+  "I-11 zero rows with a length_km column: pathlength_km typed",
+  "I-11")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet
