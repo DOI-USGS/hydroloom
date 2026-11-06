@@ -5896,7 +5896,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_worked_example_add_false
@@ -5905,7 +5905,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # D-7, D-14: the same rows, nodes, and row order as the worked example
@@ -5915,7 +5915,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # add_div 1 -> 3: 3 starts at node 2, where 1 ends; divergence 1 on 2, 2 on
@@ -5927,7 +5927,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_add_div_shuffled
@@ -5937,7 +5937,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # an input divergence of 0 everywhere is replaced: 1 on 2, 2 on 3
@@ -5948,7 +5948,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # add_div = FALSE is read as absent: the worked example's nodes
@@ -5959,7 +5959,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # geometry passes through on the dendritic route, one line per flowline
@@ -5971,7 +5971,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # add_div = TRUE: each flowline keeps the line of its first row, so 1
@@ -5983,7 +5983,7 @@ cases:
     geometry: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # every connection given as add_div, the ones toid holds included: nodes
@@ -5996,7 +5996,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # add_div = TRUE on the edge list: (1,6,1), (2,1,2), (3,1,3), (4,2,4),
@@ -6008,7 +6008,7 @@ cases:
     args: {add_div: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_edge_list_add_false
@@ -6017,7 +6017,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # D-7, D-14: the edge list's nodes, rows in input order of each id's first
@@ -6028,7 +6028,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # add_div = TRUE on a dendritic toid: the headwater 3 starts at node 7
@@ -6038,7 +6038,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # D-1: node numbers in identifier byte order 10, 2, 9
@@ -6048,7 +6048,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_byte_order_dendritic
@@ -6057,7 +6057,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 single row: (1, 1, 2)
@@ -6067,7 +6067,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 single row with add_div = TRUE: (1, 2, 1)
@@ -6077,7 +6077,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-11 on each route
@@ -6088,7 +6088,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_zero_rows_add_false
@@ -6097,7 +6097,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_zero_rows_add_div_true
@@ -6106,7 +6106,7 @@ cases:
     args: {add_div: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_zero_rows_add_div
@@ -6116,7 +6116,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-4: two outlets; their tonodes 5 and 6 are no flowline's fromnode
@@ -6126,7 +6126,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_two_outlets_add_div_true
@@ -6135,7 +6135,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-4, I-5: an outlet marked by a missing toid, an identifier outside the
@@ -6146,7 +6146,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_outlet_implicit
@@ -6155,7 +6155,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_outlet_foreign
@@ -6164,7 +6164,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: make_node_topology_outlet_unique_ids
@@ -6173,7 +6173,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 22DF and ba3d end at one node, from which D08E starts; one row per id
@@ -6183,7 +6183,7 @@ cases:
     args: {add_div: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 zero-length geometry: nodes as for any one-row network; length_km
@@ -6195,7 +6195,7 @@ cases:
     columns: [id, fromnode, tonode, length_km]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # real network, dendritic route: 746 flowlines
@@ -6205,7 +6205,7 @@ cases:
     args: {add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # the roxygen example: divergence from the diverted connections
@@ -6216,7 +6216,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # real network, add_div = TRUE route: every downstream connection kept
@@ -6226,7 +6226,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a flownetwork with upmain and downmain: both dropped with toid, one row
@@ -6237,7 +6237,7 @@ cases:
     args: {add_div: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 1 -> 3, 2 -> 3, 2 -> 4: no fromnode for 3 keeps both and adds none
@@ -6247,7 +6247,7 @@ cases:
     args: {add_div: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: node_topology_unrepresentable
@@ -6259,7 +6259,7 @@ cases:
     args: {add_div: make_node_topology_add_div.gpkg}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: add_div_unrepresentable
@@ -6271,7 +6271,7 @@ cases:
     args: {add_div: make_node_topology_add_div.gpkg}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: add_div_unrepresentable
@@ -6282,7 +6282,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: add_div_true_required
@@ -6293,7 +6293,7 @@ cases:
     args: {add_div: make_node_topology_add_div.gpkg}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: add_div_true_required
@@ -6305,7 +6305,7 @@ cases:
     args: {add_div: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: node_topology_rows_differ
@@ -6317,7 +6317,7 @@ cases:
     args: {add_div: true, add: false}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a node table, hy_node
@@ -6327,7 +6327,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: node_topology_present
@@ -6339,7 +6339,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: node_topology_present
@@ -6350,7 +6350,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: node_topology_present
@@ -6361,7 +6361,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: node_topology_present
@@ -6373,7 +6373,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_topo
@@ -6385,7 +6385,7 @@ cases:
     args: {add_div: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: id_toid_pair_repeated
@@ -6397,7 +6397,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: network_cycle
