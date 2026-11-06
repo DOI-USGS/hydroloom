@@ -1,5 +1,3 @@
-utils::globalVariables(c("fromid", "."))
-
 #' @title Make Node Topology from Edge Topology
 #' @description creates a node topology table from an edge topology
 #' @inheritParams hy
@@ -7,15 +5,18 @@ utils::globalVariables(c("fromid", "."))
 #'
 #' Required attributes: `id`, `toid`
 #'
-#' @param add_div data.frame of logical containing id and toid diverted paths to add.
-#' Should have id and toid fields. If TRUE, the network will be interpreted as
+#' @param add_div data.frame or logical. A data.frame of diverted paths to add;
+#' its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as
 #' a directed acyclic graph with downstream diversions included in the edge
 #' topology.
 #' @param add logical if TRUE, node topology will be added to x in return.
 #' @returns data.frame containing id, fromnode, and tonode attributes or all
-#' attributes provided with id, fromnode and tonode in the first three columns.
+#' attributes provided with fromnode and tonode added. With `add_div` TRUE,
+#' toid, upmain, and downmain, which describe connections rather than
+#' flowlines, are dropped. In R, id is the first column and fromnode and
+#' tonode follow it, after toid where toid is kept.
 #'
-#' If `add_div` is TRUE, will also add a `divergence` attribute where the
+#' If `add_div` is a data.frame, will also add a `divergence` attribute where the
 #' provided diverted paths are assigned value 2, existing main paths that
 #' emanate from a divergence are assigned value 1, and all other paths
 #' are assigned value 0.
@@ -73,15 +74,26 @@ make_node_topology.hy <- function(x, add_div = NULL, add = TRUE) {
 
 #' @name make_node_topology
 #' @export
+make_node_topology.hy_node <- function(x, add_div = NULL, add = TRUE) {
+  stop_node_topology_present(x)
+}
+
+#' @name make_node_topology
+#' @export
 make_node_topology.hy_flownetwork <- function(x, add_div = NULL, add = TRUE) {
   make_node_topology.hy_topo(x, add_div, add)
 }
 
 #' @name make_node_topology
+#' @importFrom dplyr coalesce if_else
 #' @export
 make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
 
   check_names(x, c(id, toid), "make_node_topology")
+
+  if (isFALSE(add_div)) add_div <- NULL
+
+  if (any(c(fromnode, tonode) %in% names(x))) stop_node_topology_present(x)
 
   hy_g <- get_hyg(x, add, id)
 
@@ -89,14 +101,28 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
 
   if (length(unique(x$id)) != nrow(x) || isTRUE(add_div)) {
     if (!isTRUE(add_div))
-      stop("duplicate identifiers found and 'add_div' is not TRUE")
+      stop("This network repeats id, one row per downstream connection, and ",
+        "add_div is not TRUE. make_node_topology() reads such a table only ",
+        "as a network that keeps every downstream connection. Call again ",
+        "with add_div = TRUE.", call. = FALSE)
 
     out <- make_nondendritic_topology(x)
 
     if (add) {
 
-      x <- select(x, -all_of(toid)) |>
+      # toid, upmain, and downmain describe a connection, not a flowline;
+      # every other column holds one value per flowline.
+      x <- select(x, -any_of(c(toid, upmain, downmain))) |>
         distinct()
+
+      differ <- unique(x$id[duplicated(x$id)])
+      if (length(differ))
+        stop("These flowlines carry more than one value of a column other ",
+          "than toid, upmain, and downmain across their rows: ",
+          paste(differ, collapse = ", "),
+          ". A node table has one row per flowline, so every row of one id ",
+          "holds the same value. Correct those rows, or drop the column, ",
+          "and call again.", call. = FALSE)
 
       x <- left_join(out, x, by = "id")
 
@@ -118,12 +144,12 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
       return(x)
     }
 
+    return(classify_hy(out))
+
   } else {
 
     # NA toid and toid-not-in-id are valid outlet markers under the
     # is_outlet() rule, so no validation of toid values is needed here.
-    if (any(c(fromnode, tonode) %in% names(x))) stop("fromnode or tonode already in data")
-
     x <- sort_network(x)
 
     head_count <- nrow(x)
@@ -137,8 +163,10 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
     outlets <- is_outlet(x)
 
     # seed outlet tonodes above every assigned node, else they collide with fromnodes
-    nxt <- max(c(x$fromnode, x$tonode), na.rm = TRUE)
-    x$tonode[outlets] <- seq(nxt + 1, nxt + sum(outlets))
+    if (any(outlets)) {
+      nxt <- max(c(x$fromnode, x$tonode), na.rm = TRUE)
+      x$tonode[outlets] <- seq(nxt + 1L, nxt + sum(outlets))
+    }
 
     if (!is.null(add_div)) {
       # we need to get the node the divergences upstream neighbor goes to
@@ -148,6 +176,20 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
       add_div <- left_join(select(add_div, all_of(c(id, toid))),
         select(x, all_of(c(id, tonode))), by = id)
 
+      # A diverted flowline d starts where its upstream flowlines end. They
+      # must all end at one node, and every flowline ending there must drain
+      # to d, else no fromnode keeps every connection to d and adds none.
+      known <- add_div[!is.na(add_div$tonode) & add_div$toid %in% x$id, ]
+      ups <- distinct(rbind(
+        data.frame(id = known$id, toid = known$toid),
+        data.frame(id = x$id, toid = x$toid)[x$toid %in% known$toid, ]))
+      ups$tonode <- x$tonode[match(ups$id, x$id)]
+      cand <- distinct(ups[, c(toid, tonode)])
+      ends <- merge(cand, data.frame(end_id = x$id, tonode = x$tonode), by = tonode)
+      extra <- ends$toid[!paste(ends$end_id, ends$toid) %in% paste(ups$id, ups$toid)]
+      conflict <- x$id[x$id %in% c(cand$toid[duplicated(cand$toid)], extra)]
+      if (length(conflict)) stop_node_topology_unrepresentable(conflict)
+
       div2 <- add_div$toid
       div1 <- x$toid[x$id %in% add_div$id]
 
@@ -155,14 +197,13 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
       x <- left_join(x, select(add_div, all_of(c(toid = toid, new_fromnode = tonode))),
         by = c(id = toid))
 
-      x <- mutate(x, fromnode = ifelse(!is.na(.data$new_fromnode),
-        .data$new_fromnode, .data$fromnode))
+      x <- mutate(x, fromnode = coalesce(.data$new_fromnode, .data$fromnode))
 
       x <- select(x, -all_of("new_fromnode"))
 
       x <- distinct(x)
 
-      x <- mutate(x, divergence = ifelse(id %in% div2, 2, ifelse(id %in% div1, 1, 0)))
+      x <- mutate(x, divergence = if_else(id %in% div2, 2L, if_else(id %in% div1, 1L, 0L)))
     }
   }
   if (add && !isTRUE(add_div)) {
@@ -185,81 +226,52 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
   }
 }
 
-#' @importFrom data.table setorder rbindlist
+#' @importFrom data.table setorderv
 #' @noRd
 make_nondendritic_topology <- function(x) {
 
-  network_ids <- x$id
+  ids <- unique(x$id)
+  ids_chr <- as.character(ids)
 
-  # Create a unique node id that groups on sets of downstream ids. Two
-  # fromids with identical downstream sets legitimately share a graph node
-  # (the divergence or confluence they both resolve to). But fromids whose
-  # downstream set is empty after dropping outlet rows do NOT share a graph
-  # node with each other -- they are independent terminal flowlines, each
-  # with its own pendant endpoint. Giving them a unique per-fromid node_id
-  # prevents the spurious collapse that otherwise creates a single super-hub
-  # node incident to every terminal in the partition. Outlet rows are
-  # identified by membership (toid not present in network_ids) so this
-  # works for any outlet convention, including unique-per-outlet identifiers.
-  n <- select(x, all_of(c(fromid = id, toid))) |>
-    filter(!is.na(.data$fromid) & !is.na(.data$toid))
+  # Connections inside the table (toid an id, I-4), compared as text so the
+  # grouping below is the same for integer and character identifiers.
+  dt <- data.table(fromid = as.character(x$id), toid = as.character(x$toid))
+  dt <- dt[!is.na(dt$toid) & dt$toid %in% ids_chr]
 
-  # Vectorized key construction: a single %in% over the full toid vector and
-  # a single data.table grouped paste, replacing a group_by + mutate that
-  # recomputed `toid %in% network_ids` per group and didn't scale to
-  # multi-million-edge networks. Pre-sorting by (fromid, toid) means the
-  # grouped paste produces sorted-collapsed keys without per-group sort().
-  dt <- as.data.table(n)
-  setorder(dt, fromid, toid)
-  keyed <- dt[toid %in% network_ids,
-    .(node_id = paste(toid, collapse = "-")),
-    by = fromid]
+  # Flowlines that drain to the same set of flowlines end at one node. The
+  # set is keyed by its members in byte order (D-1); the separator cannot
+  # occur in an identifier read from a table.
+  setorderv(dt, c("fromid", "toid"))
+  keyed <- dt[, list(key = paste(toid, collapse = "\u001f")), by = "fromid"]
 
-  # Fromids whose only edges are to outlets get a per-fromid "__tl__" key so
-  # they remain independent pendant endpoints (see comment block above).
-  tl_fromids <- setdiff(unique(n$fromid), keyed$fromid)
-  if (length(tl_fromids)) {
-    keyed <- rbindlist(list(
-      keyed,
-      data.table(fromid = tl_fromids,
-        node_id = paste0("__tl__", tl_fromids))))
-  }
+  key <- keyed$key[match(ids_chr, keyed$fromid)]
 
-  n <- left_join(n, as_tibble(keyed), by = "fromid")
+  # A flowline whose every connection leaves the table ends at a node of its
+  # own, so two terminal flowlines never share one.
+  key[is.na(key)] <- paste0("\u001e", ids_chr[is.na(key)])
 
-  hw <- unique(n$fromid[!n$fromid %in% n$toid])
-  tl <- unique(n$toid[!n$toid %in% n$fromid])
+  # Nodes are numbered from 1 in the order their first flowline takes in
+  # identifier byte order, so the numbers do not depend on row order (D-7).
+  ord <- order(id_byte_rank(ids))
 
-  # now get an integer for the nodes
-  node <- data.frame(node = seq(1, length(unique(n$node_id))),
-    node_id = unique(n$node_id))
+  tonode <- integer(length(ids))
+  tonode[ord] <- match(key[ord], unique(key[ord]))
 
-  # join the integer id in.
-  n <- left_join(n, node, by = "node_id")
+  # Every flowline that drains to one flowline must end at the same node,
+  # else no fromnode keeps every connection to it and adds none.
+  ends <- unique(data.table(id = dt$toid, node = tonode[match(dt$fromid, ids_chr)]))
+  conflict <- ids[ids_chr %in% ends$id[duplicated(ends$id)]]
+  if (length(conflict)) stop_node_topology_unrepresentable(conflict)
 
-  # need to create nodes at the edge of the network so these don't end up NA
-  hw_node <- data.frame(id = hw, fromnode = seq((max(n$node) + 1), length.out = length(hw)))
-  tl_node <- data.frame(id = tl, tonode = seq((max(hw_node$fromnode) + 1), length.out = length(tl)))
+  fromnode <- ends$node[match(ids_chr, ends$id)]
 
-  # create to and from attributes to join to flowlines
-  to <- distinct(select(n, id = "fromid", tonode = "node")) |>
-    bind_rows(tl_node) |>
-    distinct()
-  from <- select(n, id = toid, fromnode = "node") |>
-    bind_rows(hw_node) |>
-    distinct()
+  # Headwaters start at nodes of their own, numbered after every tonode in
+  # identifier byte order.
+  hw <- ord[is.na(fromnode[ord])]
+  fromnode[hw] <- max(c(0L, tonode)) + seq_along(hw)
 
-  # create a rudimentary node based topology.
-  # The c(x$id, x$toid) anchor pulls outlet pseudo-ids into the join so the
-  # synthetic terminal nodes get joined; the trailing filter drops them.
-  # Filtering by membership in the original network ids (rather than equality
-  # to a reserved value) supports any outlet convention, including
-  # unique-per-outlet identifiers.
-  out <- distinct(data.frame(id = c(x$id, x$toid))) |>
-    left_join(to, by = id) |>
-    left_join(from, by = id) |>
-    select(all_of(c(id, fromnode, tonode))) |>
-    filter(.data$id %in% x$id)
+  out <- data.frame(id = ids, fromnode = as.integer(fromnode),
+    tonode = as.integer(tonode))
 
   if (inherits(x, "hy")) {
     class(out) <- c("hy", class(out))
@@ -267,4 +279,21 @@ make_nondendritic_topology <- function(x) {
   }
 
   out
+}
+
+stop_node_topology_present <- function(x) {
+
+  hy_representation_error("This network already has fromnode and tonode ",
+    "(class: ", hy_network_type(x), "). make_node_topology() builds ",
+    "fromnode and tonode from toid.", call. = FALSE)
+}
+
+stop_node_topology_unrepresentable <- function(ids) {
+
+  stop("These flowlines cannot be given one fromnode that keeps every ",
+    "connection to them: ", paste(ids, collapse = ", "),
+    ". A node joins every flowline that ends at it to every flowline that ",
+    "starts at it, so the flowlines that drain to one flowline must drain ",
+    "to the same set of flowlines. Correct toid, or add_div, for those ",
+    "connections and call again.", call. = FALSE)
 }

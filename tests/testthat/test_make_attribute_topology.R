@@ -25,7 +25,7 @@ test_that("attribute topology basics", {
   })))
 
   expect_error(make_node_topology(z),
-    "duplicate identifiers found and 'add_div' is not TRUE")
+    "add_div is not TRUE")
 
   # add nodes to network from geometry
   z <- make_node_topology(z, add_div = TRUE)

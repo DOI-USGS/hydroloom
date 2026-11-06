@@ -4,6 +4,7 @@
 \alias{make_node_topology}
 \alias{make_node_topology.data.frame}
 \alias{make_node_topology.hy}
+\alias{make_node_topology.hy_node}
 \alias{make_node_topology.hy_flownetwork}
 \alias{make_node_topology.hy_topo}
 \title{Make Node Topology from Edge Topology}
@@ -13,6 +14,8 @@ make_node_topology(x, add_div = NULL, add = TRUE)
 \method{make_node_topology}{data.frame}(x, add_div = NULL, add = TRUE)
 
 \method{make_node_topology}{hy}(x, add_div = NULL, add = TRUE)
+
+\method{make_node_topology}{hy_node}(x, add_div = NULL, add = TRUE)
 
 \method{make_node_topology}{hy_flownetwork}(x, add_div = NULL, add = TRUE)
 
@@ -24,8 +27,8 @@ NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), ar
 renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
 source names hydroloom knows.}
 
-\item{add_div}{data.frame of logical containing id and toid diverted paths to add.
-Should have id and toid fields. If TRUE, the network will be interpreted as
+\item{add_div}{data.frame or logical. A data.frame of diverted paths to add;
+its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as
 a directed acyclic graph with downstream diversions included in the edge
 topology.}
 
@@ -33,9 +36,12 @@ topology.}
 }
 \value{
 data.frame containing id, fromnode, and tonode attributes or all
-attributes provided with id, fromnode and tonode in the first three columns.
+attributes provided with fromnode and tonode added. With \code{add_div} TRUE,
+toid, upmain, and downmain, which describe connections rather than
+flowlines, are dropped. In R, id is the first column and fromnode and
+tonode follow it, after toid where toid is kept.
 
-If \code{add_div} is TRUE, will also add a \code{divergence} attribute where the
+If \code{add_div} is a data.frame, will also add a \code{divergence} attribute where the
 provided diverted paths are assigned value 2, existing main paths that
 emanate from a divergence are assigned value 1, and all other paths
 are assigned value 0.

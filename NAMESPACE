@@ -86,6 +86,7 @@ S3method(make_index_ids,hy_topo)
 S3method(make_node_topology,data.frame)
 S3method(make_node_topology,hy)
 S3method(make_node_topology,hy_flownetwork)
+S3method(make_node_topology,hy_node)
 S3method(make_node_topology,hy_topo)
 S3method(navigate_hydro_network,data.frame)
 S3method(navigate_hydro_network,hy)
@@ -183,12 +184,14 @@ importFrom(dplyr,
   bind_cols,
   bind_rows,
   case_when,
+  coalesce,
   desc,
   distinct,
   everything,
   filter,
   group_by,
   group_split,
+  if_else,
   lag,
   left_join,
   mutate,

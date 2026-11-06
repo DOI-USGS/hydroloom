@@ -2,7 +2,8 @@ test_that("get_bridge_flowlines with sf object", {
   g <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
 
   x <- hy(g)
-  x <- add_toids(x)
+  # a dendritic toid has no loops, so keep every downstream connection
+  x <- to_flownetwork(x)
 
   result <- get_bridge_flowlines(x)
 

@@ -12,7 +12,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph(), which stops here in both languages (D3-45); add_toids() builds toid for it. Where the network has neither, the representation is hy. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column giving each flowline's downstream flowline, then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_topo.\n  Current input is: <type>.\n  Use add_toids() to build toid from fromnode/tonode, or hy(x, add_topo = TRUE).",
@@ -175,7 +175,7 @@
       "condition": "Some flowlines drain back into themselves: following toid downstream from one of them returns to it, so the network has no upstream-to-downstream order.",
       "rows": "the flowlines in each cycle, as check_hy_graph() returns them",
       "fix": "check_hy_graph() to list them, then correct their toid.",
-      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs"],
+      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology"],
       "languages": ["r", "python"],
       "r_text": [
         "Some flowlines drain back into themselves: following toid downstream returns to the flowline it started from (a cycle). Run check_hy_graph() to list them, then correct their toid."
@@ -585,6 +585,71 @@
       "languages": ["r", "python"],
       "r_text": [
         "These upstream flowlines each continue the levelpath of the flowline they drain to: <rows>. Where flowlines join, one upstream flowline carries the downstream flowline's levelpath, the main river, and the rest join it. Recompute levelpath with add_levelpaths() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "node_topology_present": {
+      "kind": "error",
+      "message": "This network already has fromnode and tonode (class: {current}). make_node_topology() builds fromnode and tonode from toid.",
+      "message_python": "This network already gives each flowline the points at its upstream and downstream ends in fromnode and tonode (representation {current}); make_node_topology() only builds them from toid. Use the network as it is, or drop fromnode and tonode to rebuild them from toid.",
+      "placeholders": {
+        "current": "the representation of the input, as hy_network_type() returns it in R and representation() in Python"
+      },
+      "condition": "The network already has fromnode and tonode, the identifiers of the points at each end of every flowline; make_node_topology builds them from toid and does not replace columns the network carries.",
+      "rows": "all",
+      "fix": "None needed: use the network as it is. To rebuild the nodes from toid, drop fromnode and tonode first.",
+      "raised_by": ["make_node_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "This network already has fromnode and tonode (class: <type>). make_node_topology() builds fromnode and tonode from toid."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "add_div_true_required": {
+      "kind": "error",
+      "message": "This network repeats id, one row per downstream connection, and add_div is not TRUE. make_node_topology() reads such a table only as a network that keeps every downstream connection. Call again with add_div = TRUE.",
+      "message_python": "This network repeats id, one row per downstream connection, and add_div is not True. make_node_topology() reads such a table only as a network that keeps every downstream connection. Call again with add_div=True.",
+      "placeholders": {},
+      "condition": "An id repeats with toid, so the table lists every downstream connection of a flowline that splits (a flownetwork). make_node_topology reads it only when add_div is TRUE; with add_div absent, or a table of diverted connections, it stops.",
+      "rows": "all",
+      "fix": "Call make_node_topology() again with add_div = TRUE.",
+      "raised_by": ["make_node_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "This network repeats id, one row per downstream connection, and add_div is not TRUE. make_node_topology() reads such a table only as a network that keeps every downstream connection. Call again with add_div = TRUE."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "node_topology_unrepresentable": {
+      "kind": "error",
+      "message": "These flowlines cannot be given one fromnode that keeps every connection to them: {rows}. A node joins every flowline that ends at it to every flowline that starts at it, so the flowlines that drain to one flowline must drain to the same set of flowlines. Correct toid, or add_div, for those connections and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose upstream flowlines drain to different sets of flowlines, in output row order"
+      },
+      "condition": "In a node table a flowline has one fromnode, and every flowline whose tonode is that node drains to every flowline starting there. The flowlines draining to each listed flowline, through toid or the add_div table, drain to different sets of flowlines, so any fromnode for it either drops one of its connections or adds one the network does not have.",
+      "rows": "the flowlines whose upstream flowlines drain to different sets of flowlines, by id",
+      "fix": "Correct the toid or add_div connections into the listed flowlines, then call again.",
+      "raised_by": ["make_node_topology", "get_bridge_flowlines"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines cannot be given one fromnode that keeps every connection to them: <rows>. A node joins every flowline that ends at it to every flowline that starts at it, so the flowlines that drain to one flowline must drain to the same set of flowlines. Correct toid, or add_div, for those connections and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "node_topology_rows_differ": {
+      "kind": "error",
+      "message": "These flowlines carry more than one value of a column other than toid, upmain, and downmain across their rows: {rows}. A node table has one row per flowline, so every row of one id holds the same value. Correct those rows, or drop the column, and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose rows disagree, in output row order"
+      },
+      "condition": "In an id/toid table that keeps every downstream connection, a flowline above a divergence has one row per downstream flowline. The node table make_node_topology returns with add = TRUE has one row per flowline, and the rows of each listed flowline disagree in a column that describes the flowline, so no one value can be carried.",
+      "rows": "the flowlines whose rows disagree, by id",
+      "fix": "Give every row of each listed id the same value in each column other than toid, upmain, and downmain, or drop the column, or call with add = FALSE.",
+      "raised_by": ["make_node_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines carry more than one value of a column other than toid, upmain, and downmain across their rows: <rows>. A node table has one row per flowline, so every row of one id holds the same value. Correct those rows, or drop the column, and call again."
       ],
       "python_class": "HydroloomError"
     },

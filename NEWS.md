@@ -89,6 +89,27 @@ Changes to behavior:
   `toid` table that carries `divergence` and `levelpath`, such as
   `new_hope` after `hy()`, where it reported the function unavailable on
   input the function accepts.
+- `make_node_topology()` takes its error text from the shared remedies
+  catalog. A node table, or a `toid` table that already has `fromnode` or
+  `tonode`, stops saying so, where a node table got advice to add `toid`.
+  It returns zero rows for a network with none, and accepts
+  `add_div = FALSE` and `add_div = TRUE` with `add = FALSE`, where each
+  stopped. With `add_div = TRUE` nodes are numbered in identifier order
+  compared as text rather than input row order, so the numbers no longer
+  change when rows are reordered; `upmain` and `downmain` are dropped with
+  `toid`. It stops, naming the flowlines, where no node table can hold
+  the connections given: where the flowlines draining to one flowline
+  drain to different sets of flowlines, where it returned that flowline
+  twice, and where an `add_div` table would cut a `toid` connection or add
+  one, where it dropped or added it. It stops where a flowline's rows
+  disagree in another column, where it returned the flowline twice. The
+  `divergence` it adds is `integer` rather than `double`.
+- `get_bridge_flowlines()` builds its node table from `id` and `toid`
+  alone. On an `sf` network the geometry reached that table and repeated
+  flowlines in it, so flowlines of a dendritic network, every one of which
+  is a bridge, were reported as not bridges. On a flownetwork whose
+  flowlines draining to one flowline drain to different sets of flowlines
+  it stops, naming them, as `make_node_topology()` does.
 
 hydroloom 1.3.0
 ==========
