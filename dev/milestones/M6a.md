@@ -111,3 +111,32 @@ All 25 `to_flownetwork` cases are `supported_by: [r]` (unit 5 flips them); 19 ne
 | B-01 | verify | none decides | The edge-list rule that a connection leaving the table is `downmain` TRUE only when no inside connection of the flowline is TRUE and it is the flowline's only connection leaving. | Call taken by the builder, narrowed by B-1 in the fix round; item in the run's REVIEW file | — |
 
 Second review: not required
+
+### to_flownetwork (unit 5) — 2026-11-05 — suite-v0.1.0
+
+Diff `2ab1f65`..`f715087` · commits `cf26b71` `b5d4f1c` `b787beb` `f715087` · Assisted-by `hl-implementer (claude-opus-5.5)` for `cf26b71` and `f715087`, committed by the orchestrator (which also staged the two `inst/` files in `cf26b71`) because the hl-implementer permission profile blocks `git commit` and `git add` under `inst/`; `general-task-execution (claude-opus-5.5)` for `b5d4f1c` (`r_only` marks, `hy_capabilities.md` Postcondition, BACKLOG, housekeeping sweep, parity) and `b787beb` (roxygen quote, BACKLOG rows closed) · effort high · builders `hl-implementer` (Python), `general-task-execution` (follow-up, parity)
+Rounds 1 review + 1 fix round (`b787beb`, `f715087`), no re-review · verdict APPROVED · reviewers `hl-style-reviewer` (APPROVED), `hl-spec-reviewer` (APPROVED), on `cf26b71`
+Findings `.kiro/workflow-output/M6a-run-1/unit-5/` (`spec.md`, `style.md`; fix round in `implementer.md`; not committed; this table is the record)
+
+18 `to_flownetwork` cases are `supported_by: [r, python]`; the seven node-route cases are `r_only: to_flownetwork.md §Worked example` (outlet `""` vs `0`, I-5; `add_toids` precedent, B-4, P-5). The five `navigate_network_dfs` and two `make_index_ids` cases moved from M5 are now `[r, python]`. Parity reads r, python for `to_flownetwork` (25/7/0), `make_index_ids`, and `navigate_network_dfs`. Two BACKLOG M6 rows are closed. `navigate_network_dfs` no longer raises `node_main_needs_flownetwork`. Housekeeping commit `b5d4f1c` includes the unit 1 S-05 fixture-index fix.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| SP-01 | should | `to_flownetwork.md` §Preconditions (naming stops), Algorithm row order, §Edge cases | The six naming stops bind which ids are named and in what order, but `assert_raises` matches `{rows}` as a wildcard and the property `_call` checks only 20 characters, so a wrong id or order would pass. | Applied. `test_stop_names_flowlines` over the five naming cases compares `str(err)` to `msg(raises_key, rows=...)` with the §Edge cases ids; `test_stop_names_flowlines_in_row_order` names `5, 2` on `flownetwork_attribute_inconsistent`. | accept |
+| SP-02 | should | SPEC A-10 / S-8; M6a unit 4 S-10 | After `cf26b71` nothing raises `node_main_needs_flownetwork` and no description cites it; its `raised_by` and text are false. | Not applied (maintainer's catalog edit); BACKLOG M6 `remedies.json` read row carries the key since `b5d4f1c`. | backlog M6 |
+| SP-03 | minor | `to_flownetwork.md` §Postconditions D-7 and node-route order bullets; SPEC D-7 | The permutation property runs on edge lists only; the node route has one shuffled layer. | Applied. `test_node_route_permutation`: same multiset of rows (or the same stop) and pair order equal to `add_toids(return_dendritic=False)` on the permuted input. | accept |
+| SP-04 | minor | `to_flownetwork.md` §Postconditions last bullet; SPEC I-11 | Zero rows are tested on the node route only; the topo and flownetwork routes at zero rows never run. | Applied. `test_zero_rows_topo_route_typed` warns `toid_dendritic` and returns four typed columns. | accept |
+| SP-05 | minor | SPEC S-7 | Two tests assert `len(out) == 7`, a computed value typed in the test. | Applied. Both compare to `len(add_toids(net, return_dendritic=False))` with the FutureWarning filtered (`_all_connections`). | accept |
+| SP-S1 | verify | `navigate_network_dfs.md` §Preconditions check order | The description is silent on the `to_flownetwork` stops a `hy_node` table raises in a main direction and their place relative to `needs_topo` and `network_cycle`; a cyclic node table with conflicting levelpaths stops with a conflict. | — | record |
+| SP-S2 | verify | `to_flownetwork.md` §Preconditions (`flownetwork_divergence_missing`), Algorithm step 5 | Silent on a non-numeric `divergence`; Python reads it as missing through `_numbers`; `levelpath` is compared by value. | — | record |
+| SP-S3 | verify | `to_flownetwork.md` §Preconditions (`flownetwork_attribute_inconsistent` before `levelpath_missing`) | Silent on whether missing counts as a value; Python counts one missing and one present value as inconsistent (`nunique(dropna=False)`). | — | record |
+| SP-S4 | verify | `to_flownetwork.md` Algorithm row order | Silent on whether an id named twice is listed twice; Python lists each once, in first-row order (conflict stops in output row order). | — | record |
+| SP-S5 | verify | `to_flownetwork.md` §Preconditions (`needs_leveled`); §Remedies | Silent on placeholder values; a node-shaped table with a repeated `id` classifies `hy` and gets `needs_leveled`, whose fix does not address the repeated id. | — | record |
+| SP-S6 | verify | `to_flownetwork.md` §Edge cases zero rows vs §Postconditions first bullet | Silent on a zero-row node table without `divergence` or `levelpath`; Python returns two columns, and the Edge case can be read as promising four. | — | record |
+| S-01 | verify | none | `_flownetwork_frame` takes `upmain` and `downmain` as two optional arguments and drops both when only one is given. | Applied. `_flownetwork_frame(ids, toids, flags=None)` takes one `(upmain, downmain)` tuple. | accept |
+| S-02 | verify | none | Step 6 reuses the mask name `flagged` for two checks. | Applied. Masks renamed `levelpath_bad` and `divergence_bad`. | accept |
+| S-03 | verify | none | `_call` identifies a conflict stop by the first 20 characters of the message. | Applied. `_call` matches the prefix before the `{rows}` placeholder. | accept |
+| S-04 | verify | none | `assert len(out) == len(edges)` repeats the `zip(..., strict=True)` check. | Applied. Assert dropped from `test_node_route_pairs_follow_add_toids`. | accept |
+| S-05 | verify | none | The composed docstring opens with the Rd title "To Flownetwork." and carries the roxygen's unbalanced quote (`"downmain attributes`). | Roxygen quote closed in `b787beb` (correctness); title clause added to the BACKLOG Any time roxygen row. | accept; backlog Any time |
+
+Second review: not required
