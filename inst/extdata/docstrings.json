@@ -1852,76 +1852,76 @@
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "warn_dendritic": "logical if TRUE and a dendritic `toid` attribute is provided, a warning will be emitted as toid is expected to be non-dendritic for any `downmain` to be `FALSE`."
     },
-    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain attributes.",
+    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain\" attributes.",
     "details": "`divergence` holds 0, 1, or 2: 0 where there is only one downstream connection, 1 for the main connection downstream of a diversion, and 2 for a secondary connection downstream of a diversion. `levelpath` is an integer with one and only one matching value upstream at each confluence.",
     "sections": {},
     "title": "To Flownetwork",
-    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
+    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain\" attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
   },
   "to_flownetwork.data.frame": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "warn_dendritic": "logical if TRUE and a dendritic `toid` attribute is provided, a warning will be emitted as toid is expected to be non-dendritic for any `downmain` to be `FALSE`."
     },
-    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain attributes.",
+    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain\" attributes.",
     "details": "`divergence` holds 0, 1, or 2: 0 where there is only one downstream connection, 1 for the main connection downstream of a diversion, and 2 for a secondary connection downstream of a diversion. `levelpath` is an integer with one and only one matching value upstream at each confluence.",
     "sections": {},
     "title": "To Flownetwork",
-    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
+    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain\" attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
   },
   "to_flownetwork.hy": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "warn_dendritic": "logical if TRUE and a dendritic `toid` attribute is provided, a warning will be emitted as toid is expected to be non-dendritic for any `downmain` to be `FALSE`."
     },
-    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain attributes.",
+    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain\" attributes.",
     "details": "`divergence` holds 0, 1, or 2: 0 where there is only one downstream connection, 1 for the main connection downstream of a diversion, and 2 for a secondary connection downstream of a diversion. `levelpath` is an integer with one and only one matching value upstream at each confluence.",
     "sections": {},
     "title": "To Flownetwork",
-    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
+    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain\" attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
   },
   "to_flownetwork.hy_flownetwork": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "warn_dendritic": "logical if TRUE and a dendritic `toid` attribute is provided, a warning will be emitted as toid is expected to be non-dendritic for any `downmain` to be `FALSE`."
     },
-    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain attributes.",
+    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain\" attributes.",
     "details": "`divergence` holds 0, 1, or 2: 0 where there is only one downstream connection, 1 for the main connection downstream of a diversion, and 2 for a secondary connection downstream of a diversion. `levelpath` is an integer with one and only one matching value upstream at each confluence.",
     "sections": {},
     "title": "To Flownetwork",
-    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
+    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain\" attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
   },
   "to_flownetwork.hy_leveled": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "warn_dendritic": "logical if TRUE and a dendritic `toid` attribute is provided, a warning will be emitted as toid is expected to be non-dendritic for any `downmain` to be `FALSE`."
     },
-    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain attributes.",
+    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain\" attributes.",
     "details": "`divergence` holds 0, 1, or 2: 0 where there is only one downstream connection, 1 for the main connection downstream of a diversion, and 2 for a secondary connection downstream of a diversion. `levelpath` is an integer with one and only one matching value upstream at each confluence.",
     "sections": {},
     "title": "To Flownetwork",
-    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
+    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain\" attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
   },
   "to_flownetwork.hy_node": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "warn_dendritic": "logical if TRUE and a dendritic `toid` attribute is provided, a warning will be emitted as toid is expected to be non-dendritic for any `downmain` to be `FALSE`."
     },
-    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain attributes.",
+    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain\" attributes.",
     "details": "`divergence` holds 0, 1, or 2: 0 where there is only one downstream connection, 1 for the main connection downstream of a diversion, and 2 for a secondary connection downstream of a diversion. `levelpath` is an integer with one and only one matching value upstream at each confluence.",
     "sections": {},
     "title": "To Flownetwork",
-    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
+    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain\" attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
   },
   "to_flownetwork.hy_topo": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "warn_dendritic": "logical if TRUE and a dendritic `toid` attribute is provided, a warning will be emitted as toid is expected to be non-dendritic for any `downmain` to be `FALSE`."
     },
-    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain attributes.",
+    "description": "converts an `hy` object into a flownetwork with \"id\", \"toid\", \"upmain\" and \"downmain\" attributes.",
     "details": "`divergence` holds 0, 1, or 2: 0 where there is only one downstream connection, 1 for the main connection downstream of a diversion, and 2 for a secondary connection downstream of a diversion. `levelpath` is an integer with one and only one matching value upstream at each confluence.",
     "sections": {},
     "title": "To Flownetwork",
-    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
+    "value": "data.frame \"id\", \"toid\", \"upmain\" and \"downmain\" attributes. A check is run to ensure upmain and downmain are valid with at most one upmain and at most one downmain from any given network element."
   }
 }

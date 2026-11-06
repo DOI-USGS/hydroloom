@@ -1,7 +1,7 @@
 #' To Flownetwork
 #' @description
 #' converts an `hy` object into a flownetwork with "id", "toid",
-#' "upmain" and "downmain attributes.
+#' "upmain" and "downmain" attributes.
 #'
 #' @inheritParams hy
 #' @param warn_dendritic logical if TRUE and a dendritic `toid` attribute is
@@ -16,7 +16,7 @@
 #' a secondary connection downstream of a diversion. `levelpath` is an integer
 #' with one and only one matching value upstream at each confluence.
 #'
-#' @return data.frame "id", "toid", "upmain" and "downmain attributes. A check
+#' @return data.frame "id", "toid", "upmain" and "downmain" attributes. A check
 #' is run to ensure upmain and downmain are valid with at most one upmain
 #' and at most one downmain from any given network element.
 #'

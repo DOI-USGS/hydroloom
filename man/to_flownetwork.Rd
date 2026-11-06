@@ -35,13 +35,13 @@ provided, a warning will be emitted as toid is expected to be non-dendritic
 for any \code{downmain} to be \code{FALSE}.}
 }
 \value{
-data.frame "id", "toid", "upmain" and "downmain attributes. A check
+data.frame "id", "toid", "upmain" and "downmain" attributes. A check
 is run to ensure upmain and downmain are valid with at most one upmain
 and at most one downmain from any given network element.
 }
 \description{
 converts an \code{hy} object into a flownetwork with "id", "toid",
-"upmain" and "downmain attributes.
+"upmain" and "downmain" attributes.
 }
 \details{
 Required attributes: \code{id} and \code{toid} or \code{fromnode} and \code{tonode}, \code{divergence}, \code{levelpath}
