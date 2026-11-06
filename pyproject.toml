@@ -185,6 +185,9 @@ build = "python -m build --outdir dist ."
 # Renders the unreleased fragments without writing CHANGELOG.md; a release
 # runs `towncrier build --version <version>`.
 changelog = "towncrier build --draft --version unreleased"
+# asv timing and peakmem against the current commit in this environment
+# (VERIFICATION 5); benchmarks/run_bench.py explains the asv options.
+bench = { cmd = "python benchmarks/run_bench.py", depends-on = ["install"] }
 
 [tool.pixi.feature.dev.dependencies]
 pytest = "*"
@@ -197,6 +200,9 @@ pyyaml = "*"
 numpydoc = "*"
 pre-commit = "*"
 towncrier = "*"
+# The basin-scale fixture and the benchmarks (VERIFICATION 1.6, 5).
+pooch = "*"
+asv = "*"
 
 [tool.pixi.feature.py310.dependencies]
 python = "3.10.*"
@@ -286,6 +292,12 @@ r-pkgdown = "*"
 quarto = "*"
 quartodoc = "*"
 
+# The scale harness (VERIFICATION 5): R and Python in one environment with the
+# one pinned GEOS, so both read the network through the same library.
+[tool.pixi.feature.scale.tasks.scale]
+cmd = "python benchmarks/scale.py"
+default-environment = "scale"
+
 [tool.pixi.environments]
 default = ["dev"]
 py310 = ["py310", "dev"]
@@ -293,3 +305,4 @@ py313 = ["py313", "dev"]
 r = { features = ["r", "geos"], no-default-feature = true }
 r-floors = { features = ["r", "r-floors"], no-default-feature = true }
 docs = ["r", "geos", "docs"]
+scale = ["dev", "r", "geos", "scale"]

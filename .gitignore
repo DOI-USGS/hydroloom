@@ -26,3 +26,6 @@ __pycache__/
 *.egg-info/
 dist/
 src/hydroloom/data/
+# asv environments and html (VERIFICATION 1.1: benchmarks/results/ is committed)
+.asv/
+benchmarks/.asv/
