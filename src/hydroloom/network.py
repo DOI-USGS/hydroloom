@@ -1408,7 +1408,7 @@ def subset_network(
 
 
 # The values that are no name (add_levelpaths.md Algorithm step 4).
-_NO_NAME = ["", " ", "-1", -1]
+_NO_NAME = ("", " ", "-1", -1)
 
 
 def _name_codes(values: pd.Series) -> NDArray[np.int64]:
@@ -1417,10 +1417,8 @@ def _name_codes(values: pd.Series) -> NDArray[np.int64]:
     A missing value, ``""``, ``" "`` and ``-1`` (text or number) are no name;
     every other value is a name, compared by value.
     """
-    names = values.astype(object).to_numpy(dtype=object, copy=True)
-    blank = pd.isna(names) | pd.Series(names, dtype=object).isin(_NO_NAME).to_numpy()
-    names[blank] = None
-    codes, _ = pd.factorize(names)
+    names = values.astype(object)
+    codes, _ = pd.factorize(names.mask(names.isna() | names.isin(_NO_NAME)))
     result: NDArray[np.int64] = codes.astype(np.int64)
 
     return result
@@ -1483,7 +1481,7 @@ def _put_column(out: pd.DataFrame, name: str, values: pd.Series) -> pd.DataFrame
 def _levelpath_topo_sort(net: pd.DataFrame) -> NDArray[np.int32]:
     # add_topo_sort on the input as given, a flownetwork included; the value
     # of each flowline from its first sorted row (step 5).
-    pair = pd.DataFrame(net[["id", "toid"]])
+    pair = net[["id", "toid"]]
     ordered = _add_topo_sort_impl(pair, outlets=None).drop_duplicates("id")
     at = pd.Index(ordered["id"]).get_indexer(net["id"])
     values: NDArray[np.int32] = ordered["topo_sort"].to_numpy(dtype=np.int32)[at]
@@ -1606,6 +1604,7 @@ def add_levelpaths(
     network: pd.DataFrame,
     name_attribute: str,
     weight_attribute: str,
+    *,
     override_factor: float | None = None,
 ) -> pd.DataFrame:
     """Add level paths.

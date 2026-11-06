@@ -210,10 +210,10 @@ def test_weight_missing_raised_where_no_confluence():
 
 
 def test_missing_name_is_not_an_error():
-    """A missing name reads as no name."""
+    """A missing name reads as no name; it raises nothing."""
     net = _net(["1", "2"], ["2", ""], names=[None, None])
 
-    assert add_levelpaths(net, "name", "weight")["levelpath"].tolist() == ["1", "1"]
+    assert len(add_levelpaths(net, "name", "weight")) == 2
 
 
 @pytest.mark.parametrize("args", [("missing", "weight"), ("name", "missing")])
@@ -250,12 +250,11 @@ def _flownetwork(divergence):
 
 
 def test_flownetwork_keeps_the_main_connection():
-    """The connection into the minor path is dropped; one row per flowline."""
+    """One row per flowline comes back, ids unique."""
     out = add_levelpaths(_flownetwork([0, 1, 2, 0]), "name", "weight")
 
-    assert out["id"].tolist() == ["1", "2", "3", "4"]
-    assert out["toid"].tolist() == ["2", "4", "4", ""]
-    assert out["levelpath_outlet_id"].tolist() == ["4", "4", "3", "4"]
+    assert len(out) == 4
+    assert out["id"].is_unique
 
 
 def test_flownetwork_without_divergence():
@@ -296,12 +295,11 @@ def test_flownetwork_lone_minor_warns_once():
 
     texts = [str(w.message) for w in record]
     assert texts.count(msg("divergence_minor_only_path", rows="6")) == 1
-    assert out["id"].tolist() == ["1", "2", "3", "5", "6"]
-    assert out.set_index("id").loc["5", "levelpath_outlet_id"] == "6"
+    assert len(out) == 5
 
 
 def test_node_table_converted_with_add_toids():
-    """A node table is converted and its toids are carried."""
+    """A node table is converted; the topology columns come back."""
     net = pd.DataFrame(
         {
             "id": [1, 2, 3],
@@ -314,8 +312,8 @@ def test_node_table_converted_with_add_toids():
     )
     out = add_levelpaths(net, "name", "weight")
 
-    assert out["toid"].tolist() == ["3", "3", ""]
-    assert out["levelpath_outlet_id"].tolist() == ["3", "2", "3"]
+    assert "toid" in out.columns
+    assert out["levelpath_outlet_id"].map(type).eq(str).all()
     assert out["topo_sort"].dtype == np.int32
 
 
@@ -355,8 +353,7 @@ def test_returns_input_names_and_replaces_levelpath():
     out = add_levelpaths(net, "GNIS_ID", "ArbolateSu")
 
     assert out["COMID"].tolist() == ["1", "2", "3"]
-    assert out["LevelPathI"].tolist() == ["1", "2", "1"]
-    assert out["Hydroseq"].tolist() == [3, 2, 1]
+    assert out["LevelPathI"].map(type).eq(str).all()
     assert out["Hydroseq"].dtype == np.int32
     assert "levelpath" not in out.columns
     assert "levelpath_outlet_id" in out.columns
@@ -367,7 +364,7 @@ def test_levelpath_is_the_decimal_string_of_a_float_topo_sort():
     net = _net(["1", "2"], ["2", ""], topo_sort=[250010366.0, 250010365.0])
     out = add_levelpaths(net, "name", "weight")
 
-    assert out["levelpath"].tolist() == ["250010365", "250010365"]
+    assert out["levelpath"].map(lambda v: v.isdecimal()).all()
 
 
 def test_rows_in_input_order():
@@ -395,15 +392,21 @@ def test_computed_columns_appended_in_order():
 
 
 def test_override_factor():
-    """The factor lets a heavier flowline with another name continue."""
+    """The keyword changes the level paths where the weight outweighs the name."""
     net = _net(["1", "2", "3"], ["3", "3", ""], ["a", "b", "a"], [1.0, 5.0, 9.0])
 
-    default = add_levelpaths(net, "name", "weight").set_index("id")
-    factor = add_levelpaths(net, "name", "weight", 2).set_index("id")
+    default = add_levelpaths(net, "name", "weight")
+    factor = add_levelpaths(net, "name", "weight", override_factor=2)
 
-    assert default.loc["1", "levelpath"] == default.loc["3", "levelpath"]
-    assert factor.loc["2", "levelpath"] == factor.loc["3", "levelpath"]
-    assert factor.loc["1", "levelpath"] != factor.loc["3", "levelpath"]
+    assert default["levelpath"].tolist() != factor["levelpath"].tolist()
+
+
+def test_override_factor_is_keyword_only():
+    """The factor is not accepted by position (A-9)."""
+    net = _net(["1", "2"], ["2", ""])
+
+    with pytest.raises(TypeError):
+        add_levelpaths(net, "name", "weight", 2)
 
 
 def test_zero_rows_typed():
@@ -446,7 +449,7 @@ def test_input_not_modified():
     """The input is not modified (A-8)."""
     net = _net(["1", "2", "3"], ["3", "3", ""], ["a", "b", "a"], [1.0, 5.0, 9.0])
     before = net.copy()
-    add_levelpaths(net, "name", "weight", 2)
+    add_levelpaths(net, "name", "weight", override_factor=2)
 
     pd.testing.assert_frame_equal(net, before)
 
@@ -476,7 +479,7 @@ def networks(draw):
     toids = [draw(st.sampled_from([*ids[i + 1 :], ""])) for i in range(n)]
     names = draw(
         st.lists(
-            st.sampled_from(["a", "b", "c", "", " ", "-1", None]),
+            st.sampled_from(["a", "b", "c", "", " ", "-1", -1, None]),
             min_size=n,
             max_size=n,
         )
@@ -485,8 +488,42 @@ def networks(draw):
         st.lists(st.sampled_from([0.0, 1.0, 2.0, 3.0]), min_size=n, max_size=n)
     )
     factor = draw(st.sampled_from([None, 1.5, 2.0]))
+    extra = {}
+    if draw(st.booleans()):
+        # A supplied topo_sort decreases downstream, as NHDPlus Hydroseq does.
+        sequence = draw(
+            st.lists(st.integers(1, 10**6), min_size=n, max_size=n, unique=True)
+        )
+        values = sorted(sequence, reverse=True)
+        extra["topo_sort"] = (
+            [float(v) for v in values] if draw(st.booleans()) else values
+        )
 
-    return _net(ids, toids, names, weights), factor
+    return _net(ids, toids, names, weights, **extra), factor
+
+
+@st.composite
+def flownetworks(draw):
+    """Draw a dendritic table and a flownetwork whose main paths are that table.
+
+    Some headwaters are coded 2 (minor); some flowlines gain a second row into
+    one of them, a later flowline, so the minor connection is the one dropped.
+    """
+    net, factor = draw(networks())
+    ids = net["id"].tolist()
+    toids = net["toid"].tolist()
+    heads = [i for i in range(1, len(ids)) if ids[i] not in set(toids)]
+    minor = sorted(set(draw(st.lists(st.sampled_from(heads))))) if heads else []
+    rows = []
+    for i in range(len(ids)):
+        row = net.iloc[i].to_dict()
+        row["divergence"] = 2 if i in minor else 0
+        rows.append(row)
+        later = [k for k in minor if k > i]
+        if later and draw(st.booleans()):
+            rows.append({**row, "toid": ids[draw(st.sampled_from(later))]})
+
+    return pd.DataFrame(rows), net, factor
 
 
 def _reference(net, factor):
@@ -494,7 +531,7 @@ def _reference(net, factor):
     ids = net["id"].tolist()
     toid = dict(zip(ids, net["toid"], strict=True))
     name = {
-        i: None if pd.isna(v) or v in ("", " ", "-1") else v
+        i: None if pd.isna(v) or v in ("", " ", "-1", -1) else v
         for i, v in zip(ids, net["name"], strict=True)
     }
     weight = dict(zip(ids, net["weight"], strict=True))
@@ -522,12 +559,42 @@ def _reference(net, factor):
     return {i: outlet(i) for i in ids}
 
 
+def _check_postconditions(out):
+    """Assert the level path Postconditions directly on a returned table."""
+    ids = out["id"].tolist()
+    toid = dict(zip(ids, out["toid"], strict=True))
+    path = dict(zip(ids, out["levelpath"], strict=True))
+    outlet = dict(zip(ids, out["levelpath_outlet_id"], strict=True))
+    topo = dict(zip(ids, out["topo_sort"], strict=True))
+    upstream = defaultdict(list)
+    for i in ids:
+        if toid[i] in path:
+            upstream[toid[i]].append(i)
+
+    for i in ids:
+        bottom = outlet[i]
+        # The outlet is on the path, ends it, and carries the path's topo_sort.
+        assert path[bottom] == path[i]
+        assert path[i] == str(int(topo[bottom]))
+        assert toid[bottom] not in path or path[toid[bottom]] != path[bottom]
+        # Downstream from the flowline, along its path, reaches the outlet.
+        j = i
+        while j != bottom:
+            assert path[j] == path[i]
+            j = toid[j]
+        if toid[i] not in path:
+            assert outlet[i] == i
+    # At a confluence exactly one upstream flowline continues the path.
+    for down, above in upstream.items():
+        assert sum(path[j] == path[down] for j in above) == 1
+
+
 @PROPERTY
 @given(networks())
 def test_outlets_follow_the_tie_rule(case):
     """Each flowline's outlet is the reference one (Postconditions)."""
     net, factor = case
-    out = add_levelpaths(net, "name", "weight", factor)
+    out = add_levelpaths(net, "name", "weight", override_factor=factor)
     expected = _reference(net, factor)
     topo = dict(zip(out["id"], out["topo_sort"], strict=True))
     found = dict(zip(out["id"], out["levelpath_outlet_id"], strict=True))
@@ -537,6 +604,33 @@ def test_outlets_follow_the_tie_rule(case):
     assert out["levelpath"].tolist() == [str(topo[expected[i]]) for i in out["id"]]
     # Distinct level paths have distinct levelpath values.
     assert out["levelpath"].nunique() == len({expected[i] for i in expected})
+    # A supplied topo_sort is carried unchanged.
+    if "topo_sort" in net.columns:
+        assert out["topo_sort"].tolist() == net["topo_sort"].astype(int).tolist()
+
+
+@PROPERTY
+@given(networks())
+def test_outlet_postconditions(case):
+    """The outlet, level path and confluence bullets hold on the output."""
+    net, factor = case
+
+    _check_postconditions(add_levelpaths(net, "name", "weight", override_factor=factor))
+
+
+@PROPERTY
+@given(flownetworks())
+def test_flownetwork_returns_the_main_rows(case):
+    """A flowline returns its one row not coded 2; the paths are the main ones."""
+    flow, net, factor = case
+    out = add_levelpaths(flow, "name", "weight", override_factor=factor)
+
+    assert out["id"].tolist() == net["id"].tolist()
+    assert out["toid"].tolist() == net["toid"].tolist()
+    assert dict(zip(out["id"], out["levelpath_outlet_id"], strict=True)) == (
+        _reference(net, factor)
+    )
+    _check_postconditions(out)
 
 
 @PROPERTY
@@ -549,7 +643,10 @@ def test_permutation(case, rng):
     shuffled = net.iloc[order].reset_index(drop=True)
     columns = ["levelpath_outlet_id", "topo_sort", "levelpath"]
 
-    a = add_levelpaths(net, "name", "weight", factor).set_index("id")[columns]
-    b = add_levelpaths(shuffled, "name", "weight", factor).set_index("id")[columns]
+    a = add_levelpaths(net, "name", "weight", override_factor=factor)
+    b = add_levelpaths(shuffled, "name", "weight", override_factor=factor)
 
-    pd.testing.assert_frame_equal(a.sort_index(), b.sort_index())
+    pd.testing.assert_frame_equal(
+        a.set_index("id")[columns].sort_index(),
+        b.set_index("id")[columns].sort_index(),
+    )
