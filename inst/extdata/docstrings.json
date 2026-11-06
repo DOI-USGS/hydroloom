@@ -366,6 +366,16 @@
     "title": "Add Path Length",
     "value": "data.frame containing pathlength_km"
   },
+  "add_pathlength.hy_flownetwork": {
+    "arguments": {
+      "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows."
+    },
+    "description": "Generates the main path length to a basin's terminal path.",
+    "details": null,
+    "sections": {},
+    "title": "Add Path Length",
+    "value": "data.frame containing pathlength_km"
+  },
   "add_pathlength.hy_node": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows."

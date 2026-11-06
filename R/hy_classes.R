@@ -793,7 +793,7 @@ hy_requires <- local({
     sort_network            = topo(fn_topo),
     add_topo_sort           = topo(fn_topo),
     add_levelpaths          = topo(fn_topo),
-    add_pathlength          = topo(),
+    add_pathlength          = topo(columns = "length_km"),
     add_streamorder         = topo(),
     accumulate_downstream   = topo(),
     check_hy_graph          = topo(fn_topo),

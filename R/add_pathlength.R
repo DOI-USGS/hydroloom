@@ -35,12 +35,18 @@ add_pathlength.hy <- function(x) {
   hy_classify_and_redispatch(x, "add_pathlength", "hy_topo", hy_guidance_topo)
 }
 
-# TODO: support hy_node auto-convert via add_toids()
 #' @name add_pathlength
 #' @export
 add_pathlength.hy_node <- function(x) {
-  hy_dispatch_error("add_pathlength", "hy_topo", x,
-    "Use add_toids() to convert fromnode/tonode to edge list.")
+  hy_node_to_topo(x, "add_pathlength")
+}
+
+# A path length follows one downstream flowline from each flowline, so a
+# flownetwork stops with the representation guidance (needs_topo).
+#' @name add_pathlength
+#' @export
+add_pathlength.hy_flownetwork <- function(x) {
+  hy_dispatch_error("add_pathlength", "hy_topo", x, hy_guidance_topo)
 }
 
 #' @name add_pathlength
@@ -55,15 +61,12 @@ add_pathlength.hy_topo <- function(x) {
 
   pathlength_km <- rep(0, nrow(x))
   length_km <- x$length_km
-  toid <- x$toid
 
+  # a toid that is not an id is an outlet, whatever its value (I-4)
   toids <- match(x$toid, x$id)
 
-  out_val <- get_outlet_value(x)
-
-  for (i in seq_along(toid)) {
-    tid <- toid[i]
-    if (tid != out_val) {
+  for (i in seq_along(toids)) {
+    if (!is.na(toids[i])) {
 
       pathlength_km[i] <- length_km[toids[i]] + pathlength_km[toids[i]]
 

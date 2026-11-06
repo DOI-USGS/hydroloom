@@ -100,7 +100,7 @@ O(n + m) time and O(n) space for n flowlines beyond the sort, which is O(n + m) 
 | repeated (`id`, `toid`) pair | Two or more rows give one flowline the same downstream flowline. | the rows that repeat an (id, toid) pair, by id | Drop the repeated rows, keeping the one that is correct, before as_hy(). | `id_toid_pair_repeated` |
 | no `length_km` column | The function sums flowline lengths, and the table has no length column. | all | Add length_km (NHDPlus LENGTHKM) from the source data. | none: R stops with its own text; Python raises KeyError (RULES B-2) |
 
-`needs_topo` gains `add_pathlength` in `raised_by`; its text is `needs_topo`'s own, and on a flownetwork its advice to build toid from fromnode/tonode does not fit, which is for the M6 read of `remedies.json` (RULES P-4; BACKLOG M6). `network_cycle` belongs to `sort_network`; `add_pathlength` reaches it through the sort. No key is drafted: the function raises no new stop.
+`needs_topo` and `network_cycle` gain `add_pathlength` in `raised_by`. The text of `needs_topo` is its own, and on a flownetwork its advice to build toid from fromnode/tonode does not fit, which is for the M6 read of `remedies.json` (RULES P-4; BACKLOG M6). `network_cycle` is raised by the sort `add_pathlength` calls (`sort_network.md`). No key is drafted: the function raises no new stop.
 
 ## References
 

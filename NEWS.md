@@ -155,6 +155,15 @@ Changes to behavior:
   catalog.
 - `hy_capabilities()` reports `add_levelpaths()` available on a
   flownetwork, which it runs.
+- `add_pathlength()` gives a path length of 0 to a flowline whose `toid`
+  is not an `id` in the network, whatever the `toid` value, where it
+  returned `NA` for that flowline and every flowline upstream of it unless
+  the `toid` was `0` or `""`. It converts a node table with `add_toids()`,
+  where it stopped with advice to call `add_toids()`. On a flownetwork it
+  stops with the representation guidance, where it stopped with
+  "evaluation nested too deeply".
+- `hy_capabilities()` reports `add_pathlength()` available only on a
+  network with `length_km`, which it reads.
 
 hydroloom 1.3.0
 ==========
