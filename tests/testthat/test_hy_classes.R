@@ -297,7 +297,7 @@ test_that("hy_leveled functions error on bare hy and hy_topo", {
 test_that("hy_node functions error on bare hy", {
   h_bare <- hy(data.frame(id = 1:3, x = letters[1:3]))
 
-  expect_error(subset_network(h_bare, 1), "requires hy_node")
+  # subset_network on a bare hy is case subset_network_no_topology
   expect_error(add_return_divergence(h_bare), "requires hy_node")
 })
 
