@@ -1,0 +1,61 @@
+{
+    "network.Network.peakmem_call": {
+        "code": "class Network:\n    def peakmem_call(self, function: str) -> None:\n        \"\"\"Peak resident memory of the process across one call.\"\"\"\n        self._run()\n\n    def setup(self, function: str) -> None:\n        \"\"\"Read the network and build the function's input.\"\"\"\n        self.call, self.network, self.args = _inputs(function)",
+        "name": "network.Network.peakmem_call",
+        "param_names": [
+            "function"
+        ],
+        "params": [
+            [
+                "'add_levelpaths'",
+                "'as_hy'",
+                "'check_hy_graph'",
+                "'get_bridge_flowlines'",
+                "'is_dendritic'",
+                "'is_hy'",
+                "'make_index_ids'",
+                "'make_node_topology'",
+                "'navigate_network_dfs'",
+                "'representation'",
+                "'subset_network'"
+            ]
+        ],
+        "timeout": 600,
+        "type": "peakmemory",
+        "unit": "bytes",
+        "version": "73857361dd79d0e97d3fba267eb8bba3f65f5b0346d820d32099fdc83099aa66"
+    },
+    "network.Network.time_call": {
+        "code": "class Network:\n    def time_call(self, function: str) -> None:\n        \"\"\"Wall time of one call.\"\"\"\n        self._run()\n\n    def setup(self, function: str) -> None:\n        \"\"\"Read the network and build the function's input.\"\"\"\n        self.call, self.network, self.args = _inputs(function)",
+        "min_run_count": 2,
+        "name": "network.Network.time_call",
+        "number": 0,
+        "param_names": [
+            "function"
+        ],
+        "params": [
+            [
+                "'add_levelpaths'",
+                "'as_hy'",
+                "'check_hy_graph'",
+                "'get_bridge_flowlines'",
+                "'is_dendritic'",
+                "'is_hy'",
+                "'make_index_ids'",
+                "'make_node_topology'",
+                "'navigate_network_dfs'",
+                "'representation'",
+                "'subset_network'"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "timeout": 600,
+        "type": "time",
+        "unit": "seconds",
+        "version": "902bb073374b44af16f72337e9c34119bd6d7acca989e9300f083d152ca96a24",
+        "warmup_time": -1
+    },
+    "version": 2
+}
