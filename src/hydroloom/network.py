@@ -25,7 +25,7 @@ from hydroloom._hy import (
     _true,
     requires,
 )
-from hydroloom._kernels import csr, sequential, walk
+from hydroloom._kernels import accumulate, csr, sequential, walk
 from hydroloom.errors import (
     HydroloomError,
     HydroloomWarning,
@@ -1651,5 +1651,62 @@ def add_levelpaths(
         weight_label=weight_attribute,
         override_factor=override_factor,
     )
+
+    return _hy_reverse(out, names)
+
+
+def _add_pathlength_impl(net: pd.DataFrame) -> pd.DataFrame:
+    """Sum the lengths downstream of each flowline (add_pathlength.md steps 2 to 6).
+
+    Rows stay in input order (D-14). A ``toid`` that is no ``id`` is terminal
+    (I-4) and the flowline an outlet, path length 0.
+    """
+    if "length_km" not in net.columns:
+        raise KeyError("length_km")
+
+    n = len(net)
+    length = _numbers(net["length_km"])
+    if n == 0:
+        total = np.zeros(0, dtype=np.float64)
+    else:
+        # Step 3: the sort stops on a cycle; reversed, each flowline follows
+        # the flowline it drains to.
+        ids = pd.Index(net["id"])
+        pair = pd.DataFrame(net[["id", "toid"]])
+        ordered = _sort_network_impl(pair, split=False, outlets=None)
+        order = ids.get_indexer(ordered["id"])[::-1].astype(np.int64)
+
+        # Step 4: the downstream position, -1 where toid is terminal.
+        down = ids.get_indexer(net["toid"]).astype(np.int64)
+        total = accumulate.downstream_sum(down, length, order)
+
+    return _put_column(
+        net, "pathlength_km", pd.Series(total, index=net.index, dtype=np.float64)
+    )
+
+
+@requires(
+    Representation.TOPO,
+    convert={Representation.NODE: _node_to_topo},
+    columns=["length_km"],
+    via={Representation.NODE: "add_toids"},
+)
+@doc("add_pathlength")
+def add_pathlength(network: pd.DataFrame) -> pd.DataFrame:
+    """Add path length.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_pathlength
+    >>> net = pd.DataFrame(
+    ...     {"id": [1, 2, 3], "toid": [2, 3, 0], "length_km": [1.5, 2.0, 4.0]}
+    ... )
+    >>> add_pathlength(net)["pathlength_km"].tolist()
+    [6.0, 4.0, 0.0]
+    """
+    df, names = _as_hy(network)
+    native = {Representation.TOPO: _add_pathlength_impl}
+    out: pd.DataFrame = _route(df, add_pathlength, native)
 
     return _hy_reverse(out, names)

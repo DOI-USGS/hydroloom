@@ -15,6 +15,7 @@ from hydroloom._hy import (
 )
 from hydroloom.network import (
     add_levelpaths,
+    add_pathlength,
     add_toids,
     add_topo_sort,
     check_hy_graph,
@@ -31,6 +32,7 @@ __version__ = _version("hydroloom")
 
 __all__ = [
     "add_levelpaths",
+    "add_pathlength",
     "add_toids",
     "add_topo_sort",
     "align_names",

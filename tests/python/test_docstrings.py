@@ -21,7 +21,7 @@ from hydroloom._docstrings import (
 # these; the table and these counts are reviewed together (VERIFICATION 6).
 EXPECTED_FIRES = {
     r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 15,
-    r" In R,[^\n]*?[.?!](?=\s|\Z)": 152,
+    r" In R,[^\n]*?[.?!](?=\s|\Z)": 153,
     r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
     r"logical if TRUE": 37,
     r"logical if `TRUE`": 6,
@@ -39,7 +39,7 @@ EXPECTED_FIRES = {
     r"\Aunits distance ": 3,
     r"\Acrs\. ": 3,
     r"\Adata\.frame or list\. ": 1,
-    r"\Adata\.frame\. ": 140,
+    r"\Adata\.frame\. ": 141,
     r"\Avector of the same length as `nrow\(x\)` containing ": 6,
     r"\Avector ": 35,
     r"sfc_POINT simple feature geometry list of length `nrow\(indexes\)`": 1,
@@ -58,7 +58,7 @@ EXPECTED_FIRES = {
     r"\bsfc\b": 7,
     r"data,frame": 5,
     r"\bdataframe\b": 1,
-    r"data\.frame": 123,
+    r"data\.frame": 124,
     r"an `hy` object": 7,
     r"`hy` object": 2,
     r"\bhy object": 12,
