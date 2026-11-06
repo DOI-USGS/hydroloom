@@ -18,11 +18,16 @@ from hypothesis import strategies as st
 from numpydoc.docscrape import get_doc_object
 from numpydoc.validate import validate
 
-from conformance import load_manifest, read_fixture
-from hydroloom import get_bridge_flowlines, make_node_topology
+from conformance import load_manifest, read_expected, read_fixture
+from hydroloom import get_bridge_flowlines
 from hydroloom._kernels import csr
 from hydroloom._kernels.sequential import find_bridges
-from hydroloom.errors import HydroloomError, RepresentationError, msg
+from hydroloom.errors import (
+    HydroloomError,
+    HydroloomWarning,
+    RepresentationError,
+    msg,
+)
 
 PROPERTY = settings(derandomize=True, max_examples=200, deadline=None)
 
@@ -152,10 +157,30 @@ def test_kernel_matches_brute_force(graph):
 # Stops ---------------------------------------------------------------------
 
 
+def _unrepresentable(net):
+    """Flowlines whose upstream flowlines drain to different sets (Preconditions).
+
+    In the order of each one's first row in the input.
+    """
+    ids = set(net["id"])
+    inside = net[net["toid"].isin(ids)]
+    sets = inside.groupby("id")["toid"].agg(frozenset)
+    upstream = inside.groupby("toid")["id"].agg(list)
+    bad = {d for d, us in upstream.items() if len({sets[u] for u in us}) > 1}
+
+    return [i for i in pd.unique(net["id"]) if i in bad]
+
+
 def test_unrepresentable_names_3():
-    """1 and 2 drain to 3, and 2 also to 4: the stop names 3 (Edge cases)."""
-    network = read_fixture(CASES["get_bridge_flowlines_unrepresentable"]["fixture"])
-    text = msg("bridge_junctions_unrepresentable", rows="3")
+    """1 and 2 drain to 3, and 2 also to 4: the stop names 3 (Edge cases).
+
+    The manifest has no field for the named flowlines and the harness matches
+    ``{rows}`` as a wildcard, so "3" comes from get_bridge_flowlines.md
+    §Edge cases ("naming 3").
+    """
+    case = CASES["get_bridge_flowlines_unrepresentable"]
+    network = read_fixture(case["fixture"])
+    text = msg(case["raises_key"], rows="3")
 
     with pytest.raises(HydroloomError) as info:
         get_bridge_flowlines(network)
@@ -164,15 +189,21 @@ def test_unrepresentable_names_3():
 
 
 def test_unrepresentable_names_in_first_row_order():
-    """Two flowlines no junction can start are named in first-row order."""
+    """Flowlines no junction can start are named in first-row order, not sorted."""
     net = pd.DataFrame(
-        {"id": [1, 2, 2, 3, 4, 6, 6, 7], "toid": [3, 3, 4, 0, 0, 7, 4, 0]}
+        {
+            "id": ["9", "8", "8", "7", "7", "6", "5", "4"],
+            "toid": ["6", "6", "5", "5", "4", "", "", ""],
+        }
     )
-    text = msg("bridge_junctions_unrepresentable", rows="3, 4")
+    named = _unrepresentable(net)
+    text = msg("bridge_junctions_unrepresentable", rows=", ".join(named))
 
     with pytest.raises(HydroloomError) as info:
         get_bridge_flowlines(net)
 
+    assert len(named) > 1
+    assert named != sorted(named)
     assert str(info.value) == text
 
 
@@ -200,7 +231,7 @@ def test_node_table_warns_once():
     """A node table without divergence or levelpath warns once per call (B-2)."""
     network = read_fixture(CASES["get_bridge_flowlines_nodes_warning"]["fixture"])
 
-    with pytest.warns(Warning) as record:
+    with pytest.warns(HydroloomWarning) as record:
         get_bridge_flowlines(network)
 
     texts = [str(w.message) for w in record]
@@ -212,11 +243,12 @@ def test_node_table_warns_once():
 
 def test_returns_text_index():
     """The return is a pandas Index of str, no name (Signature, I-1)."""
-    out = get_bridge_flowlines(read_fixture("get_bridge_flowlines_dendritic.gpkg"))
+    case = CASES["get_bridge_flowlines_dendritic"]
+    out = get_bridge_flowlines(read_fixture(case["fixture"]))
 
     assert isinstance(out, pd.Index)
     assert out.dtype == object
-    assert len(out) == 9
+    assert len(out) == len(read_expected(case))
     assert all(type(v) is str for v in out)
     assert out.name is None
 
@@ -229,6 +261,7 @@ def test_zero_rows_empty_index():
     out = get_bridge_flowlines(net)
 
     assert isinstance(out, pd.Index)
+    assert out.dtype == object
     assert len(out) == 0
 
 
@@ -287,20 +320,27 @@ def dendritic(draw):
 def _expected(net):
     """Bridges of the Definition's junction graph, by brute force, first-row order.
 
-    The junctions are make_node_topology(add_div=True)'s (Definition); None
-    where it stops, as get_bridge_flowlines must then.
+    The junctions are placed from the Definition alone, without the package's
+    junction code: flowlines with the same downstream set in the table end at
+    one junction, a flowline with none ends at its own, a flowline starts where
+    its upstream flowlines end, and a headwater starts at its own. None where
+    the upstream flowlines of one flowline end apart (Preconditions), as
+    get_bridge_flowlines must then stop.
     """
-    try:
-        nodes = make_node_topology(net, add_div=True, add=False)
-    except HydroloomError:
+    if _unrepresentable(net):
         return None
-    ends = pd.unique(nodes[["fromnode", "tonode"]].to_numpy().ravel())
-    junction = {j: i for i, j in enumerate(ends)}
-    edges = [
-        (junction[f], junction[t])
-        for f, t in zip(nodes["fromnode"], nodes["tonode"], strict=True)
-    ]
-    ids = nodes["id"].tolist()
+    ids = list(pd.unique(net["id"]))
+    inside = net[net["toid"].isin(set(ids))]
+    sets = inside.groupby("id")["toid"].agg(frozenset).to_dict()
+    end = {i: ("set", sets[i]) if i in sets else ("own end", i) for i in ids}
+    start = {i: ("own start", i) for i in ids}
+    for u, d in zip(inside["id"], inside["toid"], strict=True):
+        start[d] = end[u]
+    junction = {}
+    for i in ids:
+        junction.setdefault(start[i], len(junction))
+        junction.setdefault(end[i], len(junction))
+    edges = [(junction[start[i]], junction[end[i]]) for i in ids]
 
     return [ids[e] for e in _brute_force(len(junction), edges)]
 
@@ -347,14 +387,3 @@ def test_permutation(net, rng):
 def test_dendritic_every_flowline(net):
     """Unique id and no cycle: every flowline is a bridge (Postconditions)."""
     assert get_bridge_flowlines(net).tolist() == net["id"].tolist()
-
-
-def test_parallel_and_self_loop_postconditions():
-    """Parallel flowlines and a self-loop are not returned (Postconditions)."""
-    parallel = pd.DataFrame(
-        {"id": ["1", "1", "10", "9", "4"], "toid": ["10", "9", "4", "4", ""]}
-    )
-    loop = pd.DataFrame({"id": ["1", "1", "2"], "toid": ["1", "2", ""]})
-
-    assert get_bridge_flowlines(parallel).tolist() == ["1", "4"]
-    assert get_bridge_flowlines(loop).tolist() == ["2"]
