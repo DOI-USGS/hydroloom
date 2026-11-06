@@ -213,6 +213,25 @@ test_that("a bare TRUE goes through the frame converter as the scalar layer (D3-
   expect_match(compare_layers(rows, back), "missing column: value", all = FALSE)
 })
 
+test_that("an unnamed id vector goes through the frame converter as one id column", {
+  skip_if_no_conformance()
+
+  for (v in list(c(5L, 3L, 1L), c("b", "a"), integer(), character())) {
+    layer <- frame_to_layer(v)
+
+    expect_identical(names(layer), "id")
+    expect_identical(layer$id, as.character(v))
+
+    back <- round_trip(layer)
+    expect_identical(vapply(back, typeof, ""), vapply(layer, typeof, ""))
+    expect_identical(nrow(back), length(v))
+    expect_identical(compare_layers(layer, back), character())
+  }
+
+  expect_match(compare_layers(frame_to_layer(c(3L, 5L, 1L)),
+    round_trip(frame_to_layer(c(5L, 3L, 1L)))), "differ")
+})
+
 test_that("case args keep a null start and identifiers as strings", {
   skip_if_no_conformance()
   skip_if_not_installed("yaml")

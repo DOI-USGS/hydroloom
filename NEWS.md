@@ -112,7 +112,10 @@ Changes to behavior:
   is a bridge, were reported as not bridges. On a flownetwork whose
   flowlines draining to one flowline drain to different sets of flowlines
   it stops, naming them and saying how to give them one junction, with its
-  text from the shared remedies catalog.
+  text from the shared remedies catalog. `accumulate_downstream(total =
+  TRUE)`, which calls it, gives the same values as before: it walks
+  upstream through every flowline not reported as a bridge, so a missed
+  bridge only made that walk longer.
 - `hy_capabilities()` reports `make_node_topology()` available on a
   flownetwork and as the route to `add_divergence()`,
   `add_return_divergence()`, and `subset_network()` from one, and no

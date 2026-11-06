@@ -28,9 +28,11 @@ test_that("get_bridge_flowlines returns the type of id", {
 })
 
 test_that("get_bridge_flowlines stop names the flowlines no junction can start", {
-  x <- data.frame(id = c(1, 2, 2, 3, 4, 6, 6, 7), toid = c(3, 3, 4, 0, 0, 7, 4, 0))
+  # 4's first row comes before 3's, so first-row order (4, 3) differs from
+  # sorted order (3, 4)
+  x <- data.frame(id = c(6, 6, 7, 4, 1, 2, 2, 3), toid = c(7, 4, 0, 0, 3, 3, 4, 0))
 
-  expect_error(get_bridge_flowlines(x), "adding one: 3, 4\\.")
+  expect_error(get_bridge_flowlines(x), "adding one: 4, 3\\.")
 })
 
 # --- low-level find_bridges tests on raw node adjacency matrices ---

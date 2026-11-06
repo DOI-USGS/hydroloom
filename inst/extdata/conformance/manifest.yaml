@@ -83,6 +83,9 @@ functions:
     key: [id]
   # A vector of identifiers, written by the frame converter as one id column
   # in vector order: the bridges in order of each flowline's first input row.
+  # An unnamed atomic vector a returns: frame function gives is stored as
+  # one TEXT id column, after the precedent of D3-13 (named vectors) and
+  # D3-53 (a bare TRUE); no disposition decides this shape (unit 6 call 2).
   get_bridge_flowlines:
     requires: algorithms/get_bridge_flowlines.md#requires
     returns: frame

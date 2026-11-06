@@ -104,9 +104,12 @@ stop_bridge_junctions_unrepresentable <- function(ids) {
     "one: ", paste(ids, collapse = ", "), ". The flowlines draining to each ",
     "listed flowline also drain to different other flowlines, as where a ",
     "canal leaves a river just above a confluence, so toid does not say ",
-    "where they meet. Where they meet at one junction, give every flowline ",
-    "ending there a toid row to every flowline starting there, as ",
-    "to_flownetwork() builds them from fromnode and tonode, and call again.",
+    "where they meet. Where the canal leaves above the confluence, add a ",
+    "flowline for the stretch of river between them, so the canal and that ",
+    "flowline start where the river flowline above them ends. Where they ",
+    "meet at one point, give every flowline ending there a toid row to every ",
+    "flowline starting there, as to_flownetwork() builds them from fromnode ",
+    "and tonode. Then call again.",
     call. = FALSE)
 }
 
