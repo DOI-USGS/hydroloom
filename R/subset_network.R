@@ -114,7 +114,9 @@ subset_network.hy_node <- function(x, outlet, only_up = FALSE) {
 
   up <- x[x$id %in% up_ids, ]
 
+  # a missing fromnode starts at no node, as in add_toids()
   extra_down <- x[!x$id %in% up$id &
+                    !is.na(x$fromnode) &
                     x$fromnode %in% up$tonode &
                     !x$fromnode %in% outlet_row$tonode, ]
 
@@ -139,6 +141,7 @@ subset_network.hy_node <- function(x, outlet, only_up = FALSE) {
       up <- bind_rows(up, x[x$id %in% more_up, ])
 
       missed <- x$id[!x$id %in% up$id &
+                        !is.na(x$fromnode) &
                         x$fromnode %in% up$tonode &
                         !x$fromnode %in% outlet_row$tonode]
     }
