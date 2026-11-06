@@ -29,7 +29,7 @@ on" section is required and may say "none". Write a one-line message naming the 
 and the suite version to `.kiro/workflow-output/<function>/msg.txt` and commit with it
 and the trailer the rules require:
 
-    git commit -F .kiro/workflow-output/<function>/msg.txt --trailer "Assisted-by: hl-implementer (claude-opus-5.5)"
+    git commit -F .kiro/workflow-output/<function>/msg.txt --trailer "Assisted-by: hl-implementer (claude-sonnet-5.5)"
 
 Never add `Signed-off-by` or `Co-Authored-By`.
 

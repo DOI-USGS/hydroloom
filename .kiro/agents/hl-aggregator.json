@@ -2,6 +2,7 @@
   "name": "hl-aggregator",
   "description": "Merges hydroloom review findings into one file with three routing bins and a VERDICT line; writes the maintainer handoff, the milestone docs report, or the milestone Log entry. Use for the aggregate, handoff, report, and record steps.",
   "prompt": "file://hl-aggregator.prompt.md",
+  "model": "claude-sonnet-5.5",
   "tools": [
     "read",
     "write",

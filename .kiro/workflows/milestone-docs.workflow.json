@@ -33,7 +33,7 @@
           "type": "step",
           "id": "drift",
           "agent": "hl-docs-drift",
-          "modelId": "claude-opus-5.5",
+          "modelId": "claude-sonnet-5.5",
           "effortLevel": "high",
           "prompt": "Milestone {{milestone}}. Check the four planning documents under dev/plan/ against the repository as your instructions list, including ROADMAP's done-when lines for {{milestone}}. Write .kiro/workflow-output/{{milestone}}/findings-drift.md in the findings format."
         }

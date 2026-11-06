@@ -2,6 +2,7 @@
   "name": "hl-spec-reviewer",
   "description": "Checks a hydroloom Python function against its algorithm description and the SPEC anchors it cites, reading the description before the diff; also checks the per-function readiness gate. Use for the readiness and spec-review steps of port-function.",
   "prompt": "file://hl-spec-reviewer.prompt.md",
+  "model": "claude-sonnet-5.5",
   "tools": [
     "read",
     "write",

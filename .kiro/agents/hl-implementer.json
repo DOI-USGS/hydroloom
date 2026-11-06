@@ -2,6 +2,7 @@
   "name": "hl-implementer",
   "description": "Implements one hydroloom Python function from its algorithm description and the SPEC anchors it cites, never reading R/. Use for the implement step of port-function.",
   "prompt": "file://hl-implementer.prompt.md",
+  "model": "claude-sonnet-5.5",
   "tools": [
     "read",
     "write",
