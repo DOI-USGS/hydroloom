@@ -142,3 +142,27 @@ All 12 `add_pathlength` cases are `supported_by: [r, python]` with `generator: [
 | B-01 | verify | builder call 4; RULES B-2 | A missing `length_km` column keeps R's `check_names` text, which has no key; Python raises `KeyError` carrying `length_km`. B-2's sentence covers argument-named columns, so applying it to a required column is an extension. | Call taken, following unit 2 B-08. Reverse: draft a catalog key and use it in both languages. | B-2 |
 
 Second review: not required
+
+### add_pathlength (Python, run 1 unit 6) — 2026-11-06 — suite-v0.1.0
+
+Diff `ba01bd8`..`5535a65` · commits `2faf8c4` (Python port with the `downstream_sum` kernel in `_kernels/accumulate.py`; three `EXPECTED_FIRES` counts raised in `test_docstrings.py`) `658395d` (follow-up) `5535a65` (fix round) · Assisted-by `hl-implementer (claude-sonnet-5.5)` for `2faf8c4` and `5535a65`; `general-task-execution (claude-opus-5.5)` for `658395d` · effort high · builders `hl-implementer` (Python, fix round), `general-task-execution` (follow-up)
+Rounds 1 review + 1 fix round (`5535a65`), no re-review · verdict APPROVED · reviewers `hl-spec-reviewer` (APPROVED), `hl-style-reviewer` (APPROVED)
+Findings `.kiro/workflow-output/M6b-run-1/unit-6/` (`spec.md`, `style.md`; not committed; this table is the record)
+
+All 12 `add_pathlength` cases are `supported_by: [r, python]`; none is `r_only`. Parity reads r, python 12/0/0. `658395d` stages the 15 `hy_capabilities_*_python` layers, each gaining only an `add_pathlength` row, with the R layers identical; parity did not change, because the cases were already r, python from `efd390d`. `downstream_sum` is a new kernel that the description does not name, so its signature is the implementer's to shape (SPEC K-6; AGENTS rule 2). The three `EXPECTED_FIRES` counts in `test_docstrings.py` (152 to 153, 140 to 141, 123 to 124) were stale at the base: `7c09b5e` added the `add_pathlength.hy_flownetwork` entry to `docstrings.json` without raising them, and the commit changes the counts only (SP-02). Implementer slip: a parallel `git add` hit `index.lock` and was re-run; the commit was unaffected.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| SP-01 | verify | SPEC G-5; description §Preconditions | G-5 lists `add_pathlength` among the functions that need the CRS to pass G-4; the description says geometry is not read and no CRS is checked, and the code checks none. | Not applied; no code change. Same item as unit 5 H-01, already in the run's review file. | — |
+| SP-02 | verify | SPEC S-1; `test_docstrings.py` header (VERIFICATION 6) | Three `EXPECTED_FIRES` counts rose by one; `docstrings.json` is unchanged in the range, so the counts were stale from `7c09b5e`, and the table and counts are reviewed together. | Recorded. | record |
+| SP-03 | should | description §Edge cases | The zero-length flowline Edge case ("adds 0") has no manifest case and names none; Python covered it in `test_zero_length_flowline_adds_nothing`, and the hypothesis strategy draws 0.0. | Not applied: description-side; no unit left in the run. The dedicated Python test was dropped under ST-01. | record |
+| ST-01 | should | harness rule S-7 (tests/python/CLAUDE.md) | Seven interface tests in `test_add_pathlength.py` assert computed path lengths as inline literals, where S-7 puts expectations about computed values in the manifest. | Applied. Value assertions removed or compared against `_reference`; the zero-length test dropped. | accept |
+| ST-02 | should | pattern hydroloom exemplar (`_levelpath_topo_sort`) | `pd.DataFrame(net[["id", "toid"]])` in `src/hydroloom/network.py` wraps a frame in a frame. | Applied. | accept |
+| ST-03 | verify | none | `test_permutation` in `test_add_pathlength.py` repeats the D-7 check that `test_permutation_invariance.py` runs on every manifest function. | Applied. `test_permutation` removed; D-7 runs on every manifest function. | accept |
+| ST-04 | verify | none | The commit's only change to `hy_capabilities.gpkg` is binary (15 `_python` layers); the reviewer could not read it, and `pixi run test` passes, including `test_capabilities.py`. | Recorded. | record |
+| SP-S1 | verify | description §Algorithm step 5; §Edge cases | A `length_km` value that is not a number reads as missing, so path length is missing above it; a numeric string is parsed as a number, and the returned `length_km` column keeps the original strings. | — | record |
+| SP-S2 | verify | description §Signature (node route) | On the `hy_node` route Python returns the `toid` column that `add_toids` built, beside the node columns; §Signature says every input column is carried and does not say whether a converted table's `toid` comes back. | — | record |
+| SP-S3 | verify | description §Edge cases | A zero-row node table goes through the conversion like any node table, with no separate path. | — | record |
+| SP-S4 | verify | SPEC I-4; description §Algorithm step 4 | A table where `""` or `0` is also the `id` of a flowline: I-4 says the value is not consulted, so such a `toid` is not terminal; no case pins it. | — | record |
+
+Second review: not required
