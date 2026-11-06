@@ -181,6 +181,23 @@ fixtures:
   rules:
   - D-8
   bytes: 73728
+- file: add_pathlength_divergence.gpkg
+  source: synthetic
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - length_km
+  exercises: 'a node table that splits at node 20 into main 2 and minor 3, rejoining
+    at node 50: the minor path 3 follows its own toid 5, 11; 1 follows the main path,
+    12'
+  rules:
+  - D-12
+  - I-6
+  bytes: 73728
 - file: add_pathlength_missing_length.gpkg
   source: synthetic
   rows: 4

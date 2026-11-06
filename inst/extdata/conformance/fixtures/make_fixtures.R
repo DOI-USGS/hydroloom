@@ -1936,6 +1936,14 @@ fixture(data.frame(id = 1:4, toid = c(2L, 3L, 0L, 3L), length_km = c(1, NA, 1, 1
   "length_km missing on 2: 2 keeps its path length 1, 1 above it is missing, 3 and 4 are unaffected",
   "D-12")
 
+fixture(data.frame(id = 1:6, fromnode = c(10L, 20L, 20L, 30L, 40L, 50L),
+  tonode = c(20L, 30L, 40L, 50L, 50L, 60L), divergence = c(0L, 1L, 2L, 0L, 0L, 0L),
+  length_km = c(1, 2, 3, 4, 5, 6)),
+  "add_pathlength_divergence",
+  "synthetic",
+  "a node table that splits at node 20 into main 2 and minor 3, rejoining at node 50: the minor path 3 follows its own toid 5, 11; 1 follows the main path, 12",
+  c("D-12", "I-6"))
+
 fixture(data.frame(id = 1:4, toid = c(2L, 3L, 2L, 0L), length_km = 1),
   "add_pathlength_cycle",
   "synthetic",

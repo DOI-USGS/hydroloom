@@ -7442,6 +7442,19 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # I-6, D-12: a node table split at node 20 into main 2 and minor 3, which
+  # rejoin at node 50 above 6; through add_toids() the minor path 3 follows its
+  # own toid 5 (6 + 5 = 11) and 1 follows the main path 2 (12). toid is left
+  # out: its outlet fill is R-only (add_toids.md §Algorithm step 6)
+  - id: add_pathlength_divergence
+    function: add_pathlength
+    fixture: add_pathlength_divergence.gpkg
+    columns: [id, pathlength_km]
+    compare: tolerance
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # S-6 single-row network: an outlet, path length 0
   - id: add_pathlength_single_flowline
     function: add_pathlength
