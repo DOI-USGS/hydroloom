@@ -797,6 +797,8 @@ hy_requires <- local({
     add_streamorder         = topo(),
     accumulate_downstream   = topo(),
     check_hy_graph          = topo(fn_topo),
+    get_bridge_flowlines    = list(pattern = fn_topo, columns = character(),
+      via = c(hy_node = "to_flownetwork")),
     navigate_hydro_network  = topo(),
     add_pfafstetter         = none("hy_leveled"),
     add_streamlevel         = none("hy_leveled"),

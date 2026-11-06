@@ -118,6 +118,9 @@ Changes to behavior:
   `add_return_divergence()`, and `subset_network()` from one, and no
   longer offers `add_toids()` as its route from a node table, whose
   result it stops on.
+- `hy_capabilities()` reports `get_bridge_flowlines()`: available on a
+  `toid` table or a flownetwork, with `to_flownetwork()` as the route from
+  a node table.
 - `subset_network()` runs on a node table without `divergence`, where it
   stopped with advice to call `add_toids()`; `divergence` was never read.
   On a flownetwork it stopped with "evaluation nested too deeply"; one

@@ -1436,7 +1436,7 @@ cases:
   # reads columns. Cases passing include_conversions stay R only: Python
   # capabilities(network) takes no such argument (D3-31). No case raises.
   # The other 15 cases carry r_only: hy_capabilities.md §Algorithm, since R's
-  # code table lists R's 24 functions and Python's lists its @requires registry
+  # code table lists R's 25 functions and Python's lists its @requires registry
   # in ascending code-point order of the function value (B-4; REVIEW_11042026
   # item 2). Each has a case of its own, id ending _python, on the same fixture
   # and args, supported_by: [python] and generator: [python]; these are not B-5
@@ -1600,7 +1600,7 @@ cases:
     generator: [python]
 
   # changes_with: A-4; worked example; hy_leveled satisfies the hy_topo via
-  # key; eighteen rows TRUE
+  # key; nineteen rows TRUE
   - id: hy_capabilities_leveled_conversions
     function: hy_capabilities
     fixture: capabilities_leveled.gpkg
@@ -1694,7 +1694,7 @@ cases:
     generator: [python]
 
   # changes_with: A-4; I-11 zero rows; hy_topo without node columns; output has
-  # the code table's 24 rows
+  # the code table's 25 rows
   - id: hy_capabilities_empty_network
     function: hy_capabilities
     fixture: empty_network.gpkg
