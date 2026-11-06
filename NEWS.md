@@ -117,6 +117,16 @@ Changes to behavior:
   `add_return_divergence()`, and `subset_network()` from one, and no
   longer offers `add_toids()` as its route from a node table, whose
   result it stops on.
+- `subset_network()` runs on a node table without `divergence`, where it
+  stopped with advice to call `add_toids()`; `divergence` was never read.
+  On a flownetwork it stopped with "evaluation nested too deeply"; one
+  that carries `fromnode` and `tonode` now runs on its own `toid`, as a
+  `toid` table carrying them does, and one without them stops. With more
+  than one outlet, a flowline below an outlet could be taken for a
+  missed diversion, bringing in the basin below it; it no longer is. An
+  outlet that is not an `id` stops naming it, and the representation
+  stop takes its text from the shared remedies catalog. The `only_up`
+  message counts flowlines, not rows.
 
 hydroloom 1.3.0
 ==========
