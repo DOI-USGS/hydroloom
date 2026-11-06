@@ -1672,7 +1672,7 @@ def _add_pathlength_impl(net: pd.DataFrame) -> pd.DataFrame:
         # Step 3: the sort stops on a cycle; reversed, each flowline follows
         # the flowline it drains to.
         ids = pd.Index(net["id"])
-        pair = pd.DataFrame(net[["id", "toid"]])
+        pair = net[["id", "toid"]]
         ordered = _sort_network_impl(pair, split=False, outlets=None)
         order = ids.get_indexer(ordered["id"])[::-1].astype(np.int64)
 
