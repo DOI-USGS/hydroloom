@@ -99,7 +99,7 @@ dist/
 | `r` | r-base, hydroloom's Imports and Suggests from conda-forge, one pinned GEOS | `r-check` (tarball `R CMD check --as-cran`, then `devtools::test()` from the checkout, which is where R conformance runs) |
 | `r-floors` | as `r`, pinned to the `DESCRIPTION` version floors | `r-check` at the floors (SPEC D-2) |
 | `docs` | both, plus reticulate, quarto, pkgdown, quartodoc, the Python package editable, the same pinned GEOS | `docs` |
-| `scale` | `default` with the `dev` feature, plus `r` and the same pinned GEOS | `scale` (§5); `bench` runs in `default` |
+| `scale` | `default` with the `dev` feature, plus `r` and the same pinned GEOS | `pixi run scale`, the scale harness (§5); `pixi run bench` runs in `default`. No CI job runs either yet |
 | `py310`, `py313` | the Python version matrix | `test` |
 
 Platforms: `linux-64`, `osx-64`, `osx-arm64`, `win-64`; conda-forge the only channel. `r` and `docs` run on Linux only in CI. Known costs: `.pixi/` is large and gitignored; `pixi.lock` diffs are noisy; a PyPI-only package needs `pixi add --pypi`.
