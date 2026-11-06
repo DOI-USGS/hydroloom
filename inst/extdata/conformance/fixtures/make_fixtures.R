@@ -303,7 +303,7 @@ fixture(data.frame(
   toid = c(2L, 2L, 0L)),
   "duplicated_edge",
   "synthetic",
-  "S-6 duplicated edge in a flownetwork (the 1 -> 2 row repeated): raises at ingest in R and Python (D3-57); check_hy_graph lists the rows (D3-166)",
+  "S-6 duplicated edge in a flownetwork (the 1 -> 2 row repeated): raises at ingest in R and Python (D3-57), except in check_hy_graph, which returns the pair as one row of its repeated-pair table, one row per distinct pair (D3-209)",
   c("S-6", "I-6"))
 
 fixture(data.frame(

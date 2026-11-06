@@ -19,9 +19,9 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `hy_capabilities` | `capabilities` | r, python | 38 | 24 | 14 |
 | `is_dendritic` | `is_dendritic` | r, python | 26 | 1 | 0 |
 | `add_toids` | `add_toids` | r, python | 35 | 18 | 0 |
-| `make_index_ids` | `make_index_ids` | r | 33 | 0 | 0 |
+| `make_index_ids` | `make_index_ids` | r, python | 33 | 0 | 0 |
 | `check_hy_graph` | `check_hy_graph` | r, python | 47 | 0 | 0 |
 | `sort_network` | `sort_network` | r, python | 72 | 13 | 0 |
 | `add_topo_sort` | `add_topo_sort` | r, python | 37 | 7 | 0 |
-| `navigate_network_dfs` | `navigate_network_dfs` | r | 67 | 0 | 0 |
-| `to_flownetwork` | `to_flownetwork` | r | 25 | 0 | 0 |
+| `navigate_network_dfs` | `navigate_network_dfs` | r, python | 67 | 0 | 0 |
+| `to_flownetwork` | `to_flownetwork` | r, python | 25 | 7 | 0 |

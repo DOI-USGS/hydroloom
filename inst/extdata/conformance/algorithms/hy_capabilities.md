@@ -161,8 +161,9 @@ applies. No CSR index is built.
 - On an input with no representation, only rows whose pattern is `any` can be `TRUE`, and
   every `via` is `""`.
 - On a `hy_flownetwork` input, `available` is `TRUE` for `sort_network`,
-  `add_topo_sort`, `check_hy_graph`, `navigate_network_dfs`, and `make_index_ids`,
-  `FALSE` for every other row not of pattern `any`, and every `via` is `""` (D3-42).
+  `add_topo_sort`, `check_hy_graph`, `navigate_network_dfs`, and `make_index_ids`, and
+  for `to_flownetwork` when the input carries `divergence` and `levelpath`; `FALSE` for
+  every other row not of pattern `any`; and every `via` is `""` (D3-42).
 - The output is unchanged by any permutation of the input rows (D-7).
 - The input is not modified (A-8).
 
@@ -193,7 +194,8 @@ only the rows its `@requires` registry holds (B-4).
   does not raise (D3-196). No R case: the two cases that ran `hy()` in `prepare` on this
   fixture were dropped when `hy()` began to raise.
 - Divergence (repeated `id` with distinct `toid`, `loop2.gpkg`): `hy_flownetwork`; the
-  call returns with the five flownetwork rows available and every `via` `""`.
+  call returns with the five flownetwork rows available and every `via` `""`; the table
+  has no `divergence` or `levelpath`, so `to_flownetwork` is not available.
 - Real NextGen table (`sort_network_dups_distinct.gpkg`, which is
   `sort_network_dups.gpkg` with its three repeated (`id`, `toid`) pairs removed): every
   `id` is unique, so `hy()` stamps `hy_topo`. Twelve rows are available, and
@@ -313,3 +315,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
   only its `@requires` registry rows (B-4). No binding section changes.
 - 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row (D3-57, D3-209, RULES B-1): R `hy()` raises `id_toid_pair_repeated` at ingest, as Python does. Cases `hy_capabilities_duplicated_edge` and `hy_capabilities_duplicated_edge_conversions`, whose `prepare: hy` now raises in both harnesses, are dropped and their layers deleted; the duplicated-row and divergence Edge cases are restated. No binding change.
 - 2026-11-05, suite 0.1.0, M6a run 1 unit 4 (A-4, BACKLOG M6 code-table row, the `to_flownetwork` row only; RULES P-2): the `to_flownetwork` row of the code table is `algorithms/to_flownetwork.md`'s `requires`, the `hy_topo`, `hy_node`, and `hy_flownetwork` patterns with `divergence` and `levelpath`, in place of 1.3.0's `hy_leveled` with `divergence`. The `to_flownetwork` row of the `new_hope` node and topo cases becomes available; no binding section changes.
+- 2026-11-05, suite 0.1.0, M6a run 1 unit 5 (A-4, BACKLOG M6 code-table row, the `to_flownetwork` row; RULES P-2): the `hy_flownetwork` Postcondition, made false by the unit 4 code-table row, names `to_flownetwork` as available on a flownetwork carrying `divergence` and `levelpath`; the `loop2.gpkg` Edge case says why it is not available there. No case or layer changes: no case runs `hy_capabilities` on a flownetwork with those columns.
