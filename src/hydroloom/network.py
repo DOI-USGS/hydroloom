@@ -1037,7 +1037,10 @@ def _add_div_nodes(
 def _junctions(
     net: pd.DataFrame, *, key: str
 ) -> tuple[NDArray[np.intp], pd.Index, NDArray[np.int64], NDArray[np.int64]]:
-    """Give each flowline of an edge list its junction numbers, from id and toid (step 6).
+    """Give each flowline of an edge list its junction numbers, from id and toid.
+
+    make_node_topology.md Algorithm step 6, which get_bridge_flowlines.md
+    Algorithm step 2 also uses.
 
     Returns the dense position of each row's flowline, the flowlines in
     first-row order, and each flowline's fromnode and tonode, numbered from 1.
@@ -1192,9 +1195,9 @@ def _get_bridge_flowlines_impl(net: pd.DataFrame) -> pd.Index:
 
     # Junction numbers start at 1; dense positions at 0.
     start, end = fromnode - 1, tonode - 1
-    p = int(np.max(np.concatenate([start, end]))) + 1
-    edges = np.arange(k, dtype=np.int64)
     owner = np.concatenate([start, end])
+    p = int(owner.max()) + 1
+    edges = np.arange(k, dtype=np.int64)
     indptr, indices, order = csr.from_edges(
         owner, np.concatenate([end, start]), p, np.zeros(p, dtype=np.int64)
     )
