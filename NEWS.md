@@ -110,6 +110,11 @@ Changes to behavior:
   is a bridge, were reported as not bridges. On a flownetwork whose
   flowlines draining to one flowline drain to different sets of flowlines
   it stops, naming them, as `make_node_topology()` does.
+- `hy_capabilities()` reports `make_node_topology()` available on a
+  flownetwork and as the route to `add_divergence()`,
+  `add_return_divergence()`, and `subset_network()` from one, and no
+  longer offers `add_toids()` as its route from a node table, whose
+  result it stops on.
 
 hydroloom 1.3.0
 ==========

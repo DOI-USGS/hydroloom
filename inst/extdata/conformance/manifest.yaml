@@ -1478,8 +1478,8 @@ cases:
     supported_by: [python]
     generator: [python]
 
-  # changes_with: A-4; hy_node via add_toids; make_node_topology TRUE after
-  # conversion (captured as is)
+  # changes_with: A-4; hy_node via add_toids; make_node_topology FALSE with
+  # no via, since a node table already has its nodes (make_node_topology.md)
   - id: hy_capabilities_new_hope_node_conversions
     function: hy_capabilities
     fixture: new_hope.gpkg
@@ -1893,9 +1893,10 @@ cases:
 
   # changes_with: A-4; S-6: a valid flownetwork (repeated id with distinct
   # toid, no divergence) read through hy(); hy_flownetwork; sort_network,
-  # add_topo_sort, check_hy_graph, navigate_network_dfs, make_index_ids TRUE,
-  # every via "" (D3-42); replaces hy_capabilities_duplicated_edge (M6a run 1
-  # unit 2)
+  # add_topo_sort, check_hy_graph, navigate_network_dfs, make_index_ids,
+  # make_node_topology TRUE; add_divergence, add_return_divergence,
+  # subset_network via make_node_topology (D3-70, hy_capabilities H-10);
+  # replaces hy_capabilities_duplicated_edge (M6a run 1 unit 2)
   - id: hy_capabilities_duplicated_id
     function: hy_capabilities
     fixture: hy_duplicated_id.gpkg

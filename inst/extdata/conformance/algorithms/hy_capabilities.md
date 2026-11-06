@@ -83,7 +83,7 @@ phase-1 entry is its description's `requires` (D3-42); the other entries keep hy
 | function | pattern | columns | via |
 | --- | --- | --- | --- |
 | `add_toids` | hy_node | | |
-| `make_node_topology` | hy_topo | | hy_node: `add_toids` |
+| `make_node_topology` | hy_topo, hy_flownetwork | | |
 | `to_flownetwork` | hy_topo, hy_node, hy_flownetwork | `divergence`, `levelpath` | |
 | `sort_network` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `add_topo_sort` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
@@ -95,9 +95,9 @@ phase-1 entry is its description's `requires` (D3-42); the other entries keep hy
 | `navigate_hydro_network` | hy_topo | | hy_node: `add_toids` |
 | `add_pfafstetter` | hy_leveled | | |
 | `add_streamlevel` | hy_leveled | | |
-| `add_divergence` | hy_node | | hy_topo: `make_node_topology` |
-| `add_return_divergence` | hy_node | `divergence` | hy_topo: `make_node_topology` |
-| `subset_network` | hy_node | | hy_topo: `make_node_topology` |
+| `add_divergence` | hy_node | | hy_topo, hy_flownetwork: `make_node_topology` |
+| `add_return_divergence` | hy_node | `divergence` | hy_topo, hy_flownetwork: `make_node_topology` |
+| `subset_network` | hy_node | | hy_topo, hy_flownetwork: `make_node_topology` |
 | `navigate_network_dfs` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `make_index_ids` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `make_attribute_topology` | any | `geom` | |
@@ -161,9 +161,10 @@ applies. No CSR index is built.
 - On an input with no representation, only rows whose pattern is `any` can be `TRUE`, and
   every `via` is `""`.
 - On a `hy_flownetwork` input, `available` is `TRUE` for `sort_network`,
-  `add_topo_sort`, `check_hy_graph`, `navigate_network_dfs`, and `make_index_ids`, and
-  for `to_flownetwork` when the input carries `divergence` and `levelpath`; `FALSE` for
-  every other row not of pattern `any`; and every `via` is `""` (D3-42).
+  `add_topo_sort`, `check_hy_graph`, `navigate_network_dfs`, `make_index_ids`, and
+  `make_node_topology`, and for `to_flownetwork` when the input carries `divergence` and
+  `levelpath`; `FALSE` for every other row not of pattern `any`; and `via` is
+  `make_node_topology` on the `hy_node` rows and `""` on every other row (D3-42, D3-70).
 - The output is unchanged by any permutation of the input rows (D-7).
 - The input is not modified (A-8).
 
@@ -194,8 +195,9 @@ only the rows its `@requires` registry holds (B-4).
   does not raise (D3-196). No R case: the two cases that ran `hy()` in `prepare` on this
   fixture were dropped when `hy()` began to raise.
 - Divergence (repeated `id` with distinct `toid`, `loop2.gpkg`, `hy_duplicated_id.gpkg`):
-  `hy_flownetwork`; the call returns with the five flownetwork rows available and every
-  `via` `""`; the table has no `divergence` or `levelpath`, so `to_flownetwork` is not
+  `hy_flownetwork`; the call returns with the six flownetwork rows available, `via`
+  `make_node_topology` on the three `hy_node` rows and `""` elsewhere; the table has no
+  `divergence` or `levelpath`, so `to_flownetwork` is not
   available. Cases `hy_capabilities_duplicated_id` and
   `hy_capabilities_duplicated_id_python` on `hy_duplicated_id.gpkg`.
 - Real NextGen table (`sort_network_dups_distinct.gpkg`, which is
@@ -319,3 +321,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
 - 2026-11-05, suite 0.1.0, M6a run 1 unit 4 (A-4, BACKLOG M6 code-table row, the `to_flownetwork` row only; RULES P-2): the `to_flownetwork` row of the code table is `algorithms/to_flownetwork.md`'s `requires`, the `hy_topo`, `hy_node`, and `hy_flownetwork` patterns with `divergence` and `levelpath`, in place of 1.3.0's `hy_leveled` with `divergence`. The `to_flownetwork` row of the `new_hope` node and topo cases becomes available; no binding section changes.
 - 2026-11-05, suite 0.1.0, M6a run 1 unit 5 (A-4, BACKLOG M6 code-table row, the `to_flownetwork` row; RULES P-2): the `hy_flownetwork` Postcondition, made false by the unit 4 code-table row, names `to_flownetwork` as available on a flownetwork carrying `divergence` and `levelpath`; the `loop2.gpkg` Edge case says why it is not available there. No case or layer changes: no case runs `hy_capabilities` on a flownetwork with those columns.
 - 2026-11-06, suite 0.1.0, M6a run 2 unit 1 (BACKLOG M6 row from M6a run 1 unit 2; S-6, RULES B-4, P-1): cases `hy_capabilities_duplicated_id` (`r_only: hy_capabilities.md §Algorithm`) and `hy_capabilities_duplicated_id_python` (`generator: [python]`) run `hy_capabilities` on a valid flownetwork read through `hy()`, `hy_duplicated_id.gpkg`, in place of the dropped `hy_capabilities_duplicated_edge`; the divergence Edge case lists them. Fifteen shared cases now carry `r_only: hy_capabilities.md §Algorithm`. No binding section changes.
+- 2026-11-06, suite 0.1.0, M6a run 2 unit 2 (A-4, BACKLOG M6 code-table row, the flownetwork `make_node_topology` via key, D3-70, H-10; RULES P-1, P-2): the `make_node_topology` row is `algorithms/make_node_topology.md`'s `requires`, the `hy_topo` and `hy_flownetwork` patterns with no via, in place of `hy_topo` with `hy_node: add_toids`, a conversion whose result keeps `fromnode` and `tonode` and so stops with `node_topology_present`. The `add_divergence`, `add_return_divergence`, and `subset_network` rows gain `hy_flownetwork: make_node_topology`. The `hy_flownetwork` Postcondition and the Divergence Edge case are restated to match. R layers regenerated: `make_node_topology` loses `via` `add_toids` on `hy_capabilities_new_hope_node`, `_new_hope_node_shuffled`, `_return_divergence`, `_divergence_no_attribute`, `_node_aggregate`, `_node_bare`, and also `available` on `_new_hope_node_conversions` and `_divergence_no_attribute_conversions`; on `hy_capabilities_duplicated_id`, `make_node_topology` becomes available and the three `hy_node` rows take `via` `make_node_topology`. No Python layer changes: Python's registry has no `make_node_topology` row yet.

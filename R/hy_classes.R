@@ -771,7 +771,8 @@ hy_requires <- local({
   }
 
   node <- function(columns = character()) {
-    list(pattern = "hy_node", columns = columns, via = c(hy_topo = "make_node_topology"))
+    list(pattern = "hy_node", columns = columns,
+      via = c(hy_topo = "make_node_topology", hy_flownetwork = "make_node_topology"))
   }
 
   none <- function(pattern, columns = character()) {
@@ -784,7 +785,7 @@ hy_requires <- local({
   list(
     # representation conversions
     add_toids               = none("hy_node"),
-    make_node_topology      = topo(),
+    make_node_topology      = none(fn_topo),
     to_flownetwork          = none(c("hy_topo", "hy_node", "hy_flownetwork"),
       c("divergence", "levelpath")),
 
