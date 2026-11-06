@@ -111,7 +111,8 @@ Changes to behavior:
   flowlines in it, so flowlines of a dendritic network, every one of which
   is a bridge, were reported as not bridges. On a flownetwork whose
   flowlines draining to one flowline drain to different sets of flowlines
-  it stops, naming them, as `make_node_topology()` does.
+  it stops, naming them and saying how to give them one junction, with its
+  text from the shared remedies catalog.
 - `hy_capabilities()` reports `make_node_topology()` available on a
   flownetwork and as the route to `add_divergence()`,
   `add_return_divergence()`, and `subset_network()` from one, and no

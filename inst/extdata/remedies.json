@@ -12,7 +12,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph(), which stops here in both languages (D3-45); add_toids() builds toid for it. Where the network has neither, the representation is hy. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column giving each flowline's downstream flowline, then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_topo.\n  Current input is: <type>.\n  Use add_toids() to build toid from fromnode/tonode, or hy(x, add_topo = TRUE).",
@@ -443,7 +443,7 @@
       "condition": "fromnode/tonode alone do not say which flowline is the main path at a divergence or confluence, so the converted network carries no upmain/downmain.",
       "rows": "all",
       "fix": "add_divergence(), given the coastal and inland outlets, then add_levelpaths(), before the conversion.",
-      "raised_by": ["to_flownetwork", "navigate_network_dfs"],
+      "raised_by": ["to_flownetwork", "navigate_network_dfs", "get_bridge_flowlines"],
       "languages": ["r", "python"],
       "r_text": [
         "converting hy_node to non-dendritic edge list; upmain/downmain will not be set. Add divergence and levelpath attributes (see add_divergence(), add_levelpaths()) to preserve main-path information."
@@ -650,10 +650,26 @@
       "condition": "In a node table a flowline has one fromnode, the junction point (node) it starts at, and every flowline whose tonode is that node drains to every flowline starting there. The flowlines draining to each listed flowline through toid also drain to different other flowlines, as where a canal leaves a river at the confluence above, so any fromnode for it either drops one of its connections or adds one the network does not have. The network can be true of the river; a node table cannot hold it.",
       "rows": "the flowlines whose upstream flowlines drain to different sets of flowlines, by id",
       "fix": "None in a node table: keep the network as an id/toid table for the functions that take one.",
-      "raised_by": ["make_node_topology", "get_bridge_flowlines"],
+      "raised_by": ["make_node_topology"],
       "languages": ["r", "python"],
       "r_text": [
         "No junction point (node) can start these flowlines without dropping a connection to them or adding one: <rows>. A node joins every flowline that ends at it to every flowline that starts at it, and the flowlines draining to each listed flowline also drain to different other flowlines, so a node table cannot hold these connections, though the network may be a true account of the river. Keep the network as an id/toid table for the functions that take one."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "bridge_junctions_unrepresentable": {
+      "kind": "error",
+      "message": "get_bridge_flowlines() finds the flowlines that are the only connection between two parts of the network, and it reads the network as junction points (nodes) joined by flowlines. No junction point can start these flowlines without dropping a connection to them or adding one: {rows}. The flowlines draining to each listed flowline also drain to different other flowlines, as where a canal leaves a river just above a confluence, so toid does not say where they meet. Where they meet at one junction, give every flowline ending there a toid row to every flowline starting there, as to_flownetwork() builds them from fromnode and tonode, and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose upstream flowlines drain to different sets of flowlines, in the order of each one's first row in the input"
+      },
+      "condition": "get_bridge_flowlines() places a junction point (node) at each end of every flowline: flowlines that drain to the same flowlines end at one junction, and a flowline starts at the junction where the flowlines draining to it end. The flowlines draining to each listed flowline through toid also drain to different other flowlines, so they cannot all end at one junction, and any junction for the listed flowline drops one of its connections or adds one the network does not have. A toid table built from fromnode and tonode never has this; a toid table assembled by hand can.",
+      "rows": "the flowlines whose upstream flowlines drain to different sets of flowlines, by id",
+      "fix": "Give every flowline ending at the junction a toid row to every flowline starting there, as to_flownetwork() builds them from fromnode and tonode, then call again.",
+      "raised_by": ["get_bridge_flowlines"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "get_bridge_flowlines() finds the flowlines that are the only connection between two parts of the network, and it reads the network as junction points (nodes) joined by flowlines. No junction point can start these flowlines without dropping a connection to them or adding one: <rows>. The flowlines draining to each listed flowline also drain to different other flowlines, as where a canal leaves a river just above a confluence, so toid does not say where they meet. Where they meet at one junction, give every flowline ending there a toid row to every flowline starting there, as to_flownetwork() builds them from fromnode and tonode, and call again."
       ],
       "python_class": "HydroloomError"
     },

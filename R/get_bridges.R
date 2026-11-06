@@ -8,7 +8,7 @@
 #' network -- including flowlines within diversion systems that do not rejoin.
 #'
 #' @inheritParams hy
-#' @param quiet logical quiet messages?
+#' @param quiet logical if TRUE, no progress bar is shown.
 #' @details
 #'
 #' Required attributes: `id`, `toid`
@@ -64,7 +64,8 @@ get_bridge_flowlines.hy_flownetwork <- function(x, quiet = FALSE) {
 #' @export
 get_bridge_flowlines.hy_topo <- function(x, quiet = FALSE) {
 
-  node_topo <- make_nondendritic_topology(x)
+  node_topo <- make_nondendritic_topology(x,
+    unrepresentable = stop_bridge_junctions_unrepresentable)
 
   n_flowlines <- nrow(node_topo)
 
@@ -91,6 +92,22 @@ get_bridge_flowlines.hy_topo <- function(x, quiet = FALSE) {
 
   # Map back to original flowline ids
   node_topo$id[bridge_indices]
+}
+
+# Text of remedies.json key bridge_junctions_unrepresentable (A-10).
+stop_bridge_junctions_unrepresentable <- function(ids) {
+
+  stop("get_bridge_flowlines() finds the flowlines that are the only ",
+    "connection between two parts of the network, and it reads the network ",
+    "as junction points (nodes) joined by flowlines. No junction point can ",
+    "start these flowlines without dropping a connection to them or adding ",
+    "one: ", paste(ids, collapse = ", "), ". The flowlines draining to each ",
+    "listed flowline also drain to different other flowlines, as where a ",
+    "canal leaves a river just above a confluence, so toid does not say ",
+    "where they meet. Where they meet at one junction, give every flowline ",
+    "ending there a toid row to every flowline starting there, as ",
+    "to_flownetwork() builds them from fromnode and tonode, and call again.",
+    call. = FALSE)
 }
 
 #' Find Bridge Edges in an Undirected Graph

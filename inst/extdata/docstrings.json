@@ -916,7 +916,7 @@
   "get_bridge_flowlines": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "quiet": "logical quiet messages?"
+      "quiet": "logical if TRUE, no progress bar is shown."
     },
     "description": "Identifies bridge flowlines (cut edges) in the network. Bridge flowlines are those whose removal would disconnect the network. Flowlines are edges in the underlying node graph, so bridge detection correctly identifies the sole-path flowlines that separate parts of the network -- including flowlines within diversion systems that do not rejoin.",
     "details": null,
@@ -927,7 +927,7 @@
   "get_bridge_flowlines.data.frame": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "quiet": "logical quiet messages?"
+      "quiet": "logical if TRUE, no progress bar is shown."
     },
     "description": "Identifies bridge flowlines (cut edges) in the network. Bridge flowlines are those whose removal would disconnect the network. Flowlines are edges in the underlying node graph, so bridge detection correctly identifies the sole-path flowlines that separate parts of the network -- including flowlines within diversion systems that do not rejoin.",
     "details": null,
@@ -938,7 +938,7 @@
   "get_bridge_flowlines.hy": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "quiet": "logical quiet messages?"
+      "quiet": "logical if TRUE, no progress bar is shown."
     },
     "description": "Identifies bridge flowlines (cut edges) in the network. Bridge flowlines are those whose removal would disconnect the network. Flowlines are edges in the underlying node graph, so bridge detection correctly identifies the sole-path flowlines that separate parts of the network -- including flowlines within diversion systems that do not rejoin.",
     "details": null,
@@ -949,7 +949,7 @@
   "get_bridge_flowlines.hy_flownetwork": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "quiet": "logical quiet messages?"
+      "quiet": "logical if TRUE, no progress bar is shown."
     },
     "description": "Identifies bridge flowlines (cut edges) in the network. Bridge flowlines are those whose removal would disconnect the network. Flowlines are edges in the underlying node graph, so bridge detection correctly identifies the sole-path flowlines that separate parts of the network -- including flowlines within diversion systems that do not rejoin.",
     "details": null,
@@ -960,7 +960,7 @@
   "get_bridge_flowlines.hy_node": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "quiet": "logical quiet messages?"
+      "quiet": "logical if TRUE, no progress bar is shown."
     },
     "description": "Identifies bridge flowlines (cut edges) in the network. Bridge flowlines are those whose removal would disconnect the network. Flowlines are edges in the underlying node graph, so bridge detection correctly identifies the sole-path flowlines that separate parts of the network -- including flowlines within diversion systems that do not rejoin.",
     "details": null,
@@ -971,7 +971,7 @@
   "get_bridge_flowlines.hy_topo": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "quiet": "logical quiet messages?"
+      "quiet": "logical if TRUE, no progress bar is shown."
     },
     "description": "Identifies bridge flowlines (cut edges) in the network. Bridge flowlines are those whose removal would disconnect the network. Flowlines are edges in the underlying node graph, so bridge detection correctly identifies the sole-path flowlines that separate parts of the network -- including flowlines within diversion systems that do not rejoin.",
     "details": null,

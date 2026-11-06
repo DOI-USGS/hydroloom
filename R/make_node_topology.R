@@ -236,9 +236,12 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
   }
 }
 
+#' @param unrepresentable function called with the ids no fromnode can start;
+#' each caller stops with the text of its own remedies.json key (A-10).
 #' @importFrom data.table setorderv
 #' @noRd
-make_nondendritic_topology <- function(x) {
+make_nondendritic_topology <- function(x,
+  unrepresentable = stop_node_topology_unrepresentable) {
 
   ids <- unique(x$id)
   ids_chr <- as.character(ids)
@@ -271,7 +274,7 @@ make_nondendritic_topology <- function(x) {
   # else no fromnode keeps every connection to it and adds none.
   ends <- unique(data.table(id = dt$toid, node = tonode[match(dt$fromid, ids_chr)]))
   conflict <- ids[ids_chr %in% ends$id[duplicated(ends$id)]]
-  if (length(conflict)) stop_node_topology_unrepresentable(conflict)
+  if (length(conflict)) unrepresentable(conflict)
 
   fromnode <- ends$node[match(ids_chr, ends$id)]
 

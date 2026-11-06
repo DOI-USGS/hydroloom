@@ -27,7 +27,7 @@ NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), ar
 renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
 source names hydroloom knows.}
 
-\item{quiet}{logical quiet messages?}
+\item{quiet}{logical if TRUE, no progress bar is shown.}
 }
 \value{
 vector of flowline ids that are bridge flowlines in the network
