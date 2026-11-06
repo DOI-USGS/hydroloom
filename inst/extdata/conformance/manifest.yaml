@@ -6917,7 +6917,7 @@ cases:
     fixture: get_bridge_flowlines_worked_example.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # D-7, D-14: the same bridges in order of each flowline's first row, 5, 3, 1
@@ -6926,7 +6926,7 @@ cases:
     fixture: get_bridge_flowlines_worked_example_shuffled.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # an sf flownetwork whose two rows of 1 carry different lines: geometry is
@@ -6936,7 +6936,7 @@ cases:
     fixture: get_bridge_flowlines_lines.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # hy_topo route, a dendritic toid: every flowline, 1 to 9
@@ -6945,7 +6945,7 @@ cases:
     fixture: get_bridge_flowlines_dendritic.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # TEXT identifiers, a chain to the outlet E: A to E
@@ -6954,7 +6954,7 @@ cases:
     fixture: get_bridge_flowlines_character.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # two unconnected networks: the braid's 1 and 4, and the chain 5, 6
@@ -6963,7 +6963,7 @@ cases:
     fixture: get_bridge_flowlines_two_networks.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # parallel flowlines: 10 and 9 both leave the end of 1 and end at the head
@@ -6973,7 +6973,7 @@ cases:
     fixture: dfs_tie.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # D-7: dfs_tie with the rows of 1 and of 10 and 9 swapped; 1, 4
@@ -6982,7 +6982,7 @@ cases:
     fixture: dfs_tie_permuted.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-4: hw divides into A, B, C, each to its own terminal; terminals end at
@@ -6992,7 +6992,7 @@ cases:
     fixture: get_bridge_flowlines_terminals.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 1 drains to itself and to 2: a flowline that starts and ends at one
@@ -7002,7 +7002,7 @@ cases:
     fixture: get_bridge_flowlines_self_loop.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a cycle is not checked (D-8 is not run): 2, 3, 4 drain around a loop and
@@ -7012,7 +7012,7 @@ cases:
     fixture: three_cycle.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-11: zero rows, zero identifiers
@@ -7021,7 +7021,7 @@ cases:
     fixture: get_bridge_flowlines_zero_rows.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 single-row network: 1
@@ -7030,7 +7030,7 @@ cases:
     fixture: single_flowline.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 all terminals: each flowline alone, all five, in input order
@@ -7039,7 +7039,7 @@ cases:
     fixture: all_terminals.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 missing weight: da_sqkm is not read; 1, 2, 3
@@ -7048,7 +7048,7 @@ cases:
     fixture: missing_weight.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 zero-length line, an sf input: geometry is not read; 1
@@ -7057,7 +7057,7 @@ cases:
     fixture: zero_length.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-4, I-5: the outlet marked by a missing toid; all five
@@ -7066,7 +7066,7 @@ cases:
     fixture: outlet_na.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-4: the outlet marked -1; all five
@@ -7075,7 +7075,7 @@ cases:
     fixture: outlet_foreign.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-4: two outlets with downstream ids of their own outside the table;
@@ -7085,7 +7085,7 @@ cases:
     fixture: outlet_unique_ids.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # hy_node route through to_flownetwork() (warning suppressed): 2, 4, 5 are a
@@ -7095,7 +7095,7 @@ cases:
     fixture: get_bridge_flowlines_nodes.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # hy_node route: junctions are rebuilt from toid, so the headwaters 1, 2 and
@@ -7106,7 +7106,7 @@ cases:
     fixture: get_bridge_flowlines_nodes_shared_ends.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # real network, a node table with divergence and levelpath, through
@@ -7117,7 +7117,7 @@ cases:
     fixture: new_hope.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # real network as a flownetwork: the same 492
@@ -7127,7 +7127,7 @@ cases:
     prepare: {function: to_flownetwork}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # real network, sf, dendritic toid: every flowline, 746
@@ -7137,7 +7137,7 @@ cases:
     prepare: {function: add_toids}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6: an identifier and no topology, hy
@@ -7146,7 +7146,7 @@ cases:
     fixture: empty_name.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_topo
@@ -7157,7 +7157,7 @@ cases:
     fixture: duplicated_edge.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: id_toid_pair_repeated
@@ -7168,7 +7168,7 @@ cases:
     fixture: get_bridge_flowlines_unrepresentable.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: bridge_junctions_unrepresentable
@@ -7179,7 +7179,7 @@ cases:
     fixture: get_bridge_flowlines_nodes.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: warning
     raises_key: node_to_flownetwork_no_main
