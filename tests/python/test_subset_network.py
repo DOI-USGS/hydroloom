@@ -57,6 +57,30 @@ def test_outlet_stop_names_each_once_in_order():
     assert str(info.value) == msg("outlet_not_in_network", outlets="99, 98")
 
 
+@pytest.mark.parametrize("missing", [None, pd.NA], ids=["None", "NA"])
+def test_missing_scalar_outlet_stops(missing):
+    """A missing outlet stops alike alone or in a list (Preconditions)."""
+    net = _worked_example()
+    text = msg("outlet_not_in_network", outlets="None")
+
+    for outlet in (missing, [missing]):
+        with pytest.raises(HydroloomError) as info:
+            subset_network(net, outlet)
+        assert not isinstance(info.value, RepresentationError)
+        assert str(info.value) == text
+
+
+def test_cycle_stop_on_node_table():
+    """A cycle in the node connections stops with the catalog text (D-8)."""
+    case = CASES["subset_network_cycle"]
+
+    with pytest.raises(HydroloomError) as info:
+        subset_network(read_fixture(case["fixture"]), **case_args(case))
+
+    assert not isinstance(info.value, RepresentationError)
+    assert str(info.value) == msg("network_cycle")
+
+
 # The representation each needs_node_topology stop names (manifest comments).
 CURRENT = [
     ("subset_network_topo_no_nodes", "hy_topo"),
@@ -133,9 +157,10 @@ def test_input_names_restored():
         columns={"id": "COMID", "fromnode": "FromNode", "tonode": "ToNode"}
     )
     out = subset_network(net, "5", only_up=True)
+    kept = subset_network(_worked_example(), "5", only_up=True)["id"].tolist()
 
     assert out.columns.tolist() == net.columns.tolist()
-    assert out["COMID"].tolist() == ["1", "2", "4", "5"]
+    assert out["COMID"].tolist() == kept
 
 
 def test_geodataframe_returns_geodataframe():
@@ -242,15 +267,29 @@ def _expected(net, o, only_up):
     return kept
 
 
-@PROPERTY
-@given(node_tables(), st.data(), st.booleans())
-def test_kept_set_postconditions(net, data, only_up):
-    """The kept set is the union of K(o); rows in input order (Postconditions)."""
-    ids = net["id"].tolist()
-    outlets = data.draw(st.lists(st.sampled_from(ids), min_size=1, max_size=3))
+def _with_toid(net):
+    """Add toid from the node connections, "" at a terminal.
+
+    The result is a toid table carrying nodes, or a flownetwork where a
+    flowline has two connections.
+    """
+    down = _connections(net)
+    rows = [
+        (i, f, t, d)
+        for i, f, t in zip(net["id"], net["fromnode"], net["tonode"], strict=True)
+        for d in (sorted(down[i]) or [""])
+    ]
+
+    return pd.DataFrame(
+        rows, columns=["id", "fromnode", "tonode", "toid"], dtype=object
+    )
+
+
+def _check_kept(net, outlets, only_up):
     out = subset_network(net, outlets, only_up=only_up)
 
     kept = set().union(*(_expected(net, o, only_up) for o in outlets))
+    ids = net["id"].tolist()
     assert out["id"].tolist() == [i for i in ids if i in kept]
     pd.testing.assert_frame_equal(
         out, as_hy(net)[net["id"].isin(kept)].reset_index(drop=True)
@@ -271,16 +310,47 @@ def test_kept_set_postconditions(net, data, only_up):
         assert not (starts & ends) - outlet_ends
 
 
+def _check_union(net, outlets):
+    together = set(subset_network(net, outlets)["id"])
+    alone = set().union(*(set(subset_network(net, o)["id"]) for o in outlets))
+
+    assert together == alone
+
+
+@PROPERTY
+@given(node_tables(), st.data(), st.booleans())
+def test_kept_set_postconditions(net, data, only_up):
+    """The kept set is the union of K(o); rows in input order (Postconditions)."""
+    ids = net["id"].tolist()
+    outlets = data.draw(st.lists(st.sampled_from(ids), min_size=1, max_size=3))
+    _check_kept(net, outlets, only_up)
+
+
+@PROPERTY
+@given(node_tables().map(_with_toid), st.data(), st.booleans())
+def test_kept_set_postconditions_toid(net, data, only_up):
+    """The same on a toid table or flownetwork carrying nodes (Algorithm step 1)."""
+    ids = list(dict.fromkeys(net["id"]))
+    outlets = data.draw(st.lists(st.sampled_from(ids), min_size=1, max_size=3))
+    _check_kept(net, outlets, only_up)
+
+
 @PROPERTY
 @given(node_tables(), st.data())
 def test_union_of_single_outlets(net, data):
     """Several outlets give the union of the single-outlet results."""
     ids = net["id"].tolist()
     outlets = data.draw(st.lists(st.sampled_from(ids), min_size=2, max_size=3))
-    together = set(subset_network(net, outlets)["id"])
-    alone = set().union(*(set(subset_network(net, o)["id"]) for o in outlets))
+    _check_union(net, outlets)
 
-    assert together == alone
+
+@PROPERTY
+@given(node_tables().map(_with_toid), st.data())
+def test_union_of_single_outlets_toid(net, data):
+    """The same on a toid table or flownetwork carrying nodes."""
+    ids = list(dict.fromkeys(net["id"]))
+    outlets = data.draw(st.lists(st.sampled_from(ids), min_size=2, max_size=3))
+    _check_union(net, outlets)
 
 
 @PROPERTY
@@ -293,7 +363,7 @@ def test_permutation(net, data, rng):
     shuffled = net.iloc[order].reset_index(drop=True)
 
     def _by_id(frame):
-        return frame.sort_values("id").reset_index(drop=True)
+        return frame.sort_values("id", kind="stable").reset_index(drop=True)
 
     pd.testing.assert_frame_equal(
         _by_id(subset_network(shuffled, outlet)), _by_id(subset_network(net, outlet))

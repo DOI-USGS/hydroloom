@@ -202,7 +202,7 @@ def test_flownetwork_answer(table):
     # subset_network reaches a flownetwork through make_node_topology (its
     # code-table row, hy_capabilities.md); every other row has no via.
     via = dict(zip(out["function"], out["via"], strict=True))
-    assert via.pop("subset_network", "make_node_topology") == "make_node_topology"
+    assert via.pop("subset_network") == "make_node_topology"
     assert all(v == "" for v in via.values())
 
 

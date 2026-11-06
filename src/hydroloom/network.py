@@ -1169,8 +1169,8 @@ def _reach(index: IndexIds, starts: NDArray[np.bool_]) -> NDArray[np.bool_]:
         index.indptr,
         index.indices,
         np.flatnonzero(starts).astype(np.int64),
-        None,
-        False,
+        main=None,
+        reset=False,
     )
     reached = np.zeros(len(starts), dtype=bool)
     reached[visit] = True
@@ -1218,6 +1218,9 @@ def _subset_network_impl(
 ) -> pd.DataFrame:
     """Keep the flowlines of each outlet, in input row order (subset_network.md)."""
     # Step 2: every outlet an id; each value named once, in the order given.
+    # A missing scalar is one missing outlet, as [None] is (Preconditions).
+    if outlet is None or outlet is pd.NA:
+        outlet = [outlet]
     values = _outlet_values(outlet)
     ids = set(net["id"])
     absent = [v for v in values if v not in ids]
@@ -1260,12 +1263,13 @@ def _subset_network_impl(
 
     # Step 6: each row takes the line of its flowline's first row (G-14).
     geometry = _geometry_name(net)
-    out = net.copy()
+    rows = np.flatnonzero(kept[codes])
+    out = net.iloc[rows].reset_index(drop=True)
     if geometry is not None and len(net):
         _, first = np.unique(codes, return_index=True)
-        out[geometry] = net.geometry.array[first[codes]]
+        out[geometry] = net.geometry.array[first[codes[rows]]]
 
-    return out.iloc[np.flatnonzero(kept[codes])].reset_index(drop=True)
+    return out
 
 
 @requires(
@@ -1310,7 +1314,10 @@ def subset_network(
         )
     elif current is not Representation.HY and nodes:
         # A toid table or flownetwork carrying nodes: walked on its own toid,
-        # the node downcast of Preconditions (D3-32).
+        # the node downcast of Preconditions (D3-32). Called outside _route
+        # because the registry needs NODE only, so capabilities reports the
+        # make_node_topology via for these (hy_capabilities.md code table);
+        # _route would raise needs_node here.
         out = _subset_network_impl(df, outlet=outlet, only_up=only_up)
     else:
         raise RepresentationError(
