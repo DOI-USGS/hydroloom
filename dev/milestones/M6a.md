@@ -349,3 +349,30 @@ All 28 `get_bridge_flowlines` cases are `supported_by: [r]` (24 layer cases, 4 r
 | B-09 | verify | builder fix-round call 3 (H-01) | H-01 with no new case; `_nodes_shared_ends` shows the braid behavior. | Call taken. Reverse: add a `toid`-table case (A → C, B → C, C → 0; all three bridges) tagged to the Definition sentence. | P-3 |
 
 Second review: flagged — named kernel (ROADMAP M6 Record), waiting for the co-maintainer
+
+### get_bridge_flowlines (run 2 unit 7) — 2026-11-06 — suite-v0.1.0
+
+Diff `5b9aca2`..`e869d84` · commits `dcb1f4e` (port with the `find_bridges` kernel) `8489fca` (follow-up) `3cc1e96` `e869d84` (fix round, split by an index lock) · Assisted-by `hl-implementer (claude-opus-5.5)` for `dcb1f4e` (its profile blocks Rscript, so it could not run `pixi run validate`; validate ran in `8489fca`), `3cc1e96`, and `e869d84`; `general-task-execution (claude-opus-5.5)` for `8489fca` (stages hl-implementer's manifest flips and `hy_capabilities` Python layers, which its permission profile cannot add, regenerates parity, runs `pixi run validate`) · effort high · builders `hl-implementer` (Python), `general-task-execution` (follow-up, parity)
+Rounds 1 review + 1 fix round (`3cc1e96`, `e869d84`), no re-review · verdict APPROVED · reviewers `hl-style-reviewer` (APPROVED), `hl-spec-reviewer` (APPROVED), on `5b9aca2`..`8489fca`
+Findings `.kiro/workflow-output/M6a-run-2/unit-7/` (`style.md`, `spec.md`; port notes and fix round in `implementer.md`; follow-up in `builder.md`; not committed; this table is the record)
+
+All 28 `get_bridge_flowlines` cases are `supported_by: [r, python]`; none is `r_only`. Parity reads r, python 28/0/0. The 15 `hy_capabilities_*_python` layers gain the `get_bridge_flowlines` row (A-4, B-4); no R layer changed. `_junctions` is factored out of `make_node_topology` so the stop key can differ; the `make_node_topology` tests are unchanged. The harness stores a `pd.Index` result as the one-column `id` layer (unit 6 S-04).
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | should | checklist A-11 | `pytest.warns(Warning)` accepts any warning class, so the node-route test checks the text only. | Applied. `test_node_table_warns_once` uses `pytest.warns(HydroloomWarning)`. | accept |
+| S-02 | verify | none | The zero-row test checks type and length but not dtype; I-11 says the empty result is typed. | Applied. `test_zero_rows_empty_index` asserts `out.dtype == object`. | accept |
+| S-03 | verify | none | `np.concatenate([start, end])` is built twice, once for `p` and again as `owner`. | Applied. `owner` built once; `p = int(owner.max()) + 1`. | accept |
+| S-04 | verify | none | The `_junctions` docstring says "(step 6)", make_node_topology.md's step, though the helper also serves get_bridge_flowlines.md step 2. | Applied. The docstring points to make_node_topology.md Algorithm step 6 and notes get_bridge_flowlines.md Algorithm step 2 uses it. | accept |
+| SP-01 | should | SPEC S-7 | `test_parallel_and_self_loop_postconditions` types computed results `["1", "4"]` and `["2"]` inline, answers the `_parallel` and `_self_loop` cases already compare. | Applied. Test dropped; the frame property checks parallels and self-loops against an independent oracle (SP-04). | accept |
+| SP-02 | should | SPEC S-7 | `test_returns_text_index` asserts `len(out) == 9`, a count the `get_bridge_flowlines_dendritic` layer holds. | Applied. Asserts `len(out) == len(read_expected(case))`. | accept |
+| SP-03 | should | RULES P-3; description §Preconditions | The stop's named ids and their first-row order are bound, but the harness matches `{rows}` as a wildcard, so no manifest case compares them. | Applied in part. `test_unrepresentable_names_3` compares `str(err)` to `msg(..., rows="3")`; the two-id test derives the named flowlines from §Preconditions on a table where first-row order ("6, 5") differs from sorted order. Whether conformance or interface tests compare `{rows}` stays with the maintainer; no inst/ change. | accept |
+| SP-04 | verify | none | The frame oracle `_expected` takes junctions from `make_node_topology`, which calls the same `_junctions` helper, so it does not check Algorithm step 2 independently. | Applied. `_expected` places junctions from the Definition alone and returns None where `_unrepresentable` is non-empty. | accept |
+| SP-S1 | verify | description §Signature (`n_edges`) | The Python type of `n_edges`: the kernel annotates `int \| np.int64`, the caller passes `np.int64`. | — | record |
+| SP-S2 | verify | description §Preconditions; manifest `_nodes` comment | Whether the `_nodes` and `_nodes_shared_ends` cases expect the `node_to_flownetwork_no_main` warning suppressed; Python warns and the harness does not fail on it. | — | record |
+| SP-S3 | verify | description §Signature | The `name` of the returned `pd.Index`; Python gives none. | — | see unit 6 S-03 |
+| SP-S4 | verify | description §Signature; SPEC I-13 | The dtype of the returned `pd.Index` under pandas 3; Python builds it with `dtype=object`. | — | see unit 6 S-03 |
+| SP-S5 | verify | description §Signature (kernel inputs); SPEC K-5 | Kernel behavior when `edge_id` is out of range or `indices` is not symmetric; the kernel trusts the caller. | — | record |
+| SP-S6 | verify | description §Signature; SPEC S-7 | The harness converts only a `pd.Index` id vector to the one-column `id` frame, not a list or `Series`. | — | see unit 6 S-03 |
+
+Second review: flagged — named kernel (ROADMAP M6 Record), waiting for the co-maintainer
