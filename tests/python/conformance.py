@@ -575,6 +575,41 @@ def _frame_sort(expected: pd.DataFrame, key: Sequence[str] | None) -> list[str]:
     return head + rest
 
 
+def align_layers(
+    actual: pd.DataFrame,
+    expected: pd.DataFrame,
+    *,
+    returns: str = "frame",
+    key: Sequence[str] | None = None,
+    compare: str = "exact",
+    order: str = "exact",
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, str]]:
+    """Return the two layers as ``assert_layer_equal`` compares them.
+
+    The actual columns are put in the expectation's order, both frames get a
+    fresh index, both are coerced to the vocabulary dtypes (S-7), and both are
+    sorted where the comparison sorts (D-14). The third value is the vocabulary
+    type of each column that has one. The caller has checked that the column
+    names and the row counts match.
+    """
+    actual = actual[list(expected.columns)].reset_index(drop=True)
+    expected = expected.reset_index(drop=True)
+    types = column_types(list(expected.columns), returns)
+    actual, expected = _coerce(actual, expected, types, stored_form=compare == "values")
+
+    if returns in {"graph", "traversal"}:
+        by = list(key) if key else _frame_sort(expected, None)
+    elif order == "ignore":
+        by = _frame_sort(expected, key)
+    else:
+        by = []
+    if by:
+        actual = actual.sort_values(by, kind="stable").reset_index(drop=True)
+        expected = expected.sort_values(by, kind="stable").reset_index(drop=True)
+
+    return actual, expected, types
+
+
 def assert_layer_equal(
     actual: pd.DataFrame,
     expected: pd.DataFrame,
@@ -604,20 +639,9 @@ def assert_layer_equal(
     if len(actual) != len(expected):
         raise AssertionError(f"{len(actual)} rows, expected {len(expected)}")
 
-    actual = actual[list(expected.columns)].reset_index(drop=True)
-    expected = expected.reset_index(drop=True)
-    types = column_types(list(expected.columns), returns)
-    actual, expected = _coerce(actual, expected, types, stored_form=compare == "values")
-
-    if returns in {"graph", "traversal"}:
-        by = list(key) if key else _frame_sort(expected, None)
-    elif order == "ignore":
-        by = _frame_sort(expected, key)
-    else:
-        by = []
-    if by:
-        actual = actual.sort_values(by, kind="stable").reset_index(drop=True)
-        expected = expected.sort_values(by, kind="stable").reset_index(drop=True)
+    actual, expected, types = align_layers(
+        actual, expected, returns=returns, key=key, compare=compare, order=order
+    )
 
     tolerance = compare == "tolerance"
     for col in expected.columns:
