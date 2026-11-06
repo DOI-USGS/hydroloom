@@ -265,15 +265,16 @@ def _node_to_topo(net: pd.DataFrame) -> pd.DataFrame:
 def _flownetwork_frame(
     ids: Any,
     toids: Any,
-    upmain: NDArray[np.bool_] | None = None,
-    downmain: NDArray[np.bool_] | None = None,
+    flags: tuple[NDArray[np.bool_], NDArray[np.bool_]] | None = None,
 ) -> pd.DataFrame:
-    # The to_flownetwork return: id, toid, then the flags; never geometry.
+    # The to_flownetwork return: id, toid, then the (upmain, downmain) flags;
+    # never geometry.
     data = {
         "id": pd.Series(np.asarray(ids, dtype=object), dtype=object),
         "toid": pd.Series(np.asarray(toids, dtype=object), dtype=object),
     }
-    if upmain is not None and downmain is not None:
+    if flags is not None:
+        upmain, downmain = flags
         data["upmain"] = pd.Series(upmain, dtype=bool)
         data["downmain"] = pd.Series(downmain, dtype=bool)
 
@@ -317,21 +318,20 @@ def _to_flownetwork_impl(net: pd.DataFrame) -> pd.DataFrame:
     target = uniques.get_indexer(net["toid"])
     inside = target >= 0
     down = target[inside]
-    flagged = np.zeros(k, dtype=bool)
-    flagged[codes[inside][id_levelpath_missing[codes[inside]]]] = True
-    flagged[down[id_levelpath_missing[down]]] = True
-    if flagged.any():
+    levelpath_bad = np.zeros(k, dtype=bool)
+    levelpath_bad[codes[inside][id_levelpath_missing[codes[inside]]]] = True
+    levelpath_bad[down[id_levelpath_missing[down]]] = True
+    if levelpath_bad.any():
         raise HydroloomError(
-            msg("levelpath_missing", rows=_join(uniques[flagged].tolist()))
+            msg("levelpath_missing", rows=_join(uniques[levelpath_bad].tolist()))
         )
     down_divergence = np.full(n, np.nan)
     down_divergence[inside] = id_divergence[down]
-    flagged = np.zeros(k, dtype=bool)
-    flagged[target[inside & np.isnan(down_divergence)]] = True
-    if flagged.any():
-        raise HydroloomError(
-            msg("flownetwork_divergence_missing", rows=_join(uniques[flagged].tolist()))
-        )
+    divergence_bad = np.zeros(k, dtype=bool)
+    divergence_bad[target[inside & np.isnan(down_divergence)]] = True
+    if divergence_bad.any():
+        rows = _join(uniques[divergence_bad].tolist())
+        raise HydroloomError(msg("flownetwork_divergence_missing", rows=rows))
 
     # Step 7: downmain inside, then leaving the table; upmain inside only.
     downmain = np.zeros(n, dtype=bool)
@@ -356,7 +356,7 @@ def _to_flownetwork_impl(net: pd.DataFrame) -> pd.DataFrame:
         rows = list(dict.fromkeys(ids[conflict].tolist()))
         raise HydroloomError(msg("upmain_levelpath_conflict", rows=_join(rows)))
 
-    return _flownetwork_frame(ids, toids, upmain, downmain)
+    return _flownetwork_frame(ids, toids, (upmain, downmain))
 
 
 def _to_flownetwork_node(net: pd.DataFrame) -> pd.DataFrame:

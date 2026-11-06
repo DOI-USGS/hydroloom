@@ -1,6 +1,7 @@
 """to_flownetwork: the outlet-fill layers, interface tests, and properties.
 
-Seven node-route cases stay ``[r]`` in the manifest because R writes the
+The node-route cases the manifest marks ``r_only`` stay ``[r]`` because R
+writes the
 outlet of an integer ``id`` as ``0`` where Python writes ``""``
 (to_flownetwork.md Worked example, last sentence; I-5). Each is run here
 against its stored layer with that one value replaced, as test_add_toids.py
@@ -40,16 +41,13 @@ from hydroloom.errors import (
 PROPERTY = settings(derandomize=True, max_examples=100, deadline=None)
 
 MANIFEST = load_manifest()
-FILL_IDS = {
-    "to_flownetwork_worked_example",
-    "to_flownetwork_worked_example_shuffled",
-    "to_flownetwork_new_hope",
-    "to_flownetwork_single_flowline",
-    "to_flownetwork_node_minor_absent",
-    "to_flownetwork_node_main_absent",
-    "to_flownetwork_node_no_main",
-}
-FILL_CASES = [c for c in MANIFEST["cases"] if c["id"] in FILL_IDS]
+OUTLET_FILL = "to_flownetwork.md §Worked example"
+FILL_CASES = [
+    c
+    for c in MANIFEST["cases"]
+    if c["function"] == "to_flownetwork" and c.get("r_only") == OUTLET_FILL
+]
+CASES = {c["id"]: c for c in MANIFEST["cases"] if c["function"] == "to_flownetwork"}
 
 COLUMNS = ["id", "toid", "upmain", "downmain"]
 
@@ -64,9 +62,9 @@ def _outlet_as_text(layer: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def test_fill_cases_are_the_seven_node_route_cases():
-    """Each listed case exists and is R-only in the manifest."""
-    assert len(FILL_CASES) == len(FILL_IDS)
+def test_fill_cases_are_r_only():
+    """The outlet-fill cases exist and are R-only in the manifest."""
+    assert FILL_CASES
     assert all(c["supported_by"] == ["r"] for c in FILL_CASES)
 
 
@@ -188,16 +186,23 @@ def test_node_no_main_warns_and_returns_id_toid():
 
     assert rec[0].filename == __file__
     assert out.columns.tolist() == ["id", "toid"]
-    assert len(out) == 7
+    assert len(out) == len(_all_connections(net))
+
+
+def _all_connections(net: pd.DataFrame) -> pd.DataFrame:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FutureWarning)
+        return add_toids(net, return_dendritic=False)
 
 
 def test_node_route_no_deprecation_warning():
     """The node conversion keeps every connection with no FutureWarning."""
+    net = _worked_example()
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        out = to_flownetwork(_worked_example())
+        out = to_flownetwork(net)
 
-    assert len(out) == 7
+    assert len(out) == len(_all_connections(net))
 
 
 def test_errors_are_hydroloom_errors():
@@ -217,6 +222,68 @@ def test_zero_rows_node_route_typed():
     assert out.columns.tolist() == COLUMNS
     assert len(out) == 0
     assert out["upmain"].dtype == bool and out["downmain"].dtype == bool
+
+
+def test_zero_rows_topo_route_typed():
+    """Zero rows on the toid route return the four columns typed (I-11)."""
+    net = pd.DataFrame(
+        {
+            "id": pd.Series([], dtype=object),
+            "toid": pd.Series([], dtype=object),
+            "divergence": pd.Series([], dtype="int64"),
+            "levelpath": pd.Series([], dtype="int64"),
+        }
+    )
+
+    with pytest.warns(HydroloomWarning, match=re.escape(msg("toid_dendritic"))):
+        out = to_flownetwork(net)
+
+    assert out.columns.tolist() == COLUMNS
+    assert len(out) == 0
+    assert out["id"].dtype == object and out["toid"].dtype == object
+    assert out["upmain"].dtype == bool and out["downmain"].dtype == bool
+
+
+# The flowlines each naming stop names (to_flownetwork.md §Edge cases).
+NAMED = [
+    ("to_flownetwork_levelpath_missing", "3"),
+    ("to_flownetwork_divergence_missing", "3"),
+    ("to_flownetwork_two_main_paths", "2, 3"),
+    ("to_flownetwork_two_upmain", "4, 5"),
+    ("to_flownetwork_attribute_inconsistent", "1"),
+]
+
+
+@pytest.mark.parametrize(("case_id", "rows"), NAMED, ids=[c for c, _ in NAMED])
+def test_stop_names_flowlines(case_id, rows):
+    """Each naming stop's full text names the Edge cases flowlines (Preconditions)."""
+    case = CASES[case_id]
+    text = msg(case["raises_key"], rows=rows)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", HydroloomWarning)
+        with pytest.raises(HydroloomError) as info:
+            to_flownetwork(read_fixture(case["fixture"]))
+
+    assert str(info.value) == text
+
+
+def test_stop_names_flowlines_in_row_order():
+    """Two flowlines are named in input row order, not sorted (Algorithm)."""
+    net = pd.DataFrame(
+        {
+            "id": ["5", "5", "2", "2"],
+            "toid": ["2", "9", "", "8"],
+            "divergence": [0, 0, 0, 1],
+            "levelpath": [1, 2, 1, 1],
+        }
+    )
+    text = msg("flownetwork_attribute_inconsistent", rows="5, 2")
+
+    with pytest.raises(HydroloomError) as info:
+        to_flownetwork(net)
+
+    assert str(info.value) == text
 
 
 def test_doctest():
@@ -266,9 +333,11 @@ def _call(table: pd.DataFrame) -> pd.DataFrame | None:
             return to_flownetwork(table)
         except HydroloomError as err:
             text = str(err)
-            down = msg("downmain_divergence_conflict", rows="")[:20]
-            up = msg("upmain_levelpath_conflict", rows="")[:20]
-            assert text.startswith((down, up)), text
+            prefixes = tuple(
+                msg(key, rows="\0").split("\0")[0]
+                for key in ("downmain_divergence_conflict", "upmain_levelpath_conflict")
+            )
+            assert text.startswith(prefixes), text
             return None
 
 
@@ -374,5 +443,28 @@ def test_node_route_pairs_follow_add_toids(table):
     assert list(zip(out["id"], out["toid"], strict=True)) == list(
         zip(edges["id"], edges["toid"], strict=True)
     )
-    assert len(out) == len(edges)
     assert np.all(out["toid"].map(type) == str)
+
+
+@PROPERTY
+@given(node_tables(), st.randoms(use_true_random=False))
+def test_node_route_permutation(table, rng):
+    """Shuffled node rows give the same rows in add_toids order (D-7, D-14)."""
+    out = _call(table)
+    order = list(range(len(table)))
+    rng.shuffle(order)
+    permuted = table.iloc[order].reset_index(drop=True)
+    shuffled = _call(permuted)
+    if out is None:
+        assert shuffled is None
+        return
+    assert shuffled is not None
+
+    def _sorted(frame):
+        return frame.sort_values(COLUMNS).reset_index(drop=True)
+
+    pd.testing.assert_frame_equal(_sorted(shuffled), _sorted(out))
+    edges = _all_connections(permuted)
+    assert list(zip(shuffled["id"], shuffled["toid"], strict=True)) == list(
+        zip(edges["id"], edges["toid"], strict=True)
+    )
