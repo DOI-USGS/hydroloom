@@ -66,10 +66,10 @@
           "git add src/hydroloom/*",
           "git add tests/python/*",
           "git add changelog.d/*",
-          "git commit -m * --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
-          "git commit -m * --trailer Assisted-by: Kiro (claude-opus-5.5)",
-          "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
-          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: Kiro (claude-opus-5.5)"
+          "git commit -m * --trailer \"Assisted-by: *\"",
+          "git commit -m * --trailer Assisted-by: *",
+          "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: *\"",
+          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: *"
         ],
         "effect": "allow"
       },
@@ -102,10 +102,10 @@
           "git add src/hydroloom/*",
           "git add tests/python/*",
           "git add changelog.d/*",
-          "git commit -m * --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
-          "git commit -m * --trailer Assisted-by: Kiro (claude-opus-5.5)",
-          "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: Kiro (claude-opus-5.5)\"",
-          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: Kiro (claude-opus-5.5)"
+          "git commit -m * --trailer \"Assisted-by: *\"",
+          "git commit -m * --trailer Assisted-by: *",
+          "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: *\"",
+          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: *"
         ],
         "effect": "deny"
       },

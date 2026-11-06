@@ -72,7 +72,9 @@ user-visible behavior change nothing names (RULES B-3). Never push.
 - Expectation layers a Python generator writes under `inst/extdata/conformance/expected/`
   are staged and committed by the unit's description-side builder, never by
   `hl-implementer`, whose profile cannot `git add inst/`. The kickoff's "Who does what"
-  names that builder.
+  names that builder. In a unit with no description-side builder, the orchestrator
+  stages them into the implementer's commit and the Log entry says so (M6a run 1
+  units 3 and 5).
 - The description-side builder does not edit `src/` or `tests/python/`. A composer,
   registry, or test change a description unit needs goes to `hl-implementer` in the same
   unit, as its own commit.
