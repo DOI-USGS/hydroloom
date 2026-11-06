@@ -203,9 +203,17 @@ class Graph:
 def frame_to_layer(
     result: Any, *, columns: Sequence[str] | None = None, geometry: bool = False
 ) -> pd.DataFrame:
-    """Convert a frame return to its layer; ``True`` becomes a scalar layer (D3-53)."""
+    """Convert a frame return to its layer.
+
+    ``True`` becomes a scalar layer (D3-53); an id vector (a ``pd.Index``)
+    becomes a one-column ``id`` frame, as the R harness writes it
+    (get_bridge_flowlines.md Signature).
+    """
     if isinstance(result, bool | np.bool_):
         return scalar_to_layer(bool(result))
+    if isinstance(result, pd.Index):
+        ids = pd.Series(result.to_numpy(dtype=object), dtype=object)
+        return pd.DataFrame({"id": ids})
 
     df = result
     keep = list(columns) if columns else None

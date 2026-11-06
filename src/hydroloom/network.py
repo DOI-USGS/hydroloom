@@ -25,7 +25,7 @@ from hydroloom._hy import (
     _true,
     requires,
 )
-from hydroloom._kernels import sequential, walk
+from hydroloom._kernels import csr, sequential, walk
 from hydroloom.errors import (
     HydroloomError,
     HydroloomWarning,
@@ -1034,8 +1034,16 @@ def _add_div_nodes(
     return fromnode, pd.Series(code, dtype=np.int32)
 
 
-def _nondendritic_nodes(net: pd.DataFrame, *, add: bool) -> pd.DataFrame:
-    """Give each point of an edge list that keeps every connection a number (step 6)."""
+def _junctions(
+    net: pd.DataFrame, *, key: str
+) -> tuple[NDArray[np.intp], pd.Index, NDArray[np.int64], NDArray[np.int64]]:
+    """Give each flowline of an edge list its junction numbers, from id and toid (step 6).
+
+    Returns the dense position of each row's flowline, the flowlines in
+    first-row order, and each flowline's fromnode and tonode, numbered from 1.
+    ``key`` is the remedies key of the stop where no junction can start a
+    flowline.
+    """
     codes, uniques = pd.factorize(net["id"])
     k = len(uniques)
     target = uniques.get_indexer(net["toid"])
@@ -1070,10 +1078,19 @@ def _nondendritic_nodes(net: pd.DataFrame, *, add: bool) -> pd.DataFrame:
     bad = reached & (low != high)
     if bad.any():
         rows = uniques[bad].tolist()
-        raise HydroloomError(msg("node_topology_unrepresentable", rows=_join(rows)))
+        raise HydroloomError(msg(key, rows=_join(rows)))
     fromnode = np.where(reached, low, 0)
     head = walk_order[~reached[walk_order]]
     fromnode[head] = count + 1 + np.arange(len(head), dtype=np.int64)
+
+    return codes, uniques, fromnode, tonode
+
+
+def _nondendritic_nodes(net: pd.DataFrame, *, add: bool) -> pd.DataFrame:
+    """Give each point of an edge list that keeps every connection a number (step 6)."""
+    codes, uniques, fromnode, tonode = _junctions(
+        net, key="node_topology_unrepresentable"
+    )
 
     nodes = pd.DataFrame(
         {
@@ -1158,6 +1175,66 @@ def make_node_topology(
     out: pd.DataFrame = _route(df, make_node_topology, native, add_div=add_div, add=add)
 
     return _hy_reverse(out, names)
+
+
+def _get_bridge_flowlines_impl(net: pd.DataFrame) -> pd.Index:
+    """Return the bridge flowlines of an id/toid table (get_bridge_flowlines.md).
+
+    Junctions come from id and toid alone (Algorithm step 2); each flowline is
+    one undirected edge between its start and end junction (step 4).
+    """
+    _, uniques, fromnode, tonode = _junctions(
+        net, key="bridge_junctions_unrepresentable"
+    )
+    k = len(uniques)
+    if k == 0:
+        return pd.Index([], dtype=object)
+
+    # Junction numbers start at 1; dense positions at 0.
+    start, end = fromnode - 1, tonode - 1
+    p = int(np.max(np.concatenate([start, end]))) + 1
+    edges = np.arange(k, dtype=np.int64)
+    owner = np.concatenate([start, end])
+    indptr, indices, order = csr.from_edges(
+        owner, np.concatenate([end, start]), p, np.zeros(p, dtype=np.int64)
+    )
+    edge_id = np.concatenate([edges, edges])[order]
+    bridges = sequential.find_bridges(indptr, indices, edge_id, np.int64(k))
+
+    return pd.Index(uniques.to_numpy(dtype=object)[bridges], dtype=object)
+
+
+@requires(
+    Representation.TOPO,
+    Representation.FLOWNETWORK,
+    convert={Representation.NODE: _to_flownetwork_node},
+    via={Representation.NODE: "to_flownetwork"},
+)
+@doc("get_bridge_flowlines")
+def get_bridge_flowlines(network: pd.DataFrame) -> pd.Index:
+    """Get bridge flowlines.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import get_bridge_flowlines
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 1, 2, 3, 4, 6, 7, 5],
+    ...         "toid": [2, 6, 4, 4, 5, 7, 5, 0],
+    ...     }
+    ... )
+    >>> get_bridge_flowlines(net).tolist()
+    ['1', '3', '5']
+    """
+    df, _ = _as_hy(network)
+    native = {
+        Representation.TOPO: _get_bridge_flowlines_impl,
+        Representation.FLOWNETWORK: _get_bridge_flowlines_impl,
+    }
+    out: pd.Index = _route(df, get_bridge_flowlines, native)
+
+    return out
 
 
 def _reach(index: IndexIds, starts: NDArray[np.bool_]) -> NDArray[np.bool_]:

@@ -417,6 +417,29 @@ def test_frame_true_is_scalar_layer():
     assert frame_to_layer(True).equals(pd.DataFrame({"value": [True]}))
 
 
+@pytest.mark.parametrize(
+    "values", [[3, 1, 5], ["c", "a", "e"], []], ids=["integer", "string", "empty"]
+)
+def test_id_vector_is_one_id_column(values):
+    """An id vector goes through the frame converter as one ``id`` column."""
+    layer = frame_to_layer(pd.Index(values, dtype=object))
+
+    assert layer.columns.tolist() == ["id"]
+    assert layer["id"].dtype == object
+    assert layer["id"].tolist() == values
+    assert layer.index.tolist() == list(range(len(values)))
+
+
+def test_id_vector_order_change_fails():
+    """An id vector out of return order fails an ``order: exact`` layer (D-14)."""
+    case = _case("get_bridge_flowlines_worked_example")
+    layer = read_expected(case)
+    reversed_ids = pd.Index(layer["id"].astype(str).tolist()[::-1], dtype=object)
+
+    with pytest.raises(AssertionError, match="'id'"):
+        assert_layer_equal(frame_to_layer(reversed_ids), layer, **_compare_args(case))
+
+
 def test_graph_pair_has_mode_column():
     """A mode both pair converts to one layer with ``mode`` (S-7)."""
     to = Graph(np.array([0, 1, 1]), np.array([1]), ["a", "b"])

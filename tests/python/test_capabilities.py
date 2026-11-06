@@ -46,10 +46,11 @@ FLOWNETWORK_AVAILABLE = {
     "check_hy_graph",
     "navigate_network_dfs",
     "make_index_ids",
+    "get_bridge_flowlines",
 }
 
 # hy_capabilities.md Postconditions: the calls a via may name.
-VIA_CALLS = {"add_toids", "make_node_topology"}
+VIA_CALLS = {"add_toids", "make_node_topology", "to_flownetwork"}
 
 values = st.one_of(st.integers(0, 4), st.none())
 
