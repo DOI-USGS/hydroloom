@@ -182,6 +182,7 @@ def flownetworks(draw):
 def test_flownetwork_answer(table):
     """On a flownetwork the five named rows are available, no via (D3-42).
 
+    to_flownetwork is available too where divergence and levelpath are present.
     A table with a repeated (id, toid) pair returns the same answer and does not
     raise (D3-196).
     """
@@ -189,8 +190,13 @@ def test_flownetwork_answer(table):
     out = capabilities(table)
     available = set(out.loc[out["available"], "function"])
     patterned = {f for f in out["function"] if not _any(f)}
+    # to_flownetwork also reads divergence and levelpath (to_flownetwork.md
+    # front matter, the hy_capabilities.md code-table row).
+    expected = set(FLOWNETWORK_AVAILABLE)
+    if {"divergence", "levelpath"} <= set(table.columns):
+        expected.add("to_flownetwork")
 
-    assert available & patterned == FLOWNETWORK_AVAILABLE & set(_REGISTRY)
+    assert available & patterned == expected & set(_REGISTRY)
     assert (out["via"] == "").all()
 
 

@@ -18,9 +18,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from conformance import read_fixture, traversal_to_layer
-from hydroloom import add_toids, make_index_ids, navigate_network_dfs
+from hydroloom import add_toids, make_index_ids, navigate_network_dfs, to_flownetwork
 from hydroloom._kernels import sequential
-from hydroloom.errors import HydroloomError, RepresentationError, msg
+from hydroloom.errors import HydroloomError, HydroloomWarning, RepresentationError, msg
 
 PROPERTY = settings(derandomize=True, max_examples=100, deadline=None)
 
@@ -126,18 +126,32 @@ def test_node_table_converts_silently(direction):
 
 
 @pytest.mark.parametrize("direction", ["downmain", "upmain"])
-def test_node_table_main_direction_needs_flownetwork(direction):
-    """A node table in a main direction raises node_main_needs_flownetwork.
+def test_node_table_main_direction_converts_with_to_flownetwork(direction):
+    """A node table in a main direction converts with to_flownetwork (Preconditions)."""
+    node = _node_table().assign(divergence=[0, 1, 2, 0], levelpath=[4, 4, 3, 4])
+    start = ["1"] if direction == "downmain" else ["4"]
 
-    Its route is to_flownetwork, which Python does not have yet (Remedies).
-    """
-    text = msg(
-        "node_main_needs_flownetwork",
-        function="navigate_network_dfs",
-        direction=direction,
-    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        got = navigate_network_dfs(node, start, direction=direction)
+    want = navigate_network_dfs(to_flownetwork(node), start, direction=direction)
 
-    with pytest.raises(RepresentationError, match=re.escape(text)):
+    assert [[p.tolist() for p in e] for e in got] == [
+        [p.tolist() for p in e] for e in want
+    ]
+
+
+@pytest.mark.parametrize("direction", ["downmain", "upmain"])
+def test_node_table_main_direction_without_main_columns(direction):
+    """No divergence or levelpath: to_flownetwork warns, then the stop (Preconditions)."""
+    text = msg("main_path_required", direction=direction)
+
+    with (
+        pytest.warns(
+            HydroloomWarning, match=re.escape(msg("node_to_flownetwork_no_main"))
+        ),
+        pytest.raises(HydroloomError, match=re.escape(text)),
+    ):
         navigate_network_dfs(_node_table(), ["1"], direction=direction)
 
 

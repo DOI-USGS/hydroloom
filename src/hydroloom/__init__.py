@@ -20,6 +20,7 @@ from hydroloom.network import (
     make_index_ids,
     navigate_network_dfs,
     sort_network,
+    to_flownetwork,
 )
 
 __version__ = _version("hydroloom")
@@ -40,4 +41,5 @@ __all__ = [
     "register_names",
     "representation",
     "sort_network",
+    "to_flownetwork",
 ]

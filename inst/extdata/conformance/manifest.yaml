@@ -2707,7 +2707,7 @@ cases:
     args: {}
     compare: exact
     order: ignore
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # main from upmain per edge (D3-43); 831 rows, the "to" edges reversed
@@ -2718,7 +2718,7 @@ cases:
     args: {mode: from}
     compare: exact
     order: ignore
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # changes_with: i2; identifiers beyond 32 bits, character (I-2); 2690 edges
@@ -5105,7 +5105,7 @@ cases:
     args: {starts: ["8897784"], direction: upmain}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # note: one path, 60 ids
@@ -5115,7 +5115,7 @@ cases:
     args: {starts: ["8891126"], direction: downmain}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # note: reset FALSE; 7 and 40 paths, 187 ids
@@ -5231,7 +5231,7 @@ cases:
     args: {starts: ["11689204"], direction: downmain}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # note: 18 paths, 39 ids
@@ -5379,7 +5379,7 @@ cases:
     args: {starts: ["15000500004891"], direction: downmain}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # Migrated from tests/testthat/test_navigate_network_dfs.R (M2)
@@ -5519,7 +5519,7 @@ cases:
     args: {starts: ["1"], direction: downmain}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: main_path_required
@@ -5600,7 +5600,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # the minor path 3 is not in the node table: 1 -> 2 alone, main path
@@ -5631,7 +5631,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # D-7, D-14: the input rows in input order, (4,6), (1,3), (3,5), (6,0),
@@ -5642,7 +5642,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 1 -> 3 leaves the table: (1,3) upmain FALSE, downmain FALSE, since 1 -> 2
@@ -5653,7 +5653,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 1 -> 2 leaves the table and 1 -> 3 is coded 2: (1,2) downmain TRUE
@@ -5663,7 +5663,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 1 -> 2 and 1 -> 3 both leave the table, none inside: both downmain FALSE,
@@ -5674,7 +5674,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # topo route, dendritic toid: no 1 -> 3 row, every downmain TRUE; the
@@ -5685,7 +5685,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: to_flownetwork_dendritic_toid_warns
@@ -5694,7 +5694,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: warning
     raises_key: toid_dendritic
@@ -5707,7 +5707,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # node table without levelpath: id and toid only, every connection kept,
@@ -5727,7 +5727,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: warning
     raises_key: node_to_flownetwork_no_main
@@ -5739,7 +5739,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_leveled
@@ -5751,7 +5751,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: flownetwork_divergence_required
@@ -5762,7 +5762,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: flownetwork_levelpath_required
@@ -5774,7 +5774,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: flownetwork_attribute_inconsistent
@@ -5786,7 +5786,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: levelpath_missing
@@ -5798,7 +5798,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: flownetwork_divergence_missing
@@ -5810,7 +5810,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: downmain_divergence_conflict
@@ -5822,7 +5822,7 @@ cases:
     args: {}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: upmain_levelpath_conflict

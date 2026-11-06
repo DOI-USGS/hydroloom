@@ -262,6 +262,186 @@ def _node_to_topo(net: pd.DataFrame) -> pd.DataFrame:
     return _add_toids_impl(net, return_dendritic=True)
 
 
+def _flownetwork_frame(
+    ids: Any,
+    toids: Any,
+    upmain: NDArray[np.bool_] | None = None,
+    downmain: NDArray[np.bool_] | None = None,
+) -> pd.DataFrame:
+    # The to_flownetwork return: id, toid, then the flags; never geometry.
+    data = {
+        "id": pd.Series(np.asarray(ids, dtype=object), dtype=object),
+        "toid": pd.Series(np.asarray(toids, dtype=object), dtype=object),
+    }
+    if upmain is not None and downmain is not None:
+        data["upmain"] = pd.Series(upmain, dtype=bool)
+        data["downmain"] = pd.Series(downmain, dtype=bool)
+
+    return pd.DataFrame(data)
+
+
+def _to_flownetwork_impl(net: pd.DataFrame) -> pd.DataFrame:
+    """Set upmain and downmain on an id/toid edge list (to_flownetwork.md steps 4 to 8).
+
+    Rows stay in input order (D-14). Ids named in a stop follow their first
+    row, the input order of the upstream flowline.
+    """
+    if "divergence" not in net.columns:
+        raise HydroloomError(msg("flownetwork_divergence_required"))
+    if "levelpath" not in net.columns:
+        raise HydroloomError(msg("flownetwork_levelpath_required"))
+
+    n = len(net)
+    ids = net["id"].to_numpy(dtype=object)
+    toids = net["toid"].to_numpy(dtype=object)
+    divergence = _numbers(net["divergence"])
+    levelpath = net["levelpath"].to_numpy(dtype=object)
+
+    # Step 5: one divergence and one levelpath per flowline.
+    codes, uniques = pd.factorize(net["id"])
+    k = len(uniques)
+    values = pd.DataFrame({"code": codes, "d": divergence, "l": levelpath})
+    distinct = values.groupby("code", sort=True)[["d", "l"]].nunique(dropna=False)
+    inconsistent = (distinct > 1).any(axis=1).to_numpy()
+    if inconsistent.any():
+        rows = uniques[distinct.index.to_numpy()[inconsistent]].tolist()
+        raise HydroloomError(
+            msg("flownetwork_attribute_inconsistent", rows=_join(rows))
+        )
+    _, first = np.unique(codes, return_index=True)
+    id_divergence = divergence[first]
+    id_levelpath = levelpath[first]
+    id_levelpath_missing = pd.isna(id_levelpath).astype(bool)
+
+    # Step 6: a connection is inside when its toid is an id (I-4).
+    target = uniques.get_indexer(net["toid"])
+    inside = target >= 0
+    down = target[inside]
+    flagged = np.zeros(k, dtype=bool)
+    flagged[codes[inside][id_levelpath_missing[codes[inside]]]] = True
+    flagged[down[id_levelpath_missing[down]]] = True
+    if flagged.any():
+        raise HydroloomError(
+            msg("levelpath_missing", rows=_join(uniques[flagged].tolist()))
+        )
+    down_divergence = np.full(n, np.nan)
+    down_divergence[inside] = id_divergence[down]
+    flagged = np.zeros(k, dtype=bool)
+    flagged[target[inside & np.isnan(down_divergence)]] = True
+    if flagged.any():
+        raise HydroloomError(
+            msg("flownetwork_divergence_missing", rows=_join(uniques[flagged].tolist()))
+        )
+
+    # Step 7: downmain inside, then leaving the table; upmain inside only.
+    downmain = np.zeros(n, dtype=bool)
+    downmain[inside] = down_divergence[inside] != 2
+    inside_main = np.bincount(codes[downmain], minlength=k)
+    leaving = np.bincount(codes[~inside], minlength=k)
+    out = codes[~inside]
+    downmain[~inside] = (inside_main[out] == 0) & (leaving[out] == 1)
+    upmain = np.zeros(n, dtype=bool)
+    upmain[inside] = id_levelpath[codes[inside]] == id_levelpath[down]
+
+    # Step 8: one main connection out of each id, one into each toid.
+    per_id = np.bincount(codes[downmain], minlength=k)
+    conflict = downmain & (per_id[codes] > 1)
+    if conflict.any():
+        rows = list(dict.fromkeys(toids[conflict].tolist()))
+        raise HydroloomError(msg("downmain_divergence_conflict", rows=_join(rows)))
+    per_toid = np.bincount(target[upmain], minlength=k)
+    conflict = np.zeros(n, dtype=bool)
+    conflict[upmain] = per_toid[target[upmain]] > 1
+    if conflict.any():
+        rows = list(dict.fromkeys(ids[conflict].tolist()))
+        raise HydroloomError(msg("upmain_levelpath_conflict", rows=_join(rows)))
+
+    return _flownetwork_frame(ids, toids, upmain, downmain)
+
+
+def _to_flownetwork_node(net: pd.DataFrame) -> pd.DataFrame:
+    """Convert a node table keeping every connection (to_flownetwork.md step 2)."""
+    if not {"divergence", "levelpath"} <= set(net.columns):
+        warnings.warn(
+            msg("node_to_flownetwork_no_main"),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+        nodes = pd.DataFrame(net[["id", "fromnode", "tonode"]])
+        edges = _add_toids_impl(nodes, return_dendritic=False)
+        return _flownetwork_frame(edges["id"], edges["toid"])
+
+    columns = ["id", "fromnode", "tonode", "divergence", "levelpath"]
+    edges = _add_toids_impl(pd.DataFrame(net[columns]), return_dendritic=False)
+
+    return _to_flownetwork_impl(edges)
+
+
+def _to_flownetwork_topo(net: pd.DataFrame) -> pd.DataFrame:
+    """Read a unique-id toid table (to_flownetwork.md step 3)."""
+    if "levelpath" not in net.columns:
+        current = _classify(net).value
+        raise RepresentationError(
+            msg("needs_leveled", function="to_flownetwork", current=current)
+        )
+    # Before any check of the edge list, so a call that stops has warned.
+    warnings.warn(msg("toid_dendritic"), HydroloomWarning, stacklevel=_stack_level())
+
+    return _to_flownetwork_impl(net)
+
+
+@requires(
+    Representation.TOPO,
+    Representation.NODE,
+    Representation.FLOWNETWORK,
+    columns=["divergence", "levelpath"],
+)
+@doc("to_flownetwork")
+def to_flownetwork(network: pd.DataFrame) -> pd.DataFrame:
+    """Convert a network to a flownetwork.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import to_flownetwork
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3, 4, 5, 6],
+    ...         "fromnode": [10, 20, 20, 30, 40, 50],
+    ...         "tonode": [20, 30, 40, 50, 50, 60],
+    ...         "divergence": [0, 1, 2, 0, 0, 0],
+    ...         "levelpath": [6, 6, 5, 6, 5, 6],
+    ...     }
+    ... )
+    >>> out = to_flownetwork(net)
+    >>> out.columns.tolist()
+    ['id', 'toid', 'upmain', 'downmain']
+    >>> list(zip(out["id"], out["toid"]))
+    [('1', '2'), ('1', '3'), ('2', '4'), ('3', '5'), ('4', '6'), ('5', '6'), ('6', '')]
+    >>> out["upmain"].tolist()
+    [True, False, True, True, True, False, False]
+    >>> out["downmain"].tolist()
+    [True, False, True, True, True, True, True]
+    """
+    df, _ = _as_hy(network)
+    if isinstance(df, gpd.GeoDataFrame):
+        df = pd.DataFrame(df.drop(columns=df.geometry.name))
+    current = _classify(df)
+    if current is Representation.HY:
+        raise RepresentationError(
+            msg("needs_leveled", function="to_flownetwork", current=current.value)
+        )
+
+    native = {
+        Representation.TOPO: _to_flownetwork_topo,
+        Representation.NODE: _to_flownetwork_node,
+        Representation.FLOWNETWORK: _to_flownetwork_impl,
+    }
+    out: pd.DataFrame = _route(df, to_flownetwork, native)
+
+    return out
+
+
 def _insert_computed(out: pd.DataFrame, name: str, values: Any) -> pd.DataFrame:
     """Add a computed column after the inputs, geometry last (D-14).
 
@@ -526,18 +706,12 @@ def navigate_network_dfs(
 
     df, _ = _as_hy(network)
     # A node table walked down or up converts silently with every connection
-    # kept (Preconditions). The main directions route through to_flownetwork,
-    # which Python does not have yet (Remedies, node_main_needs_flownetwork).
+    # kept; in a main direction it converts with to_flownetwork (Preconditions).
     if _classify(df) is Representation.NODE:
         if is_main:
-            raise RepresentationError(
-                msg(
-                    "node_main_needs_flownetwork",
-                    function="navigate_network_dfs",
-                    direction=direction,
-                )
-            )
-        df = _add_toids_impl(df, return_dendritic=False)
+            df = _to_flownetwork_node(df)
+        else:
+            df = _add_toids_impl(df, return_dendritic=False)
     native = {
         Representation.TOPO: _make_index_ids_impl,
         Representation.FLOWNETWORK: _make_index_ids_impl,
