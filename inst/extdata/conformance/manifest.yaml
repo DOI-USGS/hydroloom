@@ -1423,7 +1423,7 @@ cases:
   # order (A-4). Cases without prepare stay R only: R reads a class, Python
   # reads columns. Cases passing include_conversions stay R only: Python
   # capabilities(network) takes no such argument (D3-31). No case raises.
-  # The other 14 cases carry r_only: hy_capabilities.md §Algorithm, since R's
+  # The other 15 cases carry r_only: hy_capabilities.md §Algorithm, since R's
   # code table lists R's 24 functions and Python's lists its @requires registry
   # in ascending code-point order of the function value (B-4; REVIEW_11042026
   # item 2). Each has a case of its own, id ending _python, on the same fixture
@@ -1885,6 +1885,33 @@ cases:
   - id: hy_capabilities_node_bare_python
     function: hy_capabilities
     fixture: capabilities_node_bare.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; S-6: a valid flownetwork (repeated id with distinct
+  # toid, no divergence) read through hy(); hy_flownetwork; sort_network,
+  # add_topo_sort, check_hy_graph, navigate_network_dfs, make_index_ids TRUE,
+  # every via "" (D3-42); replaces hy_capabilities_duplicated_edge (M6a run 1
+  # unit 2)
+  - id: hy_capabilities_duplicated_id
+    function: hy_capabilities
+    fixture: hy_duplicated_id.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_duplicated_id; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_duplicated_id_python
+    function: hy_capabilities
+    fixture: hy_duplicated_id.gpkg
     prepare: {function: hy, args: {}}
     compare: exact
     order: exact
@@ -2601,6 +2628,19 @@ cases:
     generator: [r]
     raises: error
     raises_key: id_toid_pair_repeated
+
+  # S-6, D3-38: a valid flownetwork (repeated id with distinct toid) passes
+  # ingest and stops on its toid (Preconditions)
+  - id: add_toids_duplicated_id_has_toid
+    function: add_toids
+    fixture: hy_duplicated_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: toid_already_present
 
   # make_index_ids ------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
