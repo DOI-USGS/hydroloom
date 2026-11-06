@@ -15,7 +15,9 @@ fails the test; per the harness rule it becomes a fixture and a manifest case.
   order, since a non-sorting function keeps input row order (D-14). Every such
   function reaches that check for at least one case, asserted at collection.
 - ``sort_network``, ``add_topo_sort``: output order is contract (D-4), so the
-  layers compare unsorted.
+  layers compare unsorted. So does ``make_node_topology`` on its dendritic
+  route, which returns ``sort_network`` order; its ``add_div = TRUE`` route
+  keeps each id's first input row and is checked as a non-sorting function.
 - ``navigate_network_dfs``: the traversal layer holds identifiers with their
   ``start``, ``path`` and ``order`` (S-7, D-6); it compares on those columns, so
   visit order binds.
@@ -40,6 +42,7 @@ from hypothesis import strategies as st
 import hydroloom
 from conformance import (
     assert_layer_equal,
+    case_args,
     load_manifest,
     python_name,
     read_fixture,
@@ -51,6 +54,20 @@ PROPERTY = settings(derandomize=True, max_examples=10, deadline=None)
 
 MANIFEST = load_manifest()
 ORDERED = {"sort_network", "add_topo_sort", "navigate_network_dfs"}
+
+
+def _ordered(case: dict[str, Any]) -> bool:
+    """Whether output order is contract and invariant to input order.
+
+    make_node_topology's dendritic route returns sort_network order
+    (make_node_topology.md Postconditions, D-7); its add_div = TRUE route keeps
+    each id's first input row, as a non-sorting function does.
+    """
+    if case["function"] == "make_node_topology":
+        return (case.get("args") or {}).get("add_div") is not True
+
+    return case["function"] in ORDERED
+
 
 CASES = [
     c
@@ -66,6 +83,13 @@ CASES_BY_ID = {c["id"]: c for c in CASES}
 NOT_ROW_MAPPED: dict[str, str] = {
     "hy_capabilities": "one row per @requires registry entry, not per input row "
     "(hy_capabilities.md Postconditions)",
+}
+
+# Cases whose geometry follows input row order by design, compared without it.
+FIRST_ROW_GEOMETRY: dict[str, str] = {
+    "make_node_topology_edge_list_geometry": "each flowline keeps the line of its "
+    "first row, and the rows of 1 carry two lines (make_node_topology.md "
+    "§Edge cases)",
 }
 
 
@@ -142,7 +166,7 @@ def _layer(
 ) -> pd.DataFrame:
     spec = MANIFEST["functions"][case["function"]]
     target = target or _target(case)
-    result = target(network, **(case.get("args") or {}))
+    result = target(network, **case_args(case))
 
     return result_to_layer(result, case, spec["returns"])
 
@@ -165,7 +189,7 @@ def _row_mapped(case: dict[str, Any], base: pd.DataFrame) -> bool:
     spec = MANIFEST["functions"][case["function"]]
 
     return (
-        case["function"] not in ORDERED
+        not _ordered(case)
         and case["function"] not in NOT_ROW_MAPPED
         and spec["returns"] == "frame"
         and isinstance(_network(case["id"]), pd.DataFrame)
@@ -188,8 +212,11 @@ def _check(
     spec = MANIFEST["functions"][case["function"]]
     returns = spec["returns"]
     compare = "values" if case["compare"] == "values" else "exact"
+    if case["id"] in FIRST_ROW_GEOMETRY:
+        actual = actual.drop(columns="geometry")
+        base = base.drop(columns="geometry")
 
-    if case["function"] in ORDERED:
+    if _ordered(case):
         key = ["start", "path", "order"] if returns == "traversal" else None
         assert_layer_equal(
             actual, base, returns=returns, key=key, compare=compare, order="exact"

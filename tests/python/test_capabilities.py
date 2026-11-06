@@ -191,8 +191,9 @@ def test_flownetwork_answer(table):
     available = set(out.loc[out["available"], "function"])
     patterned = {f for f in out["function"] if not _any(f)}
     # to_flownetwork also reads divergence and levelpath (to_flownetwork.md
-    # front matter, the hy_capabilities.md code-table row).
-    expected = set(FLOWNETWORK_AVAILABLE)
+    # front matter, the hy_capabilities.md code-table row); make_node_topology
+    # takes a flownetwork with add_div = TRUE (its code-table row).
+    expected = set(FLOWNETWORK_AVAILABLE) | {"make_node_topology"}
     if {"divergence", "levelpath"} <= set(table.columns):
         expected.add("to_flownetwork")
 

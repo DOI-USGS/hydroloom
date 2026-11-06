@@ -168,6 +168,16 @@ def read_fixture(fixture: str) -> pd.DataFrame:
     return pyogrio.read_dataframe(FIXTURES_DIR / fixture)
 
 
+def case_args(case: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a case's ``args``, each fixture path read as its table (S-4)."""
+    args = dict(case.get("args") or {})
+    for name, value in args.items():
+        if isinstance(value, str) and value.endswith(".gpkg"):
+            args[name] = read_fixture(value)
+
+    return args
+
+
 def write_layer(layer: pd.DataFrame, path: Path, name: str) -> None:
     """Write or replace one expectation layer (S-7, Python co-generator only)."""
     pyogrio.write_dataframe(
@@ -673,7 +683,7 @@ def run_case(case: Mapping[str, Any], manifest: Mapping[str, Any]) -> None:
 
     spec = manifest["functions"][case["function"]]
     target = getattr(hydroloom, python_name(case["function"]))
-    args = dict(case.get("args") or {})
+    args = case_args(case)
 
     if "fixture" in case:
         network = read_fixture(case["fixture"])

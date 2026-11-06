@@ -16,6 +16,7 @@ from hydroloom._hy import (
     Representation,
     _as_hy,
     _classify,
+    _geometry_name,
     _hy_reverse,
     _identifier_values,
     _join,
@@ -898,3 +899,249 @@ def check_hy_graph(
     result: bool | pd.DataFrame = _route(df, check_hy_graph, native)
 
     return result
+
+
+def _node_text(numbers: NDArray[np.int64]) -> pd.Series:
+    # Node numbers are identifiers, decimal strings in Python (I-10).
+    return pd.Series(numbers.astype(str).tolist(), dtype=object)
+
+
+def _add_div_pairs(add_div: Any) -> tuple[list[str | None], list[str | None]]:
+    """Read an add_div table by position: upstream, then downstream (Signature).
+
+    Values are identifiers, typed as `as_hy` types ``id`` (I-1, I-2).
+    """
+    table = add_div if isinstance(add_div, pd.DataFrame) else pd.DataFrame(add_div)
+    geometry = _geometry_name(table)
+    if geometry is not None:
+        table = pd.DataFrame(table.drop(columns=geometry))
+    up, down = table.columns[0], table.columns[1]
+
+    return (
+        _identifier_values(table[up].reset_index(drop=True), up),
+        _identifier_values(table[down].reset_index(drop=True), down),
+    )
+
+
+def _with_nodes(
+    out: pd.DataFrame, fromnode: pd.Series, tonode: pd.Series
+) -> pd.DataFrame:
+    # fromnode and tonode after id and toid (Signature; position is not contract).
+    out = out.reset_index(drop=True)
+    at = out.columns.get_loc("toid" if "toid" in out.columns else "id") + 1
+    out.insert(at, "fromnode", fromnode)
+    out.insert(at + 1, "tonode", tonode)
+
+    return out
+
+
+def _dendritic_nodes(net: pd.DataFrame, *, add_div: Any, add: bool) -> pd.DataFrame:
+    """Give each point of a unique-id toid table a number (Algorithm steps 4, 5)."""
+    out = _sort_network_impl(net, split=False, outlets=None)
+    n = len(out)
+    ids = pd.Index(out["id"], dtype=object)
+    target = ids.get_indexer(out["toid"])
+    inside = target >= 0
+
+    # Step 4: fromnode by position; an outlet ends at n + 1, n + 2, ...
+    fromnode = np.arange(1, n + 1, dtype=np.int64)
+    tonode = np.zeros(n, dtype=np.int64)
+    tonode[inside] = fromnode[target[inside]]
+    tonode[~inside] = n + 1 + np.arange(int((~inside).sum()), dtype=np.int64)
+
+    divergence = None
+    if add_div is not None:
+        up_values, down_values = _add_div_pairs(add_div)
+        pairs = pd.DataFrame(
+            {
+                "u": pd.Series(up_values, dtype=object),
+                "d": pd.Series(down_values, dtype=object),
+            }
+        ).drop_duplicates()
+        u = ids.get_indexer(pd.Index(pairs["u"], dtype=object))
+        d = ids.get_indexer(pd.Index(pairs["d"], dtype=object))
+        toids = out["toid"].to_numpy(dtype=object)
+        held = np.zeros(len(pairs), dtype=bool)
+        held[u >= 0] = toids[u[u >= 0]] == pairs["d"].to_numpy(dtype=object)[u >= 0]
+
+        # Step 5: each diverted flowline d starts where its upstream flowlines
+        # end, through add_div or toid, and no other flowline ends there.
+        both = (u >= 0) & (d >= 0)
+        moved = np.unique(d[both])
+        is_moved = np.zeros(n, dtype=bool)
+        is_moved[moved] = True
+        toid_up = np.flatnonzero(inside & is_moved[np.maximum(target, 0)])
+        into = pd.DataFrame(
+            {
+                "u": np.concatenate([u[both], toid_up]),
+                "d": np.concatenate([d[both], target[toid_up]]),
+            }
+        ).drop_duplicates()
+        ends = tonode[into["u"].to_numpy(dtype=np.int64)]
+        into["t"] = ends
+        groups = into.groupby("d", sort=True)["t"]
+        low, high, size = groups.min(), groups.max(), groups.size()
+        sharing = np.bincount(tonode, minlength=2 * n + 2)
+        bad = (low != high) | (sharing[low.to_numpy(dtype=np.int64)] != size)
+        if bad.any():
+            rows = ids[bad.index.to_numpy()[bad.to_numpy()]].tolist()
+            raise HydroloomError(msg("add_div_unrepresentable", rows=_join(rows)))
+        fromnode[low.index.to_numpy(dtype=np.int64)] = low.to_numpy(dtype=np.int64)
+
+        # Definition: 2 on a diverted flowline, 1 on the main path below the
+        # divergence; a row toid holds is a main connection and codes nothing.
+        code = np.zeros(n, dtype=np.int32)
+        diverted = ~held
+        main_up = u[diverted & (u >= 0)]
+        main = target[main_up]
+        code[main[main >= 0]] = 1
+        code[d[diverted & (d >= 0)]] = 2
+        divergence = pd.Series(code, dtype=np.int32)
+
+    nodes_from, nodes_to = _node_text(fromnode), _node_text(tonode)
+    if not add:
+        return pd.DataFrame(
+            {
+                "id": out["id"].reset_index(drop=True),
+                "fromnode": nodes_from,
+                "tonode": nodes_to,
+            }
+        )
+
+    out = _with_nodes(out, nodes_from, nodes_to)
+    if divergence is not None:
+        out = _insert_computed(out, "divergence", divergence.set_axis(out.index))
+
+    return out
+
+
+def _nondendritic_nodes(net: pd.DataFrame, *, add: bool) -> pd.DataFrame:
+    """Give each point of an edge list that keeps every connection a number (step 6)."""
+    codes, uniques = pd.factorize(net["id"])
+    k = len(uniques)
+    target = uniques.get_indexer(net["toid"])
+    inside = target >= 0
+    source, down = codes[inside], target[inside]
+
+    # Each flowline's downstream set, as the sorted dense positions it holds.
+    order = np.lexsort((down, source))
+    source, down = source[order], down[order]
+    cuts = np.searchsorted(source, np.arange(k + 1))
+    sets = [tuple(down[cuts[i] : cuts[i + 1]].tolist()) for i in range(k)]
+
+    # Walk in identifier byte order (D-1): a new set takes the next number, an
+    # empty set a number of its own.
+    rank = _byte_rank(uniques)
+    walk_order = np.argsort(rank, kind="stable")
+    tonode = np.zeros(k, dtype=np.int64)
+    numbers: dict[tuple[int, ...], int] = {}
+    count = 0
+    for f in walk_order.tolist():
+        key = sets[f]
+        if key and key in numbers:
+            tonode[f] = numbers[key]
+            continue
+        count += 1
+        tonode[f] = count
+        if key:
+            numbers[key] = count
+
+    # A flowline starts where the flowlines draining to it end; they must
+    # share one set.
+    low = np.full(k, count + 1, dtype=np.int64)
+    high = np.zeros(k, dtype=np.int64)
+    np.minimum.at(low, down, tonode[source])
+    np.maximum.at(high, down, tonode[source])
+    reached = np.zeros(k, dtype=bool)
+    reached[down] = True
+    bad = reached & (low != high)
+    if bad.any():
+        rows = uniques[bad].tolist()
+        raise HydroloomError(msg("node_topology_unrepresentable", rows=_join(rows)))
+    fromnode = np.where(reached, low, 0)
+    head = walk_order[~reached[walk_order]]
+    fromnode[head] = count + 1 + np.arange(len(head), dtype=np.int64)
+
+    nodes = pd.DataFrame(
+        {
+            "id": pd.Series(uniques.to_numpy(dtype=object), dtype=object),
+            "fromnode": _node_text(fromnode),
+            "tonode": _node_text(tonode),
+        }
+    )
+    if not add:
+        return nodes
+
+    # Step 7: one row per flowline from the columns that describe it.
+    geometry = _geometry_name(net)
+    drop = [c for c in ("toid", "upmain", "downmain", geometry) if c in net.columns]
+    attrs = pd.DataFrame(net.drop(columns=drop)).drop_duplicates()
+    differ = attrs["id"].duplicated(keep=False).to_numpy()
+    if differ.any():
+        rows = pd.unique(attrs.loc[differ, "id"]).tolist()
+        raise HydroloomError(msg("node_topology_rows_differ", rows=_join(rows)))
+    attrs = attrs.reset_index(drop=True)
+    out = _with_nodes(attrs, nodes["fromnode"], nodes["tonode"])
+    if geometry is None:
+        return out
+
+    _, first = np.unique(codes, return_index=True)
+    out[geometry] = net.geometry.array[first]
+
+    return gpd.GeoDataFrame(out, geometry=geometry)
+
+
+def _make_node_topology_impl(
+    net: pd.DataFrame, *, add_div: Any, add: bool
+) -> pd.DataFrame:
+    """Choose the route (Algorithm step 3)."""
+    if add_div is True:
+        return _nondendritic_nodes(net, add=add)
+    if not net["id"].is_unique:
+        raise HydroloomError(msg("add_div_true_required"))
+
+    return _dendritic_nodes(net, add_div=add_div, add=add)
+
+
+@requires(Representation.TOPO, Representation.FLOWNETWORK)
+@doc("make_node_topology")
+def make_node_topology(
+    network: pd.DataFrame,
+    *,
+    add_div: pd.DataFrame | bool | None = None,
+    add: bool = True,
+) -> pd.DataFrame:
+    """Make node topology.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import make_node_topology
+    >>> net = pd.DataFrame({"id": [1, 2, 3, 4], "toid": [2, 4, 4, 0]})
+    >>> out = make_node_topology(net, add=False)
+    >>> out.values.tolist()
+    [['1', '1', '2'], ['2', '2', '4'], ['3', '3', '4'], ['4', '4', '5']]
+    >>> edges = pd.DataFrame({"id": [1, 1, 2, 3], "toid": [2, 3, 0, 0]})
+    >>> make_node_topology(edges, add_div=True).values.tolist()
+    [['1', '4', '1'], ['2', '1', '2'], ['3', '1', '3']]
+    """
+    # Step 2: False is absent; a bool-like True takes the edge-list route.
+    if isinstance(add_div, bool | np.bool_):
+        add_div = True if add_div else None
+
+    df, names = _as_hy(network)
+    current = _classify(df)
+    if current is Representation.NODE or (
+        current is not Representation.HY and {"fromnode", "tonode"} & set(df.columns)
+    ):
+        raise RepresentationError(msg("node_topology_present", current=current.value))
+    if not add and isinstance(df, gpd.GeoDataFrame):
+        df = pd.DataFrame(df.drop(columns=df.geometry.name))
+
+    native = {
+        Representation.TOPO: _make_node_topology_impl,
+        Representation.FLOWNETWORK: _make_node_topology_impl,
+    }
+    out: pd.DataFrame = _route(df, make_node_topology, native, add_div=add_div, add=add)
+
+    return _hy_reverse(out, names)
