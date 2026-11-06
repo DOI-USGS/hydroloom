@@ -51,8 +51,8 @@ DERIVED = (
     "subset_network_new_hope.gpkg",
 )
 
-# Arguments that name flowlines of the network, remapped off New Hope.
-ID_ARGS = ("starts", "outlet")
+# The fixture is read in pieces of this many bytes when hashed.
+HASH_CHUNK = 1 << 20
 
 
 def _git(*args: str) -> str:
@@ -67,7 +67,12 @@ def _git(*args: str) -> str:
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(HASH_CHUNK), b""):
+            digest.update(chunk)
+
+    return digest.hexdigest()
 
 
 def _reads(case: Mapping[str, Any]) -> list[str]:
@@ -78,27 +83,6 @@ def _reads(case: Mapping[str, Any]) -> list[str]:
         if isinstance(v, str) and v.endswith(".gpkg")
     ]
     return files
-
-
-def _remap(
-    case: Mapping[str, Any], fixture: scale_fixture.Fixture
-) -> dict[str, Any] | str:
-    """Return the case's args on this network, or why it cannot run on it."""
-    args = dict(case.get("args") or {})
-    if fixture is scale_fixture.NEW_HOPE:
-        return args
-    for name in ID_ARGS:
-        if name not in args:
-            continue
-        value = args[name]
-        values = [value] if isinstance(value, str) else list(value)
-        missing = [v for v in values if v not in fixture.ids]
-        if missing:
-            return f"no {fixture.name} flowline for New Hope {name} {missing}"
-        mapped = [fixture.ids[v] for v in values]
-        args[name] = mapped[0] if isinstance(value, str) else mapped
-
-    return args
 
 
 def _why_not(case: Mapping[str, Any], skipped: Mapping[str, str]) -> str:
@@ -129,7 +113,7 @@ def plan_cases(
             continue
         if not set(_reads(case)) <= known:
             continue
-        args = _remap(case, fixture)
+        args = scale_fixture.remap_args(case.get("args"), fixture)
         if isinstance(args, str):
             skipped[case["id"]] = args
             continue
@@ -212,34 +196,6 @@ def run_python(case: Mapping[str, Any], fixtures: Path) -> tuple[Any, float]:
     return layer, elapsed
 
 
-def _aligned(
-    actual: pd.DataFrame, expected: pd.DataFrame, case: Mapping[str, Any]
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    # The coercion and sort of conformance.assert_layer_equal, kept apart so
-    # each column's difference can be measured as well as asserted.
-    actual = actual[list(expected.columns)].reset_index(drop=True)
-    expected = expected.reset_index(drop=True)
-    types = conformance.column_types(list(expected.columns), case["returns"])
-    actual, expected = conformance._coerce(
-        actual, expected, types, stored_form=case["compare"] == "values"
-    )
-    if case["returns"] in {"graph", "traversal"}:
-        by = (
-            list(case["key"])
-            if case["key"]
-            else conformance._frame_sort(expected, None)
-        )
-    elif case["order"] == "ignore":
-        by = conformance._frame_sort(expected, case["key"])
-    else:
-        by = []
-    if by:
-        actual = actual.sort_values(by, kind="stable").reset_index(drop=True)
-        expected = expected.sort_values(by, kind="stable").reset_index(drop=True)
-
-    return actual, expected
-
-
 def _column_stats(a: pd.Series, e: pd.Series, col: str) -> dict[str, Any]:
     if col == "geometry":
         import shapely
@@ -298,7 +254,16 @@ def compare(
         expected
     )
     if shape_ok:
-        a, e = _aligned(actual, expected, case)
+        # Aligned as assert_layer_equal aligns them, so each column's
+        # difference is measured on the rows the verdict compared.
+        a, e, _ = conformance.align_layers(
+            actual,
+            expected,
+            returns=case["returns"],
+            key=case["key"],
+            compare=case["compare"],
+            order=case["order"],
+        )
         out["columns"] = {c: _column_stats(a[c], e[c], c) for c in e.columns}
 
     return out
