@@ -6457,7 +6457,7 @@ cases:
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # only_up: 1, 2, 4, 5; the missed diversion 3 is left out
@@ -6467,7 +6467,7 @@ cases:
     args: {outlet: "5", only_up: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # D-7, D-14: the worked example's flowlines in the shuffled input order
@@ -6478,7 +6478,7 @@ cases:
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a headwater outlet: 1 alone; 2 and 3 start where 1 ends, below it
@@ -6488,7 +6488,7 @@ cases:
     args: {outlet: "1"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # the sink as outlet: up from 9 are 1, 3, 7, 8; 2 starts where 1 ends and
@@ -6500,7 +6500,7 @@ cases:
     args: {outlet: "9"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # no divergence column: the worked example's subset
@@ -6510,7 +6510,7 @@ cases:
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # outlets 5 and 10: the worked example's subset and 10; 6 stays out
@@ -6520,7 +6520,7 @@ cases:
     args: {outlet: ["5", "10"]}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # outlets 1 and 5, 1 upstream of 5: the subset of 5 alone, 1 to 5, 7, 8, 9;
@@ -6531,7 +6531,7 @@ cases:
     args: {outlet: ["1", "5"]}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # outlets 5 and 7, 7 in the basin 5's missed diversion adds: 1 to 9, the
@@ -6542,7 +6542,7 @@ cases:
     args: {outlet: ["5", "7"]}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # divergence not read: both paths leaving node 20 coded 2, a coding
@@ -6553,7 +6553,7 @@ cases:
     args: {outlet: "4"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 3 -> 7 rejoins at 6, below the outlet 5: 6 is the terminal the walk down
@@ -6564,7 +6564,7 @@ cases:
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # second pass: 12 leaves 8 at node 72 and is added after 8 is
@@ -6574,7 +6574,7 @@ cases:
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a toid table carrying nodes: the worked example's subset, toid as given
@@ -6585,7 +6585,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # only_up on the toid table: 1, 2, 4, 5 with toid 2, 5, 5, 6; 5's toid names
@@ -6596,7 +6596,7 @@ cases:
     args: {outlet: "5", only_up: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-4, I-5: terminals marked NA, -1, 999 give the subset of
@@ -6608,7 +6608,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a flownetwork carrying nodes: both rows of 1, then 2, 3, 4, 5, 7, 8, 9
@@ -6619,7 +6619,7 @@ cases:
     columns: [id, fromnode, tonode, divergence]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # only_up on the flownetwork: rows (1, 2), (1, 3), (2, 5), (4, 5), (5, 6);
@@ -6630,7 +6630,7 @@ cases:
     args: {outlet: "5", only_up: true}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # geometry passes through: each kept flowline keeps its line
@@ -6641,7 +6641,7 @@ cases:
     geometry: true
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a flownetwork with geometry: both rows of 1 take the line of its first row
@@ -6653,7 +6653,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # 9 has no tonode and 10 no fromnode: the worked example's subset; 10 is not
@@ -6664,7 +6664,7 @@ cases:
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # A-4 via hy_topo: make_node_topology() on a dendritic toid, then outlet 4:
@@ -6677,7 +6677,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # A-4 via hy_flownetwork: make_node_topology(add_div = TRUE) on the edge
@@ -6690,7 +6690,7 @@ cases:
     args: {outlet: "4"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # I-11: zero rows and no outlet, zero rows typed
@@ -6700,7 +6700,7 @@ cases:
     args: {outlet: []}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # no outlet on a network with rows: zero rows
@@ -6710,7 +6710,7 @@ cases:
     args: {outlet: []}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 single-row network carrying toid and nodes: the one row
@@ -6721,7 +6721,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 all terminals: the outlet alone
@@ -6732,7 +6732,7 @@ cases:
     columns: [id, fromnode, tonode]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # S-6 missing weight: a missing da_sqkm is carried, not read; all three rows
@@ -6743,7 +6743,7 @@ cases:
     columns: [id, fromnode, tonode, da_sqkm]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # real network, the roxygen example outlet: 24 flowlines, no missed
@@ -6755,7 +6755,7 @@ cases:
     columns: [id]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # real network: a minor path above 8894322 rejoins below it, so all 746
@@ -6767,7 +6767,7 @@ cases:
     columns: [id]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   - id: subset_network_new_hope_intersecting_only_up
@@ -6777,7 +6777,7 @@ cases:
     columns: [id]
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
 
   # a toid table without nodes, hy_topo
@@ -6787,7 +6787,7 @@ cases:
     args: {outlet: "4"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_node_topology
@@ -6799,7 +6799,7 @@ cases:
     args: {outlet: "4"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_node_topology
@@ -6811,7 +6811,7 @@ cases:
     args: {outlet: "1"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_node_topology
@@ -6823,7 +6823,7 @@ cases:
     args: {outlet: "1"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_node_topology
@@ -6835,7 +6835,7 @@ cases:
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: needs_node_topology
@@ -6847,7 +6847,7 @@ cases:
     args: {outlet: "2"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: id_toid_pair_repeated
@@ -6859,7 +6859,7 @@ cases:
     args: {outlet: "99"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: outlet_not_in_network
@@ -6871,7 +6871,7 @@ cases:
     args: {outlet: [null]}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: outlet_not_in_network
@@ -6883,7 +6883,7 @@ cases:
     args: {outlet: "1"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: outlet_not_in_network
@@ -6895,7 +6895,7 @@ cases:
     args: {outlet: "3"}
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
     raises: error
     raises_key: network_cycle
