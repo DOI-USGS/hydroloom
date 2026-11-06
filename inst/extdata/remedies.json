@@ -12,7 +12,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph(), which stops here in both languages (D3-45); add_toids() builds toid for it. Where the network has neither, the representation is hy. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column giving each flowline's downstream flowline, then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_topo.\n  Current input is: <type>.\n  Use add_toids() to build toid from fromnode/tonode, or hy(x, add_topo = TRUE).",
@@ -85,10 +85,27 @@
       "condition": "Keeping only the main path where a flowline splits into two or more downstream flowlines (a divergence) needs the divergence column, which marks the main path 1 and minor paths 2; the network has none. To keep every path instead, to_flownetwork() needs no divergence.",
       "rows": "all",
       "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
-      "raised_by": ["add_toids", "sort_network", "add_topo_sort"],
+      "raised_by": ["add_toids", "sort_network", "add_topo_sort", "add_levelpaths"],
       "languages": ["r", "python"],
       "r_text": [
         "To remove non dendritic paths, a divergence attribute is required."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "weight_missing": {
+      "kind": "error",
+      "message": "Column {column} is missing on these flowlines: {rows}. add_levelpaths() follows the heavier flowline where flowlines join, so every flowline needs a weight. Give each listed flowline a weight, then call again.",
+      "placeholders": {
+        "column": "the weight column, as the caller named it",
+        "rows": "the ids of the flowlines whose weight is missing, each once, in the order of each one's first row in the input"
+      },
+      "condition": "add_levelpaths() reads weight_attribute on every flowline to choose, where flowlines join, which one continues the river when names do not decide, and the value is missing on one or more flowlines. The stop is raised whether or not the weight would decide a confluence (SPEC S-6).",
+      "rows": "the flowlines whose weight is missing, by id",
+      "fix": "Give each listed flowline a weight, then call again.",
+      "raised_by": ["add_levelpaths"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column <column> is missing on these flowlines: <rows>. add_levelpaths() follows the heavier flowline where flowlines join, so every flowline needs a weight. Give each listed flowline a weight, then call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -129,7 +146,8 @@
         "add_toids",
         "sort_network",
         "add_topo_sort",
-        "hy"
+        "hy",
+        "add_levelpaths"
       ],
       "languages": [
         "r",
@@ -165,7 +183,7 @@
       "condition": "add_toids() was asked to keep only the main path at each divergence (return_dendritic), and one or more flowlines coded 2 (a minor path) is the only flowline leaving the point where the flowline above it ends. A clipped network leaves this shape where the main path of a divergence lies outside it. Leaving the flowline above as a terminal would cut the network in two, so add_toids() connects to the lone flowline and warns.",
       "rows": "the lone downstream flowlines coded 2, by id",
       "fix": "add_divergence(), given the coastal and inland outlets, to recompute divergence on the network as clipped.",
-      "raised_by": ["add_toids"],
+      "raised_by": ["add_toids", "add_levelpaths"],
       "languages": ["r", "python"],
       "r_text": [
         "These flowlines are coded divergence 2, a minor path, and each is the only flowline downstream of the flowline above it: <rows>. Each was connected to as the main path, so the flowline above it is not left as a terminal. Recompute divergence with add_divergence() so the only downstream flowline is not coded 2."

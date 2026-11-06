@@ -792,7 +792,7 @@ hy_requires <- local({
     # topology operations (edge list)
     sort_network            = topo(fn_topo),
     add_topo_sort           = topo(fn_topo),
-    add_levelpaths          = topo(),
+    add_levelpaths          = topo(fn_topo),
     add_pathlength          = topo(),
     add_streamorder         = topo(),
     accumulate_downstream   = topo(),

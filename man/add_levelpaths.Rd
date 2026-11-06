@@ -85,7 +85,9 @@ no nameid is available.
 
 x must include id, toid, and conditionally divergence attributes.
 If a "topo_sort" (hydrosequence in nhdplus terms) attribute is included,
-it will be used instead of recreation.
+it will be used instead of recreation. A missing name, \code{""}, \code{" "}, and
+\code{-1} are read as no name. Where flowlines tie on name and weight, the one
+whose identifier comes first compared as text is followed.
 }
 \details{
 The levelpath algorithm defines upstream mainstem paths through a network.

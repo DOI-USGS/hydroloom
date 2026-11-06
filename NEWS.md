@@ -138,6 +138,23 @@ Changes to behavior:
   An outlet that is not an `id` stops naming it, and the representation
   stop takes its text from the shared remedies catalog. The `only_up`
   message counts flowlines, not rows.
+- `add_levelpaths()` breaks a tie on name and weight at a confluence by
+  identifier compared as text, so `10` continues the river over `9`. It
+  took the first row, which followed the input row order where the input
+  supplied `topo_sort` (NHDPlus `Hydroseq`). It stops on a missing value in
+  the weight column, naming the flowlines by `id`, where it ranked the
+  missing value last. An empty name `""` is no name, as a missing name,
+  `" "`, and `-1` were, so two unnamed flowlines no longer continue each
+  other by name. `levelpath` is an identifier column, `integer`, or
+  `character` beyond 32 bits, where it took the type of `topo_sort`;
+  `levelpath_outlet_id` on zero rows takes the type of `id`. On a
+  flownetwork, a flowline whose only connection leads to a minor path
+  keeps it, with a warning, where the flowline was dropped; a flowline
+  with no main connection, or more than one, stops. The stop for a
+  flownetwork without `divergence` takes its text from the shared remedies
+  catalog.
+- `hy_capabilities()` reports `add_levelpaths()` available on a
+  flownetwork, which it runs.
 
 hydroloom 1.3.0
 ==========

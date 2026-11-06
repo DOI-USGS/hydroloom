@@ -1886,6 +1886,21 @@ fixture(alf[, c("id", "toid", "name", "weight")], "add_levelpaths_flownetwork_no
   "a flownetwork without divergence: divergence_required",
   "I-6")
 
+fixture(data.frame(id = c(1L, 1L, 2L, 3L, 4L, 5L), toid = c(2L, 3L, 4L, 4L, 0L, 3L),
+  divergence = c(0L, 0L, 1L, 2L, 0L, 0L), name = c("A", "A", "A", " ", "A", " "),
+  weight = c(1, 1, 2, 1, 4, 1)),
+  "add_levelpaths_flownetwork_lone_minor",
+  "add_levelpaths_flownetwork with 5 added, whose only connection leads to the minor path 3",
+  "a lone connection into a flowline coded 2 is kept, with divergence_minor_only_path naming 3, so 5 is not cut off; 1 -> 3 is dropped",
+  c("I-6", "D-11"))
+
+fixture(data.frame(id = c(1L, 1L, 2L, 3L, 4L), toid = c(2L, 3L, 4L, 4L, 0L),
+  divergence = 0L, name = c("A", "A", "A", " ", "A"), weight = c(1, 1, 2, 1, 4)),
+  "add_levelpaths_flownetwork_two_main",
+  "add_levelpaths_flownetwork with every divergence 0",
+  "1 splits into 2 and 3 and neither is coded 2: divergence_coding_invalid naming 2, 3",
+  "I-6")
+
 fixture(data.frame(id = integer(), toid = integer(), name = character(), weight = numeric()),
   "add_levelpaths_zero_rows",
   "synthetic",
