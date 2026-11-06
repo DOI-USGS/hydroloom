@@ -5940,8 +5940,55 @@ cases:
     supported_by: [r]
     generator: [r]
 
+  # an input divergence of 0 everywhere is replaced: 1 on 2, 2 on 3
+  - id: make_node_topology_add_div_replaces_divergence
+    function: make_node_topology
+    fixture: make_node_topology_worked_example_divergence.gpkg
+    args: {add_div: make_node_topology_add_div.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # add_div = FALSE is read as absent: the worked example's nodes
+  - id: make_node_topology_worked_example_add_div_false
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {add_div: false}
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # geometry passes through on the dendritic route, one line per flowline
+  - id: make_node_topology_geometry
+    function: make_node_topology
+    fixture: make_node_topology_worked_example_lines.gpkg
+    args: {}
+    geometry: true
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # add_div = TRUE: each flowline keeps the line of its first row, so 1
+  # keeps the line of its row to 2, not of its row to 3
+  - id: make_node_topology_edge_list_geometry
+    function: make_node_topology
+    fixture: make_node_topology_edge_list_lines.gpkg
+    args: {add_div: true}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
   # every connection given as add_div, the ones toid holds included: nodes
-  # as the worked example, divergence 2 on every flowline named as a toid
+  # as the worked example; a row toid holds is a main connection, so
+  # divergence is 1 on 2 and 2 on 3 only, as make_node_topology_add_div
   - id: make_node_topology_add_div_redundant
     function: make_node_topology
     fixture: make_node_topology_worked_example.gpkg
@@ -6215,7 +6262,7 @@ cases:
     supported_by: [r]
     generator: [r]
     raises: error
-    raises_key: node_topology_unrepresentable
+    raises_key: add_div_unrepresentable
 
   # 1 and 7 end where 2 starts; add_div names 1 -> 3 and not 7 -> 3
   - id: make_node_topology_add_div_confluence
@@ -6227,7 +6274,7 @@ cases:
     supported_by: [r]
     generator: [r]
     raises: error
-    raises_key: node_topology_unrepresentable
+    raises_key: add_div_unrepresentable
 
   - id: make_node_topology_flownetwork_no_add_div
     function: make_node_topology

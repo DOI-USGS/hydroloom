@@ -1515,6 +1515,26 @@ fixture(data.frame(id = 1L, toid = 3L), "make_node_topology_add_div",
   "synthetic; second table for make_node_topology_worked_example (the diverted connection 1 -> 3)",
   "an add_div table: 3 starts at the node where 1 ends, divergence 2 on 3 and 1 on 2")
 
+fixture(within(mnt, divergence <- 0L), "make_node_topology_worked_example_divergence",
+  "make_node_topology_worked_example with divergence 0 on every flowline",
+  "an input divergence that the add_div table replaces: 1 on 2 and 2 on 3 where the input has 0")
+
+# The worked example as lines, and the edge list as lines whose second row of
+# 1 carries another line, so the first row's geometry is the one kept.
+mnt_lines <- list(c(0, 3000, 0, 2000), c(0, 2000, 0, 1000), c(1000, 3000, 1000, 2000),
+  c(0, 1000, 500, 0), c(1000, 2000, 500, 0), c(500, 0, 500, -1000))
+
+fixture(sf::st_sf(mnt, geom = lines_5070(mnt_lines)), "make_node_topology_worked_example_lines",
+  "make_node_topology_worked_example with a line per flowline",
+  "geometry passes through on the dendritic route, one line per flowline")
+
+fixture(sf::st_sf(tfe[, c("id", "toid")],
+  geom = lines_5070(c(mnt_lines[1], list(c(0, 3000, 1000, 3000)), mnt_lines[2:6]))),
+  "make_node_topology_edge_list_lines",
+  "to_flownetwork_edge_list (id and toid) with a line per row; the second row of 1 a different line",
+  "geometry with add_div = TRUE: each flowline keeps the line of its first row",
+  "I-6")
+
 fixture(data.frame(id = 1L, toid = 0L), "make_node_topology_single_flowline",
   "synthetic",
   "S-6 single-row network: fromnode 1 and tonode 2 on the dendritic route; tonode 1 and fromnode 2 with add_div = TRUE",
@@ -1564,14 +1584,14 @@ fixture(data.frame(id = c(1L, 2L, 2L, 3L, 4L), toid = c(3L, 3L, 4L, 0L, 0L)),
 fixture(rbind(mnt, data.frame(id = 7L, toid = 3L)),
   "make_node_topology_add_div_conflict",
   "make_node_topology_worked_example with a seventh flowline draining to 3",
-  "with add_div 1 -> 3, 3 has upstream flowlines ending at two nodes: raises node_topology_unrepresentable naming 3")
+  "with add_div 1 -> 3, 3 has upstream flowlines ending at two nodes: raises add_div_unrepresentable naming 3")
 
 # The worked example with 7 joining 1 at the head of 2, so with add_div 1 -> 3
 # alone the point 3 would start at is also where 7 ends.
 fixture(rbind(mnt, data.frame(id = 7L, toid = 2L)),
   "make_node_topology_add_div_confluence",
   "make_node_topology_worked_example with a seventh flowline draining to 2",
-  "with add_div 1 -> 3 and not 7 -> 3, starting 3 where 1 ends would connect 7 to 3: raises node_topology_unrepresentable naming 3")
+  "with add_div 1 -> 3 and not 7 -> 3, starting 3 where 1 ends would connect 7 to 3: raises add_div_unrepresentable naming 3")
 
 # Built with the package source in the checkout, loaded only when selected.
 mnh <- if (build("make_node_topology_new_hope")) {

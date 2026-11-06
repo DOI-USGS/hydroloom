@@ -103,7 +103,9 @@ Changes to behavior:
   twice, and where an `add_div` table would cut a `toid` connection or add
   one, where it dropped or added it. It stops where a flowline's rows
   disagree in another column, where it returned the flowline twice. The
-  `divergence` it adds is `integer` rather than `double`.
+  `divergence` it adds is `integer` rather than `double`. An `add_div` row
+  that `toid` already holds is read as the main connection it is, where it
+  coded the main path below a divergence 2.
 - `get_bridge_flowlines()` builds its node table from `id` and `toid`
   alone. On an `sf` network the geometry reached that table and repeated
   flowlines in it, so flowlines of a dendritic network, every one of which

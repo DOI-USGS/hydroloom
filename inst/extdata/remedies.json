@@ -590,18 +590,18 @@
     },
     "node_topology_present": {
       "kind": "error",
-      "message": "This network already has fromnode and tonode (class: {current}). make_node_topology() builds fromnode and tonode from toid.",
-      "message_python": "This network already gives each flowline the points at its upstream and downstream ends in fromnode and tonode (representation {current}); make_node_topology() only builds them from toid. Use the network as it is, or drop fromnode and tonode to rebuild them from toid.",
+      "message": "This network already gives each flowline the junction points (nodes) at its upstream and downstream ends in fromnode and tonode (class: {current}); make_node_topology() only builds them from toid. Use the network as it is, or drop fromnode and tonode to rebuild them from toid.",
+      "message_python": "This network already gives each flowline the junction points (nodes) at its upstream and downstream ends in fromnode and tonode (representation {current}); make_node_topology() only builds them from toid. Use the network as it is, or drop fromnode and tonode to rebuild them from toid.",
       "placeholders": {
         "current": "the representation of the input, as hy_network_type() returns it in R and representation() in Python"
       },
-      "condition": "The network already has fromnode and tonode, the identifiers of the points at each end of every flowline; make_node_topology builds them from toid and does not replace columns the network carries.",
+      "condition": "The network already has fromnode and tonode, the identifiers of the junction points (nodes) at the upstream and downstream ends of every flowline; make_node_topology builds them from toid and does not replace columns the network carries.",
       "rows": "all",
       "fix": "None needed: use the network as it is. To rebuild the nodes from toid, drop fromnode and tonode first.",
       "raised_by": ["make_node_topology"],
       "languages": ["r", "python"],
       "r_text": [
-        "This network already has fromnode and tonode (class: <type>). make_node_topology() builds fromnode and tonode from toid."
+        "This network already gives each flowline the junction points (nodes) at its upstream and downstream ends in fromnode and tonode (class: <type>); make_node_topology() only builds them from toid. Use the network as it is, or drop fromnode and tonode to rebuild them from toid."
       ],
       "r_class": "hydroloom_representation_error",
       "python_class": "RepresentationError"
@@ -623,23 +623,40 @@
     },
     "node_topology_unrepresentable": {
       "kind": "error",
-      "message": "These flowlines cannot be given one fromnode that keeps every connection to them: {rows}. A node joins every flowline that ends at it to every flowline that starts at it, so the flowlines that drain to one flowline must drain to the same set of flowlines. Correct toid, or add_div, for those connections and call again.",
+      "message": "No junction point (node) can start these flowlines without dropping a connection to them or adding one: {rows}. A node joins every flowline that ends at it to every flowline that starts at it, and the flowlines draining to each listed flowline also drain to different other flowlines, so a node table cannot hold these connections, though the network may be a true account of the river. Keep the network as an id/toid table for the functions that take one.",
       "placeholders": {
-        "rows": "the ids of the flowlines whose upstream flowlines drain to different sets of flowlines, in output row order"
+        "rows": "the ids of the flowlines whose upstream flowlines drain to different sets of flowlines, in the order of each one's first row in the input"
       },
-      "condition": "In a node table a flowline has one fromnode, and every flowline whose tonode is that node drains to every flowline starting there. The flowlines draining to each listed flowline, through toid or the add_div table, drain to different sets of flowlines, so any fromnode for it either drops one of its connections or adds one the network does not have.",
+      "condition": "In a node table a flowline has one fromnode, the junction point (node) it starts at, and every flowline whose tonode is that node drains to every flowline starting there. The flowlines draining to each listed flowline through toid also drain to different other flowlines, as where a canal leaves a river at the confluence above, so any fromnode for it either drops one of its connections or adds one the network does not have. The network can be true of the river; a node table cannot hold it.",
       "rows": "the flowlines whose upstream flowlines drain to different sets of flowlines, by id",
-      "fix": "Correct the toid or add_div connections into the listed flowlines, then call again.",
+      "fix": "None in a node table: keep the network as an id/toid table for the functions that take one.",
       "raised_by": ["make_node_topology", "get_bridge_flowlines"],
       "languages": ["r", "python"],
       "r_text": [
-        "These flowlines cannot be given one fromnode that keeps every connection to them: <rows>. A node joins every flowline that ends at it to every flowline that starts at it, so the flowlines that drain to one flowline must drain to the same set of flowlines. Correct toid, or add_div, for those connections and call again."
+        "No junction point (node) can start these flowlines without dropping a connection to them or adding one: <rows>. A node joins every flowline that ends at it to every flowline that starts at it, and the flowlines draining to each listed flowline also drain to different other flowlines, so a node table cannot hold these connections, though the network may be a true account of the river. Keep the network as an id/toid table for the functions that take one."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "add_div_unrepresentable": {
+      "kind": "error",
+      "message": "No junction point (node) can start these flowlines without dropping a connection to them or adding one: {rows}. A node joins every flowline that ends at it to every flowline that starts at it, so the flowlines draining to a listed flowline, through toid or add_div, must end at one node, and every flowline ending there must drain to it. Where add_div leaves out a flowline that ends at the same junction as one it lists, add that row, as add_toids(return_dendritic = FALSE) gives it; otherwise correct the toid or add_div rows into the listed flowlines. Then call again.",
+      "message_python": "No junction point (node) can start these flowlines without dropping a connection to them or adding one: {rows}. A node joins every flowline that ends at it to every flowline that starts at it, so the flowlines draining to a listed flowline, through toid or add_div, must end at one node, and every flowline ending there must drain to it. Where add_div leaves out a flowline that ends at the same junction as one it lists, add that row, as add_toids(network, return_dendritic=False) gives it; otherwise correct the toid or add_div rows into the listed flowlines. Then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines the add_div table diverts to that no fromnode can start, in output row order"
+      },
+      "condition": "With an add_div table each diverted flowline starts at the junction point (node) where its upstream flowlines end. For each listed flowline either its upstream flowlines, through toid or add_div, end at different nodes, or a flowline that does not drain to it ends at the node it would start at, as at a confluence where add_div names the connection from one upstream flowline and not from the other.",
+      "rows": "the flowlines the add_div table diverts to that no fromnode can start, by id",
+      "fix": "Add the add_div rows that are missing, as add_toids(return_dendritic = FALSE) gives the connections into minor paths, or correct the toid or add_div rows into the listed flowlines.",
+      "raised_by": ["make_node_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "No junction point (node) can start these flowlines without dropping a connection to them or adding one: <rows>. A node joins every flowline that ends at it to every flowline that starts at it, so the flowlines draining to a listed flowline, through toid or add_div, must end at one node, and every flowline ending there must drain to it. Where add_div leaves out a flowline that ends at the same junction as one it lists, add that row, as add_toids(return_dendritic = FALSE) gives it; otherwise correct the toid or add_div rows into the listed flowlines. Then call again."
       ],
       "python_class": "HydroloomError"
     },
     "node_topology_rows_differ": {
       "kind": "error",
-      "message": "These flowlines carry more than one value of a column other than toid, upmain, and downmain across their rows: {rows}. A node table has one row per flowline, so every row of one id holds the same value. Correct those rows, or drop the column, and call again.",
+      "message": "These flowlines carry more than one value of a column other than toid, upmain, and downmain across their rows: {rows}. The result has one row per flowline, so every row of one id must hold the same value. Correct those rows, or drop the column, and call again.",
       "placeholders": {
         "rows": "the ids of the flowlines whose rows disagree, in output row order"
       },
@@ -649,7 +666,7 @@
       "raised_by": ["make_node_topology"],
       "languages": ["r", "python"],
       "r_text": [
-        "These flowlines carry more than one value of a column other than toid, upmain, and downmain across their rows: <rows>. A node table has one row per flowline, so every row of one id holds the same value. Correct those rows, or drop the column, and call again."
+        "These flowlines carry more than one value of a column other than toid, upmain, and downmain across their rows: <rows>. The result has one row per flowline, so every row of one id must hold the same value. Correct those rows, or drop the column, and call again."
       ],
       "python_class": "HydroloomError"
     },

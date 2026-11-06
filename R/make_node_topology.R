@@ -100,11 +100,12 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
   x <- st_drop_geometry(x)
 
   if (length(unique(x$id)) != nrow(x) || isTRUE(add_div)) {
-    if (!isTRUE(add_div))
+    if (!isTRUE(add_div)) {
       stop("This network repeats id, one row per downstream connection, and ",
         "add_div is not TRUE. make_node_topology() reads such a table only ",
         "as a network that keeps every downstream connection. Call again ",
         "with add_div = TRUE.", call. = FALSE)
+    }
 
     out <- make_nondendritic_topology(x)
 
@@ -115,14 +116,16 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
       x <- select(x, -any_of(c(toid, upmain, downmain))) |>
         distinct()
 
-      differ <- unique(x$id[duplicated(x$id)])
-      if (length(differ))
+      # named in output row order, the order of each id's first row
+      differ <- unique(x$id[x$id %in% x$id[duplicated(x$id)]])
+      if (length(differ)) {
         stop("These flowlines carry more than one value of a column other ",
           "than toid, upmain, and downmain across their rows: ",
           paste(differ, collapse = ", "),
-          ". A node table has one row per flowline, so every row of one id ",
-          "holds the same value. Correct those rows, or drop the column, ",
-          "and call again.", call. = FALSE)
+          ". The result has one row per flowline, so every row of one id ",
+          "must hold the same value. Correct those rows, or drop the ",
+          "column, and call again.", call. = FALSE)
+      }
 
       x <- left_join(out, x, by = "id")
 
@@ -186,12 +189,17 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
       ups$tonode <- x$tonode[match(ups$id, x$id)]
       cand <- distinct(ups[, c(toid, tonode)])
       ends <- merge(cand, data.frame(end_id = x$id, tonode = x$tonode), by = tonode)
-      extra <- ends$toid[!paste(ends$end_id, ends$toid) %in% paste(ups$id, ups$toid)]
+      extra <- ends$toid[!paste(ends$end_id, ends$toid, sep = "\u001f") %in%
+        paste(ups$id, ups$toid, sep = "\u001f")]
       conflict <- x$id[x$id %in% c(cand$toid[duplicated(cand$toid)], extra)]
-      if (length(conflict)) stop_node_topology_unrepresentable(conflict)
+      if (length(conflict)) stop_add_div_unrepresentable(conflict)
 
-      div2 <- add_div$toid
-      div1 <- x$toid[x$id %in% add_div$id]
+      # A row toid already holds is a main connection, not a diverted one, so
+      # it neither codes its downstream flowline 2 nor makes a divergence.
+      held <- paste(add_div$id, add_div$toid, sep = "\u001f") %in%
+        paste(x$id, x$toid, sep = "\u001f")
+      div2 <- add_div$toid[!held]
+      div1 <- x$toid[x$id %in% add_div$id[!held]]
 
       # now join upstream renaming the tonode to fromnode
       x <- left_join(x, select(add_div, all_of(c(toid = toid, new_fromnode = tonode))),
@@ -203,7 +211,8 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
 
       x <- distinct(x)
 
-      x <- mutate(x, divergence = if_else(id %in% div2, 2L, if_else(id %in% div1, 1L, 0L)))
+      x <- mutate(x, divergence = if_else(.data$id %in% div2, 2L,
+        if_else(.data$id %in% div1, 1L, 0L)))
     }
   }
   if (add && !isTRUE(add_div)) {
@@ -283,17 +292,35 @@ make_nondendritic_topology <- function(x) {
 
 stop_node_topology_present <- function(x) {
 
-  hy_representation_error("This network already has fromnode and tonode ",
-    "(class: ", hy_network_type(x), "). make_node_topology() builds ",
-    "fromnode and tonode from toid.", call. = FALSE)
+  hy_representation_error("This network already gives each flowline the ",
+    "junction points (nodes) at its upstream and downstream ends in fromnode ",
+    "and tonode (class: ", hy_network_type(x), "); make_node_topology() only ",
+    "builds them from toid. Use the network as it is, or drop fromnode and ",
+    "tonode to rebuild them from toid.", call. = FALSE)
 }
 
 stop_node_topology_unrepresentable <- function(ids) {
 
-  stop("These flowlines cannot be given one fromnode that keeps every ",
-    "connection to them: ", paste(ids, collapse = ", "),
+  stop("No junction point (node) can start these flowlines without dropping ",
+    "a connection to them or adding one: ", paste(ids, collapse = ", "),
     ". A node joins every flowline that ends at it to every flowline that ",
-    "starts at it, so the flowlines that drain to one flowline must drain ",
-    "to the same set of flowlines. Correct toid, or add_div, for those ",
-    "connections and call again.", call. = FALSE)
+    "starts at it, and the flowlines draining to each listed flowline also ",
+    "drain to different other flowlines, so a node table cannot hold these ",
+    "connections, though the network may be a true account of the river. ",
+    "Keep the network as an id/toid table for the functions that take one.",
+    call. = FALSE)
+}
+
+stop_add_div_unrepresentable <- function(ids) {
+
+  stop("No junction point (node) can start these flowlines without dropping ",
+    "a connection to them or adding one: ", paste(ids, collapse = ", "),
+    ". A node joins every flowline that ends at it to every flowline that ",
+    "starts at it, so the flowlines draining to a listed flowline, through ",
+    "toid or add_div, must end at one node, and every flowline ending there ",
+    "must drain to it. Where add_div leaves out a flowline that ends at the ",
+    "same junction as one it lists, add that row, as ",
+    "add_toids(return_dendritic = FALSE) gives it; otherwise correct the ",
+    "toid or add_div rows into the listed flowlines. Then call again.",
+    call. = FALSE)
 }
