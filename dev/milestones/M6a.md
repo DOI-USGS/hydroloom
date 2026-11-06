@@ -142,3 +142,28 @@ Findings `.kiro/workflow-output/M6a-run-1/unit-5/` (`spec.md`, `style.md`; fix r
 | S-05 | verify | none | The composed docstring opens with the Rd title "To Flownetwork." and carries the roxygen's unbalanced quote (`"downmain attributes`). | Roxygen quote closed in `b787beb` (correctness); title clause added to the BACKLOG Any time roxygen row. | accept; backlog Any time |
 
 Second review: not required
+
+### REVIEW_11052026 dispositions, to_flownetwork wording, and the S-6 cases (run 2 unit 1) — 2026-11-06 — suite-v0.1.0
+
+No reader round: the edits are outside binding sections (kickoff `dev/milestones/kickoffs/M6a-run-2.md`).
+
+Diff `0f45c05`..`71d907e` · commits `190956d` (rules) `2e1af4e` (to_flownetwork.md wording) `a8b9652` (cases) `71d907e` (fix round) · Assisted-by `general-task-execution (claude-opus-5.5)` · builder `general-task-execution` (description-side unit)
+Rounds 1 review (`190956d`..`a8b9652`) + 1 fix round (`71d907e`) · verdict APPROVED · reviewers `hl-style-reviewer`
+Findings `.kiro/workflow-output/M6a-run-2/unit-1/` (`style.md`; builder notes, calls no rule decided, and fix round in `builder.md`; not committed; this table is the record)
+
+RULES B-1 and B-5 take the REVIEW_11052026 item 1 and 2 dispositions; `to_flownetwork.md` Definition and References take citations H-04 and H-05. Three cases on `hy_duplicated_id.gpkg`: `hy_capabilities_duplicated_id` (`[r]`, `r_only: hy_capabilities.md §Algorithm`), `hy_capabilities_duplicated_id_python` (`[python]`), and `add_toids_duplicated_id_has_toid` (`[r, python]`, raises `toid_already_present`). `hy_capabilities.gpkg` gains two layers, none changed; parity reads hy_capabilities 40/25/15, add_toids 36/18/0. Two BACKLOG M6 rows closed.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | verify | source NHDPlus Version 2 User Guide, PlusFlowlineVAA p. 53 | The References entry sets `UpHydroSeq` in backticks as a field name, where other entries spell fields as the Guide does; the NHDPlusV2 VAA field may be `UpHydroseq`. The Definition sentence carries the disposition's spelling and is out of scope. | Not applied (maintainer checks Guide p. 53). | record |
+| S-02 | verify | — | The page parentheticals are the first Guide page cites in any description, and two of four entries in the bullet carry pages (`UpHydroSeq`, PlusFlow) while `Divergence` and `LevelPathI` do not. The form matches the bullet's existing entries. | Not applied (no change needed). | record |
+| S-03 | verify | prose Avoid ("Name" as a verb) | The agent-authored 2026-11-06 Changes lines in `add_toids.md` and `hy_capabilities.md` say the Edge case "names it" / "names them". | Applied. "gives it" in `add_toids.md`, "lists them" in `hy_capabilities.md`. | accept |
+| S-04 | verify | — | `hy_capabilities.md` Changes 2026-11-06 "Fifteen shared cases now carry the `r_only`" drops the value the manifest header gives. | Applied. "Fifteen shared cases now carry `r_only: hy_capabilities.md §Algorithm`." | accept |
+| S-05 | verify | — | RULES B-4 "Decided under it" still counts 14 shared `hy_capabilities` cases with `r_only`; the manifest header, parity.md, and the new Changes line give 15. | Not applied; RULES B-4 is maintainer text. Item in the run's review file. | — |
+| B-01 | verify | builder call (fixture) | Both cases use `hy_duplicated_id.gpkg` (4 rows, named by both BACKLOG rows, `hy` case already `[r, python]`) rather than `loop2.gpkg`, which also ingests in R and has a `hy_capabilities` Edge case. | Call taken; reverse by pointing the cases at `loop2.gpkg` and regenerating both layers. | P-1 |
+| B-02 | verify | builder call (no `_conversions` case) | No `hy_capabilities_duplicated_id_conversions` case was added, though the dropped `_duplicated_edge` pair had one; the BACKLOG row asked for one case. | Call taken; reverse by adding the R-only `include_conversions: true` case with `r_only: hy_capabilities.md §Signature`. | P-1 |
+| B-03 | verify | builder call (RULES B-1 Decided under it) | The B-1 "Decided under it" clause ("a `to_flownetwork` edge-list connection leaving the table is `downmain` only when no inside connection of its flowline is and it is that flowline's only connection leaving") was drafted by the builder from the REVIEW_11052026 item 2 disposition line. | Call taken; reverse by deleting the clause. Item in the run's review file. | — |
+| B-04 | verify | builder call (References page form) | The `UpHydroSeq` References entry and page placement ("(PlusFlowlineVAA, p. 53; Appendix A, p. 108)", "(p. 55)") take their pages from the REVIEW_11052026 citation dispositions; the parenthetical form is the builder's. | Call taken; reverse by moving the pages or dropping the `UpHydroSeq` entry. | P-1 |
+| B-05 | verify | builder call (Edge-case and Changes edits) | Edge-case and Changes edits in `hy_capabilities.md` and `add_toids.md` naming the new cases were not in the brief; made under P-2, outside binding sections. | Call taken; reverse by reverting those hunks in `a8b9652`. | P-2 |
+
+Second review: not required
