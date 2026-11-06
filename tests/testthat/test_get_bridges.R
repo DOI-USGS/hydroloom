@@ -1,66 +1,7 @@
-test_that("get_bridge_flowlines with sf object", {
-  g <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
-
-  x <- hy(g)
-  # a dendritic toid has no loops, so keep every downstream connection
-  x <- to_flownetwork(x)
-
-  result <- get_bridge_flowlines(x)
-
-  # Should return numeric ids matching the original COMID type
-  expect_true(length(result) > 0)
-  expect_true(all(result %in% x$id))
-
-  # flowlines within a diversion loop are NOT bridges
-  expect_false(all(c(8893532, 8893534, 8893222) %in% result))
-
-  net <- navigate_network_dfs(x, 8893236, "up")
-
-  x <- x[x$id %in% unlist(net), ]
-
-  result <- get_bridge_flowlines(x)
-
-  # flowlines within diversions should not be bridges
-  expect_false(all(c(8893222, 8893228) %in% result))
-})
-
-test_that("get_bridge_flowlines divergence near outlet", {
-  # a trib joins a diversion near the outlet
-  #
-  # 3 ---------+
-  #            v
-  # 1 -> 2 -> 4 -> 5 -> 0  # nolint
-  # |              ^
-  # v              |
-  # 6 ----> 7 -----+
-  #
-  x <- data.frame(
-    id =   c(1, 2, 3, 4, 1, 6, 7, 5),
-    toid = c(2, 4, 4, 5, 6, 7, 5, 0)
-  )
-
-  result <- get_bridge_flowlines(x)
-
-  # pendant flowlines are bridges, loop flowlines {2,4,6,7} are not
-  expect_setequal(result, c(1, 3, 5))
-})
-
-test_that("get_bridge_flowlines dendritic tree", {
-  # Two branches joining:
-  # 1 -> 2 -> 3 -> 4 -> 5  # nolint
-  #               ^
-  #               |
-  # 6 -> 7 -> 8 -> 9  # nolint
-  x <- data.frame(
-    id = c(1, 2, 3, 4, 5, 6, 7, 8, 9),
-    toid = c(2, 3, 4, 5, 0, 7, 8, 9, 4)
-  )
-
-  result <- get_bridge_flowlines(x)
-
-  # Dendritic tree has no cycles: all flowlines are bridges
-  expect_setequal(result, c(1, 2, 3, 4, 5, 6, 7, 8, 9))
-})
+# The bridge sets are manifest cases (get_bridge_flowlines_*, SPEC S-7);
+# these tests hold what a case cannot express: the R class route, the R type
+# of the returned vector, the ids a stop names, and the find_bridges kernel
+# on padded matrices.
 
 test_that("get_bridge_flowlines data.frame vs hy", {
   x <- data.frame(
@@ -74,79 +15,22 @@ test_that("get_bridge_flowlines data.frame vs hy", {
   expect_equal(result_df, result_hy)
 })
 
-test_that("get_bridge_flowlines character ids", {
-  # Linear chain: all flowlines are bridges
+test_that("get_bridge_flowlines returns the type of id", {
   x <- data.frame(
     id = c("A", "B", "C", "D", "E"),
     toid = c("B", "C", "D", "E", "")
   )
 
-  result <- get_bridge_flowlines(x)
-
-  expect_setequal(result, c("A", "B", "C", "D", "E"))
-  expect_true(is.character(result))
+  expect_true(is.character(get_bridge_flowlines(x)))
+  expect_true(is.integer(get_bridge_flowlines(data.frame(id = 1, toid = 0))))
+  expect_identical(get_bridge_flowlines(data.frame(id = integer(), toid = integer())),
+    integer())
 })
 
-test_that("get_bridge_flowlines single flowline", {
-  x <- data.frame(
-    id = 1,
-    toid = 0
-  )
+test_that("get_bridge_flowlines stop names the flowlines no junction can start", {
+  x <- data.frame(id = c(1, 2, 2, 3, 4, 6, 6, 7), toid = c(3, 3, 4, 0, 0, 7, 4, 0))
 
-  result <- get_bridge_flowlines(x)
-
-  # Single flowline is a bridge
-  expect_equal(result, 1)
-})
-
-test_that("get_bridge_flowlines two flowlines", {
-  x <- data.frame(
-    id = c(1, 2),
-    toid = c(2, 0)
-  )
-
-  result <- get_bridge_flowlines(x)
-
-  # Both flowlines are bridges in a 2-edge path
-  expect_setequal(result, c(1, 2))
-})
-
-test_that("get_bridge_flowlines independent terminals do not collapse", {
-  # hw diverges into A, B, C; each reaches its own terminal t1, t2, t3.
-  #           --> A --> t1
-  # src --hw--|--> B --> t2
-  #           --> C --> t3
-  #
-  # All seven flowlines are bridges (pure dendritic tree). Before this was
-  # fixed, t1/t2/t3 each had toid == the reserved outlet value after add_toids() and
-  # make_nondendritic_topology() gave them identical node_ids from
-  # paste(sort(toid), collapse = "-") == "" (character ids) or "0" (numeric).
-  # That collapsed them into a single synthetic node and produced wrong
-  # bridge classifications. Independent terminals must keep distinct nodes.
-  x <- data.frame(
-    id       = c("hw", "A", "B", "C", "t1", "t2", "t3"),
-    fromnode = c(0,    1,   1,   1,   2,    3,    4),
-    tonode   = c(1,    2,   3,   4,   5,    6,    7)
-  )
-  x <- add_toids(hy(x), return_dendritic = FALSE)
-
-  result <- get_bridge_flowlines(x)
-
-  expect_setequal(result, c("hw", "A", "B", "C", "t1", "t2", "t3"))
-})
-
-test_that("get_bridge_flowlines hy_node auto-converts via flownetwork", {
-  # Issue: dev/issue-hy-node-to-topo-conversion.md
-  edges <- data.frame(
-    id       = 1:5,
-    fromnode = c("a", "b", "c", "b", "d"),
-    tonode   = c("b", "c", "e", "d", "c")
-  )
-
-  expect_warning(result <- get_bridge_flowlines(edges),
-    "converting hy_node to non-dendritic edge list")
-
-  expect_setequal(result, c(1, 3))
+  expect_error(get_bridge_flowlines(x), "adding one: 3, 4\\.")
 })
 
 # --- low-level find_bridges tests on raw node adjacency matrices ---

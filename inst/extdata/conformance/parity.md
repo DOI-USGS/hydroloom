@@ -27,3 +27,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `to_flownetwork` | `to_flownetwork` | r, python | 25 | 7 | 0 |
 | `make_node_topology` | `make_node_topology` | r, python | 51 | 0 | 0 |
 | `subset_network` | `subset_network` | r, python | 40 | 0 | 0 |
+| `get_bridge_flowlines` | `get_bridge_flowlines` | r | 28 | 0 | 0 |

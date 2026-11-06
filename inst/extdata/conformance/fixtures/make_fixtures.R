@@ -1747,6 +1747,89 @@ fixture(data.frame(id = as.integer(nh$COMID), fromnode = as.integer(nh$FromNode)
   "new_hope fixture COMID, FromNode, ToNode, Divergence as id, fromnode, tonode, divergence",
   "the real network: 8893420 (roxygen example) has no missed diversion; above 8894322 a minor path leaves and rejoins below it, so the whole network is returned")
 
+# Function fixtures: get_bridge_flowlines (algorithms/get_bridge_flowlines.md)
+
+# The worked example, a flownetwork: 1 divides into the main path 2 and the
+# minor path 6; 2 and the tributary 3 join above 4; the minor path 6 -> 7
+# rejoins at the head of the outlet 5. 2, 4, 6, 7 form the loop the
+# divergence and its rejoining make; 1, 3, and 5 are bridges.
+gbf <- data.frame(
+  id = c(1L, 1L, 2L, 3L, 4L, 6L, 7L, 5L),
+  toid = c(2L, 6L, 4L, 4L, 5L, 7L, 5L, 0L))
+
+fixture(gbf, "get_bridge_flowlines_worked_example",
+  "synthetic; the worked example in algorithms/get_bridge_flowlines.md (tests/testthat/test_get_bridges.R \"divergence near outlet\")",
+  "a divergence at 1 rejoining at the head of 5: the loop 2, 4, 6, 7 holds no bridge; 1, 3, 5 are bridges",
+  "I-6")
+
+# A fixed permutation, no seed (D-15).
+fixture(gbf[c(8, 7, 4, 1, 5, 3, 6, 2), ], "get_bridge_flowlines_worked_example_shuffled",
+  "get_bridge_flowlines_worked_example with rows reordered 8, 7, 4, 1, 5, 3, 6, 2",
+  "the same bridges, returned in order of each flowline's first row: 5, 3, 1",
+  c("D-7", "D-14", "D-15"))
+
+gbf_lines <- list(c(0, 4000, 0, 3000), c(0, 4000, 1000, 3000), c(0, 3000, 0, 2000),
+  c(-1000, 3000, 0, 2000), c(0, 2000, 0, 1000), c(1000, 3000, 1000, 2000),
+  c(1000, 2000, 0, 1000), c(0, 1000, 0, 0))
+
+fixture(sf::st_sf(gbf, geom = lines_5070(gbf_lines)), "get_bridge_flowlines_lines",
+  "get_bridge_flowlines_worked_example with a line per row; the two rows of 1 carry different lines",
+  "geometry is not read: the bridges of the worked example, 1, 3, 5",
+  "I-6")
+
+fixture(data.frame(id = 1:9, toid = c(2L, 3L, 4L, 5L, 0L, 7L, 8L, 9L, 4L)),
+  "get_bridge_flowlines_dendritic",
+  "synthetic (roxygen example of get_bridge_flowlines; tests/testthat/test_get_bridges.R \"dendritic tree\")",
+  "a dendritic toid, two branches joining at 4: every flowline is a bridge",
+  "I-4")
+
+fixture(data.frame(id = c("A", "B", "C", "D", "E"), toid = c("B", "C", "D", "E", "")),
+  "get_bridge_flowlines_character",
+  "synthetic (tests/testthat/test_get_bridges.R \"character ids\")",
+  "TEXT identifiers, a chain to the outlet E marked \"\": every flowline is a bridge",
+  c("I-1", "I-4"))
+
+fixture(data.frame(id = c(1L, 1L, 2L, 3L, 4L, 5L, 6L), toid = c(2L, 3L, 4L, 4L, 0L, 6L, 0L)),
+  "get_bridge_flowlines_two_networks",
+  "synthetic",
+  "two unconnected networks, a braid 1 -> {2, 3} -> 4 and a chain 5 -> 6: the bridges of each, 1, 4, 5, 6",
+  "I-6")
+
+fixture(data.frame(id = c("hw", "hw", "hw", "A", "B", "C", "t1", "t2", "t3"),
+  toid = c("A", "B", "C", "t1", "t2", "t3", "", "", "")),
+  "get_bridge_flowlines_terminals",
+  "synthetic (tests/testthat/test_get_bridges.R \"independent terminals do not collapse\"), as an id, toid edge list",
+  "hw divides into A, B, C, each draining to its own terminal t1, t2, t3: terminals end at junctions of their own, so all seven are bridges",
+  c("I-4", "I-6"))
+
+fixture(data.frame(id = c(1L, 1L, 2L), toid = c(1L, 2L, 0L)),
+  "get_bridge_flowlines_self_loop",
+  "synthetic",
+  "1 drains to itself and to 2: a flowline starting and ending at one junction is never a bridge; 2 is",
+  "I-6")
+
+fixture(data.frame(id = integer(), toid = integer()),
+  "get_bridge_flowlines_zero_rows",
+  "synthetic",
+  "I-11 zero rows: zero identifiers, typed",
+  "I-11")
+
+fixture(data.frame(id = c(1L, 2L, 2L, 3L, 4L), toid = c(3L, 3L, 4L, 0L, 0L)),
+  "get_bridge_flowlines_unrepresentable",
+  "synthetic",
+  "1 and 2 drain to 3, and 2 also to 4: no junction can start 3 (bridge_junctions_unrepresentable, naming 3)",
+  "I-6")
+
+fixture(data.frame(id = 1:5, fromnode = c(1L, 2L, 3L, 2L, 4L), tonode = c(2L, 3L, 5L, 4L, 3L)),
+  "get_bridge_flowlines_nodes",
+  "synthetic (tests/testthat/test_get_bridges.R \"hy_node auto-converts via flownetwork\")",
+  "a node table without divergence: 2 and 4 leave node 2 and rejoin at node 3, so 2, 4, 5 are a loop; 1 and 3 are bridges, with the node_to_flownetwork_no_main warning")
+
+fixture(data.frame(id = 1:4, fromnode = c(1L, 1L, 2L, 2L), tonode = c(2L, 2L, 3L, 3L)),
+  "get_bridge_flowlines_nodes_shared_ends",
+  "synthetic",
+  "a node table whose headwaters 1, 2 share both nodes and whose outlets 3, 4 share both nodes: junctions are rebuilt from toid, where each headwater starts and each outlet ends at its own, so all four are bridges")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet
