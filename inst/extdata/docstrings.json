@@ -1802,7 +1802,7 @@
   "subset_network": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "outlet": "identifier of the outlet flowpath, or a vector of them, to subset upstream from.",
+      "outlet": "identifier of the outlet flowpath, or several, to subset upstream from. With several, the subset holds every flowpath that any one of them returns alone.",
       "only_up": "logical if `TRUE`, only upstream navigation is used and any missed diversion connections are disconnected. If `FALSE` (default), nested endorheic basins reachable through diversions are also included."
     },
     "description": "Subsets a network to features upstream of a given outlet. For non-dendritic networks, the function identifies flowpaths connected to the upstream basin via fromnode/tonode that are not reachable by upstream navigation alone. This is useful for networks where an upstream navigation returns a basin that contains a nested basin (closed or intersecting) connected through diversions. If `only_up` is `FALSE`, those nested basins are captured by navigating downstream from missed diversions to find their outlets, then navigating upstream from those outlets.\n\nNote: If a diversion leaves a basin entirely, the subset will include the entire basin upstream of where the diversion terminates. this function will return both closed basins and intersecting basins.",
@@ -1814,7 +1814,7 @@
   "subset_network.data.frame": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "outlet": "identifier of the outlet flowpath, or a vector of them, to subset upstream from.",
+      "outlet": "identifier of the outlet flowpath, or several, to subset upstream from. With several, the subset holds every flowpath that any one of them returns alone.",
       "only_up": "logical if `TRUE`, only upstream navigation is used and any missed diversion connections are disconnected. If `FALSE` (default), nested endorheic basins reachable through diversions are also included."
     },
     "description": "Subsets a network to features upstream of a given outlet. For non-dendritic networks, the function identifies flowpaths connected to the upstream basin via fromnode/tonode that are not reachable by upstream navigation alone. This is useful for networks where an upstream navigation returns a basin that contains a nested basin (closed or intersecting) connected through diversions. If `only_up` is `FALSE`, those nested basins are captured by navigating downstream from missed diversions to find their outlets, then navigating upstream from those outlets.\n\nNote: If a diversion leaves a basin entirely, the subset will include the entire basin upstream of where the diversion terminates. this function will return both closed basins and intersecting basins.",
@@ -1826,7 +1826,7 @@
   "subset_network.hy": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "outlet": "identifier of the outlet flowpath, or a vector of them, to subset upstream from.",
+      "outlet": "identifier of the outlet flowpath, or several, to subset upstream from. With several, the subset holds every flowpath that any one of them returns alone.",
       "only_up": "logical if `TRUE`, only upstream navigation is used and any missed diversion connections are disconnected. If `FALSE` (default), nested endorheic basins reachable through diversions are also included."
     },
     "description": "Subsets a network to features upstream of a given outlet. For non-dendritic networks, the function identifies flowpaths connected to the upstream basin via fromnode/tonode that are not reachable by upstream navigation alone. This is useful for networks where an upstream navigation returns a basin that contains a nested basin (closed or intersecting) connected through diversions. If `only_up` is `FALSE`, those nested basins are captured by navigating downstream from missed diversions to find their outlets, then navigating upstream from those outlets.\n\nNote: If a diversion leaves a basin entirely, the subset will include the entire basin upstream of where the diversion terminates. this function will return both closed basins and intersecting basins.",
@@ -1838,7 +1838,7 @@
   "subset_network.hy_flownetwork": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "outlet": "identifier of the outlet flowpath, or a vector of them, to subset upstream from.",
+      "outlet": "identifier of the outlet flowpath, or several, to subset upstream from. With several, the subset holds every flowpath that any one of them returns alone.",
       "only_up": "logical if `TRUE`, only upstream navigation is used and any missed diversion connections are disconnected. If `FALSE` (default), nested endorheic basins reachable through diversions are also included."
     },
     "description": "Subsets a network to features upstream of a given outlet. For non-dendritic networks, the function identifies flowpaths connected to the upstream basin via fromnode/tonode that are not reachable by upstream navigation alone. This is useful for networks where an upstream navigation returns a basin that contains a nested basin (closed or intersecting) connected through diversions. If `only_up` is `FALSE`, those nested basins are captured by navigating downstream from missed diversions to find their outlets, then navigating upstream from those outlets.\n\nNote: If a diversion leaves a basin entirely, the subset will include the entire basin upstream of where the diversion terminates. this function will return both closed basins and intersecting basins.",
@@ -1850,7 +1850,7 @@
   "subset_network.hy_node": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "outlet": "identifier of the outlet flowpath, or a vector of them, to subset upstream from.",
+      "outlet": "identifier of the outlet flowpath, or several, to subset upstream from. With several, the subset holds every flowpath that any one of them returns alone.",
       "only_up": "logical if `TRUE`, only upstream navigation is used and any missed diversion connections are disconnected. If `FALSE` (default), nested endorheic basins reachable through diversions are also included."
     },
     "description": "Subsets a network to features upstream of a given outlet. For non-dendritic networks, the function identifies flowpaths connected to the upstream basin via fromnode/tonode that are not reachable by upstream navigation alone. This is useful for networks where an upstream navigation returns a basin that contains a nested basin (closed or intersecting) connected through diversions. If `only_up` is `FALSE`, those nested basins are captured by navigating downstream from missed diversions to find their outlets, then navigating upstream from those outlets.\n\nNote: If a diversion leaves a basin entirely, the subset will include the entire basin upstream of where the diversion terminates. this function will return both closed basins and intersecting basins.",
@@ -1862,7 +1862,7 @@
   "subset_network.hy_topo": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "outlet": "identifier of the outlet flowpath, or a vector of them, to subset upstream from.",
+      "outlet": "identifier of the outlet flowpath, or several, to subset upstream from. With several, the subset holds every flowpath that any one of them returns alone.",
       "only_up": "logical if `TRUE`, only upstream navigation is used and any missed diversion connections are disconnected. If `FALSE` (default), nested endorheic basins reachable through diversions are also included."
     },
     "description": "Subsets a network to features upstream of a given outlet. For non-dendritic networks, the function identifies flowpaths connected to the upstream basin via fromnode/tonode that are not reachable by upstream navigation alone. This is useful for networks where an upstream navigation returns a basin that contains a nested basin (closed or intersecting) connected through diversions. If `only_up` is `FALSE`, those nested basins are captured by navigating downstream from missed diversions to find their outlets, then navigating upstream from those outlets.\n\nNote: If a diversion leaves a basin entirely, the subset will include the entire basin upstream of where the diversion terminates. this function will return both closed basins and intersecting basins.",

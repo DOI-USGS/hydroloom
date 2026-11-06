@@ -27,8 +27,9 @@ NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), ar
 renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
 source names hydroloom knows.}
 
-\item{outlet}{identifier of the outlet flowpath, or a vector of them, to
-subset upstream from.}
+\item{outlet}{identifier of the outlet flowpath, or several, to subset
+upstream from. With several, the subset holds every flowpath that any one
+of them returns alone.}
 
 \item{only_up}{logical if \code{TRUE}, only upstream navigation is used and
 any missed diversion connections are disconnected. If \code{FALSE} (default),

@@ -122,11 +122,13 @@ Changes to behavior:
   On a flownetwork it stopped with "evaluation nested too deeply"; one
   that carries `fromnode` and `tonode` now runs on its own `toid`, as a
   `toid` table carrying them does, and one without them stops. With more
-  than one outlet, a flowline below an outlet could be taken for a
-  missed diversion, bringing in the basin below it; it no longer is. A
-  flowline with no `fromnode` was taken to start where a flowline with no
-  `tonode` ends; it no longer is, as in `add_toids()`. An
-  outlet that is not an `id` stops naming it, and the representation
+  than one outlet, the subset is now every flowline that any one outlet
+  keeps alone: a flowline below an outlet could be taken for a missed
+  diversion, bringing in the basin of the river it drains to, and a
+  missed diversion starting where an outlet upstream of another ends was
+  left out. A flowline with no `fromnode` was taken to start where a
+  flowline with no `tonode` ends; it no longer is, as in `add_toids()`.
+  An outlet that is not an `id` stops naming it, and the representation
   stop takes its text from the shared remedies catalog. The `only_up`
   message counts flowlines, not rows.
 
