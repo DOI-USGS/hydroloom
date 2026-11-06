@@ -1405,3 +1405,252 @@ def subset_network(
         )
 
     return _hy_reverse(out, names)
+
+
+# The values that are no name (add_levelpaths.md Algorithm step 4).
+_NO_NAME = ["", " ", "-1", -1]
+
+
+def _name_codes(values: pd.Series) -> NDArray[np.int64]:
+    """Give each distinct name a code, -1 where there is no name (step 4).
+
+    A missing value, ``""``, ``" "`` and ``-1`` (text or number) are no name;
+    every other value is a name, compared by value.
+    """
+    names = values.astype(object).to_numpy(dtype=object, copy=True)
+    blank = pd.isna(names) | pd.Series(names, dtype=object).isin(_NO_NAME).to_numpy()
+    names[blank] = None
+    codes, _ = pd.factorize(names)
+    result: NDArray[np.int64] = codes.astype(np.int64)
+
+    return result
+
+
+def _main_rows(net: pd.DataFrame) -> NDArray[np.bool_]:
+    """Return the rows that are a flowline's main downstream connection (step 5).
+
+    A connection is minor where its ``toid`` is a flowline coded ``divergence``
+    greater than 1; a missing ``divergence`` is not minor. A flowline with two
+    or more rows keeps the one that is not minor, and stops if there is not
+    exactly one. A flowline with one row keeps it and warns when it is minor.
+    """
+    codes, uniques = pd.factorize(net["id"])
+    k = len(uniques)
+    target = uniques.get_indexer(net["toid"])
+    inside = target >= 0
+    _, first = np.unique(codes, return_index=True)
+    by_id = _numbers(net["divergence"])[first]
+
+    down = np.full(len(net), np.nan)
+    down[inside] = by_id[target[inside]]
+    with np.errstate(invalid="ignore"):
+        minor = down > 1
+
+    rows = np.bincount(codes, minlength=k)[codes]
+    mains = np.bincount(codes[~minor], minlength=k)[codes]
+    toids = net["toid"].to_numpy(dtype=object)
+
+    def named(chosen: NDArray[np.bool_]) -> str:
+        return _join([t for t in dict.fromkeys(toids[chosen].tolist()) if t != ""])
+
+    invalid = (rows >= 2) & (mains != 1)
+    if invalid.any():
+        raise HydroloomError(msg("divergence_coding_invalid", rows=named(invalid)))
+    lone = minor & (rows == 1)
+    if lone.any():
+        warnings.warn(
+            msg("divergence_minor_only_path", rows=named(lone)),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+
+    keep: NDArray[np.bool_] = ~(minor & (rows >= 2))
+
+    return keep
+
+
+def _put_column(out: pd.DataFrame, name: str, values: pd.Series) -> pd.DataFrame:
+    # An input column of the name is replaced in its place; a new one is
+    # appended before the geometry (D-14).
+    if name in out.columns:
+        out[name] = values
+
+        return out
+
+    return _insert_computed(out, name, values)
+
+
+def _levelpath_topo_sort(net: pd.DataFrame) -> NDArray[np.int32]:
+    # add_topo_sort on the input as given, a flownetwork included; the value
+    # of each flowline from its first sorted row (step 5).
+    pair = pd.DataFrame(net[["id", "toid"]])
+    ordered = _add_topo_sort_impl(pair, outlets=None).drop_duplicates("id")
+    at = pd.Index(ordered["id"]).get_indexer(net["id"])
+    values: NDArray[np.int32] = ordered["topo_sort"].to_numpy(dtype=np.int32)[at]
+
+    return values
+
+
+def _as_count(values: pd.Series) -> pd.Series:
+    # A supplied topo_sort of whole numbers within 32 bits is a count, int32
+    # (I-9); any other column is returned as it arrived.
+    types = pd.api.types
+    if not types.is_numeric_dtype(values) or types.is_bool_dtype(values):
+        return values
+    number = values.to_numpy(dtype=np.float64, na_value=np.nan)
+    whole = np.isfinite(number).all() and (np.mod(number, 1) == 0).all()
+    if whole and (np.abs(number) <= np.iinfo(np.int32).max).all():
+        return values.astype(np.int32)
+
+    return values
+
+
+def _zero_row_levelpaths(net: pd.DataFrame) -> pd.DataFrame:
+    # Step 2: the three columns, typed, with no rows (I-11).
+    out = net.reset_index(drop=True)
+    empty = pd.Series([], index=out.index, dtype=object)
+    out = _put_column(out, "levelpath_outlet_id", empty)
+    if "topo_sort" not in out.columns:
+        out = _put_column(
+            out, "topo_sort", pd.Series([], index=out.index, dtype=np.int32)
+        )
+    else:
+        out = _put_column(out, "topo_sort", _as_count(out["topo_sort"]))
+
+    return _put_column(out, "levelpath", empty)
+
+
+def _add_levelpaths_impl(
+    net: pd.DataFrame,
+    *,
+    name_col: str,
+    weight_col: str,
+    weight_label: str,
+    override_factor: float | None,
+) -> pd.DataFrame:
+    """Assign level paths on a topo or flownetwork frame (add_levelpaths.md).
+
+    Rows come back in input order (D-14), the main connection of a flowline
+    only where ``id`` repeats.
+    """
+    # Step 3: divergence first, then the weights.
+    if not net["id"].is_unique and "divergence" not in net.columns:
+        raise HydroloomError(msg("divergence_required"))
+    weight = _numbers(net[weight_col])
+    missing = np.isnan(weight)
+    if missing.any():
+        flowlines = net["id"].to_numpy(dtype=object)[missing]
+        absent = list(dict.fromkeys(flowlines.tolist()))
+        raise HydroloomError(
+            msg("weight_missing", column=weight_label, rows=_join(absent))
+        )
+    if len(net) == 0:
+        return _zero_row_levelpaths(net)
+
+    # Step 5: topo_sort, then the dendritic network, one row per flowline.
+    computed = "topo_sort" not in net.columns
+    topo: Any = _levelpath_topo_sort(net) if computed else net["topo_sort"].to_numpy()
+    keep = np.ones(len(net), dtype=bool) if net["id"].is_unique else _main_rows(net)
+    rows = np.flatnonzero(keep)
+    out = net.iloc[rows].reset_index(drop=True)
+    topo, weight = topo[rows], weight[rows]
+
+    # Priority: the name against the name of the flowline it drains to.
+    n = len(out)
+    ids = out["id"].to_numpy(dtype=object)
+    down = pd.Index(ids).get_indexer(out["toid"])
+    inside = down >= 0
+    code = _name_codes(out[name_col])
+    priority = np.full(n, 3, dtype=np.int64)
+    priority[code >= 0] = 2
+    priority[inside & (code >= 0) & (code == code[np.maximum(down, 0)])] = 1
+
+    # Step 6.
+    if override_factor is not None:
+        weight[priority == 1] *= float(override_factor)
+        priority[:] = 1
+
+    # Steps 7 and 8: the upstream CSR, ranked by identifier byte order.
+    rank = _byte_rank(ids)
+    indptr, indices, _ = csr.from_edges(
+        down[inside].astype(np.int64),
+        np.flatnonzero(inside).astype(np.int64),
+        n,
+        rank,
+    )
+    outlet = sequential.level_paths(indptr, indices, priority, weight, rank)
+
+    # Step 9: the topo_sort and id of each level path's outlet.
+    text = np.asarray(_identifier_values(pd.Series(topo), "topo_sort"), dtype=object)
+    outlet_id = pd.Series(ids[outlet], index=out.index, dtype=object)
+    levelpath = pd.Series(text[outlet], index=out.index, dtype=object)
+    out = _put_column(out, "levelpath_outlet_id", outlet_id)
+    if computed:
+        out = _put_column(
+            out, "topo_sort", pd.Series(topo, index=out.index, dtype=np.int32)
+        )
+    else:
+        out = _put_column(out, "topo_sort", _as_count(out["topo_sort"]))
+
+    return _put_column(out, "levelpath", levelpath)
+
+
+@requires(
+    Representation.TOPO,
+    Representation.FLOWNETWORK,
+    convert={Representation.NODE: _node_to_topo},
+    via={Representation.NODE: "add_toids"},
+)
+@doc("add_levelpaths")
+def add_levelpaths(
+    network: pd.DataFrame,
+    name_attribute: str,
+    weight_attribute: str,
+    override_factor: float | None = None,
+) -> pd.DataFrame:
+    """Add level paths.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_levelpaths
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3],
+    ...         "toid": [3, 3, 0],
+    ...         "topo_sort": [3, 2, 1],
+    ...         "name": ["A", "B", "A"],
+    ...         "weight": [1.0, 5.0, 9.0],
+    ...     }
+    ... )
+    >>> out = add_levelpaths(net, "name", "weight")
+    >>> out["levelpath"].tolist()
+    ['1', '2', '1']
+    >>> out["levelpath_outlet_id"].tolist()
+    ['3', '2', '3']
+    """
+    df, names = _as_hy(network)
+    # The attributes align as the table does (Signature); an alias or a hy
+    # name reads the same column.
+    name_col = names.get(name_attribute, name_attribute)
+    weight_col = names.get(weight_attribute, weight_attribute)
+    if name_col not in df.columns:
+        raise KeyError(name_attribute)
+    if weight_col not in df.columns:
+        raise KeyError(weight_attribute)
+
+    native = {
+        Representation.TOPO: _add_levelpaths_impl,
+        Representation.FLOWNETWORK: _add_levelpaths_impl,
+    }
+    out: pd.DataFrame = _route(
+        df,
+        add_levelpaths,
+        native,
+        name_col=name_col,
+        weight_col=weight_col,
+        weight_label=weight_attribute,
+        override_factor=override_factor,
+    )
+
+    return _hy_reverse(out, names)

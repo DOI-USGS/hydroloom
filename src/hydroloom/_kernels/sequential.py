@@ -1,4 +1,4 @@
-"""Named sequential kernels (SPEC K-6, K-7): the many-start DFS and bridges.
+"""Named sequential kernels (SPEC K-6, K-7): the many-start DFS, bridges, level paths.
 
 Below the frame boundary (K-1, K-9). Each kernel here carries the signature
 its algorithm description states, the same in both languages (K-6, K-10).
@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["dfs_paths", "find_bridges"]
+__all__ = ["dfs_paths", "find_bridges", "level_paths"]
 
 # The stack entry that marks a break (navigate_network_dfs.md Algorithm step 6,
 # K-4: -1, never 0).
@@ -204,3 +204,80 @@ def find_bridges(
                     bridge[e] = True
 
     return np.flatnonzero(np.asarray(bridge, dtype=bool)).astype(np.int64)
+
+
+def level_paths(
+    indptr: NDArray[np.int64],
+    indices: NDArray[np.int64],
+    priority: NDArray[np.int64],
+    weight: NDArray[np.float64],
+    id_rank: NDArray[np.int64],
+) -> NDArray[np.int64]:
+    """Return the outlet of the level path each position is on.
+
+    add_levelpaths.md Signature and Algorithm step 8. The main upstream
+    flowline of position ``i`` is the member ``j`` of its range with the
+    smallest ``priority[j]``; among those the largest ``weight[j]``, compared
+    exactly; among those the smallest ``id_rank[j]``. The third key is
+    distinct across positions, so the choice does not depend on the order
+    within a range. A level path starts at a position that is no position's
+    main upstream flowline and continues upstream through main upstream
+    flowlines until a position with an empty range.
+
+    Parameters
+    ----------
+    indptr, indices : NDArray[np.int64]
+        The upstream graph in CSR: the range of position ``i`` holds the
+        positions whose downstream flowline is ``i``. Each position is in at
+        most one range.
+    priority : NDArray[np.int64]
+        Length n, the name tier of each position (1, 2 or 3; smaller wins).
+    weight : NDArray[np.float64]
+        Length n, no missing value (larger wins).
+    id_rank : NDArray[np.int64]
+        Length n, the 0-based rank of each identifier in byte order, all
+        distinct (smaller wins).
+
+    Returns
+    -------
+    outlet : NDArray[np.int64]
+        Length n, the position of the most downstream flowline on each
+        position's level path. A position on a cycle, which no start
+        reaches, is its own outlet.
+    """
+    ptr = np.asarray(indptr, dtype=np.int64)
+    members = np.asarray(indices, dtype=np.int64)
+    n = len(ptr) - 1
+
+    # Main upstream flowline of each position, -1 where the range is empty
+    # (K-4). One stable sort on (owner, priority, -weight, id_rank).
+    main = np.full(n, -1, dtype=np.int64)
+    if len(members):
+        owner = np.repeat(np.arange(n, dtype=np.int64), np.diff(ptr))
+        order = np.lexsort(
+            (
+                np.asarray(id_rank, dtype=np.int64)[members],
+                -np.asarray(weight, dtype=np.float64)[members],
+                np.asarray(priority, dtype=np.int64)[members],
+                owner,
+            )
+        )
+        owner, members = owner[order], members[order]
+        first = np.ones(len(owner), dtype=bool)
+        first[1:] = owner[1:] != owner[:-1]
+        main[owner[first]] = members[first]
+
+    # A position is the start of its level path unless it is a main upstream
+    # flowline; walk upstream from every start one step at a time.
+    chosen = np.zeros(n, dtype=bool)
+    chosen[main[main >= 0]] = True
+    outlet = np.arange(n, dtype=np.int64)
+    front = np.flatnonzero(~chosen).astype(np.int64)
+    origin = front.copy()
+    while len(front):
+        up = main[front]
+        reached = up >= 0
+        front, origin = up[reached], origin[reached]
+        outlet[front] = origin
+
+    return outlet
