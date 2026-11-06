@@ -13,8 +13,9 @@
 #'
 #' `divergence` holds 0, 1, or 2: 0 where there is only one downstream
 #' connection, 1 for the main connection downstream of a diversion, and 2 for
-#' a secondary connection downstream of a diversion. `levelpath` is an integer
-#' with one and only one matching value upstream at each confluence.
+#' a secondary connection downstream of a diversion. `levelpath` is an
+#' identifier, integer or, beyond 32 bits, character, with one and only one
+#' matching value upstream at each confluence.
 #'
 #' @return data.frame "id", "toid", "upmain" and "downmain" attributes. A check
 #' is run to ensure upmain and downmain are valid with at most one upmain

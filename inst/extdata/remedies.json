@@ -94,18 +94,18 @@
     },
     "weight_missing": {
       "kind": "error",
-      "message": "Column {column} is missing on these flowlines: {rows}. add_levelpaths() follows the heavier flowline where flowlines join, so every flowline needs a weight. Give each listed flowline a weight, then call again.",
+      "message": "Column {column} has no value on these flowlines: {rows}. Where flowlines join and their names do not decide, add_levelpaths() follows the one with the larger weight, so every flowline needs a weight. Give each listed flowline a weight, then call again.",
       "placeholders": {
         "column": "the weight column, as the caller named it",
-        "rows": "the ids of the flowlines whose weight is missing, each once, in the order of each one's first row in the input"
+        "rows": "the ids of the flowlines with no value in the weight column, each once, in the order of each one's first row in the input"
       },
-      "condition": "add_levelpaths() reads weight_attribute on every flowline to choose, where flowlines join, which one continues the river when names do not decide, and the value is missing on one or more flowlines. The stop is raised whether or not the weight would decide a confluence (SPEC S-6).",
-      "rows": "the flowlines whose weight is missing, by id",
-      "fix": "Give each listed flowline a weight, then call again.",
+      "condition": "The weight_attribute column is present, but one or more flowlines have no value in it. Where flowlines join and their names do not decide which one continues the river, add_levelpaths() follows the one with the larger weight, so it reads the weight on every flowline. The stop is raised whether or not the weight would decide a confluence (SPEC S-6).",
+      "rows": "the flowlines with no weight value, by id",
+      "fix": "Give each listed flowline a value in the weight column, then call again.",
       "raised_by": ["add_levelpaths"],
       "languages": ["r", "python"],
       "r_text": [
-        "Column <column> is missing on these flowlines: <rows>. add_levelpaths() follows the heavier flowline where flowlines join, so every flowline needs a weight. Give each listed flowline a weight, then call again."
+        "Column <column> has no value on these flowlines: <rows>. Where flowlines join and their names do not decide, add_levelpaths() follows the one with the larger weight, so every flowline needs a weight. Give each listed flowline a weight, then call again."
       ],
       "python_class": "HydroloomError"
     },

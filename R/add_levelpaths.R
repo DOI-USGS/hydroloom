@@ -340,10 +340,11 @@ check_weight_missing <- function(x, weight_attribute, column = weight_attribute)
   missing <- is.na(x[[weight_attribute]])
   if (!any(missing)) return(invisible(NULL))
 
-  stop("Column ", column, " is missing on these flowlines: ",
-    paste(unique(x$id[missing]), collapse = ", "), ". add_levelpaths() follows ",
-    "the heavier flowline where flowlines join, so every flowline needs a ",
-    "weight. Give each listed flowline a weight, then call again.",
+  stop("Column ", column, " has no value on these flowlines: ",
+    paste(unique(x$id[missing]), collapse = ", "), ". Where flowlines join and ",
+    "their names do not decide, add_levelpaths() follows the one with the ",
+    "larger weight, so every flowline needs a weight. Give each listed ",
+    "flowline a weight, then call again.",
     call. = FALSE)
 }
 

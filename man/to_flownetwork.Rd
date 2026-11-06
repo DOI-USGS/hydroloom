@@ -48,8 +48,9 @@ Required attributes: \code{id} and \code{toid} or \code{fromnode} and \code{tono
 
 \code{divergence} holds 0, 1, or 2: 0 where there is only one downstream
 connection, 1 for the main connection downstream of a diversion, and 2 for
-a secondary connection downstream of a diversion. \code{levelpath} is an integer
-with one and only one matching value upstream at each confluence.
+a secondary connection downstream of a diversion. \code{levelpath} is an
+identifier, integer or, beyond 32 bits, character, with one and only one
+matching value upstream at each confluence.
 }
 \examples{
 f <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
