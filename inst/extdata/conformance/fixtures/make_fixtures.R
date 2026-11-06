@@ -1515,6 +1515,22 @@ fixture(data.frame(id = 1L, toid = 3L), "make_node_topology_add_div",
   "synthetic; second table for make_node_topology_worked_example (the diverted connection 1 -> 3)",
   "an add_div table: 3 starts at the node where 1 ends, divergence 2 on 3 and 1 on 2")
 
+# add_div rows with one flowline outside the worked example (99, no id).
+fixture(data.frame(id = 99L, toid = 3L), "make_node_topology_add_div_upstream_outside",
+  "synthetic; second table for make_node_topology_worked_example (99 -> 3, 99 not in the table)",
+  "an add_div row whose upstream flowline is not in the table: 3 keeps its fromnode and still gets divergence 2",
+  "I-4")
+
+fixture(data.frame(id = 1L, toid = 99L), "make_node_topology_add_div_downstream_outside",
+  "synthetic; second table for make_node_topology_worked_example (1 -> 99, 99 not in the table)",
+  "an add_div row whose downstream flowline is not in the table: no node changes, and 2, the toid of 1, still gets divergence 1",
+  "I-4")
+
+fixture(data.frame(id = 1:3, toid = 0L), "make_node_topology_no_connections",
+  "synthetic",
+  "no connections, every toid outside the table: each flowline starts and ends at a node of its own, and no two share a number",
+  "I-4")
+
 fixture(within(mnt, divergence <- 0L), "make_node_topology_worked_example_divergence",
   "make_node_topology_worked_example with divergence 0 on every flowline",
   "an input divergence that the add_div table replaces: 1 on 2 and 2 on 3 where the input has 0")

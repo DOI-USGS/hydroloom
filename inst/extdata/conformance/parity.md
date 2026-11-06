@@ -25,4 +25,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_topo_sort` | `add_topo_sort` | r, python | 37 | 7 | 0 |
 | `navigate_network_dfs` | `navigate_network_dfs` | r, python | 67 | 0 | 0 |
 | `to_flownetwork` | `to_flownetwork` | r, python | 25 | 7 | 0 |
-| `make_node_topology` | `make_node_topology` | r, python | 48 | 0 | 0 |
+| `make_node_topology` | `make_node_topology` | r, python | 51 | 0 | 0 |

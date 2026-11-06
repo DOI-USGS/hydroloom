@@ -1521,8 +1521,8 @@
   "make_node_topology": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "add_div": "data.frame or logical. A data.frame of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology.",
-      "add": "logical if TRUE, node topology will be added to x in return."
+      "add_div": "A table, or TRUE. A table of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology. In R, the table is a data.frame.",
+      "add": "logical if TRUE, node topology will be added to the network in return."
     },
     "description": "creates a node topology table from an edge topology",
     "details": null,
@@ -1533,8 +1533,8 @@
   "make_node_topology.data.frame": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "add_div": "data.frame or logical. A data.frame of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology.",
-      "add": "logical if TRUE, node topology will be added to x in return."
+      "add_div": "A table, or TRUE. A table of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology. In R, the table is a data.frame.",
+      "add": "logical if TRUE, node topology will be added to the network in return."
     },
     "description": "creates a node topology table from an edge topology",
     "details": null,
@@ -1545,8 +1545,8 @@
   "make_node_topology.hy": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "add_div": "data.frame or logical. A data.frame of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology.",
-      "add": "logical if TRUE, node topology will be added to x in return."
+      "add_div": "A table, or TRUE. A table of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology. In R, the table is a data.frame.",
+      "add": "logical if TRUE, node topology will be added to the network in return."
     },
     "description": "creates a node topology table from an edge topology",
     "details": null,
@@ -1557,8 +1557,8 @@
   "make_node_topology.hy_flownetwork": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "add_div": "data.frame or logical. A data.frame of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology.",
-      "add": "logical if TRUE, node topology will be added to x in return."
+      "add_div": "A table, or TRUE. A table of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology. In R, the table is a data.frame.",
+      "add": "logical if TRUE, node topology will be added to the network in return."
     },
     "description": "creates a node topology table from an edge topology",
     "details": null,
@@ -1569,8 +1569,8 @@
   "make_node_topology.hy_node": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "add_div": "data.frame or logical. A data.frame of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology.",
-      "add": "logical if TRUE, node topology will be added to x in return."
+      "add_div": "A table, or TRUE. A table of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology. In R, the table is a data.frame.",
+      "add": "logical if TRUE, node topology will be added to the network in return."
     },
     "description": "creates a node topology table from an edge topology",
     "details": null,
@@ -1581,8 +1581,8 @@
   "make_node_topology.hy_topo": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "add_div": "data.frame or logical. A data.frame of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology.",
-      "add": "logical if TRUE, node topology will be added to x in return."
+      "add_div": "A table, or TRUE. A table of diverted paths to add; its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as a directed acyclic graph with downstream diversions included in the edge topology. In R, the table is a data.frame.",
+      "add": "logical if TRUE, node topology will be added to the network in return."
     },
     "description": "creates a node topology table from an edge topology",
     "details": null,

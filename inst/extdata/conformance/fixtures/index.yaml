@@ -1543,6 +1543,32 @@ fixtures:
     7 to 3: raises add_div_unrepresentable naming 3'
   rules: []
   bytes: 73728
+- file: make_node_topology_add_div_downstream_outside.gpkg
+  source: synthetic; second table for make_node_topology_worked_example (1 -> 99,
+    99 not in the table)
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'an add_div row whose downstream flowline is not in the table: no node
+    changes, and 2, the toid of 1, still gets divergence 1'
+  rules:
+  - I-4
+  bytes: 73728
+- file: make_node_topology_add_div_upstream_outside.gpkg
+  source: synthetic; second table for make_node_topology_worked_example (99 -> 3,
+    99 not in the table)
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'an add_div row whose upstream flowline is not in the table: 3 keeps
+    its fromnode and still gets divergence 2'
+  rules:
+  - I-4
+  bytes: 73728
 - file: make_node_topology_byte_order.gpkg
   source: synthetic
   rows: 3
@@ -1591,6 +1617,18 @@ fixtures:
   - toid
   exercises: the diverted connections of the real network (roxygen example of make_node_topology)
   rules: []
+  bytes: 73728
+- file: make_node_topology_no_connections.gpkg
+  source: synthetic
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'no connections, every toid outside the table: each flowline starts and
+    ends at a node of its own, and no two share a number'
+  rules:
+  - I-4
   bytes: 73728
 - file: make_node_topology_shared_node.gpkg
   source: synthetic (tests/testthat/test_make_node_topology.R "no duplicates in nodes")

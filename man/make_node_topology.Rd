@@ -27,12 +27,13 @@ NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), ar
 renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
 source names hydroloom knows.}
 
-\item{add_div}{data.frame or logical. A data.frame of diverted paths to add;
+\item{add_div}{A table, or TRUE. A table of diverted paths to add;
 its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as
 a directed acyclic graph with downstream diversions included in the edge
-topology.}
+topology. In R, the table is a data.frame.}
 
-\item{add}{logical if TRUE, node topology will be added to x in return.}
+\item{add}{logical if TRUE, node topology will be added to the network in
+return.}
 }
 \value{
 data.frame containing id, fromnode, and tonode attributes or all

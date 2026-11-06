@@ -5,11 +5,12 @@
 #'
 #' Required attributes: `id`, `toid`
 #'
-#' @param add_div data.frame or logical. A data.frame of diverted paths to add;
+#' @param add_div A table, or TRUE. A table of diverted paths to add;
 #' its first two columns are read as id and toid, whatever their names. If TRUE, the network will be interpreted as
 #' a directed acyclic graph with downstream diversions included in the edge
-#' topology.
-#' @param add logical if TRUE, node topology will be added to x in return.
+#' topology. In R, the table is a data.frame.
+#' @param add logical if TRUE, node topology will be added to the network in
+#' return.
 #' @returns data.frame containing id, fromnode, and tonode attributes or all
 #' attributes provided with fromnode and tonode added. With `add_div` TRUE,
 #' toid, upmain, and downmain, which describe connections rather than

@@ -5962,6 +5962,41 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # add_div 99 -> 3, 99 not in the table: the worked example's nodes, 3 keeps
+  # fromnode 4; divergence 2 on 3, 0 elsewhere
+  - id: make_node_topology_add_div_upstream_outside
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {add_div: make_node_topology_add_div_upstream_outside.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # add_div 1 -> 99, 99 not in the table: the worked example's nodes;
+  # divergence 1 on 2, the toid of 1, 0 elsewhere
+  - id: make_node_topology_add_div_downstream_outside
+    function: make_node_topology
+    fixture: make_node_topology_worked_example.gpkg
+    args: {add_div: make_node_topology_add_div_downstream_outside.gpkg}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no connections: fromnode 1 to 3, tonode 4 to 6, no number shared
+  - id: make_node_topology_no_connections
+    function: make_node_topology
+    fixture: make_node_topology_no_connections.gpkg
+    args: {}
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # geometry passes through on the dendritic route, one line per flowline
   - id: make_node_topology_geometry
     function: make_node_topology
