@@ -279,3 +279,35 @@ All 40 `subset_network` cases are `supported_by: [r]` (37 from the first pass an
 | B-05 | verify | builder call 5 | The passes can return flowlines below the outlet (`_sink`, `_intersecting`, `_new_hope_intersecting`); on a flownetwork with geometry each row takes its flowline's first line. | Captured, not changed; reverse of either needs a §4 row. | B-3 |
 
 Second review: not required
+
+### subset_network (run 2 unit 5) — 2026-11-06 — suite-v0.1.0
+
+Diff `9f9c40c`..`7ed0b94` · commits `77dbe2c` (port) `1800192` (follow-up) `7ed0b94` (fix round) · Assisted-by `hl-implementer (claude-opus-5.5)` for `77dbe2c` (its profile blocks Rscript, so it could not run `pixi run validate`; it checked the rest of the gate, and validate ran in `1800192`) and `7ed0b94`; `general-task-execution (claude-opus-5.5)` for `1800192` (stages hl-implementer's manifest flips and `hy_capabilities` Python layers, which its permission profile cannot add, regenerates parity, runs `pixi run validate`) · effort high · builders `hl-implementer` (Python), `general-task-execution` (follow-up, parity)
+Rounds 1 review + 1 fix round (`7ed0b94`), no re-review · verdict APPROVED · reviewers `hl-style-reviewer` (APPROVED), `hl-spec-reviewer` (APPROVED), on `9f9c40c`..`1800192`
+Findings `.kiro/workflow-output/M6a-run-2/unit-5/` (`style.md`, `spec.md`; port notes and fix round in `implementer.md`; follow-up in `builder.md`; not committed; this table is the record)
+
+All 40 `subset_network` cases are `supported_by: [r, python]`; none is `r_only`. Parity reads r, python 40/0/0. The 15 `hy_capabilities_*_python` layers gain the `subset_network` row (A-4, B-4); no R layer changed. BACKLOG row touched: the M6 remedies row (SP-02, the `network_cycle` message on the node-table route).
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | should | SPEC S-7 | `test_input_names_restored` types the kept ids `["1", "2", "4", "5"]` inline, a computed value the manifest already holds. | Applied. The test compares against `subset_network(_worked_example(), "5", only_up=True)["id"].tolist()`, so only the renaming is checked. | accept |
+| S-02 | should | checklist D-3; SPEC D-3 | `_by_id` calls `sort_values("id")` without `kind="stable"`. | Applied. `kind="stable"`. | accept |
+| S-03 | verify | none | `_subset_network_impl` copies the whole input, writes geometry on every row, then copies the kept rows again. | Applied. Kept rows selected first (`net.iloc[rows]`), geometry written on the selection from `first[codes[rows]]`; one copy. | accept |
+| S-04 | verify | none | `_reach` passes the last two `dfs_paths` arguments as bare positional `None, False`. | Applied. `main=None, reset=False` by keyword; order unchanged (K-6). | accept |
+| S-05 | verify | SPEC A-3, A-17 | The public body calls `_subset_network_impl` directly for a toid table or flownetwork carrying nodes, outside `_route`. | Applied. The branch carries a comment: outside `_route` because the registry needs NODE only, so `capabilities` reports the `make_node_topology` via, and `_route` would raise `needs_node`. | accept |
+| S-06 | verify | M6a S-05 (unit 2, `record`) | The outlets and representation names each stop gives are typed inline because the harness matches `{outlets}` and `{current}` as wildcards. | Not applied; the harness field stays with the maintainer. | record |
+| S-07 | verify | none | `via.pop("subset_network", "make_node_topology")` defaults to the expected value, so a missing row still passes. | Applied. `via.pop("subset_network")` with no default. | accept |
+| S-08 | verify | checklist A-13 | The composed docstring keeps the Rd title "Subset Network." and a sentence that starts lowercase. | Not applied; roxygen text is reused (rule 9). Left for the BACKLOG Any time row. | record |
+| SP-01 | should | SPEC A-3, A-17 | The public function branches on `_classify` itself and raises `RepresentationError` at its own site instead of through `_route`; the branch is forced because the registry needs `hy_node` alone. | Kept the direct call; extending `_route` changes shared dispatch for every function. The S-05 comment records the reason. | A-17 |
+| SP-02 | should | description §Remedies (`network_cycle` "which rows"); RULES P-3 | No test compares the flowlines the `network_cycle` stop names on the node-table route. | Applied in part. `test_cycle_stop_on_node_table` asserts `HydroloomError` with text equal to `msg("network_cycle")`. The catalog's `network_cycle` message has no placeholder and names no flowlines, so there are no ids to compare. | accept (test); backlog M6 (message) |
+| SP-03 | should | description §Postconditions bullets 1, 5-6; RULES P-3 | The recurrence, upstream-closure, missed-diversion, and union properties draw only node tables; several outlets on the bypassed route are not covered. | Applied. `_with_toid` strategy and `test_kept_set_postconditions_toid`, `test_union_of_single_outlets_toid`, one to three outlets; checks shared in `_check_kept` and `_check_union`. | accept |
+| SP-04 | should | description §Preconditions bullet 3; §Signature | A scalar `outlet=None` raises `TypeError` where `[None]` raises `outlet_not_in_network`. | Applied. A scalar `None` or `pd.NA` is wrapped as a one-element list; `test_missing_scalar_outlet_stops` covers both, alone and in a list. `_outlet_values` unchanged. | accept |
+| SP-S1 | verify | description §Algorithm step 1; SPEC A-3 | Silent on whether `_route` or the public function decides the native bodies for a `hy_topo` or flownetwork carrying nodes, given `requires` must stay `hy_node`. | — | record |
+| SP-S1a | verify | description §Preconditions "What runs" | A `hy_leveled` carrying `fromnode` and `tonode` runs in Python; the description lists `hy_leveled` only among the stops without node columns; no case covers it. | — | record |
+| SP-S2 | verify | description §Definition | On a flownetwork whose rows of one flowline carry different nodes, the code reads them row-wise; no fixture has such a flowline. | — | record |
+| SP-S3 | verify | description §Signature (`outlet` types) | A fractional or non-finite outlet raises `identifier_not_whole` or `identifier_not_finite` before `outlet_not_in_network`; the description gives no Python name for a missing outlet (`None`). | — | record |
+| SP-S4 | verify | description §Preconditions, §Postconditions | On a cyclic network with `outlet=[]`, the cycle stop and "an empty `outlet` returns zero rows" disagree; Python stops. | — | record |
+| SP-S5 | verify | description §Signature (return dtypes) | Return values are as `as_hy` types them (identifiers `str`), a copy with the index reset. | — | record |
+| SP-S6 | verify | description §Postconditions D-7, §Algorithm "Binding" | Permutation invariance is false for geometry on a flownetwork whose rows of one flowline carry different lines; the harness exempts `subset_network_flownetwork_geometry`, and the description should state the exception. | — | record |
+
+Second review: not required
