@@ -205,8 +205,8 @@ def frame_to_layer(
 ) -> pd.DataFrame:
     """Convert a frame return to its layer.
 
-    ``True`` becomes a scalar layer (D3-53); an id vector (a ``pd.Index``)
-    becomes a one-column ``id`` frame, as the R harness writes it
+    ``True`` becomes a scalar layer (D3-53); an id vector (a ``pd.Index`` named
+    ``id``, RULES B-4) becomes a one-column ``id`` frame, as the R harness writes it
     (get_bridge_flowlines.md Signature).
     """
     if isinstance(result, bool | np.bool_):

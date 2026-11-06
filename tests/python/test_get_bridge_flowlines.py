@@ -242,7 +242,7 @@ def test_node_table_warns_once():
 
 
 def test_returns_text_index():
-    """The return is a pandas Index of str, no name (Signature, I-1)."""
+    """The return is a pandas Index of str named id (Signature, I-1, B-4)."""
     case = CASES["get_bridge_flowlines_dendritic"]
     out = get_bridge_flowlines(read_fixture(case["fixture"]))
 
@@ -250,7 +250,7 @@ def test_returns_text_index():
     assert out.dtype == object
     assert len(out) == len(read_expected(case))
     assert all(type(v) is str for v in out)
-    assert out.name is None
+    assert out.name == "id"
 
 
 def test_zero_rows_empty_index():
@@ -262,6 +262,7 @@ def test_zero_rows_empty_index():
 
     assert isinstance(out, pd.Index)
     assert out.dtype == object
+    assert out.name == "id"
     assert len(out) == 0
 
 

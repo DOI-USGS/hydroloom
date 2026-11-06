@@ -1191,7 +1191,7 @@ def _get_bridge_flowlines_impl(net: pd.DataFrame) -> pd.Index:
     )
     k = len(uniques)
     if k == 0:
-        return pd.Index([], dtype=object)
+        return pd.Index([], dtype=object, name="id")
 
     # Junction numbers start at 1; dense positions at 0.
     start, end = fromnode - 1, tonode - 1
@@ -1204,7 +1204,7 @@ def _get_bridge_flowlines_impl(net: pd.DataFrame) -> pd.Index:
     edge_id = np.concatenate([edges, edges])[order]
     bridges = sequential.find_bridges(indptr, indices, edge_id, np.int64(k))
 
-    return pd.Index(uniques.to_numpy(dtype=object)[bridges], dtype=object)
+    return pd.Index(uniques.to_numpy(dtype=object)[bridges], dtype=object, name="id")
 
 
 @requires(
