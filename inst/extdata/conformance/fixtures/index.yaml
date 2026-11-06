@@ -2681,8 +2681,8 @@ fixtures:
   - fromnode
   - tonode
   - divergence
-  exercises: 'the minor path 3 -> 7 rejoins below the outlet 5, at 6: the basin above
-    6 is added, 6 included'
+  exercises: 'the minor path 3 -> 7 rejoins below the outlet 5, at 6, the terminal
+    its downstream walk reaches: the basin above 6 is added, 6 included'
   rules: []
   bytes: 73728
 - file: subset_network_lines.gpkg
@@ -2807,8 +2807,8 @@ fixtures:
   - fromnode
   - tonode
   - divergence
-  exercises: 'outlets 5 and 10: the union of their subsets; 6, starting where 5 ends,
-    stays out'
+  exercises: 'outlets 5 and 10: the union of the subsets each returns alone; 6, starting
+    where 5 ends, stays out'
   rules: []
   bytes: 73728
 - file: subset_network_worked_example.gpkg

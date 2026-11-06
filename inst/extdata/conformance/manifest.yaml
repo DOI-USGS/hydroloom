@@ -6523,7 +6523,41 @@ cases:
     supported_by: [r]
     generator: [r]
 
-  # 3 -> 7 rejoins at 6, below the outlet 5: the basin above 6, 6 included
+  # outlets 1 and 5, 1 upstream of 5: the subset of 5 alone, 1 to 5, 7, 8, 9;
+  # 3 starts where 1 ends but is 5's missed diversion
+  - id: subset_network_nested_outlets
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: ["1", "5"]}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # outlets 5 and 7, 7 in the basin 5's missed diversion adds: 1 to 9, the
+  # subset of 5 alone (1 to 5, 7, 8, 9) and of 7 alone (1 to 7)
+  - id: subset_network_nested_outlets_missed_basin
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: ["5", "7"]}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # divergence not read: both paths leaving node 20 coded 2, a coding
+  # add_toids() refuses, give the plain subset of outlet 4, all five rows
+  - id: subset_network_divergence_not_read
+    function: subset_network
+    fixture: add_toids_divergence_without_main.gpkg
+    args: {outlet: "4"}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+
+  # 3 -> 7 rejoins at 6, below the outlet 5: 6 is the terminal the walk down
+  # from 3 reaches, so the basin above 6 is added, 6 included
   - id: subset_network_intersecting
     function: subset_network
     fixture: subset_network_intersecting.gpkg

@@ -1687,11 +1687,11 @@ fixture(cbind(snw[c(1, 1:10), "id", drop = FALSE], toid = c(2L, 3L, snw_toid[-1]
 # with the tonode of 10 and took 6 for a missed diversion.
 fixture(snw[c(2, 6, 1, 3, 4, 5, 7, 8, 9, 10), ], "subset_network_two_outlets",
   "subset_network_worked_example with rows reordered 2, 6, 1, 3, 4, 5, 7, 8, 9, 10",
-  "outlets 5 and 10: the union of their subsets; 6, starting where 5 ends, stays out")
+  "outlets 5 and 10: the union of the subsets each returns alone; 6, starting where 5 ends, stays out")
 
 fixture(within(snw, tonode[7] <- 50L), "subset_network_intersecting",
   "subset_network_worked_example with 7 ending at node 50, the head of 6",
-  "the minor path 3 -> 7 rejoins below the outlet 5, at 6: the basin above 6 is added, 6 included")
+  "the minor path 3 -> 7 rejoins below the outlet 5, at 6, the terminal its downstream walk reaches: the basin above 6 is added, 6 included")
 
 fixture(rbind(within(snw, tonode[8] <- 72L),
   data.frame(id = 11:12, fromnode = c(72L, 72L), tonode = c(70L, 99L), divergence = c(1L, 2L))),
