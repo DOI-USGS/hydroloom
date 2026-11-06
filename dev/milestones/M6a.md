@@ -6,6 +6,8 @@
 
 Kickoff: dev/milestones/kickoffs/M6a-run-1.md.
 
+Kickoff: dev/milestones/kickoffs/M6a-run-2.md.
+
 ## Log
 
 ### check_hy_graph repeated-pair table in R (unit 1) — 2026-11-05 — suite-v0.1.0
