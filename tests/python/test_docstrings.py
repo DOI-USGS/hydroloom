@@ -21,7 +21,7 @@ from hydroloom._docstrings import (
 # these; the table and these counts are reviewed together (VERIFICATION 6).
 EXPECTED_FIRES = {
     r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 15,
-    r" In R,[^\n]*?[.?!](?=\s|\Z)": 145,
+    r" In R,[^\n]*?[.?!](?=\s|\Z)": 151,
     r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
     r"logical if TRUE": 31,
     r"logical if `TRUE`": 5,
@@ -58,7 +58,7 @@ EXPECTED_FIRES = {
     r"\bsfc\b": 7,
     r"data,frame": 5,
     r"\bdataframe\b": 1,
-    r"data\.frame": 134,
+    r"data\.frame": 122,
     r"an `hy` object": 7,
     r"`hy` object": 2,
     r"\bhy object": 12,
@@ -75,7 +75,7 @@ EXPECTED_FIRES = {
     r"`(\w+) = FALSE`": 5,
     r"`TRUE`": 10,
     r"`FALSE`": 32,
-    r"(?<!= )\bTRUE\b": 38,
+    r"(?<!= )\bTRUE\b": 44,
     r"(?<!= )\bFALSE\b": 15,
     r"an `NA`": 5,
     r"`NA`": 20,

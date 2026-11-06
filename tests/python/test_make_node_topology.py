@@ -18,7 +18,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from shapely.geometry import LineString
 
-from conformance import load_manifest, read_fixture, run_doctest
+from conformance import case_args, load_manifest, read_fixture, run_doctest
 from hydroloom import add_toids, make_node_topology, representation, sort_network
 from hydroloom.errors import HydroloomError, RepresentationError, msg
 
@@ -28,21 +28,40 @@ MANIFEST = load_manifest()
 CASES = {c["id"]: c for c in MANIFEST["cases"] if c["function"] == "make_node_topology"}
 
 
-def _args(case):
-    args = dict(case.get("args") or {})
-    for name, value in args.items():
-        if isinstance(value, str) and value.endswith(".gpkg"):
-            args[name] = read_fixture(value)
+def _rows_differ(net):
+    """Flowlines whose rows disagree outside toid, upmain, downmain (Preconditions).
 
-    return args
+    In output row order: each id's first input row.
+    """
+    drop = [c for c in ("toid", "upmain", "downmain", "geometry") if c in net.columns]
+    attrs = pd.DataFrame(net.drop(columns=drop)).drop_duplicates()
+
+    return pd.unique(attrs.loc[attrs["id"].duplicated(keep=False), "id"]).tolist()
 
 
-# The flowlines each naming stop names (make_node_topology.md §Edge cases).
+def _unrepresentable(net):
+    """Flowlines whose upstream flowlines drain to different sets (Preconditions).
+
+    In output row order: each id's first input row.
+    """
+    ids = set(net["id"])
+    inside = net[net["toid"].isin(ids)]
+    sets = inside.groupby("id")["toid"].agg(frozenset)
+    upstream = inside.groupby("toid")["id"].agg(list)
+    bad = {d for d, us in upstream.items() if len({sets[u] for u in us}) > 1}
+
+    return [i for i in pd.unique(net["id"]) if i in bad]
+
+
+# The flowlines each naming stop names. The manifest has no field for them and
+# the harness matches {rows} as a wildcard, so they come from make_node_topology.md
+# §Edge cases ("naming 3"); rows_differ, which Edge cases does not list, from the
+# Preconditions predicate on its fixture.
 NAMED = [
     ("make_node_topology_unrepresentable", "3"),
     ("make_node_topology_add_div_conflict", "3"),
     ("make_node_topology_add_div_confluence", "3"),
-    ("make_node_topology_rows_differ", "1"),
+    ("make_node_topology_rows_differ", None),
 ]
 
 
@@ -50,10 +69,13 @@ NAMED = [
 def test_stop_names_flowlines(case_id, rows):
     """Each naming stop's full text names the Edge cases flowlines (Preconditions)."""
     case = CASES[case_id]
+    network = read_fixture(case["fixture"])
+    if rows is None:
+        rows = ", ".join(str(i) for i in _rows_differ(network))
     text = msg(case["raises_key"], rows=rows)
 
     with pytest.raises(HydroloomError) as info:
-        make_node_topology(read_fixture(case["fixture"]), **_args(case))
+        make_node_topology(network, **case_args(case))
 
     assert str(info.value) == text
 
@@ -62,16 +84,18 @@ def test_rows_differ_names_in_output_row_order():
     """Two flowlines whose rows differ are named in output row order."""
     net = pd.DataFrame(
         {
-            "id": ["a", "b", "b", "a"],
+            "id": ["b", "a", "a", "b"],
             "toid": ["c", "c", "d", "d"],
             "value": [1, 1, 2, 2],
         }
     )
-    text = msg("node_topology_rows_differ", rows="a, b")
+    named = _rows_differ(net)
+    text = msg("node_topology_rows_differ", rows=", ".join(named))
 
     with pytest.raises(HydroloomError) as info:
         make_node_topology(net, add_div=True)
 
+    assert named != sorted(named)
     assert str(info.value) == text
 
 
@@ -79,16 +103,17 @@ def test_unrepresentable_names_in_output_row_order():
     """Flowlines no node can start are named in output row order, not sorted."""
     net = pd.DataFrame(
         {
-            "id": ["9", "8", "8", "7", "7", "6", "5"],
-            "toid": ["6", "6", "5", "5", "4", "", ""],
+            "id": ["9", "8", "8", "7", "7", "6", "5", "4"],
+            "toid": ["6", "6", "5", "5", "4", "", "", ""],
         }
     )
-    net = pd.concat([net, pd.DataFrame({"id": ["4"], "toid": [""]})])
-    text = msg("node_topology_unrepresentable", rows="6, 5")
+    named = _unrepresentable(net)
+    text = msg("node_topology_unrepresentable", rows=", ".join(named))
 
     with pytest.raises(HydroloomError) as info:
         make_node_topology(net, add_div=True)
 
+    assert named != sorted(named)
     assert str(info.value) == text
 
 
@@ -321,22 +346,17 @@ def test_dendritic_postconditions(net):
 
 
 def _try(net, **kwargs):
-    try:
+    """Return the result, or None where the stop names the Preconditions flowlines."""
+    named = _unrepresentable(net)
+    if not named:
         return make_node_topology(net, **kwargs)
-    except HydroloomError as err:
-        prefix = msg("node_topology_unrepresentable", rows="\0").split("\0")[0]
-        assert str(err).startswith(prefix), str(err)
-        return None
+    with pytest.raises(HydroloomError) as info:
+        make_node_topology(net, **kwargs)
+    assert str(info.value) == msg(
+        "node_topology_unrepresentable", rows=", ".join(named)
+    )
 
-
-def _representable(net):
-    """No flowline's upstream flowlines drain to different sets (Preconditions)."""
-    ids = set(net["id"])
-    inside = net[net["toid"].isin(ids)]
-    sets = inside.groupby("id")["toid"].agg(frozenset)
-    upstream = inside.groupby("toid")["id"].agg(list)
-
-    return all(len({sets[u] for u in us}) == 1 for us in upstream)
+    return None
 
 
 @PROPERTY
@@ -345,7 +365,6 @@ def test_edge_list_postconditions(net):
     """add_div=True route: first-row order, numbers without gaps (Postconditions)."""
     out = _try(net, add_div=True, add=False)
 
-    assert (out is not None) == _representable(net)
     if out is None:
         return
     _check_common(net, out)
@@ -385,6 +404,30 @@ def test_dendritic_permutation(net, rng):
     pd.testing.assert_frame_equal(shuffled, out)
 
 
+def _add_div_unrepresentable(net, pairs):
+    """Diverted flowlines no fromnode can start (Preconditions), output row order.
+
+    Node numbers are the ones toid gives (Postconditions, checked above).
+    """
+    base = make_node_topology(net, add=False)
+    tonode = dict(zip(base["id"], base["tonode"], strict=True))
+    toid = dict(zip(net["id"], net["toid"], strict=True))
+    upstream = {}
+    for u, d in pairs:
+        if u in tonode and d in tonode:
+            upstream.setdefault(d, set()).add(u)
+    for d, us in upstream.items():
+        us |= {f for f, t in toid.items() if t == d}
+    bad = set()
+    for d, us in upstream.items():
+        ends = {tonode[u] for u in us}
+        others = {f for f, t in tonode.items() if f not in us and t in ends}
+        if len(ends) > 1 or others:
+            bad.add(d)
+
+    return [i for i in base["id"] if i in bad], upstream, base
+
+
 @PROPERTY
 @given(dendritic(), st.data())
 def test_add_div_divergence(net, data):
@@ -395,12 +438,14 @@ def test_add_div_divergence(net, data):
         st.lists(st.tuples(st.sampled_from(pool), st.sampled_from(pool)), max_size=4)
     )
     add_div = pd.DataFrame(pairs, columns=["u", "d"], dtype=object)
-    try:
-        out = make_node_topology(net, add_div=add_div)
-    except HydroloomError as err:
-        prefix = msg("add_div_unrepresentable", rows="\0").split("\0")[0]
-        assert str(err).startswith(prefix), str(err)
+    named, upstream, base = _add_div_unrepresentable(net, pairs)
+    if named:
+        with pytest.raises(HydroloomError) as info:
+            make_node_topology(net, add_div=add_div)
+        text = msg("add_div_unrepresentable", rows=", ".join(named))
+        assert str(info.value) == text
         return
+    out = make_node_topology(net, add_div=add_div)
 
     toid = dict(zip(net["id"], net["toid"], strict=True))
     diverted = [(u, d) for u, d in pairs if toid.get(u) != d]
@@ -413,6 +458,14 @@ def test_add_div_divergence(net, data):
     inside = [(u, d) for u, d in pairs if u in toid and d in toid]
     nodes = out[["id", "fromnode", "tonode"]]
     assert _connections(nodes) == _input_connections(net) | set(inside)
+
+    # fromnode on row i is i unless the table moves it to its upstream tonode.
+    ends = dict(zip(base["id"], base["tonode"], strict=True))
+    for i, (f, start) in enumerate(zip(out["id"], out["fromnode"], strict=True)):
+        if f in upstream:
+            assert {ends[u] for u in upstream[f]} == {start}
+        else:
+            assert start == str(i + 1)
 
 
 @PROPERTY

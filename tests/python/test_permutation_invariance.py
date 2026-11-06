@@ -85,7 +85,8 @@ NOT_ROW_MAPPED: dict[str, str] = {
     "(hy_capabilities.md Postconditions)",
 }
 
-# Cases whose geometry follows input row order by design, compared without it.
+# Cases whose geometry follows input row order by design: compared with the
+# shuffled input's first row per id, the other columns as for every case.
 FIRST_ROW_GEOMETRY: dict[str, str] = {
     "make_node_topology_edge_list_geometry": "each flowline keeps the line of its "
     "first row, and the rows of 1 carry two lines (make_node_topology.md "
@@ -197,6 +198,16 @@ def _row_mapped(case: dict[str, Any], base: pd.DataFrame) -> bool:
     )
 
 
+def _check_first_row_geometry(actual: pd.DataFrame, shuffled: pd.DataFrame) -> None:
+    """Each flowline carries the line of its first row in the shuffled input."""
+    first = shuffled.drop_duplicates("id")
+    lines = dict(zip(first["id"].astype(str), first.geometry, strict=True))
+    expected = [lines[i] for i in actual["id"].astype(str)]
+    same = [a.equals(e) for a, e in zip(actual.geometry, expected, strict=True)]
+
+    assert all(same), "a flowline does not carry its first row's line"
+
+
 def _check(
     case: dict[str, Any], perm: list[int], target: Callable[..., Any] | None = None
 ) -> None:
@@ -204,7 +215,8 @@ def _check(
 
     ``target`` replaces the case's function, for the self-check.
     """
-    actual = _layer(case, _shuffled(case, perm), target)
+    shuffled = _shuffled(case, perm)
+    actual = _layer(case, shuffled, target)
     if target is None:
         base = _base_layer(case["id"])
     else:
@@ -213,6 +225,7 @@ def _check(
     returns = spec["returns"]
     compare = "values" if case["compare"] == "values" else "exact"
     if case["id"] in FIRST_ROW_GEOMETRY:
+        _check_first_row_geometry(actual, shuffled)
         actual = actual.drop(columns="geometry")
         base = base.drop(columns="geometry")
 
