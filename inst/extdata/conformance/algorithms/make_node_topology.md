@@ -140,7 +140,7 @@ Dendritic route: `sort_network`'s cost, O(n log n), plus O(n) joins with hashing
 - R source: `R/make_node_topology.R` (`make_node_topology` and methods, `make_nondendritic_topology`), `R/hy_classes.R` (`classify_hy`, `hy_classify_and_redispatch`, `hy_guidance_topo`, `hy_requires`), `R/sort_network.R` (`sort_network`, `id_byte_rank`), `R/hy.R` (`hy`, `get_hyg`).
 - Tests: `tests/testthat/test_make_node_topology.R`.
 - Descriptions: `algorithms/sort_network.md` (the dendritic row order and its checks), `algorithms/add_toids.md` (the inverse conversion, which reads `fromnode` and `tonode`), `algorithms/to_flownetwork.md` (a flownetwork with `upmain` and `downmain`), `algorithms/hy_capabilities.md` (the code-table row and the `hy_flownetwork` via of the node functions).
-- NHDPlus Version 2 User Guide (McKay and others, 2012): `FromNode`, `ToNode`, and `Divergence` (PlusFlowlineVAA); `FromNode` and `ToNode` are the node identifiers at a flowline's upstream and downstream ends, shared by flowlines that meet there; `Divergence` 0 none, 1 main path, 2 minor path.
+- NHDPlus Version 2 User Guide (McKay and others, 2012): `FromNode`, `ToNode`, and `Divergence` (PlusFlowlineVAA, p. 53 to 54); `FromNode` and `ToNode` are the node identifiers at a flowline's upstream and downstream ends, shared by flowlines that meet there; `Divergence` 0 none, 1 main path, 2 minor path.
 - SPEC I-1, I-2, I-4, I-5, I-6, I-9, I-10, I-11, D-1, D-4, D-7, D-8, D-14, D-15, S-4, S-6, A-2, A-3, A-4, A-9, A-10; RULES B-1, B-3, B-5; AGENTS.md "Conversion routes".
 
 ## Worked example
@@ -198,3 +198,4 @@ With the edge list's rows reordered 5, 2, 4, 7, 1, 3, 6 (`to_flownetwork_edge_li
   - H-04, S-06, S-07 (RULES P-3): cases `make_node_topology_add_div_replaces_divergence`, `_geometry`, `_edge_list_geometry`, and `_worked_example_add_div_false`. S-05: the ids each stop names are checked in testthat, since the harness matches them as a wildcard.
   - S-01 to S-04: `node_topology_rows_differ` names flowlines in output row order; the `add_div` pair keys join with a separator no identifier holds; R style.
   - H-05, S-10 (RULES P-2, one-line corrections): `FromNode` and `ToNode` are PlusFlowlineVAA fields; the "-" node-key clause names the collision.
+- 2026-11-06, suite 0.1.0, M6b run 1 unit 1 (REVIEW_11062026, citations needed, RULES P-1): the References NHDPlus bullet gives the User Guide page for the PlusFlowlineVAA fields, p. 53 to 54. Outside the binding sections; no case or expectation layer changes.
