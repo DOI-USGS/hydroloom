@@ -760,3 +760,47 @@ def test_permutation(case, rng):
     flags = [coastal[o] for o in order]
 
     assert _by_id(_run(shuffled, flags)) == _by_id(_run(net, coastal))
+
+
+def _with_toid(net, kind):
+    # A toid beside the nodes: one row per flowline for "toid", one row per
+    # flowline leaving the tonode for "flownetwork"; "" where none leaves.
+    starts = {}
+    for i, f in zip(net["id"], net["fromnode"], strict=True):
+        if not pd.isna(f):
+            starts.setdefault(f, []).append(i)
+    rows = []
+    for pos, t in enumerate(net["tonode"]):
+        onward = [] if pd.isna(t) else starts.get(t, [])
+        if kind == "toid":
+            onward = onward[:1]
+        rows += [(pos, target) for target in onward or [""]]
+    out = net.iloc[[pos for pos, _ in rows]].reset_index(drop=True)
+    out["toid"] = [target for _, target in rows]
+
+    return out
+
+
+@PROPERTY
+@given(networks(), st.sampled_from(["nodes", "toid", "flownetwork"]))
+def test_columns_are_carried_and_rows_of_an_id_agree(case, kind):
+    """Input columns come back unchanged and rows of one id share a value."""
+    net, coastal = case
+    table = net if kind == "nodes" else _with_toid(net, kind)
+    flags = dict(zip(net["id"], coastal, strict=True))
+    terminals = _terminal_ids(net)
+    out = _call(
+        table,
+        coastal_outlet_ids=[i for i in terminals if flags[i]],
+        inland_outlet_ids=[i for i in terminals if not flags[i]],
+    )
+    # toid stays only on a flownetwork, a table with a repeated id.
+    kept = [c for c in table.columns if c != "toid" or table["id"].duplicated().any()]
+
+    assert out.columns.tolist() == [*kept, "divergence"]
+    for column in kept:
+        assert out[column].tolist() == table[column].tolist()
+    by_id = {}
+    for i, value in zip(out["id"], out["divergence"], strict=True):
+        assert by_id.setdefault(i, value) == value
+    assert by_id == _by_id(_run(net, coastal))

@@ -11,6 +11,8 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
+from hydroloom._kernels import csr
+
 __all__ = ["coastal_reach", "divergence_codes"]
 
 
@@ -21,16 +23,16 @@ def _node_count(fromnode: NDArray[np.int64], tonode: NDArray[np.int64]) -> int:
     return int(codes.max()) + 1
 
 
-def _group(
+def _flowlines_at(
     node: NDArray[np.int64], m: int
 ) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    # The positions carrying each node code, in position order: the node's
-    # positions are members[pointer[node]:pointer[node + 1]].
+    # CSR from node code to the flowline positions carrying it, in position
+    # order (equal ranks keep input order, D-3); a missing node (-1) joins none.
+    node = np.asarray(node, dtype=np.int64)
     held = np.flatnonzero(node >= 0).astype(np.int64)
-    members = held[np.argsort(node[held], kind="stable")]
-    counts = np.bincount(node[held], minlength=m)
-    pointer = np.zeros(m + 1, dtype=np.int64)
-    np.cumsum(counts, out=pointer[1:])
+    pointer, members, _ = csr.from_edges(
+        node[held], held, m, np.zeros(len(node), dtype=np.int64)
+    )
 
     return pointer, members
 
@@ -61,7 +63,7 @@ def coastal_reach(
     """
     n = len(fromnode)
     m = _node_count(fromnode, tonode)
-    pointer, members = _group(np.asarray(tonode, dtype=np.int64), m)
+    pointer, members = _flowlines_at(tonode, m)
     ptr = pointer.tolist()
     ending = members.tolist()
     first = np.asarray(fromnode, dtype=np.int64).tolist()
@@ -204,8 +206,8 @@ def divergence_codes(
         return code
 
     m = _node_count(fromnode, tonode)
-    out_ptr, leaving = _group(np.asarray(fromnode, dtype=np.int64), m)
-    in_ptr, ending = _group(np.asarray(tonode, dtype=np.int64), m)
+    out_ptr, leaving = _flowlines_at(fromnode, m)
+    in_ptr, ending = _flowlines_at(tonode, m)
     leaves, arrives = leaving.tolist(), ending.tolist()
     ptr_out, ptr_in = out_ptr.tolist(), in_ptr.tolist()
 
@@ -216,10 +218,8 @@ def divergence_codes(
     coastal_list = np.asarray(coastal, dtype=np.bool_).tolist()
     codes = [0] * n
 
-    for node in range(m):
+    for node in np.flatnonzero(np.diff(out_ptr) >= 2).tolist():
         down = leaves[ptr_out[node] : ptr_out[node + 1]]
-        if len(down) < 2:
-            continue
         up = arrives[ptr_in[node] : ptr_in[node + 1]]
         read = _upstream_name(up, down, name_list, major_list, counts, rank_list)
         main = _main_path(down, read, name_list, major_list, coastal_list, rank_list)
