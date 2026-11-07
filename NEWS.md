@@ -168,21 +168,26 @@ Changes to behavior:
   every flowline upstream of it.
 - `hy_capabilities()` reports `add_pathlength()` available only on a
   network with `length_km`, which it reads.
-- `add_streamorder()` reads a node table with every downstream connection,
-  so a minor path keeps the order of the flowline above it and does not
-  raise the order where it rejoins, as NHDPlus `StreamOrde` does. It
-  converted a node table with `add_toids()`, which made every minor path a
-  headwater of order 1; on `new_hope` 171 of 746 orders differed from
-  `StreamOrde`, and now none do. It no longer prints the conversion
-  message. It replaces an input `stream_order` and `stream_calculator`
-  (NHDPlus `StreamOrde`, `StreamCalc`), where it stopped on `stream_order`
-  and gave `stream_calculator` a `.x`/`.y` suffix. It stops on a network
-  that keeps every downstream connection with no `divergence` column, where
-  a returning minor path raised the order; on a missing `divergence` value,
-  naming the flowlines by `id`, where it read the value as not a minor path;
-  and on a flowline whose rows disagree in `divergence`. Both columns are
-  `integer` rather than `double`. Error text comes from the shared remedies
-  catalog.
+- `add_streamorder()` reads a node table, and any table that carries
+  `fromnode` and `tonode`, with every downstream connection. A minor path
+  keeps the order of the flowline above it and does not raise the order
+  where it rejoins, as NHDPlus `StreamOrde` does. It converted a node table
+  with `add_toids()`, which made every minor path a headwater of order 1; on
+  `new_hope` 171 of 746 orders differed from `StreamOrde`, and now none do.
+  It no longer prints the conversion message.
+- `add_streamorder()` overwrites a source `stream_order` and
+  `stream_calculator` in the input (NHDPlus `StreamOrde`, `StreamCalc`)
+  with the values computed from the table given. It stopped on
+  `stream_order` and gave `stream_calculator` a `.x`/`.y` suffix. Both
+  columns are `integer` rather than `double`.
+- `add_streamorder()` stops on a network that keeps every downstream
+  connection and has no `divergence` column, where a returning minor path
+  raised the order. It stops on a missing `divergence` on a flowline that
+  leaves a split, naming the flowlines by `id`, where it read the value as
+  not a minor path. It stops on a flowline whose rows disagree in
+  `divergence`, on a `divergence` value other than 0, 1, or 2, and on a
+  split with no main path or more than one. Error text comes from the
+  shared remedies catalog.
 - `hy_capabilities()` reports `add_streamorder()` available on a node table
   and a flownetwork, which it runs.
 

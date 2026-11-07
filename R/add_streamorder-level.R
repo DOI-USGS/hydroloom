@@ -50,16 +50,7 @@ add_streamorder.hy <- function(x, status = TRUE) {
 #' @export
 add_streamorder.hy_node <- function(x, status = TRUE) {
 
-  # Every downstream connection the nodes give, so a minor path takes the
-  # order of the flowline above it. Converting with add_toids() kept only the
-  # main path and made each minor path a headwater (RULES B-3).
-  nodes <- data.frame(id = x[[id]], fromnode = x[[fromnode]], tonode = x[[tonode]])
-  if (divergence %in% names(x)) nodes[[divergence]] <- x[[divergence]]
-  class(nodes) <- c("hy", class(nodes))
-
-  net <- add_toids(new_hy_node(nodes), return_dendritic = FALSE)
-
-  join_stream_order(x, stream_order_values(net))
+  join_stream_order(x, stream_order_values(node_connections(x), x))
 }
 
 #' @name add_streamorder
@@ -72,7 +63,27 @@ add_streamorder.hy_flownetwork <- function(x, status = TRUE) {
 #' @export
 add_streamorder.hy_topo <- function(x, status = TRUE) {
 
-  join_stream_order(x, stream_order_values(x))
+  # node columns are read wherever the table carries them (RULES B-1)
+  net <- x
+  if (all(c(fromnode, tonode) %in% names(x))) net <- node_connections(x)
+
+  join_stream_order(x, stream_order_values(net, x))
+}
+
+# Every downstream connection the nodes give, as an id/toid table, so a minor
+# path takes the order of the flowline above it. Converting with add_toids()'s
+# dendritic default kept only the main path and made each minor path a
+# headwater (RULES B-1, B-3). add_toids.hy_node() is the route
+# to_flownetwork() takes; the deprecation warning is on the data.frame method.
+node_connections <- function(x) {
+
+  nodes <- distinct(data.frame(id = x[[id]], fromnode = x[[fromnode]],
+    tonode = x[[tonode]]))
+  class(nodes) <- c("hy", class(nodes))
+
+  net <- add_toids(new_hy_node(nodes), return_dendritic = FALSE)
+
+  data.frame(id = net$id, toid = net$toid)
 }
 
 # Replaces any input stream_order and stream_calculator (RULES B-4) with the
@@ -87,45 +98,17 @@ join_stream_order <- function(x, values) {
 }
 
 # One row per flowline: id, stream_order, stream_calculator (integer, I-9).
-# Text of remedies.json keys stream_order_divergence_required,
-# flownetwork_attribute_inconsistent, and stream_order_divergence_missing
-# (A-10).
-stream_order_values <- function(net) {
+# net holds the connections (id, toid); x the input rows, whose divergence is
+# read once per flowline.
+stream_order_values <- function(net, x = net) {
 
-  net <- st_drop_geometry(net)
-
-  if (anyDuplicated(net$id) && !divergence %in% names(net))
-    stop("The network has flowlines with more than one downstream flowline and ",
-      "no divergence column. add_streamorder() reads divergence to tell a minor ",
-      "path (divergence 2), which keeps the order of the flowline above it and ",
-      "does not raise the order where it rejoins, from the main path. Compute ",
-      "divergence with add_divergence() and call again.", call. = FALSE)
+  net <- select(st_drop_geometry(net), all_of(c(id, toid)))
 
   attrs <- NULL
+  if (divergence %in% names(x))
+    attrs <- distinct(select(st_drop_geometry(x), all_of(c(id, divergence))))
 
-  if (divergence %in% names(net)) {
-
-    attrs <- distinct(select(net, all_of(c(id, divergence))))
-
-    if (anyDuplicated(attrs$id))
-      stop("These flowlines carry more than one value of divergence or ",
-        "levelpath across their rows: ",
-        paste(unique(attrs$id[duplicated(attrs$id)]), collapse = ", "),
-        ". Both describe a flowline, so every row of one id holds the same ",
-        "value. Correct those rows and call again.", call. = FALSE)
-
-    miss <- is.na(attrs$divergence)
-
-    if (any(miss))
-      stop("Column divergence has no value on these flowlines: ",
-        paste(attrs$id[miss], collapse = ", "), ". add_streamorder() reads ",
-        "divergence on every flowline to tell a minor path (divergence 2), ",
-        "which keeps the order of the flowline above it and does not raise the ",
-        "order where it rejoins, from the main path. Compute divergence with ",
-        "add_divergence() and call again.", call. = FALSE)
-  }
-
-  net <- select(net, all_of(c(id, toid)))
+  check_stream_order_divergence(net, attrs)
 
   out_val <- get_outlet_value(net)
 
@@ -142,9 +125,10 @@ stream_order_values <- function(net) {
   calc <- rep(1, length(order))
 
   if (!is.null(attrs)) {
-    # a minor path (divergence 2) starts at stream calc 0, carried down it
+    # a minor path (divergence 2) starts at stream calc 0, carried down it; a
+    # missing value no split reads is not a minor path
     div <- attrs$divergence[match(index_ids$to$to_list$id, attrs$id)]
-    calc[div == 2] <- 0
+    calc[!is.na(div) & div == 2] <- 0
   }
 
   for (i in seq_along(index_ids$from$lengths)) {
@@ -206,6 +190,84 @@ stream_order_values <- function(net) {
 
   tibble(id = index_ids$to$to_list$id, stream_order = as.integer(order),
     stream_calculator = as.integer(calc))
+}
+
+# Checks divergence where add_streamorder() reads it, in this order. Text of
+# remedies.json keys stream_order_divergence_required,
+# flownetwork_attribute_inconsistent, divergence_value_invalid,
+# stream_order_divergence_missing, and divergence_coding_invalid (A-10).
+# A split is a flowline with more than one downstream connection; only the
+# flowlines in the table that leave it carry a divergence, and a connection
+# out of the table is the main path where none inside is (RULES B-1).
+check_stream_order_divergence <- function(net, attrs) {
+
+  split_row <- net$id %in% net$id[duplicated(net$id)]
+
+  if (any(split_row) && is.null(attrs)) {
+    stop("The network has flowlines with more than one downstream flowline and ",
+      "no divergence column. add_streamorder() tells the main channel from a ",
+      "minor channel (divergence 2) below a divergence (a place where a river ",
+      "splits) by reading divergence. A minor channel keeps the order of the ",
+      "flowline above it and does not raise the order where it rejoins the ",
+      "main channel. Compute divergence with add_divergence() and call again.",
+      call. = FALSE)
+  }
+
+  if (is.null(attrs)) return(invisible(NULL))
+
+  if (anyDuplicated(attrs$id)) {
+    stop("These flowlines carry more than one value of divergence or ",
+      "levelpath across their rows: ",
+      paste(unique(attrs$id[duplicated(attrs$id)]), collapse = ", "),
+      ". Both describe a flowline, so every row of one id holds the same ",
+      "value. Correct those rows and call again.", call. = FALSE)
+  }
+
+  invalid <- !is.na(attrs$divergence) & !attrs$divergence %in% c(0, 1, 2)
+
+  if (any(invalid)) {
+    stop("Column divergence holds a value other than 0, 1, or 2 on these ",
+      "flowlines: ", paste(attrs$id[invalid], collapse = ", "), ". The column ",
+      "codes a flowline not below a divergence (a place where a river splits) ",
+      "0, the main channel below one 1, and a minor channel 2; ",
+      "add_streamorder() reads no other value. Recompute divergence with ",
+      "add_divergence() and call again.", call. = FALSE)
+  }
+
+  inside <- net$toid %in% net$id
+  leaving <- net$toid[split_row & inside]
+
+  missing <- attrs$id %in% leaving & is.na(attrs$divergence)
+
+  if (any(missing)) {
+    stop("Column divergence has no value on these flowlines, each one of two ",
+      "or more flowlines leaving the flowline above it: ",
+      paste(attrs$id[missing], collapse = ", "), ". add_streamorder() tells ",
+      "the main channel from a minor channel (divergence 2) below a divergence ",
+      "(a place where a river splits) by reading divergence. A minor channel ",
+      "keeps the order of the flowline above it and does not raise the order ",
+      "where it rejoins the main channel. Compute divergence with ",
+      "add_divergence() and call again.", call. = FALSE)
+  }
+
+  div <- attrs$divergence[match(net$toid, attrs$id)]
+
+  key <- as.character(net$id)
+  n_main <- as.vector(tapply(split_row & inside & div != 2, key, sum)[key])
+  n_out <- as.vector(tapply(split_row & !inside, key, sum)[key])
+
+  bad <- split_row & (n_main > 1 | (n_main == 0 & n_out == 0))
+
+  if (any(bad)) {
+    stop("Where a flowline splits, exactly one downstream flowline is the main ",
+      "path (divergence other than 2) and the rest are minor paths (divergence ",
+      "2). On these rows the split has no main path or more than one: ",
+      paste(unique(net$toid[bad & inside]), collapse = ", "),
+      ". Recompute divergence with add_divergence() and call again.",
+      call. = FALSE)
+  }
+
+  invisible(NULL)
 }
 
 #' @title Add Streamlevel

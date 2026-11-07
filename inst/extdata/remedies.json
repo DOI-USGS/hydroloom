@@ -128,31 +128,47 @@
     },
     "stream_order_divergence_required": {
       "kind": "error",
-      "message": "The network has flowlines with more than one downstream flowline and no divergence column. add_streamorder() reads divergence to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again.",
+      "message": "The network has flowlines with more than one downstream flowline and no divergence column. add_streamorder() tells the main channel from a minor channel (divergence 2) below a divergence (a place where a river splits) by reading divergence. A minor channel keeps the order of the flowline above it and does not raise the order where it rejoins the main channel. Compute divergence with add_divergence() and call again.",
       "placeholders": {},
-      "condition": "The network keeps every downstream connection where a flowline splits into two or more downstream flowlines (a divergence), and has no divergence column. A minor path keeps the stream order of the flowline above it, takes stream_calculator 0, and does not raise the order where it rejoins the main path, so add_streamorder() must know which downstream flowline at each split is the minor path.",
+      "condition": "The network keeps every downstream connection where a flowline splits into two or more downstream flowlines (a divergence), and has no divergence column. A minor channel keeps the stream order of the flowline above it, takes stream_calculator 0, and does not raise the order where it rejoins the main channel, so add_streamorder() must know which downstream flowline at each split is the minor channel.",
       "rows": "all",
-      "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
+      "fix": "Compute divergence with add_divergence(), given the coastal and inland outlets, then call again.",
       "raised_by": ["add_streamorder"],
       "languages": ["r", "python"],
       "r_text": [
-        "The network has flowlines with more than one downstream flowline and no divergence column. add_streamorder() reads divergence to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again."
+        "The network has flowlines with more than one downstream flowline and no divergence column. add_streamorder() tells the main channel from a minor channel (divergence 2) below a divergence (a place where a river splits) by reading divergence. A minor channel keeps the order of the flowline above it and does not raise the order where it rejoins the main channel. Compute divergence with add_divergence() and call again."
       ],
       "python_class": "HydroloomError"
     },
     "stream_order_divergence_missing": {
       "kind": "error",
-      "message": "Column divergence has no value on these flowlines: {rows}. add_streamorder() reads divergence on every flowline to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again.",
+      "message": "Column divergence has no value on these flowlines, each one of two or more flowlines leaving the flowline above it: {rows}. add_streamorder() tells the main channel from a minor channel (divergence 2) below a divergence (a place where a river splits) by reading divergence. A minor channel keeps the order of the flowline above it and does not raise the order where it rejoins the main channel. Compute divergence with add_divergence() and call again.",
       "placeholders": {
-        "rows": "the ids of the flowlines with no divergence value, each once, in the order of each one's first row in the input"
+        "rows": "the ids of the flowlines that leave a split and have no divergence value, each once, in the order of each one's first row in the input"
       },
-      "condition": "The divergence column is present, but one or more flowlines have no value in it, so add_streamorder() cannot tell whether each is a minor path. The stop is raised whether or not the network has a divergence (RULES B-1).",
-      "rows": "the flowlines with no divergence value, by id",
-      "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
+      "condition": "The divergence column is present, but one or more of the flowlines leaving a split (a flowline with two or more downstream flowlines in the table) have no value in it, so add_streamorder() cannot tell whether each is the main channel or a minor channel. A missing value on a flowline that leaves no split is read as not a minor channel and does not stop the call (RULES B-1).",
+      "rows": "the flowlines leaving a split with no divergence value, by id",
+      "fix": "Compute divergence with add_divergence(), given the coastal and inland outlets, then call again.",
       "raised_by": ["add_streamorder"],
       "languages": ["r", "python"],
       "r_text": [
-        "Column divergence has no value on these flowlines: <rows>. add_streamorder() reads divergence on every flowline to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again."
+        "Column divergence has no value on these flowlines, each one of two or more flowlines leaving the flowline above it: <rows>. add_streamorder() tells the main channel from a minor channel (divergence 2) below a divergence (a place where a river splits) by reading divergence. A minor channel keeps the order of the flowline above it and does not raise the order where it rejoins the main channel. Compute divergence with add_divergence() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "divergence_value_invalid": {
+      "kind": "error",
+      "message": "Column divergence holds a value other than 0, 1, or 2 on these flowlines: {rows}. The column codes a flowline not below a divergence (a place where a river splits) 0, the main channel below one 1, and a minor channel 2; add_streamorder() reads no other value. Recompute divergence with add_divergence() and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose divergence is not missing and not 0, 1, or 2, each once, in the order of each one's first row in the input"
+      },
+      "condition": "The divergence column holds a value other than 0, 1, or 2 on one or more flowlines. No other value has a physical reading, and reading it as the main channel would let a mis-coded minor channel raise the stream order where it rejoins (RULES B-2).",
+      "rows": "the flowlines whose divergence is not 0, 1, or 2, by id",
+      "fix": "Recompute divergence with add_divergence(), given the coastal and inland outlets, then call again.",
+      "raised_by": ["add_streamorder"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column divergence holds a value other than 0, 1, or 2 on these flowlines: <rows>. The column codes a flowline not below a divergence (a place where a river splits) 0, the main channel below one 1, and a minor channel 2; add_streamorder() reads no other value. Recompute divergence with add_divergence() and call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -194,7 +210,8 @@
         "sort_network",
         "add_topo_sort",
         "hy",
-        "add_levelpaths"
+        "add_levelpaths",
+        "add_streamorder"
       ],
       "languages": [
         "r",

@@ -2019,8 +2019,30 @@ asm$divergence[c(5L, 9L)] <- NA_integer_
 
 fixture(asm, "add_streamorder_missing_divergence",
   "add_streamorder_divergence with divergence missing on 5 and 9",
-  "divergence missing on minor 5 and headwater 9: stream_order_divergence_missing listing 5, 9; R 1.3.0 read a missing divergence as not a minor path",
+  "divergence missing on minor 5, which leaves the split at node 40, and on headwater 9, which leaves no split: stream_order_divergence_missing listing 5 only (RULES B-1); R 1.3.0 read a missing divergence as not a minor path",
   "I-9")
+
+fixture(cbind(asd, toid = c(3L, 3L, 4L, 6L, 6L, 7L, 11L, 10L, 10L, 11L, 0L)),
+  "add_streamorder_topo_nodes",
+  "add_streamorder_divergence with the toid add_toids() gives by default, so the table is an hy_topo that carries fromnode and tonode",
+  "an hy_topo with node columns is read through its nodes (RULES B-1): the orders of add_streamorder_divergence, not those of add_streamorder_dendritic_minor",
+  c("I-6", "D-12"))
+
+asv <- asd
+asv$divergence[8L] <- 3L
+
+fixture(asv, "add_streamorder_divergence_value_invalid",
+  "add_streamorder_divergence with divergence 3 on 8",
+  "a divergence value other than 0, 1, or 2: divergence_value_invalid listing 8 (RULES B-2)",
+  "I-9")
+
+asc <- asd
+asc$divergence[5L] <- 0L
+
+fixture(asc, "add_streamorder_divergence_coding_invalid",
+  "add_streamorder_divergence with divergence 0 on minor 5",
+  "a split at node 40 where neither 4 (1) nor 5 (0) is coded 2: divergence_coding_invalid listing 4, 5 (RULES B-1, B-2, as add_levelpaths)",
+  "I-6")
 
 asi <- asf
 asi$divergence[3L] <- 1L

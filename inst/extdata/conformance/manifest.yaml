@@ -7598,7 +7598,8 @@ cases:
     generator: [r]
 
   # main 4 and 9, both order 2, meet minor 5 above 8: no increment where any
-  # flowline above is on a minor path; 8 is 2
+  # flowline above has stream_calculator 0 (step 6); 8 is 2. Whether NHDPlus
+  # StreamOrde gives 2 here is unconfirmed (description §Definition)
   - id: add_streamorder_minor_tie
     function: add_streamorder
     fixture: add_streamorder_minor_tie.gpkg
@@ -7682,8 +7683,9 @@ cases:
     raises: error
     raises_key: stream_order_divergence_required
 
-  # B-1: divergence missing on 5 and 9; R 1.3.0 read a missing value as not a
-  # minor path. The raise form checks the key only
+  # B-1: divergence missing on 5, which leaves the split at node 40, and on
+  # headwater 9, which leaves none; the stop names 5 only. R 1.3.0 read a
+  # missing value as not a minor path. The raise form checks the key only
   - id: add_streamorder_missing_divergence
     function: add_streamorder
     fixture: add_streamorder_missing_divergence.gpkg
@@ -7693,6 +7695,42 @@ cases:
     generator: [r]
     raises: error
     raises_key: stream_order_divergence_missing
+
+  # B-1: an hy_topo carrying fromnode and tonode beside the dendritic toid
+  # add_toids() gives is read through its nodes: the orders of
+  # add_streamorder_divergence (5 and 8 order 2), not of
+  # add_streamorder_dendritic_minor
+  - id: add_streamorder_topo_nodes
+    function: add_streamorder
+    fixture: add_streamorder_topo_nodes.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-2: divergence 3 on 8 has no physical reading
+  - id: add_streamorder_divergence_value_invalid
+    function: add_streamorder
+    fixture: add_streamorder_divergence_value_invalid.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_value_invalid
+
+  # B-1, B-2: the split at node 40 has two main paths, 4 (1) and 5 (0), as
+  # add_levelpaths stops on a flownetwork
+  - id: add_streamorder_divergence_coding_invalid
+    function: add_streamorder
+    fixture: add_streamorder_divergence_coding_invalid.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_coding_invalid
 
   # B-2: the two rows of 3 carry divergence 0 and 1
   - id: add_streamorder_divergence_inconsistent
