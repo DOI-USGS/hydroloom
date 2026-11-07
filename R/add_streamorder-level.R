@@ -530,8 +530,11 @@ check_coastal_agree <- function(paths, mixed, column) {
       "1 where it reaches the coast and 4 where it ends inland. The flag is ",
       "read on its flowlines whose dn_levelpath is missing or names no ",
       "levelpath in the table, or on all its flowlines where none is, so ",
-      "those flowlines carry one value. Set the flag to one value on those ",
-      "flowlines and call again.", call. = FALSE)
+      "those flowlines carry one value. A missing or wrong dn_levelpath on a ",
+      "flowline partway along a levelpath makes that flowline read as ",
+      "terminal, so set the flag to one value on the flowlines read for each ",
+      "listed levelpath, or correct that dn_levelpath, then call again.",
+      call. = FALSE)
   }
 
   invisible(NULL)

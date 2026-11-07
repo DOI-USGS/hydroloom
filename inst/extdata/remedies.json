@@ -236,18 +236,18 @@
     },
     "coastal_flag_inconsistent": {
       "kind": "error",
-      "message": "Flag column {column} is true on some and false on other flowlines read for each of these terminal levelpaths: {levelpaths}. A terminal levelpath (a main river path that drains to no other levelpath in the table) starts at stream level 1 where it reaches the coast and 4 where it ends inland. The flag is read on its flowlines whose dn_levelpath is missing or names no levelpath in the table, or on all its flowlines where none is, so those flowlines carry one value. Set the flag to one value on those flowlines and call again.",
+      "message": "Flag column {column} is true on some and false on other flowlines read for each of these terminal levelpaths: {levelpaths}. A terminal levelpath (a main river path that drains to no other levelpath in the table) starts at stream level 1 where it reaches the coast and 4 where it ends inland. The flag is read on its flowlines whose dn_levelpath is missing or names no levelpath in the table, or on all its flowlines where none is, so those flowlines carry one value. A missing or wrong dn_levelpath on a flowline partway along a levelpath makes that flowline read as terminal, so set the flag to one value on the flowlines read for each listed levelpath, or correct that dn_levelpath, then call again.",
       "placeholders": {
         "column": "the coastal flag column, as the caller gave it",
         "levelpaths": "the levelpath values of the terminal levelpaths whose flowlines read for the flag are both true and false, each once, in the order of each one's first row in the input"
       },
       "condition": "add_streamlevel() was given a coastal flag, and on one or more terminal levelpaths the flag is true on some of the flowlines it reads and false on others, so the levelpath has two start values, 1 and 4. The flowlines read are those whose dn_levelpath is missing or names no levelpath in the table; a levelpath whose rows all name itself, as where a table ends partway along it, has none, and all its flowlines are read.",
       "rows": "the terminal levelpaths whose flowlines read for the flag disagree, by levelpath",
-      "fix": "Set the coastal flag to one value on the flowlines read for each listed levelpath, then call again.",
+      "fix": "Set the coastal flag to one value on the flowlines read for each listed levelpath, or, where a missing or wrong dn_levelpath makes a flowline partway along it read as terminal, correct that dn_levelpath; then call again.",
       "raised_by": ["add_streamlevel"],
       "languages": ["r", "python"],
       "r_text": [
-        "Flag column <column> is true on some and false on other flowlines read for each of these terminal levelpaths: <levelpaths>. A terminal levelpath (a main river path that drains to no other levelpath in the table) starts at stream level 1 where it reaches the coast and 4 where it ends inland. The flag is read on its flowlines whose dn_levelpath is missing or names no levelpath in the table, or on all its flowlines where none is, so those flowlines carry one value. Set the flag to one value on those flowlines and call again."
+        "Flag column <column> is true on some and false on other flowlines read for each of these terminal levelpaths: <levelpaths>. A terminal levelpath (a main river path that drains to no other levelpath in the table) starts at stream level 1 where it reaches the coast and 4 where it ends inland. The flag is read on its flowlines whose dn_levelpath is missing or names no levelpath in the table, or on all its flowlines where none is, so those flowlines carry one value. A missing or wrong dn_levelpath on a flowline partway along a levelpath makes that flowline read as terminal, so set the flag to one value on the flowlines read for each listed levelpath, or correct that dn_levelpath, then call again."
       ],
       "python_class": "HydroloomError"
     },
