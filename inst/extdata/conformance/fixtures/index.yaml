@@ -2178,6 +2178,30 @@ fixtures:
   exercises: 'a divergence value of 2 on an otherwise dendritic chain: not dendritic'
   rules: []
   bytes: 73728
+- file: is_dendritic_node_missing_fromnode.gpkg
+  source: synthetic
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  exercises: 'node table with no divergence column: flowlines 1 and 2 have no fromnode
+    and join at node 20; a missing fromnode is no node, so dendritic'
+  rules: []
+  bytes: 73728
+- file: is_dendritic_node_split.gpkg
+  source: synthetic
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  exercises: 'node table with no divergence column: flowlines 2 and 3 both leave node
+    20, a divergence shown only by the repeated fromnode; not dendritic'
+  rules: []
+  bytes: 73728
 - file: is_dendritic_repeated_id.gpkg
   source: synthetic; tests/testthat/test_hy_classes.R
   rows: 3
@@ -2188,6 +2212,19 @@ fixtures:
   exercises: 'REAL id repeated with toid and no divergence column: not dendritic'
   rules:
   - I-6
+  bytes: 73728
+- file: is_dendritic_repeated_id_source_names.gpkg
+  source: synthetic (is_dendritic_repeated_id in NHDPlus names)
+  rows: 3
+  geometry: none
+  columns:
+  - COMID
+  - ToCOMID
+  exercises: 'COMID repeated with ToCOMID and no divergence column: aligned to id
+    and toid first, not dendritic'
+  rules:
+  - I-6
+  - S-2
   bytes: 73728
 - file: is_hy_hy_names_na_toid.gpkg
   source: synthetic

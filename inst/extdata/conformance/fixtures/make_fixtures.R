@@ -694,6 +694,24 @@ fixture(data.frame(id = c(1, 1, 2), toid = c(2, 3, 0)),
   "REAL id repeated with toid and no divergence column: not dendritic",
   "I-6")
 
+fixture(data.frame(COMID = c(1L, 1L, 2L), ToCOMID = c(2L, 3L, 0L)),
+  "is_dendritic_repeated_id_source_names",
+  "synthetic (is_dendritic_repeated_id in NHDPlus names)",
+  "COMID repeated with ToCOMID and no divergence column: aligned to id and toid first, not dendritic",
+  c("I-6", "S-2"))
+
+fixture(data.frame(id = 1:4, fromnode = c(10L, 20L, 20L, 30L),
+  tonode = c(20L, 30L, 40L, 50L)),
+  "is_dendritic_node_split",
+  "synthetic",
+  "node table with no divergence column: flowlines 2 and 3 both leave node 20, a divergence shown only by the repeated fromnode; not dendritic")
+
+fixture(data.frame(id = 1:4, fromnode = c(NA, NA, 20L, 30L),
+  tonode = c(20L, 20L, 30L, 40L)),
+  "is_dendritic_node_missing_fromnode",
+  "synthetic",
+  "node table with no divergence column: flowlines 1 and 2 have no fromnode and join at node 20; a missing fromnode is no node, so dendritic")
+
 # Function fixtures: add_toids (algorithms/add_toids.md) ---------------------
 
 # Flowline 1 splits at node 20 into main path 2 and minor path 3, which

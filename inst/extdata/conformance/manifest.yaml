@@ -2065,6 +2065,37 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # node table, no divergence column, two flowlines leaving node 20;
+  # expect FALSE
+  - id: is_dendritic_node_split
+    function: is_dendritic
+    fixture: is_dendritic_node_split.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the shared-fromnode test is gated by validate_data, as the repeat test
+  # is; expect TRUE
+  - id: is_dendritic_node_split_no_validate
+    function: is_dendritic
+    fixture: is_dendritic_node_split.gpkg
+    args: {validate_data: false}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # node table, no divergence column, two flowlines with no fromnode; a
+  # missing fromnode is no node, so no fromnode repeats; expect TRUE
+  - id: is_dendritic_node_missing_fromnode
+    function: is_dendritic
+    fixture: is_dendritic_node_missing_fromnode.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # Definition rule 2: repeated id with toid, gated by validate_data.
   # shared; nextgen string ids on the distinct (id, toid) rows (D3-57, D3-210):
   # the source table repeats 3 (id, toid) pairs and no other id, so the
@@ -2234,6 +2265,29 @@ cases:
     order: exact
     supported_by: [r, python]
     generator: [r]
+
+  # the same in NHDPlus names: COMID and ToCOMID align to id and toid before
+  # the repeat test (BACKLOG M6 row, RULES B-4); expect FALSE
+  - id: is_dendritic_repeated_id_source_names
+    function: is_dendritic
+    fixture: is_dendritic_repeated_id_source_names.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1, I-12: COMID missing on rows 2 and 3, both carrying toid; after
+  # alignment, id_missing names rows 2, 3, ahead of the repeated-pair check,
+  # as in hy() (BACKLOG M6 row)
+  - id: is_dendritic_id_missing_two
+    function: is_dendritic
+    fixture: hy_id_missing_two.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_missing
 
   # add_toids -----------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
