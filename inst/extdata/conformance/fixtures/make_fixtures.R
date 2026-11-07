@@ -2138,17 +2138,29 @@ fixture(data.frame(id = 1:6, toid = c(999L, 1L, 2L, 0L, 4L, 5L),
   "two clipped basins: 1's dn_levelpath names level path 999, outside the table, and level path 300 names itself on every row, as where a table ends partway along a level path (New Hope); both are terminal, 1, 1, 2 and 1, 1, 2",
   "I-4")
 
-# H-03: the clipped table with coastal TRUE on 5 only. Level path 100's
-# terminal row (1) is FALSE, so it starts at 4; level path 300 has no terminal
-# row, so all its rows are read, and 5 makes it coastal.
+# H-03: the clipped table with coastal TRUE on level path 300 only. Level
+# path 100's terminal row (1) is FALSE, so it starts at 4; level path 300 has
+# no terminal row, so all its rows are read, and TRUE on both (4, 5) makes it
+# coastal. They agree, as RULES B-2 requires (REVIEW_11062026-M6b-run2 item 3).
 fixture(data.frame(id = 1:6, toid = c(999L, 1L, 2L, 0L, 4L, 5L),
   levelpath = c(100L, 100L, 200L, 300L, 300L, 400L),
   dn_levelpath = c(999L, 100L, 100L, 300L, 300L, 300L),
-  coastal = c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE)),
+  coastal = c(FALSE, FALSE, FALSE, TRUE, TRUE, FALSE)),
   "add_streamlevel_clipped_coastal",
-  "add_streamlevel_clipped with coastal TRUE on 5 only",
-  "clipped terminals read by the coastal flag: level path 100, not flagged on its terminal row, starts at 4 (4, 4, 5); level path 300, with no terminal row, is read on every row and flagged on 5, so starts at 1 (1, 1, 2)",
+  "add_streamlevel_clipped with coastal TRUE on 4 and 5, the rows of level path 300",
+  "clipped terminals read by the coastal flag: level path 100, not flagged on its terminal row, starts at 4 (4, 4, 5); level path 300, with no terminal row, is read on every row and flagged on both, so starts at 1 (1, 1, 2)",
   "I-4")
+
+# RULES B-2 (REVIEW_11062026-M6b-run2 item 3): dn_levelpath missing on 2, so
+# 1 and 2 both reach the terminal of level path 100 (I-5), and coastal is
+# TRUE on 1 and FALSE on 2.
+ascd <- cbind(asc_net, coastal = c(TRUE, rep(FALSE, 6)))
+ascd$dn_levelpath[2L] <- NA_integer_
+
+fixture(ascd, "add_streamlevel_coastal_disagree",
+  "add_streamlevel_coastal with dn_levelpath missing on 2",
+  "the coastal flag read for one terminal level path disagrees: 1 and 2 reach the terminal of level path 100, TRUE on 1 and FALSE on 2, so coastal_flag_inconsistent naming level path 100 (RULES B-2)",
+  "I-5")
 
 asf_net <- rbind(asl[1:5, ], data.frame(id = 5L, toid = 9L, levelpath = 20L,
   dn_levelpath = 20L), asl[6:8, ], data.frame(id = 9L, toid = 2L,

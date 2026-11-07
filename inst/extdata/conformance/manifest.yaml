@@ -7890,8 +7890,8 @@ cases:
 
   # Algorithm step 3: clipped terminals read by the flag. Level path 100 is
   # FALSE on its terminal row and starts at 4 (4, 4, 5); level path 300 has
-  # no terminal row, so every row is read, and TRUE on 5 starts it at 1
-  # (1, 1, 2)
+  # no terminal row, so every row is read, and TRUE on both (4, 5) starts it
+  # at 1 (1, 1, 2)
   - id: add_streamlevel_clipped_coastal
     function: add_streamlevel
     fixture: add_streamlevel_clipped_coastal.gpkg
@@ -8017,3 +8017,17 @@ cases:
     generator: [r]
     raises: error
     raises_key: dn_levelpath_inconsistent
+
+  # RULES B-2 (REVIEW_11062026-M6b-run2 item 3): 1 and 2 reach the terminal
+  # of level path 100 (dn_levelpath missing on 2, I-5), and coastal is TRUE on
+  # 1 and FALSE on 2
+  - id: add_streamlevel_coastal_disagree
+    function: add_streamlevel
+    fixture: add_streamlevel_coastal_disagree.gpkg
+    args: {coastal: coastal}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coastal_flag_inconsistent

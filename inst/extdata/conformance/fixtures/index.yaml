@@ -281,7 +281,8 @@ fixtures:
   - I-4
   bytes: 73728
 - file: add_streamlevel_clipped_coastal.gpkg
-  source: add_streamlevel_clipped with coastal TRUE on 5 only
+  source: add_streamlevel_clipped with coastal TRUE on 4 and 5, the rows of level
+    path 300
   rows: 6
   geometry: none
   columns:
@@ -292,7 +293,7 @@ fixtures:
   - coastal
   exercises: 'clipped terminals read by the coastal flag: level path 100, not flagged
     on its terminal row, starts at 4 (4, 4, 5); level path 300, with no terminal row,
-    is read on every row and flagged on 5, so starts at 1 (1, 1, 2)'
+    is read on every row and flagged on both, so starts at 1 (1, 1, 2)'
   rules:
   - I-4
   bytes: 73728
@@ -310,6 +311,22 @@ fixtures:
     1, 2 and basin B 4, 4, 5, 6; without it, every terminal starts at 1'
   rules:
   - I-4
+  bytes: 73728
+- file: add_streamlevel_coastal_disagree.gpkg
+  source: add_streamlevel_coastal with dn_levelpath missing on 2
+  rows: 7
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  - coastal
+  exercises: 'the coastal flag read for one terminal level path disagrees: 1 and 2
+    reach the terminal of level path 100, TRUE on 1 and FALSE on 2, so coastal_flag_inconsistent
+    naming level path 100 (RULES B-2)'
+  rules:
+  - I-5
   bytes: 73728
 - file: add_streamlevel_coastal_missing.gpkg
   source: add_streamlevel_coastal with coastal as 1/0 and a missing value on 5, which
