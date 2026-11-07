@@ -151,12 +151,20 @@ O(n) time: one pass over `divergence`, one hash pass over `id`, and one over the
   (M5 run 4 unit 4).
 - Divergence shown only by a shared `fromnode` in a node table with no `divergence`
   column (`divergence_no_attribute.gpkg`, case `is_dendritic_divergence_no_attribute`;
-  `is_dendritic_node_split.gpkg`, case `is_dendritic_node_split`): `FALSE` by
+  `is_dendritic_node_split.gpkg`, case `is_dendritic_node_split`;
+  `new_hope_no_divergence.gpkg`, case `is_dendritic_new_hope_no_divergence`, where the
+  83 shared `FromNode` values are the nodes above the 83 `Divergence` 2 rows of
+  `new_hope.gpkg`): `FALSE` by
   Definition rule 3, which landed for `add_divergence` (BACKLOG M6, D3-34). With
   `validate_data` false the test is skipped and the result is `TRUE`
   (`is_dendritic_node_split_no_validate`). `print()` on a `hy_node` calls
   `is_dendritic(x, validate_data = FALSE)`, so it still prints such a table as
   dendritic.
+- A `divergence` column that is present and holds no 2 (all missing, or only 0 and 1)
+  beside two flowlines that share a `fromnode`: `TRUE`. Rule 1 finds no 2, and rule 3
+  is not read because the column is present, so the shared `fromnode` is not seen
+  (case `is_dendritic_node_split_divergence_missing`, all missing). This is R's answer,
+  captured; whether it stands under RULES B-1 is the maintainer's to decide.
 - Missing `fromnode` on two flowlines that join below (`is_dendritic_node_missing_fromnode`):
   `TRUE`; a missing `fromnode` is no node.
 - 3DHP `divergence` (`new_hope_3dhp.gpkg`, case `is_dendritic_new_hope_3dhp`): read as
@@ -207,6 +215,13 @@ outside A-10.
 - `tests/testthat/test_hy_classes.R`: "is_dendritic works correctly", "is_dendritic
   detects duplicated id with toid".
 - NHDPlus Version 2 User Guide (McKay and others, 2012), `Divergence` attribute coding.
+- NHDPlus Version 2 User Guide, Data Model Version 2.1, March 13, 2019, the source for
+  reading a shared `fromnode` as a split: PlusFlowlineVAA `FromNode` and `ToNode`, the
+  points at the top and the end of each flowline (PDF p. 53); DivFracMP, whose rows for
+  the paths of one divergence share one `NodeNumber`, defined as PlusFlowlineVAA
+  `FromNode` (PDF p. 49); PlusFlow `NodeNumber`, the node at the bottom of `FromComID`
+  and the top of `ToComID` (PDF p. 55); Appendix A, Step 6, `Fromnode`/`Tonode` (PDF
+  p. 105). Page numbers are those of that copy.
 - SPEC A-2, A-8, A-9, A-16, D-7, I-6, S-6, S-7.
 
 ## Worked example
@@ -286,4 +301,8 @@ expectation layer `is_dendritic_divergence_attribute` holds one row, `value = FA
   and `is_dendritic_new_hope_source_names` move from `TRUE` to `FALSE`, and the second is
   shared, its `r_only` dropped. New cases `is_dendritic_node_split`,
   `is_dendritic_node_split_no_validate`, `is_dendritic_node_missing_fromnode`,
-  `is_dendritic_repeated_id_source_names`, `is_dendritic_id_missing_two`.
+  `is_dendritic_repeated_id_source_names`, `is_dendritic_id_missing_two`. Fix round
+  (hydro H-01 to H-03): new cases `is_dendritic_new_hope_no_divergence` (`FALSE`) and
+  `is_dendritic_node_split_divergence_missing` (`TRUE`); Edge cases state a present
+  `divergence` column with no 2 beside a shared `fromnode`; References cite the User
+  Guide node numbering. No binding change.
