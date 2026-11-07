@@ -265,6 +265,179 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: add_streamlevel_clipped.gpkg
+  source: synthetic
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: 'two clipped basins: 1''s dn_levelpath names level path 999, outside
+    the table, and level path 300 names itself on every row, as where a table ends
+    partway along a level path (New Hope); both are terminal, 1, 1, 2 and 1, 1, 2'
+  rules:
+  - I-4
+  bytes: 73728
+- file: add_streamlevel_coastal.gpkg
+  source: synthetic
+  rows: 7
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  - coastal
+  exercises: 'a coastal terminal beside an inland one: with coastal, basin A is 1,
+    1, 2 and basin B 4, 4, 5, 6; without it, every terminal starts at 1'
+  rules:
+  - I-4
+  bytes: 73728
+- file: add_streamlevel_coastal_missing.gpkg
+  source: add_streamlevel_coastal with coastal as 1/0 and a missing value on 5, which
+    is not a terminal flowline
+  rows: 7
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  - coastal
+  exercises: 'a missing value in the coastal flag: flag_value_not_binary naming 5
+    (RULES B-1)'
+  rules:
+  - I-9
+  bytes: 73728
+- file: add_streamlevel_dn_inconsistent.gpkg
+  source: add_streamlevel_worked_example with dn_levelpath 50 on 5
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: 'level path 20 drains to 10 on 4 and to 50 on 5: dn_levelpath_inconsistent
+    naming 4, 5 (RULES B-2)'
+  rules:
+  - I-4
+  bytes: 73728
+- file: add_streamlevel_flownetwork.gpkg
+  source: add_streamlevel_worked_example with 5 split into 4 and 9, which drains to
+    2 on level path 60
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: 'a flownetwork carrying dn_levelpath: every row of 5 takes level 2 of
+    level path 20; 9 is 2'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_streamlevel_flownetwork_no_dn.gpkg
+  source: add_streamlevel_flownetwork without dn_levelpath
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  exercises: 'a flownetwork with no dn_levelpath, which toid cannot give where a flowline
+    has two: dn_levelpath_required'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_streamlevel_levelpath_missing.gpkg
+  source: add_streamlevel_worked_example with levelpath missing on 6
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: 'a missing levelpath: stream_level_levelpath_missing naming 6 (RULES
+    B-1)'
+  rules:
+  - I-9
+  bytes: 73728
+- file: add_streamlevel_node.gpkg
+  source: add_streamlevel_worked_example as a node table with levelpath and no dn_levelpath
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - levelpath
+  - divergence
+  exercises: 'a node table without dn_levelpath is converted with add_toids() and
+    dn_levelpath taken from toid (RULES B-3): the levels of the worked example'
+  rules:
+  - I-4
+  bytes: 73728
+- file: add_streamlevel_one_path.gpkg
+  source: synthetic
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: 'one terminal level path of three flowlines: stream level 1 on every
+    row'
+  rules:
+  - I-4
+  bytes: 73728
+- file: add_streamlevel_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/add_streamlevel.md
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: 'nested tributaries four levels deep: terminal level path 10 is 1, 20
+    and 50 draining to it are 2, 30 is 3, 40 is 4'
+  rules:
+  - I-9
+  bytes: 73728
+- file: add_streamlevel_worked_example_shuffled.gpkg
+  source: add_streamlevel_worked_example with its rows reversed
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: the same stream levels whatever the row order, returned in input row
+    order
+  rules:
+  - D-7
+  - D-14
+  bytes: 73728
+- file: add_streamlevel_zero_rows.gpkg
+  source: synthetic
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  exercises: 'I-11 zero rows: stream_level typed integer'
+  rules:
+  - I-11
+  bytes: 73728
 - file: add_streamorder_dendritic_minor.gpkg
   source: 'add_streamorder_divergence through add_toids(): each flowline keeps its
     main downstream flowline only'

@@ -2087,6 +2087,102 @@ fixture(data.frame(id = integer(), toid = integer()),
   "I-11 zero rows: stream_order and stream_calculator typed integer",
   "I-11")
 
+# Function fixtures: add_streamlevel (algorithms/add_streamlevel.md) ---------
+
+# Level paths 10 (1, 2, 3; terminal), 20 (4, 5) into 10, 30 (6) into 20, 40
+# (7) into 30, 50 (8) into 10.
+asl <- data.frame(id = 1:8, toid = c(0L, 1L, 2L, 2L, 4L, 5L, 6L, 3L),
+  levelpath = c(10L, 10L, 10L, 20L, 20L, 30L, 40L, 50L),
+  dn_levelpath = c(0L, 10L, 10L, 10L, 20L, 20L, 30L, 10L))
+
+fixture(asl, "add_streamlevel_worked_example",
+  "synthetic; the worked example in algorithms/add_streamlevel.md",
+  "nested tributaries four levels deep: terminal level path 10 is 1, 20 and 50 draining to it are 2, 30 is 3, 40 is 4",
+  "I-9")
+
+fixture(asl[8:1, ], "add_streamlevel_worked_example_shuffled",
+  "add_streamlevel_worked_example with its rows reversed",
+  "the same stream levels whatever the row order, returned in input row order",
+  c("D-7", "D-14"))
+
+fixture(data.frame(id = 1:3, toid = c(0L, 1L, 2L), levelpath = 1L,
+  dn_levelpath = c(0L, 1L, 1L)),
+  "add_streamlevel_one_path",
+  "synthetic",
+  "one terminal level path of three flowlines: stream level 1 on every row",
+  "I-4")
+
+# Basin A reaches the coast (level paths 100, 200); basin B ends inland (300,
+# 400, 500). coastal is TRUE on A's terminal flowline only.
+asc_net <- data.frame(id = 1:7, toid = c(0L, 1L, 1L, 0L, 4L, 4L, 6L),
+  levelpath = c(100L, 100L, 200L, 300L, 300L, 400L, 500L),
+  dn_levelpath = c(0L, 100L, 100L, 0L, 300L, 300L, 400L))
+
+fixture(cbind(asc_net, coastal = c(TRUE, rep(FALSE, 6))),
+  "add_streamlevel_coastal",
+  "synthetic",
+  "a coastal terminal beside an inland one: with coastal, basin A is 1, 1, 2 and basin B 4, 4, 5, 6; without it, every terminal starts at 1",
+  "I-4")
+
+fixture(cbind(asc_net, coastal = c(1L, 0L, 0L, 0L, NA, 0L, 0L)),
+  "add_streamlevel_coastal_missing",
+  "add_streamlevel_coastal with coastal as 1/0 and a missing value on 5, which is not a terminal flowline",
+  "a missing value in the coastal flag: flag_value_not_binary naming 5 (RULES B-1)",
+  "I-9")
+
+fixture(data.frame(id = 1:6, toid = c(999L, 1L, 2L, 0L, 4L, 5L),
+  levelpath = c(100L, 100L, 200L, 300L, 300L, 400L),
+  dn_levelpath = c(999L, 100L, 100L, 300L, 300L, 300L)),
+  "add_streamlevel_clipped",
+  "synthetic",
+  "two clipped basins: 1's dn_levelpath names level path 999, outside the table, and level path 300 names itself on every row, as where a table ends partway along a level path (New Hope); both are terminal, 1, 1, 2 and 1, 1, 2",
+  "I-4")
+
+asf_net <- rbind(asl[1:5, ], data.frame(id = 5L, toid = 9L, levelpath = 20L,
+  dn_levelpath = 20L), asl[6:8, ], data.frame(id = 9L, toid = 2L,
+  levelpath = 60L, dn_levelpath = 10L))
+
+fixture(asf_net, "add_streamlevel_flownetwork",
+  "add_streamlevel_worked_example with 5 split into 4 and 9, which drains to 2 on level path 60",
+  "a flownetwork carrying dn_levelpath: every row of 5 takes level 2 of level path 20; 9 is 2",
+  "I-6")
+
+fixture(asf_net[, c("id", "toid", "levelpath")], "add_streamlevel_flownetwork_no_dn",
+  "add_streamlevel_flownetwork without dn_levelpath",
+  "a flownetwork with no dn_levelpath, which toid cannot give where a flowline has two: dn_levelpath_required",
+  "I-6")
+
+aslm <- asl
+aslm$levelpath[6L] <- NA_integer_
+
+fixture(aslm, "add_streamlevel_levelpath_missing",
+  "add_streamlevel_worked_example with levelpath missing on 6",
+  "a missing levelpath: stream_level_levelpath_missing naming 6 (RULES B-1)",
+  "I-9")
+
+asli <- asl
+asli$dn_levelpath[5L] <- 50L
+
+fixture(asli, "add_streamlevel_dn_inconsistent",
+  "add_streamlevel_worked_example with dn_levelpath 50 on 5",
+  "level path 20 drains to 10 on 4 and to 50 on 5: dn_levelpath_inconsistent naming 4, 5 (RULES B-2)",
+  "I-4")
+
+fixture(data.frame(id = 1:8, fromnode = 1:8 * 10L,
+  tonode = c(999L, 10L, 20L, 20L, 40L, 50L, 60L, 30L),
+  levelpath = asl$levelpath, divergence = 0L),
+  "add_streamlevel_node",
+  "add_streamlevel_worked_example as a node table with levelpath and no dn_levelpath",
+  "a node table without dn_levelpath is converted with add_toids() and dn_levelpath taken from toid (RULES B-3): the levels of the worked example",
+  "I-4")
+
+fixture(data.frame(id = integer(), toid = integer(), levelpath = integer(),
+  dn_levelpath = integer()),
+  "add_streamlevel_zero_rows",
+  "synthetic",
+  "I-11 zero rows: stream_level typed integer",
+  "I-11")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet
