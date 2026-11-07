@@ -282,7 +282,7 @@ check_stream_order_divergence <- function(net, attrs) {
 #' @inheritParams hy
 #' @details
 #'
-#' Required attributes: `levelpath`, `dn_levelpath`
+#' Required attributes: `levelpath`, and `dn_levelpath` or `id` and `toid`
 #'
 #' @param coastal character attribute name containing a logical flag
 #' indicating if a given terminal catchment flows to the coast of is an
@@ -329,69 +329,219 @@ add_streamlevel.data.frame <- function(x, coastal = NULL) {
 #' @export
 add_streamlevel.hy <- function(x, coastal = NULL) {
 
-  if (all(c(levelpath, dn_levelpath) %in% names(x)))
-    return(add_streamlevel.hy_leveled(x, coastal))
+  # levelpath and dn_levelpath are read wherever the table carries them
+  if (all(c(levelpath, dn_levelpath) %in% names(x))) {
+    return(stream_level_values(x, coastal))
+  }
 
   hy_classify_and_redispatch(x, "add_streamlevel", "hy_leveled",
     hy_guidance_leveled, coastal = coastal)
+}
+
+# The hy_node and hy_flownetwork methods are registered with no Rd page, so
+# docstrings.json gains no entries for them.
+#' @export
+#' @noRd
+add_streamlevel.hy_node <- function(x, coastal = NULL) {
+
+  if (all(c(levelpath, dn_levelpath) %in% names(x))) {
+    return(stream_level_values(x, coastal))
+  }
+
+  # without dn_levelpath, toid gives it (RULES B-3, via add_toids)
+  if (levelpath %in% names(x)) {
+    return(hy_node_to_topo(x, "add_streamlevel", coastal = coastal))
+  }
+
+  hy_dispatch_error("add_streamlevel", "hy_leveled", x, hy_guidance_leveled)
 }
 
 #' @name add_streamlevel
 #' @export
 add_streamlevel.hy_topo <- function(x, coastal = NULL) {
 
-  if (all(c(levelpath, dn_levelpath) %in% names(x)))
-    return(add_streamlevel.hy_leveled(x, coastal))
+  if (!levelpath %in% names(x)) {
+    hy_dispatch_error("add_streamlevel", "hy_leveled", x,
+      "Use add_levelpaths() to add levelpath attributes.")
+  }
 
-  hy_dispatch_error("add_streamlevel", "hy_leveled", x,
-    "Use add_levelpaths() to add levelpath attributes.")
+  stream_level_values(x, coastal)
 }
 
 #' @name add_streamlevel
 #' @export
 add_streamlevel.hy_leveled <- function(x, coastal = NULL) {
 
-  check_names(x, c(levelpath, dn_levelpath), "add_streamlevel")
+  add_streamlevel.hy_topo(x, coastal)
+}
 
-  x$dn_levelpath <- replace_na(x$dn_levelpath, 0)
+#' @export
+#' @noRd
+add_streamlevel.hy_flownetwork <- function(x, coastal = NULL) {
 
-  net <- select(st_drop_geometry(x), any_of(c(levelpath, dn_levelpath, coastal)))
-
-  l <- net |>
-    filter(.data$levelpath != .data$dn_levelpath) |>
-    rename(id = "levelpath",
-      toid = "dn_levelpath") |>
-    sort_network() |>
-    distinct()
-
-  l <- l[rev(seq_len(nrow(l))), ]
-
-  l$level <- rep(0, nrow(l))
-
-  l$level[is_outlet(l)] <- 1
-
-  if (!is.null(coastal) && coastal %in% names(l)) {
-    l$level[l$level == 1 & !l[[coastal]]] <- 4
+  if (!levelpath %in% names(x)) {
+    hy_dispatch_error("add_streamlevel", "hy_leveled", x,
+      "Use add_levelpaths() to add levelpath attributes.")
   }
 
-  id <- l$id
-  toid <- l$toid
-  level <- l$level
+  # Text of remedies.json key dn_levelpath_required (A-10).
+  if (!dn_levelpath %in% names(x)) {
+    stop("add_streamlevel() reads dn_levelpath, the levelpath of each ",
+      "flowline's main downstream flowline, and the network has no ",
+      "dn_levelpath column. Where every flowline has one toid, ",
+      "add_streamlevel() takes dn_levelpath from the levelpath of that toid; ",
+      "here some flowlines have more than one, below a divergence (a place ",
+      "where a river splits). Add dn_levelpath, or call add_streamlevel() ",
+      "before to_flownetwork(), then call again.",
+      call. = FALSE)
+  }
 
-  toids <- match(toid, id)
+  stream_level_values(x, coastal)
+}
 
-  # walk the network from bottom path up
-  for (i in seq_along(id)) {
-    if (!is.na(toids[i])) {
+# Writes stream_level (integer, I-9) on every input row from its levelpath,
+# replacing an input stream_level (RULES B-4), in input row order (D-14).
+# dn_levelpath is read where the table carries it; otherwise it is the
+# levelpath of each flowline's toid, a toid outside the table being terminal
+# (I-4). A levelpath's downstream levelpath is the one value its rows give
+# other than itself; a value that is not a levelpath in the table, or a
+# missing one, is terminal (I-4, I-5), and a levelpath whose rows give only
+# itself is terminal, as where a table ends partway along a level path
+# (RULES B-1). Input columns are returned unchanged (RULES B-2).
+stream_level_values <- function(x, coastal = NULL) {
 
-      level[i] <- # level at current
-        level[toids[i]] + 1 # level of downstream + 1
+  coastal_given <- coastal
 
+  if (!is.null(coastal)) {
+    coastal <- align_name_char(coastal)
+
+    if (!coastal %in% names(x)) {
+      stop("coastal attribute ", coastal_given, " must be in x", call. = FALSE)
     }
   }
 
-  x <- left_join(x, tibble(levelpath = id, stream_level = level), by = "levelpath")
+  x <- select(x, -any_of(stream_level))
+
+  if (nrow(x) == 0) {
+    x[[stream_level]] <- integer()
+    return(classify_hy(x))
+  }
+
+  net <- st_drop_geometry(x)
+
+  ids <- if (id %in% names(net)) net[[id]] else seq_len(nrow(net))
+
+  lp <- net[[levelpath]]
+
+  dn <- if (dn_levelpath %in% names(net)) {
+    net[[dn_levelpath]]
+  } else {
+    lp[match(net[[toid]], net[[id]])]
+  }
+
+  is_coastal <- NULL
+  if (!is.null(coastal)) {
+    is_coastal <- check_coastal_flag(net[[coastal]], ids, coastal_given)
+  }
+
+  check_stream_level_levelpath(lp, dn, ids)
+
+  # rows that leave their levelpath; TRUE in out_row where they leave the
+  # table (terminal)
+  out_row <- is.na(dn) | !dn %in% lp
+  leave <- out_row | dn != lp
+
+  paths <- unique(lp)
+
+  down <- paths
+  down[] <- NA
+  hit <- leave & !out_row
+  down[match(lp[hit], paths)] <- dn[hit]
+
+  start <- rep(1L, length(paths))
+
+  if (!is.null(is_coastal)) {
+    # a terminal levelpath is coastal where its rows that reach the terminal,
+    # or every row where none does, carry TRUE
+    read <- out_row | !lp %in% lp[out_row]
+    coast <- tapply(is_coastal[read], as.character(lp[read]), any)
+    start[!coast[as.character(paths)] %in% TRUE] <- 4L
+  }
+
+  l <- data.frame(id = paths, toid = down)
+  l$toid[is.na(l$toid)] <- get_outlet_value(l)
+
+  l <- sort_network(l)
+  l <- l[rev(seq_len(nrow(l))), ]
+
+  pos <- match(l$id, paths)
+  level <- start[pos]
+  toids <- match(l$toid, l$id)
+
+  # walk the network from bottom path up
+  for (i in seq_along(level)) {
+    if (!is.na(toids[i])) level[i] <- level[toids[i]] + 1L
+  }
+
+  x[[stream_level]] <- as.integer(level[match(lp, l$id)])
 
   classify_hy(x)
+}
 
+# Text of remedies.json key flag_value_not_binary (A-10): coastal is a flag
+# (RULES B-1, B-4), read as 0/1 or TRUE/FALSE on every row.
+check_coastal_flag <- function(v, ids, column) {
+
+  bad <- if (is.logical(v) || is.numeric(v)) {
+    which(is.na(v) | !v %in% c(0, 1))
+  } else {
+    seq_along(v)
+  }
+
+  if (length(bad)) {
+    stop("Flag column ", column,
+      " holds a value other than 0 or 1 (TRUE or FALSE) on these rows: ",
+      paste(unique(ids[bad]), collapse = ", "),
+      ". A flag is true or false on every row, and a missing value is neither. ",
+      "Recode those values and call again.", call. = FALSE)
+  }
+
+  v == 1
+}
+
+# Text of remedies.json keys stream_level_levelpath_missing and
+# dn_levelpath_inconsistent (A-10), naming the flowlines by id (RULES B-1,
+# B-2). A missing dn_levelpath, and one naming no levelpath in the table, read
+# as terminal (I-4, I-5), so they are one reading.
+check_stream_level_levelpath <- function(lp, dn, ids) {
+
+  missing <- is.na(lp)
+
+  if (any(missing)) {
+    stop("Column levelpath has no value on these flowlines: ",
+      paste(unique(ids[missing]), collapse = ", "), ". add_streamlevel() gives every ",
+      "flowline the stream level of the levelpath it lies on, so each ",
+      "flowline needs a levelpath. Compute levelpath with add_levelpaths() ",
+      "and call again.", call. = FALSE)
+  }
+
+  out_row <- is.na(dn) | !dn %in% lp
+  leave <- out_row | dn != lp
+
+  to <- as.character(dn)
+  to[out_row] <- NA_character_
+
+  pairs <- unique(data.frame(lp = as.character(lp[leave]), to = to[leave]))
+  bad <- leave & as.character(lp) %in% pairs$lp[duplicated(pairs$lp)]
+
+  if (any(bad)) {
+    stop("These flowlines give their levelpath more than one downstream ",
+      "levelpath in dn_levelpath: ", paste(unique(ids[bad]), collapse = ", "),
+      ". A levelpath (a main river path) drains to one levelpath, or ends at ",
+      "a terminal, so the flowlines of one levelpath whose dn_levelpath ",
+      "differs from their own levelpath all name the same one. Correct ",
+      "dn_levelpath on those flowlines and call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
 }

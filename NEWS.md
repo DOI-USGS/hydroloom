@@ -14,6 +14,8 @@ Changes that do not alter output:
   aliases of `topo_sort`, `dn_topo_sort`, and `up_topo_sort`.
 - 3DHP `streamorder` and `streamcalculator` are aliases of `stream_order`
   and `stream_calculator`.
+- 3DHP `streamlevel` and `dnlevelpath` are aliases of `stream_level` and
+  `dn_levelpath`.
 - `hy_reverse()` and `is.hy()` work on `hy()` output with repeated `id`.
 - `make_index_ids()`, `sort_network()`, `add_topo_sort()`, and
   `navigate_network_dfs()` accept a network with no rows.
@@ -190,6 +192,30 @@ Changes to behavior:
   shared remedies catalog.
 - `hy_capabilities()` reports `add_streamorder()` available on a node table
   and a flownetwork, which it runs.
+- `add_streamlevel()` gives stream level 1 to a level path whose
+  `dn_levelpath` names only itself, as where a table ends partway along a
+  level path. It returned no stream level on that level path and made each
+  of its tributaries a terminal; on `new_hope` 75 values were missing and
+  every other was 1 less than now.
+- `add_streamlevel()` runs on the output of `add_levelpaths()`: with no
+  `dn_levelpath`, it takes the level path of each flowline's `toid`, and it
+  converts a node table that carries `levelpath` alone with `add_toids()`.
+  It stopped on both. It runs on a flownetwork that carries `dn_levelpath`,
+  where it recursed until "evaluation nested too deeply".
+- `add_streamlevel()` overwrites a source `stream_level` (NHDPlus
+  `StreamLeve`) with the value computed from the table given, where it gave
+  the column a `.x`/`.y` suffix. The column is `integer` rather than
+  `double`. `dn_levelpath` comes back as given, where missing values came
+  back as 0.
+- `add_streamlevel()` reads `coastal` as a flag and stops on a missing value
+  or any value other than 0, 1, `TRUE`, `FALSE`, naming the rows by `id`,
+  where it read a missing value as coastal. It stops when `coastal` names no
+  column, where it read every terminal as coastal. It stops on a missing
+  `levelpath` and on a level path given two downstream level paths, naming
+  the flowlines by `id`, where it returned no value or repeated rows. Error
+  text comes from the shared remedies catalog.
+- `hy_capabilities()` reports `add_streamlevel()` available on a `hy_topo`
+  with `levelpath`, and through `add_toids()` on a node table.
 
 hydroloom 1.3.0
 ==========

@@ -188,6 +188,52 @@
       ],
       "python_class": "HydroloomError"
     },
+    "dn_levelpath_required": {
+      "kind": "error",
+      "message": "add_streamlevel() reads dn_levelpath, the levelpath of each flowline's main downstream flowline, and the network has no dn_levelpath column. Where every flowline has one toid, add_streamlevel() takes dn_levelpath from the levelpath of that toid; here some flowlines have more than one, below a divergence (a place where a river splits). Add dn_levelpath, or call add_streamlevel() before to_flownetwork(), then call again.",
+      "placeholders": {},
+      "condition": "The network repeats id, so some flowlines have more than one downstream flowline (toid), and it has no dn_levelpath column. add_streamlevel() gives each levelpath one more than the stream level of the levelpath it drains to; on a network with one toid per flowline it reads that levelpath from toid, and with two or more toids on a flowline toid does not say which is the main channel.",
+      "rows": "all",
+      "fix": "Add a dn_levelpath column giving the levelpath of each flowline's main downstream flowline, or call add_streamlevel() on the network before to_flownetwork(), then call again.",
+      "raised_by": ["add_streamlevel"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "add_streamlevel() reads dn_levelpath, the levelpath of each flowline's main downstream flowline, and the network has no dn_levelpath column. Where every flowline has one toid, add_streamlevel() takes dn_levelpath from the levelpath of that toid; here some flowlines have more than one, below a divergence (a place where a river splits). Add dn_levelpath, or call add_streamlevel() before to_flownetwork(), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "stream_level_levelpath_missing": {
+      "kind": "error",
+      "message": "Column levelpath has no value on these flowlines: {rows}. add_streamlevel() gives every flowline the stream level of the levelpath it lies on, so each flowline needs a levelpath. Compute levelpath with add_levelpaths() and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines with no levelpath value, each once, in the order of each one's first row in the input"
+      },
+      "condition": "The levelpath column is present, but one or more flowlines have no value in it, so add_streamlevel() cannot tell which main river path (levelpath) each lies on or give it a stream level.",
+      "rows": "the flowlines with no levelpath value, by id",
+      "fix": "Compute levelpath with add_levelpaths(), then call again.",
+      "raised_by": ["add_streamlevel"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column levelpath has no value on these flowlines: <rows>. add_streamlevel() gives every flowline the stream level of the levelpath it lies on, so each flowline needs a levelpath. Compute levelpath with add_levelpaths() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "dn_levelpath_inconsistent": {
+      "kind": "error",
+      "message": "These flowlines give their levelpath more than one downstream levelpath in dn_levelpath: {rows}. A levelpath (a main river path) drains to one levelpath, or ends at a terminal, so the flowlines of one levelpath whose dn_levelpath differs from their own levelpath all name the same one. Correct dn_levelpath on those flowlines and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose dn_levelpath differs from their levelpath, on each levelpath given two or more downstream levelpaths, each once, in the order of each one's first row in the input"
+      },
+      "condition": "dn_levelpath gives one levelpath two or more downstream levelpaths, or a downstream levelpath and a terminal (a dn_levelpath that is missing or names no levelpath in the table), so add_streamlevel() cannot tell which levelpath it drains to. A missing dn_levelpath and one naming no levelpath in the table both read as a terminal, so together they are one reading.",
+      "rows": "the flowlines of each such levelpath whose dn_levelpath differs from their levelpath, by id",
+      "fix": "Correct dn_levelpath on the listed flowlines from the source data, so each levelpath names one downstream levelpath, then call again.",
+      "raised_by": ["add_streamlevel"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines give their levelpath more than one downstream levelpath in dn_levelpath: <rows>. A levelpath (a main river path) drains to one levelpath, or ends at a terminal, so the flowlines of one levelpath whose dn_levelpath differs from their own levelpath all name the same one. Correct dn_levelpath on those flowlines and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "divergence_missing": {
       "kind": "error",
       "message": "Column divergence is missing on these rows: {rows}. Keeping only the main path where a flowline splits needs divergence on every flowline: 0 not below a divergence, 1 the main path, 2 a minor path. Compute it with add_divergence() and call again.",
@@ -292,7 +338,7 @@
       "condition": "Some flowlines drain back into themselves: following toid downstream from one of them returns to it, so the network has no upstream-to-downstream order.",
       "rows": "the flowlines in each cycle, as check_hy_graph() returns them",
       "fix": "check_hy_graph() to list them, then correct their toid.",
-      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength"],
+      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_streamlevel"],
       "languages": ["r", "python"],
       "r_text": [
         "Some flowlines drain back into themselves: following toid downstream returns to the flowline it started from (a cycle). Run check_hy_graph() to list them, then correct their toid."
@@ -575,7 +621,7 @@
       "condition": "The function follows each flowline's levelpath, the identifier of the main river it lies on, and the network has no levelpath column. Where the network also has no toid or fromnode/tonode, it has no downstream connections; add_toids() builds them first.",
       "rows": "all",
       "fix": "add_levelpaths(), after add_toids() where the network has no toid, then call again.",
-      "raised_by": ["to_flownetwork"],
+      "raised_by": ["to_flownetwork", "add_streamlevel"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_leveled.\n  Current input is: <type>.\n  Use add_levelpaths() to add levelpath attributes.",
@@ -1062,7 +1108,7 @@
       "condition": "A flag column (terminal_flag, start_flag, upmain, downmain) arrives as numbers or logicals and one or more values is missing or not 0, 1, TRUE, FALSE, so the column cannot be read as true and false on every row. hy() stops (RULES B-1, 2026-11-05, replacing the D3-152 warning).",
       "rows": "the rows whose value is missing or not 0, 1, TRUE, FALSE, by id",
       "fix": "Recode the values to 0 or 1, or TRUE or FALSE, with no missing value, before hy().",
-      "raised_by": ["hy"],
+      "raised_by": ["hy", "add_streamlevel"],
       "languages": ["r", "python"],
       "r_text": [
         "Flag column <column> holds a value other than 0 or 1 (TRUE or FALSE) on these rows: <rows>. A flag is true or false on every row, and a missing value is neither. Recode those values and call again."

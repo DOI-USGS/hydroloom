@@ -357,6 +357,10 @@
         {
           "name": "dnlevelpat",
           "source": "nhdplus"
+        },
+        {
+          "name": "dnlevelpath",
+          "source": "3dhp"
         }
       ],
       "tier": "derived",
@@ -383,6 +387,10 @@
         {
           "name": "streamleve",
           "source": "nhdplus"
+        },
+        {
+          "name": "streamlevel",
+          "source": "3dhp"
         }
       ],
       "computed_by": "add_streamlevel",

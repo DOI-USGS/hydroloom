@@ -43,7 +43,7 @@ begin at 1 and internal terminal paths begin at 4 as is implemented by
 the NHD stream leveling rules.
 }
 \details{
-Required attributes: \code{levelpath}, \code{dn_levelpath}
+Required attributes: \code{levelpath}, and \code{dn_levelpath} or \code{id} and \code{toid}
 }
 \examples{
 x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
