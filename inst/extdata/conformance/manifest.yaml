@@ -7602,9 +7602,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # main 4 and 9, both order 2, meet minor 5 above 8: no increment where any
-  # flowline above has stream_calculator 0 (step 6); 8 is 2. Whether NHDPlus
-  # StreamOrde gives 2 here is unconfirmed (description §Definition)
+  # main 4 and 9, both order 2, meet minor 5 above 8: minor 5 (stream_calculator
+  # 0) does not count, and the two main paths of the top order give 8 order 3
+  # (step 6; REVIEW_11062026-M6b-run2 item 1)
   - id: add_streamorder_minor_tie
     function: add_streamorder
     fixture: add_streamorder_minor_tie.gpkg

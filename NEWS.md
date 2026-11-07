@@ -190,6 +190,11 @@ Changes to behavior:
   `divergence`, on a `divergence` value other than 0, 1, or 2, and on a
   split with no main path or more than one. Error text comes from the
   shared remedies catalog.
+- `add_streamorder()` raises the order where two or more main-path
+  flowlines of the top order meet beside a minor path, as NHDPlus
+  `StreamOrde` does. A minor path (stream calculator 0) at the junction
+  blocked the increment, so the flowline below kept the top order. No
+  `new_hope` flowline meets such a junction, and none changes.
 - `hy_capabilities()` reports `add_streamorder()` available on a node table
   and a flownetwork, which it runs.
 - `add_streamlevel()` gives stream level 1 to a level path whose

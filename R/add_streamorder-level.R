@@ -166,13 +166,14 @@ stream_order_values <- function(net, x = net) {
       # if more than one upstream order is the same
       # as the max upstream order, increment by one.
       # otherwise use the max upstream order.
-      # do not increment if one or more calcs are 0
+      # calc-0 orders were dropped above, so they never count toward a tie;
+      # where every calc is 0 nothing was dropped and there is no increment
       #
       # if current catchment is set as calc 0, we won't mess with incoming order
       if (cur_calc == 0) {
         order[i] <- max_order
-        # If combining two of the same max order AND we are not below a minor path
-      } else if (length(orders[orders == max_order]) > 1 && !any_calc_zero) {
+        # If combining two of the same max order on the main path
+      } else if (length(orders[orders == max_order]) > 1 && !all_calc_zero) {
         order[i] <- max_order + 1
         calc[i] <- order[i]
         # If we are not on a minor path
