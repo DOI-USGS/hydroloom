@@ -141,11 +141,43 @@ def test_kernel_coast_settles_before_name_alone():
 
 
 def test_kernel_upstream_name_runs_first():
-    """A downstream flowline with the upstream name wins over a coastal one."""
+    """A major downstream flowline with the upstream name wins over a coastal one."""
     # Flowline 0 ends at node 1 and is named 7; 1 (named 7) and 2 leave node 1.
-    codes = _codes([5, 1, 1], [1, 2, 3], [7, 7, -1], [0, 0, 0], [0, 0, 1])
+    codes = _codes([5, 1, 1], [1, 2, 3], [7, 7, -1], [0, 1, 0], [0, 0, 1])
 
     assert codes == [0, 1, 2]
+
+
+def test_kernel_same_name_alone_is_not_a_test():
+    """Rule 3 is not run: a same-name flowline that is not major loses to the coast."""
+    codes = _codes([5, 1, 1], [1, 2, 3], [7, 7, -1], [0, 0, 0], [0, 0, 1])
+
+    assert codes == [0, 2, 1]
+
+
+def test_kernel_first_passing_test_takes_lowest_rank_among_passers():
+    """Two flowlines pass the first test passed; the lower rank wins, not a later test."""
+    # All three named, major, and coastal-eligible: 0 and 1 are coastal (test 4),
+    # 2 is not; rank puts 1 before 0.
+    codes = _codes(
+        [0, 0, 0], [1, 2, 3], [4, 5, 6], [1, 1, 1], [1, 1, 0], rank=[1, 0, 2]
+    )
+
+    assert codes == [2, 1, 2]
+
+
+def test_kernel_unnamed_major_coastal_is_rule_five():
+    """An unnamed major coastal flowline beats a named coastal one that is not major."""
+    codes = _codes([0, 0], [1, 2], [3, -1], [0, 1], [1, 1])
+
+    assert codes == [2, 1]
+
+
+def test_kernel_named_major_beats_major_alone():
+    """Rule 8 (named and major) runs before rule 9 (major) with no coast."""
+    codes = _codes([0, 0, 0], [1, 2, 3], [-1, 3, 4], [1, 0, 1], [0, 0, 0])
+
+    assert codes == [2, 2, 1]
 
 
 # Stops ---------------------------------------------------------------------

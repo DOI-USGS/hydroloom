@@ -129,37 +129,34 @@ def _main_path(
     coastal: list[bool],
     rank: list[int],
 ) -> int:
-    # Step 5: the tests in order; a test settles the split where exactly one
-    # downstream flowline passes it.
+    # Step 5: the NHDPlusV2 main-path rules in the guide's order (rule 3, the
+    # diverted fraction, is not run). The first rule any downstream flowline
+    # passes decides; among those passing it the lowest rank wins (D-9).
     named = [name[d] >= 0 for d in down]
     big = [major[d] for d in down]
     coast = [coastal[d] for d in down]
+    unnamed = [not flag for flag in named]
     same = [upstream >= 0 and name[d] == upstream for d in down]
-    some_named, some_major, some_coastal = any(named), any(big), any(coast)
     count = len(down)
 
     def both(*flags: list[bool]) -> list[int]:
         return [i for i in range(count) if all(f[i] for f in flags)]
 
-    tests: list[tuple[bool, list[int]]] = []
+    tests: list[list[int]] = []
     if upstream >= 0:
-        tests += [
-            (True, both(same, big, coast)),
-            (True, both(same, big)),
-            (True, both(same)),
-        ]
+        tests += [both(same, big, coast), both(same, big)]
     tests += [
-        (some_named and some_major and some_coastal, both(named, big, coast)),
-        (not some_named and some_major and some_coastal, both(big, coast)),
-        (some_named and some_coastal, both(named, coast)),
-        (some_coastal, both(coast)),
-        (some_named and not some_coastal and some_major, both(named)),
-        (some_major, both(big)),
-        (some_named and not some_coastal, both(named)),
+        both(named, big, coast),
+        both(unnamed, big, coast),
+        both(named, coast),
+        both(coast),
+        both(named, big),
+        both(big),
+        both(named),
     ]
-    for guard, passing in tests:
-        if guard and len(passing) == 1:
-            return down[passing[0]]
+    for passing in tests:
+        if passing:
+            return min((down[i] for i in passing), key=lambda d: rank[d])
 
     return min(down, key=lambda d: rank[d])
 
