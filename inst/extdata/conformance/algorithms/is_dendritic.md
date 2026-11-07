@@ -168,7 +168,7 @@ O(n) time: one pass over `divergence`, one hash pass over `id`, and one over the
 - Missing `fromnode` on two flowlines that join below (`is_dendritic_node_missing_fromnode`):
   `TRUE`; a missing `fromnode` is no node.
 - 3DHP `divergence` (`new_hope_3dhp.gpkg`, case `is_dendritic_new_hope_3dhp`): read as
-  NHDPlus 0/1/2 coding without `hy()`. That coding is to be confirmed before M5; if it
+  NHDPlus 0/1/2 coding after alignment, in R by `align_names()`. That coding is to be confirmed before M5; if it
   differs, the 3DHP alias carries its own values map (S-2) and `hy()` converts on ingest
   (D3-69).
 - Minor path that leaves a divergence and returns to the main stem downstream
@@ -306,3 +306,5 @@ expectation layer `is_dendritic_divergence_attribute` holds one row, `value = FA
   `is_dendritic_node_split_divergence_missing` (`TRUE`); Edge cases state a present
   `divergence` column with no 2 beside a shared `fromnode`; References cite the User
   Guide node numbering. No binding change.
+- 2026-11-07, suite 0.1.0, M6b run 3 housekeeping (RULES P-2): the 3DHP Edge case says R
+  reads `divergence` after `align_names()`, as unit 6 made it. No binding change.
