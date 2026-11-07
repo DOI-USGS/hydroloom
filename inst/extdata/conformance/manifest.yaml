@@ -8031,3 +8031,17 @@ cases:
     generator: [r]
     raises: error
     raises_key: coastal_flag_inconsistent
+
+  # RULES B-2: level path 300 has no terminal row (it names itself on every
+  # row), so 4 and 5 are both read, FALSE on 4 and TRUE on 5; the fixture
+  # add_streamlevel_clipped_coastal held before REVIEW_11062026-M6b-run2 item 3
+  - id: add_streamlevel_clipped_coastal_disagree
+    function: add_streamlevel
+    fixture: add_streamlevel_clipped_coastal_disagree.gpkg
+    args: {coastal: coastal}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coastal_flag_inconsistent

@@ -297,6 +297,22 @@ fixtures:
   rules:
   - I-4
   bytes: 73728
+- file: add_streamlevel_clipped_coastal_disagree.gpkg
+  source: add_streamlevel_clipped with coastal TRUE on 5 alone, FALSE on 4
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  - coastal
+  exercises: 'the coastal flag read for a level path with no terminal row disagrees:
+    level path 300 names itself on every row, so 4 and 5 are both read, FALSE on 4
+    and TRUE on 5, so coastal_flag_inconsistent naming level path 300 (RULES B-2)'
+  rules:
+  - I-4
+  bytes: 73728
 - file: add_streamlevel_coastal.gpkg
   source: synthetic
   rows: 7

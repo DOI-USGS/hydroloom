@@ -2151,6 +2151,19 @@ fixture(data.frame(id = 1:6, toid = c(999L, 1L, 2L, 0L, 4L, 5L),
   "clipped terminals read by the coastal flag: level path 100, not flagged on its terminal row, starts at 4 (4, 4, 5); level path 300, with no terminal row, is read on every row and flagged on both, so starts at 1 (1, 1, 2)",
   "I-4")
 
+# M6b run 3 unit 4 hydro H-02: the clipped table with coastal TRUE on 5 alone,
+# the fixture add_streamlevel_clipped_coastal held before REVIEW_11062026-
+# M6b-run2 item 3. Level path 300 has no terminal row, so every row is read,
+# and TRUE on 5 with FALSE on 4 stops (RULES B-2).
+fixture(data.frame(id = 1:6, toid = c(999L, 1L, 2L, 0L, 4L, 5L),
+  levelpath = c(100L, 100L, 200L, 300L, 300L, 400L),
+  dn_levelpath = c(999L, 100L, 100L, 300L, 300L, 300L),
+  coastal = c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE)),
+  "add_streamlevel_clipped_coastal_disagree",
+  "add_streamlevel_clipped with coastal TRUE on 5 alone, FALSE on 4",
+  "the coastal flag read for a level path with no terminal row disagrees: level path 300 names itself on every row, so 4 and 5 are both read, FALSE on 4 and TRUE on 5, so coastal_flag_inconsistent naming level path 300 (RULES B-2)",
+  "I-4")
+
 # RULES B-2 (REVIEW_11062026-M6b-run2 item 3): dn_levelpath missing on 2, so
 # 1 and 2 both reach the terminal of level path 100 (I-5), and coastal is
 # TRUE on 1 and FALSE on 2.

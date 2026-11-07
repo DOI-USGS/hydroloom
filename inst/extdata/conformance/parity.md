@@ -31,4 +31,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_levelpaths` | `add_levelpaths` | r, python | 17 | 0 | 0 |
 | `add_pathlength` | `add_pathlength` | r, python | 12 | 0 | 0 |
 | `add_streamorder` | `add_streamorder` | r, python | 22 | 0 | 0 |
-| `add_streamlevel` | `add_streamlevel` | r, python | 20 | 0 | 0 |
+| `add_streamlevel` | `add_streamlevel` | r, python | 21 | 0 | 0 |
