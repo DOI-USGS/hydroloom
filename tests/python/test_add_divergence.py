@@ -149,24 +149,25 @@ def test_kernel_upstream_name_runs_first():
 
 
 def test_kernel_same_name_alone_is_not_a_test():
-    """Rule 3 is not run: a same-name flowline that is not major loses to the coast."""
+    """Test 3 is not run: a same-name flowline that is not major loses to the coast."""
     codes = _codes([5, 1, 1], [1, 2, 3], [7, 7, -1], [0, 0, 0], [0, 0, 1])
 
     assert codes == [0, 2, 1]
 
 
 def test_kernel_first_passing_test_takes_lowest_rank_among_passers():
-    """Two flowlines pass the first test passed; the lower rank wins, not a later test."""
-    # All three named, major, and coastal-eligible: 0 and 1 are coastal (test 4),
-    # 2 is not; rank puts 1 before 0.
+    """Two flowlines pass the first test passed; the lower rank wins."""
+    # All three named and major: 0 and 1 are coastal (test 4), 2 is not and has
+    # the lowest rank. Only settling among the passers makes 0 the main path;
+    # a tie passed to a later test falls through to 2.
     codes = _codes(
-        [0, 0, 0], [1, 2, 3], [4, 5, 6], [1, 1, 1], [1, 1, 0], rank=[1, 0, 2]
+        [0, 0, 0], [1, 2, 3], [4, 5, 6], [1, 1, 1], [1, 1, 0], rank=[1, 2, 0]
     )
 
-    assert codes == [2, 1, 2]
+    assert codes == [1, 2, 2]
 
 
-def test_kernel_unnamed_major_coastal_is_rule_five():
+def test_kernel_unnamed_major_coastal_is_test_five():
     """An unnamed major coastal flowline beats a named coastal one that is not major."""
     codes = _codes([0, 0], [1, 2], [3, -1], [0, 1], [1, 1])
 
@@ -174,7 +175,7 @@ def test_kernel_unnamed_major_coastal_is_rule_five():
 
 
 def test_kernel_named_major_beats_major_alone():
-    """Rule 8 (named and major) runs before rule 9 (major) with no coast."""
+    """Test 8 (named and major) runs before test 9 (major) with no coast."""
     codes = _codes([0, 0, 0], [1, 2, 3], [-1, 3, 4], [1, 0, 1], [0, 0, 0])
 
     assert codes == [2, 2, 1]
@@ -769,6 +770,80 @@ def test_ties_without_attributes_go_to_byte_order(case):
     for ids in leaving:
         if len(ids) >= 2:
             assert values[min(ids)] == 1
+
+
+def _coastal_ids(net, coastal):
+    # Read from the description's step 3: the coastal terminals, then every
+    # flowline that ends at the node a coastal flowline starts from.
+    flags = dict(zip(net["id"], coastal, strict=True))
+    reached = {i for i in _terminal_ids(net) if flags[i]}
+    starting = net.dropna(subset=["fromnode"]).groupby("fromnode")["id"].apply(list)
+    grew = True
+    while grew:
+        grew = False
+        for i, end in zip(net["id"], net["tonode"], strict=True):
+            onward = [] if pd.isna(end) else starting.get(end, [])
+            if i not in reached and any(j in reached for j in onward):
+                reached.add(i)
+                grew = True
+
+    return reached
+
+
+def _tests_in_order(name, major, coast, up):
+    # Step 5 tests 1, 2, 4 to 10 as predicates on a flowline id; tests 1 and 2
+    # run only with an upstream name.
+    def named(i):
+        return name[i] is not None
+
+    tests = []
+    if up is not None:
+        tests += [
+            lambda i: name[i] == up and major[i] and coast[i],
+            lambda i: name[i] == up and major[i],
+        ]
+    tests += [
+        lambda i: named(i) and major[i] and coast[i],
+        lambda i: not named(i) and major[i] and coast[i],
+        lambda i: named(i) and coast[i],
+        lambda i: coast[i],
+        lambda i: named(i) and major[i],
+        lambda i: major[i],
+        named,
+    ]
+
+    return tests
+
+
+@PROPERTY
+@given(networks())
+def test_main_path_is_first_in_byte_order_of_the_first_test_passed(case):
+    """The 1 at a split is the lowest byte order among the first test's passers.
+
+    Checked at splits with at most one flowline ending there, where step 4
+    reads that flowline's name or none (Postconditions).
+    """
+    net, coastal = case
+    values = _by_id(_run(net, coastal))
+    coast = _coastal_ids(net, coastal)
+    rows = zip(net["id"], net["name"], net["type"], strict=True)
+    name = {i: None if pd.isna(n) or not str(n).strip() else n for i, n, _ in rows}
+    major = {i: t == "river" for i, t in zip(net["id"], net["type"], strict=True)}
+    leaving = net.dropna(subset=["fromnode"]).groupby("fromnode")["id"].apply(list)
+    ending = net.dropna(subset=["tonode"]).groupby("tonode")["id"].apply(list)
+    for node, down in leaving.items():
+        up_ids = ending.get(node, [])
+        if len(down) < 2 or len(up_ids) > 1:
+            continue
+        up = name[up_ids[0]] if up_ids else None
+        tests = _tests_in_order(name, major, {i: i in coast for i in name}, up)
+        passers = down
+        for test in tests:
+            if any(test(i) for i in down):
+                passers = [i for i in down if test(i)]
+                break
+
+        assert values[min(passers)] == 1
 
 
 @PROPERTY

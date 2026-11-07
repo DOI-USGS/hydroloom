@@ -174,9 +174,11 @@ def divergence_codes(
     A split is a node that two or more flowlines start from. At each split the
     main path is chosen by the upstream name (the name read from the
     flowlines that end there), then by the downstream flowlines' names, types,
-    and reach to the coast, and by identifier byte order where no test settles
-    it (D-9). The main path is coded 1, every other flowline that starts at the
-    split 2, and every flowline that starts at no split 0.
+    and reach to the coast. The first test any downstream flowline passes
+    decides, and identifier byte order picks among the flowlines passing it, or
+    among all of them where none passes a test (D-9). The main path is coded 1,
+    every other flowline that starts at the split 2, and every flowline that
+    starts at no split 0.
 
     Parameters
     ----------
