@@ -67,7 +67,7 @@ def stream_order(
     largest order left. Then:
 
     1. a minor position takes order ``m`` and keeps calculator 0;
-    2. else, if no ``c`` is 0 and two or more orders equal ``m``, it takes
+    2. else, if not every ``c`` is 0 and two or more orders equal ``m``, it takes
        order ``m + 1`` and calculator ``m + 1``;
     3. else, if not every ``c`` is 0, it takes order ``m`` and calculator ``m``;
     4. else it takes order ``m`` and calculator 0.
@@ -103,7 +103,7 @@ def stream_order(
         top = max(counted)
         if calculator[node] == 0:
             rank[node] = top
-        elif zeros == 0 and counted.count(top) >= 2:
+        elif not every and counted.count(top) >= 2:
             rank[node] = calculator[node] = top + 1
         elif not every:
             rank[node] = calculator[node] = top

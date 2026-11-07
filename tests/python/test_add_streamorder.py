@@ -69,19 +69,19 @@ def test_kernel_one_of_the_top_order_does_not():
     assert rank[4] == 2
 
 
-def test_kernel_minor_upstream_blocks_the_increment():
-    """A minor position upstream is not counted, so two orders of 1 plus it stay 1."""
+def test_kernel_minor_upstream_is_not_counted():
+    """A minor position upstream is not counted, so one counted order of 1 stays 1."""
     assert _walk([[], [], [0, 1]], minor=[1]) == ([1, 1, 1], [1, 0, 1])
 
 
 def test_kernel_minor_beside_two_of_the_top_order():
-    """Two main paths of the top order beside a minor path do not raise the order."""
+    """Two main paths of the top order beside a minor path raise the order."""
     above = [[], [], [0, 1], [], [], [3, 4], [], [2, 5, 6]]
     rank, calculator = _walk(above, minor=[6])
 
     assert rank[2] == rank[5] == 2
-    assert rank[7] == 2
-    assert calculator[7] == 2
+    assert rank[7] == 3
+    assert calculator[7] == 3
 
 
 def test_kernel_minor_position_takes_the_top_counted_order():
@@ -701,7 +701,7 @@ def _reference(net):
                 top = max(counted)
                 if i in minor:
                     result = (top, 0)
-                elif len(counted) == len(found) and counted.count(top) >= 2:
+                elif counted.count(top) >= 2:
                     result = (top + 1, top + 1)
                 else:
                     result = (top, top)
