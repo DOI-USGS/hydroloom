@@ -7,6 +7,7 @@
 Kickoff: dev/milestones/kickoffs/M6b-run-1.md.
 Kickoff: dev/milestones/kickoffs/M6b-run-2.md.
 Kickoff: dev/milestones/kickoffs/M6b-run-3.md.
+Kickoff: dev/milestones/kickoffs/M6b-run-4.md.
 
 ## Log
 
