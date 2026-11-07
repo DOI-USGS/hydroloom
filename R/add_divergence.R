@@ -145,7 +145,7 @@ add_divergence.hy_node <- function(x, coastal_outlet_ids, inland_outlet_ids,
 #' @export
 #' @noRd
 add_divergence.hy_flownetwork <- function(x, coastal_outlet_ids, inland_outlet_ids,
-                                          name_attr, type_attr, major_types) {
+  name_attr, type_attr, major_types) {
 
   # node columns are read wherever the table carries them (RULES B-1)
   if (!all(c(fromnode, tonode) %in% names(x)))
@@ -181,7 +181,7 @@ add_divergence.hy_flownetwork <- function(x, coastal_outlet_ids, inland_outlet_i
 # divergence of each row of a node table, one row per flowline: 0 not below a
 # split, 1 the main path, 2 a minor path (integer, I-9).
 divergence_values <- function(x, coastal_outlet_ids, inland_outlet_ids,
-                              name_attr, type_attr, major_types) {
+  name_attr, type_attr, major_types) {
 
   name_attr <- align_name_char(name_attr)
   type_attr <- align_name_char(type_attr)
@@ -286,11 +286,12 @@ check_divergence_outlets <- function(term, coastal_outlet_ids, inland_outlet_ids
 
   if (length(unlisted)) {
     stop("These terminal flowlines are in neither coastal_outlet_ids nor ",
-      "inland_outlet_ids: ", paste(unlisted, collapse = ", "), ". Where a ",
-      "river splits, add_divergence() prefers the downstream flowline that ",
-      "reaches the coast, so every terminal (a flowline whose tonode no ",
-      "flowline leaves) is listed as coastal or inland. Add each listed id ",
-      "to one of the two arguments and call again.", call. = FALSE)
+      "inland_outlet_ids: ", paste(unlisted, collapse = ", "), ". Whether a ",
+      "downstream flowline reaches the coast decides some splits in ",
+      "add_divergence(), so every terminal, a flowline whose downstream ",
+      "junction (tonode) no flowline leaves, is listed as coastal or inland. ",
+      "Add each listed id to one of the two arguments and call again.",
+      call. = FALSE)
   }
 
   both <- term[term %in% coastal_outlet_ids & term %in% inland_outlet_ids]

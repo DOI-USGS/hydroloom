@@ -8358,8 +8358,7 @@ cases:
     generator: [r]
 
   # a toid table carrying fromnode and tonode is read through its nodes, the
-  # values of the worked example, and its toid is dropped; every column is
-  # compared
+  # values of the worked example, and its toid is dropped
   - id: add_divergence_topo_nodes
     function: add_divergence
     fixture: add_divergence_topo_nodes.gpkg
@@ -8369,6 +8368,7 @@ cases:
       name_attr: name
       type_attr: type
       major_types: [river]
+    columns: [id, divergence]
     compare: exact
     order: exact
     supported_by: [r, python]

@@ -253,7 +253,7 @@
     },
     "divergence_outlets_unlisted": {
       "kind": "error",
-      "message": "These terminal flowlines are in neither coastal_outlet_ids nor inland_outlet_ids: {rows}. Where a river splits, add_divergence() prefers the downstream flowline that reaches the coast, so every terminal (a flowline whose tonode no flowline leaves) is listed as coastal or inland. Add each listed id to one of the two arguments and call again.",
+      "message": "These terminal flowlines are in neither coastal_outlet_ids nor inland_outlet_ids: {rows}. Whether a downstream flowline reaches the coast decides some splits in add_divergence(), so every terminal, a flowline whose downstream junction (tonode) no flowline leaves, is listed as coastal or inland. Add each listed id to one of the two arguments and call again.",
       "placeholders": {
         "rows": "the ids of the terminal flowlines listed in neither argument, in input row order"
       },
@@ -263,7 +263,7 @@
       "raised_by": ["add_divergence"],
       "languages": ["r", "python"],
       "r_text": [
-        "These terminal flowlines are in neither coastal_outlet_ids nor inland_outlet_ids: <rows>. Where a river splits, add_divergence() prefers the downstream flowline that reaches the coast, so every terminal (a flowline whose tonode no flowline leaves) is listed as coastal or inland. Add each listed id to one of the two arguments and call again."
+        "These terminal flowlines are in neither coastal_outlet_ids nor inland_outlet_ids: <rows>. Whether a downstream flowline reaches the coast decides some splits in add_divergence(), so every terminal, a flowline whose downstream junction (tonode) no flowline leaves, is listed as coastal or inland. Add each listed id to one of the two arguments and call again."
       ],
       "python_class": "HydroloomError"
     },

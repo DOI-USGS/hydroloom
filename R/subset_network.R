@@ -173,8 +173,8 @@ subset_kept <- function(outlet, x, index_ids, only_up) {
   list(kept = kept, missed = first_missed)
 }
 
-# Representation stop for subset_network(): text from remedies.json key
-# needs_node_topology (A-10).
+# Representation stop for subset_network() and add_divergence(): text from
+# remedies.json key needs_node_topology (A-10).
 stop_needs_node_topology <- function(fn_name, x) {
 
   hy_representation_error(fn_name, "() follows the junction points (nodes) at ",
