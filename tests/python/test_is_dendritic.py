@@ -127,7 +127,7 @@ def test_source_names_read_after_alignment(table):
     )
 
 
-# Interface -----------------------------------------------------------------
+# Shared fromnode -----------------------------------------------------------
 
 
 @st.composite
@@ -199,6 +199,22 @@ def test_present_divergence_column_without_2_hides_shared_fromnode():
     assert is_dendritic(table)
     assert not is_dendritic(table.drop(columns="divergence"))
     assert is_dendritic(table.drop(columns="divergence"), validate_data=False)
+
+
+@pytest.mark.parametrize("absent", ["tonode", "fromnode"])
+def test_rule_3_needs_both_node_columns(absent):
+    """Without both fromnode and tonode, a shared node is not read (rule 3)."""
+    table = pd.DataFrame({"id": [1, 2, 3], "fromnode": [5, 5, 7], "tonode": [6, 7, 8]})
+
+    assert not is_dendritic(table)
+    assert is_dendritic(table.drop(columns=absent))
+
+
+def test_repeated_id_and_fromnode_with_other_tonode_counts_once():
+    """One id repeated from one fromnode is one flowline, not a split (rule 3)."""
+    table = pd.DataFrame({"id": [1, 1, 2], "fromnode": [5, 5, 7], "tonode": [6, 9, 8]})
+
+    assert is_dendritic(table)
 
 
 # Interface -----------------------------------------------------------------
