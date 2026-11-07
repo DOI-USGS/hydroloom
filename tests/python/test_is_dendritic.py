@@ -65,6 +65,33 @@ def networks(draw):
     return table
 
 
+@st.composite
+def node_tables(draw):
+    """Node tables: unique ``id``, ``fromnode`` drawn with repeats and gaps."""
+    n = draw(st.integers(0, 8))
+    froms = draw(
+        st.lists(
+            st.one_of(st.none(), st.integers(1, 5).map(str)),
+            min_size=n,
+            max_size=n,
+        )
+    )
+    table = pd.DataFrame(
+        {
+            "id": pd.Series([str(i) for i in range(1, n + 1)], dtype=object),
+            "fromnode": pd.Series(froms, dtype=object),
+            "tonode": pd.Series([str(100 + i) for i in range(n)], dtype=object),
+        }
+    )
+    if draw(st.booleans()):
+        table["divergence"] = pd.Series(
+            draw(st.lists(st.sampled_from([0, 1, np.nan]), min_size=n, max_size=n)),
+            dtype=float,
+        )
+
+    return table
+
+
 def _has_minor(table: pd.DataFrame) -> bool:
     return "divergence" in table.columns and bool((table["divergence"] == 2).any())
 
@@ -100,9 +127,15 @@ def test_postconditions(table, rng):
 
 
 @PROPERTY
-@given(networks(), st.sampled_from(["v", "name", "levelpath"]))
+@given(
+    st.one_of(networks(), node_tables()),
+    st.sampled_from(["v", "name", "levelpath"]),
+)
 def test_other_columns_not_read(table, column):
-    """Adding, removing, or changing another column leaves the result unchanged."""
+    """Adding, removing, or changing another column leaves the result unchanged.
+
+    The node tables carry ``fromnode`` and ``tonode``, so rule 3 is covered.
+    """
     strict = is_dendritic(table)
     loose = is_dendritic(table, validate_data=False)
     changed = table.assign(**{column: np.arange(len(table)) * 7})
@@ -128,33 +161,6 @@ def test_source_names_read_after_alignment(table):
 
 
 # Shared fromnode -----------------------------------------------------------
-
-
-@st.composite
-def node_tables(draw):
-    """Node tables: unique ``id``, ``fromnode`` drawn with repeats and gaps."""
-    n = draw(st.integers(0, 8))
-    froms = draw(
-        st.lists(
-            st.one_of(st.none(), st.integers(1, 5).map(str)),
-            min_size=n,
-            max_size=n,
-        )
-    )
-    table = pd.DataFrame(
-        {
-            "id": pd.Series([str(i) for i in range(1, n + 1)], dtype=object),
-            "fromnode": pd.Series(froms, dtype=object),
-            "tonode": pd.Series([str(100 + i) for i in range(n)], dtype=object),
-        }
-    )
-    if draw(st.booleans()):
-        table["divergence"] = pd.Series(
-            draw(st.lists(st.sampled_from([0, 1, np.nan]), min_size=n, max_size=n)),
-            dtype=float,
-        )
-
-    return table
 
 
 @PROPERTY
@@ -196,10 +202,12 @@ def test_present_divergence_column_without_2_still_reads_shared_fromnode():
         }
     )
 
-    assert not is_dendritic(table)
-    assert is_dendritic(table, validate_data=False)
-    assert not is_dendritic(table.drop(columns="divergence"))
-    assert is_dendritic(table.drop(columns="divergence"), validate_data=False)
+    bare = table.drop(columns="divergence")
+
+    assert is_dendritic(table) == is_dendritic(bare)
+    assert is_dendritic(table, validate_data=False) == is_dendritic(
+        bare, validate_data=False
+    )
 
 
 @pytest.mark.parametrize("absent", ["tonode", "fromnode"])

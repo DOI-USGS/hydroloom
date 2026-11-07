@@ -626,11 +626,10 @@ def _is_dendritic_impl(net: pd.DataFrame, *, validate_data: bool) -> bool:
     # Rule 3: no divergence value is 2 (rule 1 has returned), and two flowlines
     # leave one fromnode. A missing fromnode is no node; a flowline repeated
     # from one node counts once.
-    if validate_data:
-        if {"fromnode", "tonode"} <= set(net.columns):
-            pairs = net[["id", "fromnode"]].drop_duplicates()
-            if pairs["fromnode"].dropna().duplicated().any():
-                return False
+    if validate_data and {"fromnode", "tonode"} <= set(net.columns):
+        pairs = net[["id", "fromnode"]].drop_duplicates()
+        if pairs["fromnode"].dropna().duplicated().any():
+            return False
 
     return True
 
