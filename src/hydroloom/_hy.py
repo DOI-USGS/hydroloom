@@ -612,7 +612,7 @@ def representation(network: pd.DataFrame) -> str:
 
 
 def _is_dendritic_impl(net: pd.DataFrame, *, validate_data: bool) -> bool:
-    """Apply the two tests of is_dendritic.md Definition to an aligned frame."""
+    """Apply the three tests of is_dendritic.md Definition to an aligned frame."""
     # Rule 1: a divergence of 2; a missing value is ignored (Edge cases).
     if "divergence" in net.columns:
         divergence = pd.to_numeric(net["divergence"], errors="coerce")
@@ -622,6 +622,14 @@ def _is_dendritic_impl(net: pd.DataFrame, *, validate_data: bool) -> bool:
     # Rule 2: a repeated id beside toid, the flownetwork pattern (I-6).
     if validate_data and _classify(net) is Representation.FLOWNETWORK:
         return False
+
+    # Rule 3: no divergence column, and two flowlines leave one fromnode. A
+    # missing fromnode is no node; a flowline repeated from one node counts once.
+    if validate_data and "divergence" not in net.columns:
+        if {"fromnode", "tonode"} <= set(net.columns):
+            pairs = net[["id", "fromnode"]].drop_duplicates()
+            if pairs["fromnode"].dropna().duplicated().any():
+                return False
 
     return True
 

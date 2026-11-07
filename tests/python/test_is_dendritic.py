@@ -130,6 +130,80 @@ def test_source_names_read_after_alignment(table):
 # Interface -----------------------------------------------------------------
 
 
+@st.composite
+def node_tables(draw):
+    """Node tables: unique ``id``, ``fromnode`` drawn with repeats and gaps."""
+    n = draw(st.integers(0, 8))
+    froms = draw(
+        st.lists(
+            st.one_of(st.none(), st.integers(1, 5).map(str)),
+            min_size=n,
+            max_size=n,
+        )
+    )
+    table = pd.DataFrame(
+        {
+            "id": pd.Series([str(i) for i in range(1, n + 1)], dtype=object),
+            "fromnode": pd.Series(froms, dtype=object),
+            "tonode": pd.Series([str(100 + i) for i in range(n)], dtype=object),
+        }
+    )
+    if draw(st.booleans()):
+        table["divergence"] = pd.Series(
+            draw(st.lists(st.sampled_from([0, 1, np.nan]), min_size=n, max_size=n)),
+            dtype=float,
+        )
+
+    return table
+
+
+@PROPERTY
+@given(node_tables(), st.randoms(use_true_random=False))
+def test_shared_fromnode(table, rng):
+    """Definition rule 3: different flowlines sharing a non-missing fromnode."""
+    strict = is_dendritic(table)
+    loose = is_dendritic(table, validate_data=False)
+    shared = table["fromnode"].dropna().duplicated().any()
+    expected = not (shared and "divergence" not in table.columns)
+
+    assert strict == expected
+    assert loose
+    # Repeating a row repeats one flowline's fromnode, which is no new split.
+    if len(table):
+        again = pd.concat([table, table.iloc[[0]]], ignore_index=True)
+        assert is_dendritic(again) == strict
+    shuffled = table.sample(frac=1, random_state=rng.randint(0, 2**31))
+    assert is_dendritic(shuffled) == strict
+
+
+def test_two_missing_fromnodes_are_no_node():
+    """A missing fromnode matches nothing (Definition rule 3)."""
+    table = pd.DataFrame(
+        {"id": [1, 2, 3], "fromnode": [None, None, 7], "tonode": [4, 4, 8]}
+    )
+
+    assert is_dendritic(table)
+
+
+def test_present_divergence_column_without_2_hides_shared_fromnode():
+    """With a divergence column, rule 3 is not read (Edge cases)."""
+    table = pd.DataFrame(
+        {
+            "id": [1, 2],
+            "fromnode": [5, 5],
+            "tonode": [6, 7],
+            "divergence": [np.nan, np.nan],
+        }
+    )
+
+    assert is_dendritic(table)
+    assert not is_dendritic(table.drop(columns="divergence"))
+    assert is_dendritic(table.drop(columns="divergence"), validate_data=False)
+
+
+# Interface -----------------------------------------------------------------
+
+
 def test_geodataframe_answers_as_its_table():
     """Geometry is set aside; the answer is the attribute table's (G-14)."""
     table = pd.DataFrame({"id": [1, 1, 2, 3], "toid": [2, 3, 0, 0]})
