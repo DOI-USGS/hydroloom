@@ -164,7 +164,7 @@ def test_shared_fromnode(table, rng):
     strict = is_dendritic(table)
     loose = is_dendritic(table, validate_data=False)
     shared = table["fromnode"].dropna().duplicated().any()
-    expected = not (shared and "divergence" not in table.columns)
+    expected = not shared
 
     assert strict == expected
     assert loose
@@ -185,8 +185,8 @@ def test_two_missing_fromnodes_are_no_node():
     assert is_dendritic(table)
 
 
-def test_present_divergence_column_without_2_hides_shared_fromnode():
-    """With a divergence column, rule 3 is not read (Edge cases)."""
+def test_present_divergence_column_without_2_still_reads_shared_fromnode():
+    """A divergence column holding no 2 does not hide a shared fromnode (rule 3)."""
     table = pd.DataFrame(
         {
             "id": [1, 2],
@@ -196,7 +196,8 @@ def test_present_divergence_column_without_2_hides_shared_fromnode():
         }
     )
 
-    assert is_dendritic(table)
+    assert not is_dendritic(table)
+    assert is_dendritic(table, validate_data=False)
     assert not is_dendritic(table.drop(columns="divergence"))
     assert is_dendritic(table.drop(columns="divergence"), validate_data=False)
 
