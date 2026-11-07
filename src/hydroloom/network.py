@@ -2049,16 +2049,26 @@ def _add_streamlevel_impl(
     down = np.full(k, -1, dtype=np.int64)
     down[pairs["code"].to_numpy()] = pairs["to"].to_numpy()
 
-    # Step 3: start values. A terminal row is one whose dn is terminal; a level
-    # path with none reads every row.
+    # Step 3: start values. A terminal level path is read on its terminal rows
+    # (rows whose dn is terminal), or on every row where it has none; no row of
+    # another level path is read. Rows that disagree stop the call.
     start = np.ones(k, dtype=np.int64)
     if flag is not None:
         terminal = target < 0
         reached = np.bincount(codes[terminal], minlength=k) > 0
-        by_terminal = np.bincount(codes[terminal & flag], minlength=k) > 0
-        by_any = np.bincount(codes[flag], minlength=k) > 0
-        start = np.where(np.where(reached, by_terminal, by_any), 1, 4)
-        start = start.astype(np.int64)
+        read = (terminal | ~reached[codes]) & (down[codes] < 0)
+        some_true = np.bincount(codes[read & flag], minlength=k) > 0
+        some_false = np.bincount(codes[read & ~flag], minlength=k) > 0
+        mixed = some_true & some_false
+        if mixed.any():
+            raise HydroloomError(
+                msg(
+                    "coastal_flag_inconsistent",
+                    column=coastal_label,
+                    levelpaths=_join(uniques[mixed].tolist()),
+                )
+            )
+        start = np.where(some_true, 1, 4).astype(np.int64)
 
     # Step 4: the sort stops on a cycle; reversed, each level path follows the
     # level path it drains to.

@@ -489,7 +489,7 @@ def test_self_terminal_reads_every_row():
             "toid": ["2", ""],
             "levelpath": ["10", "10"],
             "dn_levelpath": ["10", "10"],
-            "coastal": [True, False],
+            "coastal": [True, True],
         }
     )
     plain = add_streamlevel(net)["stream_level"]
@@ -497,6 +497,65 @@ def test_self_terminal_reads_every_row():
 
     assert add_streamlevel(net, coastal="coastal")["stream_level"].equals(plain)
     assert (inland["stream_level"] - plain).eq(3).all()
+
+
+def test_self_terminal_rows_that_disagree_stop():
+    """Every row of a self-only level path is read, so one true and one false stop."""
+    net = pd.DataFrame(
+        {
+            "id": ["1", "2"],
+            "toid": ["2", ""],
+            "levelpath": ["10", "10"],
+            "dn_levelpath": ["10", "10"],
+            "coastal": [True, False],
+        }
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        add_streamlevel(net, coastal="coastal")
+
+    assert str(info.value) == msg(
+        "coastal_flag_inconsistent", column="coastal", levelpaths="10"
+    )
+
+
+def test_coastal_terminal_rows_that_disagree_stop_in_first_row_order():
+    """Level paths are listed by value, once, in the order of their first rows."""
+    net = pd.DataFrame(
+        {
+            "id": ["1", "2", "3", "4", "5", "6"],
+            "toid": ["", "", "", "", "", ""],
+            "levelpath": ["20", "10", "10", "20", "30", "30"],
+            "dn_levelpath": ["0", "0", "0", "0", "0", "0"],
+            "coastal": [True, True, False, False, True, True],
+        }
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        add_streamlevel(net, coastal="coastal")
+
+    assert str(info.value) == msg(
+        "coastal_flag_inconsistent", column="coastal", levelpaths="20, 10"
+    )
+
+
+def test_coastal_rows_that_are_not_read_do_not_stop():
+    """A level path that is not terminal is not read, whatever its flags."""
+    plain = add_streamlevel(_tributary())["stream_level"]
+    net = _tributary(coastal=[True, True, True, True, False])
+
+    assert add_streamlevel(net, coastal="coastal")["stream_level"].equals(plain)
+
+
+def test_coastal_disagreement_is_checked_after_dn_levelpath():
+    """The dn_levelpath stop comes before the coastal flag stop."""
+    net = _tributary(coastal=[True, False, True, True, True])
+    net.loc[4, "dn_levelpath"] = "0"
+
+    with pytest.raises(HydroloomError) as info:
+        add_streamlevel(net, coastal="coastal")
+
+    assert str(info.value) == msg("dn_levelpath_inconsistent", rows="4, 5")
 
 
 def test_zero_rows_typed():
@@ -621,7 +680,11 @@ def basins(draw, selves=True):
 
 
 def _reference(net, coastal=False):
-    """Return {levelpath: stream level} by recursion on the Definition."""
+    """Return {levelpath: stream level} by recursion on the Definition.
+
+    With ``coastal``, a terminal level path whose rows read disagree raises
+    ``ValueError`` carrying the level paths, in the order of their first rows.
+    """
     paths = set(net["levelpath"])
     down, terminal_rows, flags = {}, {}, {}
     for lp, dn, flag in zip(
@@ -634,6 +697,18 @@ def _reference(net, coastal=False):
             down[lp] = dn
     memo = {}
 
+    def read_by(lp):
+        return terminal_rows.get(lp) or flags[lp]
+
+    if coastal:
+        mixed = [
+            lp
+            for lp in dict.fromkeys(net["levelpath"])
+            if lp not in down and len(set(read_by(lp))) > 1
+        ]
+        if mixed:
+            raise ValueError(mixed)
+
     def level(lp):
         if lp not in memo:
             if lp in down:
@@ -641,11 +716,18 @@ def _reference(net, coastal=False):
             elif not coastal:
                 memo[lp] = 1
             else:
-                read = terminal_rows.get(lp) or flags[lp]
-                memo[lp] = 1 if any(read) else 4
+                memo[lp] = 1 if any(read_by(lp)) else 4
         return memo[lp]
 
     return {lp: level(lp) for lp in paths}
+
+
+def _outcome(net, by, **kwargs):
+    """Return ``by(add_streamlevel(net))``, or the text of the stop it raised."""
+    try:
+        return by(add_streamlevel(net, **kwargs))
+    except HydroloomError as err:
+        return str(err)
 
 
 def _by_levelpath(out):
@@ -691,9 +773,21 @@ def test_matches_the_reference(net):
 @PROPERTY
 @given(basins())
 def test_coastal_matches_the_reference(net):
-    """With coastal, the start values follow the rows step 3 reads."""
+    """With coastal, the start values follow the rows step 3 reads, or it stops."""
+    try:
+        reference = _reference(net, coastal=True)
+    except ValueError as err:
+        with pytest.raises(HydroloomError) as info:
+            add_streamlevel(net, coastal="coastal")
+
+        assert str(info.value) == msg(
+            "coastal_flag_inconsistent",
+            column="coastal",
+            levelpaths=", ".join(err.args[0]),
+        )
+
+        return
     out = add_streamlevel(net, coastal="coastal")
-    reference = _reference(net, coastal=True)
 
     assert _by_levelpath(out) == reference
     _check_postconditions(net, out, coastal=True)
@@ -705,9 +799,9 @@ def test_toid_gives_the_same_values_as_dn_levelpath(net):
     """Without dn_levelpath, the toid of each flowline gives the same values."""
     bare = net.drop(columns="dn_levelpath")
 
-    assert _by_id(add_streamlevel(bare)) == _by_id(add_streamlevel(net))
-    assert _by_id(add_streamlevel(bare, coastal="coastal")) == _by_id(
-        add_streamlevel(net, coastal="coastal")
+    assert _outcome(bare, _by_id) == _outcome(net, _by_id)
+    assert _outcome(bare, _by_id, coastal="coastal") == _outcome(
+        net, _by_id, coastal="coastal"
     )
 
 
@@ -730,7 +824,16 @@ def test_permutation(net, rng):
     rng.shuffle(order)
     shuffled = net.iloc[order].reset_index(drop=True)
 
-    for kwargs in ({}, {"coastal": "coastal"}):
-        assert _by_id(add_streamlevel(net, **kwargs)) == _by_id(
-            add_streamlevel(shuffled, **kwargs)
-        )
+    assert _by_id(add_streamlevel(net)) == _by_id(add_streamlevel(shuffled))
+    try:
+        _reference(net, coastal=True)
+    except ValueError:
+        # The stop is the same; only the order its listing follows differs.
+        for frame in (net, shuffled):
+            with pytest.raises(HydroloomError):
+                add_streamlevel(frame, coastal="coastal")
+
+        return
+    assert _by_id(add_streamlevel(net, coastal="coastal")) == _by_id(
+        add_streamlevel(shuffled, coastal="coastal")
+    )
