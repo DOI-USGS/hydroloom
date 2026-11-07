@@ -101,6 +101,11 @@ functions:
   add_pathlength:
     requires: algorithms/add_pathlength.md#requires
     returns: frame
+  # One row per input row, in input row order (D-14); a flownetwork keeps every
+  # row, each with its flowline's values.
+  add_streamorder:
+    requires: algorithms/add_streamorder.md#requires
+    returns: frame
 cases:
   # hy ------------------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
@@ -7533,3 +7538,169 @@ cases:
     generator: [r]
     raises: error
     raises_key: network_cycle
+
+  # add_streamorder ----------------------------------------------------------
+  # worked example: Strahler order on a dendritic network; 1, 1, 2, 1, 2, 1, 1,
+  # 2, 3 in row order, stream_calculator the same
+  - id: add_streamorder_worked_example
+    function: add_streamorder
+    fixture: add_streamorder_worked_example.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same values, in
+  # the reversed row order
+  - id: add_streamorder_worked_example_shuffled
+    function: add_streamorder
+    fixture: add_streamorder_worked_example_shuffled.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-6, B-3: a node table read with every connection. Minor 5 keeps order 2
+  # with stream_calculator 0 and rejoins at 6 without raising the order (2);
+  # minor 8 keeps 2, and 10, below 8 and headwater 9, is 1. R 1.3.0 converted
+  # with add_toids() and made 5 and 8 headwaters of order 1
+  - id: add_streamorder_divergence
+    function: add_streamorder
+    fixture: add_streamorder_divergence.gpkg
+    columns: [id, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-6: the same network as an id/toid table keeping every connection; 3 and
+  # 6 are on two rows each, every row with its flowline's values
+  - id: add_streamorder_flownetwork
+    function: add_streamorder
+    fixture: add_streamorder_flownetwork.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same network through add_toids(): the connections into minor 5 and 8
+  # are not in the table, so each is a headwater, order 1, stream_calculator 0
+  - id: add_streamorder_dendritic_minor
+    function: add_streamorder
+    fixture: add_streamorder_dendritic_minor.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # main 4 and 9, both order 2, meet minor 5 above 8: no increment where any
+  # flowline above is on a minor path; 8 is 2
+  - id: add_streamorder_minor_tie
+    function: add_streamorder
+    fixture: add_streamorder_minor_tie.gpkg
+    columns: [id, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-4: input stream_order and stream_calculator are replaced; R 1.3.0
+  # stopped on stream_order
+  - id: add_streamorder_existing_order
+    function: add_streamorder
+    fixture: add_streamorder_existing_order.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4: 5 drains to 999, outside the table, and is an outlet of order 2
+  - id: add_streamorder_terminal_outside
+    function: add_streamorder
+    fixture: outlet_implicit.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 single-row network: order 1, stream_calculator 1
+  - id: add_streamorder_single_flowline
+    function: add_streamorder
+    fixture: single_flowline.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 all terminals: order 1 on all five
+  - id: add_streamorder_all_terminals
+    function: add_streamorder
+    fixture: all_terminals.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, the two columns typed
+  - id: add_streamorder_zero_rows
+    function: add_streamorder
+    fixture: add_streamorder_zero_rows.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table read with every connection; StreamOrde and
+  # StreamCalc replaced, equal to the NHDPlus values on all 746 flowlines
+  - id: add_streamorder_new_hope
+    function: add_streamorder
+    fixture: new_hope.gpkg
+    columns: [COMID, StreamOrde, StreamCalc]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1, B-3: a flownetwork with no divergence column; R 1.3.0 returned orders
+  # that a returning minor path raised
+  - id: add_streamorder_flownetwork_no_divergence
+    function: add_streamorder
+    fixture: hy_duplicated_id.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: stream_order_divergence_required
+
+  # B-1: divergence missing on 5 and 9; R 1.3.0 read a missing value as not a
+  # minor path. The raise form checks the key only
+  - id: add_streamorder_missing_divergence
+    function: add_streamorder
+    fixture: add_streamorder_missing_divergence.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: stream_order_divergence_missing
+
+  # B-2: the two rows of 3 carry divergence 0 and 1
+  - id: add_streamorder_divergence_inconsistent
+    function: add_streamorder
+    fixture: add_streamorder_divergence_inconsistent.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flownetwork_attribute_inconsistent

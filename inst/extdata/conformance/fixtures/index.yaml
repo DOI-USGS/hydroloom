@@ -265,6 +265,146 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: add_streamorder_dendritic_minor.gpkg
+  source: 'add_streamorder_divergence through add_toids(): each flowline keeps its
+    main downstream flowline only'
+  rows: 11
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  exercises: an id/toid table without the connections into the minor paths 5 and 8,
+    which are headwaters of order 1 with stream_calculator 0; 6 is 2 and 10 is 1
+  rules:
+  - I-6
+  - D-12
+  bytes: 73728
+- file: add_streamorder_divergence.gpkg
+  source: synthetic
+  rows: 11
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a node table with two splits: minor 5 keeps order 2 with stream_calculator
+    0 and rejoins main 4 at 6 without raising the order (2, not 3); minor 8 keeps
+    order 2, and 10 below it and headwater 9 takes the order of 9 (1); 11 is 2'
+  rules:
+  - I-6
+  - D-12
+  bytes: 73728
+- file: add_streamorder_divergence_inconsistent.gpkg
+  source: add_streamorder_flownetwork with divergence 0 and 1 on the two rows of 3
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  exercises: 'a flownetwork whose rows of 3 disagree in divergence: flownetwork_attribute_inconsistent
+    listing 3'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_streamorder_existing_order.gpkg
+  source: add_streamorder_worked_example with stream_order and stream_calculator columns
+    of 9
+  rows: 9
+  geometry: none
+  columns:
+  - id
+  - toid
+  - stream_order
+  - stream_calculator
+  exercises: input stream_order and stream_calculator are replaced by the computed
+    values (RULES B-4); R 1.3.0 stopped on stream_order
+  rules:
+  - D-12
+  bytes: 73728
+- file: add_streamorder_flownetwork.gpkg
+  source: add_streamorder_divergence as an id/toid table that keeps every downstream
+    connection
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  exercises: 'a flownetwork: the orders of add_streamorder_divergence on each row,
+    3 and 6 on two rows each'
+  rules:
+  - I-6
+  - D-12
+  bytes: 73728
+- file: add_streamorder_minor_tie.gpkg
+  source: synthetic
+  rows: 9
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'main 4 (order 2), minor 5 (order 2, stream_calculator 0), and 9 (order
+    2) meet at node 50 above 8: two main paths of the top order meet beside a minor
+    path, and 8 is 2, not 3'
+  rules:
+  - I-6
+  - D-12
+  bytes: 73728
+- file: add_streamorder_missing_divergence.gpkg
+  source: add_streamorder_divergence with divergence missing on 5 and 9
+  rows: 11
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'divergence missing on minor 5 and headwater 9: stream_order_divergence_missing
+    listing 5, 9; R 1.3.0 read a missing divergence as not a minor path'
+  rules:
+  - I-9
+  bytes: 73728
+- file: add_streamorder_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/add_streamorder.md
+  rows: 9
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'Strahler order on a dendritic network: 1 and 2 meet at 3 (order 2),
+    3 and 4 at 5 (2, unequal orders), 6 and 7 at 8 (2), 5 and 8 at 9 (3); stream_calculator
+    equals stream_order'
+  rules:
+  - D-12
+  bytes: 73728
+- file: add_streamorder_worked_example_shuffled.gpkg
+  source: add_streamorder_worked_example with its rows reversed
+  rows: 9
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: the same orders whatever the row order, returned in input row order
+  rules:
+  - D-7
+  - D-14
+  bytes: 73728
+- file: add_streamorder_zero_rows.gpkg
+  source: synthetic
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: 'I-11 zero rows: stream_order and stream_calculator typed integer'
+  rules:
+  - I-11
+  bytes: 73728
 - file: add_toids_character_id.gpkg
   source: add_toids_worked_example with id TEXT
   rows: 6

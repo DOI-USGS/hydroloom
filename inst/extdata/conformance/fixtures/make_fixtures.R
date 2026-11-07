@@ -1956,6 +1956,86 @@ fixture(data.frame(id = integer(), toid = integer(), length_km = numeric()),
   "I-11 zero rows with a length_km column: pathlength_km typed",
   "I-11")
 
+# Function fixtures: add_streamorder (algorithms/add_streamorder.md) ---------
+
+asw <- data.frame(id = 1:9, toid = c(3L, 3L, 5L, 5L, 9L, 8L, 8L, 9L, 0L))
+
+fixture(asw, "add_streamorder_worked_example",
+  "synthetic; the worked example in algorithms/add_streamorder.md",
+  "Strahler order on a dendritic network: 1 and 2 meet at 3 (order 2), 3 and 4 at 5 (2, unequal orders), 6 and 7 at 8 (2), 5 and 8 at 9 (3); stream_calculator equals stream_order",
+  "D-12")
+
+fixture(asw[9:1, ], "add_streamorder_worked_example_shuffled",
+  "add_streamorder_worked_example with its rows reversed",
+  "the same orders whatever the row order, returned in input row order",
+  c("D-7", "D-14"))
+
+# 3 splits at node 40 into main 4 and minor 5, which rejoin at node 50 above
+# 6; 6 splits at node 60 into main 7 and minor 8; headwater 9 joins 8 at
+# node 70 above 10; 7 and 10 join at node 80 above 11.
+asd <- data.frame(id = 1:11,
+  fromnode = c(10L, 20L, 30L, 40L, 40L, 50L, 60L, 60L, 90L, 70L, 80L),
+  tonode = c(30L, 30L, 40L, 50L, 50L, 60L, 80L, 70L, 70L, 80L, 100L),
+  divergence = c(0L, 0L, 0L, 1L, 2L, 0L, 1L, 2L, 0L, 0L, 0L))
+
+fixture(asd, "add_streamorder_divergence",
+  "synthetic",
+  "a node table with two splits: minor 5 keeps order 2 with stream_calculator 0 and rejoins main 4 at 6 without raising the order (2, not 3); minor 8 keeps order 2, and 10 below it and headwater 9 takes the order of 9 (1); 11 is 2",
+  c("I-6", "D-12"))
+
+asf <- data.frame(id = c(1L, 2L, 3L, 3L, 4L, 5L, 6L, 6L, 7L, 8L, 9L, 10L, 11L),
+  toid = c(3L, 3L, 4L, 5L, 6L, 6L, 7L, 8L, 11L, 10L, 10L, 11L, 0L),
+  divergence = c(0L, 0L, 0L, 0L, 1L, 2L, 0L, 0L, 1L, 2L, 0L, 0L, 0L))
+
+fixture(asf, "add_streamorder_flownetwork",
+  "add_streamorder_divergence as an id/toid table that keeps every downstream connection",
+  "a flownetwork: the orders of add_streamorder_divergence on each row, 3 and 6 on two rows each",
+  c("I-6", "D-12"))
+
+fixture(data.frame(id = 1:11, toid = c(3L, 3L, 4L, 6L, 6L, 7L, 11L, 10L, 10L, 11L, 0L),
+  divergence = asd$divergence),
+  "add_streamorder_dendritic_minor",
+  "add_streamorder_divergence through add_toids(): each flowline keeps its main downstream flowline only",
+  "an id/toid table without the connections into the minor paths 5 and 8, which are headwaters of order 1 with stream_calculator 0; 6 is 2 and 10 is 1",
+  c("I-6", "D-12"))
+
+fixture(data.frame(id = 1:9,
+  fromnode = c(10L, 20L, 30L, 40L, 40L, 60L, 70L, 50L, 80L),
+  tonode = c(30L, 30L, 40L, 50L, 50L, 80L, 80L, 90L, 50L),
+  divergence = c(0L, 0L, 0L, 1L, 2L, 0L, 0L, 0L, 0L)),
+  "add_streamorder_minor_tie",
+  "synthetic",
+  "main 4 (order 2), minor 5 (order 2, stream_calculator 0), and 9 (order 2) meet at node 50 above 8: two main paths of the top order meet beside a minor path, and 8 is 2, not 3",
+  c("I-6", "D-12"))
+
+fixture(cbind(asw, stream_order = 9L, stream_calculator = 9L),
+  "add_streamorder_existing_order",
+  "add_streamorder_worked_example with stream_order and stream_calculator columns of 9",
+  "input stream_order and stream_calculator are replaced by the computed values (RULES B-4); R 1.3.0 stopped on stream_order",
+  "D-12")
+
+asm <- asd
+asm$divergence[c(5L, 9L)] <- NA_integer_
+
+fixture(asm, "add_streamorder_missing_divergence",
+  "add_streamorder_divergence with divergence missing on 5 and 9",
+  "divergence missing on minor 5 and headwater 9: stream_order_divergence_missing listing 5, 9; R 1.3.0 read a missing divergence as not a minor path",
+  "I-9")
+
+asi <- asf
+asi$divergence[3L] <- 1L
+
+fixture(asi, "add_streamorder_divergence_inconsistent",
+  "add_streamorder_flownetwork with divergence 0 and 1 on the two rows of 3",
+  "a flownetwork whose rows of 3 disagree in divergence: flownetwork_attribute_inconsistent listing 3",
+  "I-6")
+
+fixture(data.frame(id = integer(), toid = integer()),
+  "add_streamorder_zero_rows",
+  "synthetic",
+  "I-11 zero rows: stream_order and stream_calculator typed integer",
+  "I-11")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet
