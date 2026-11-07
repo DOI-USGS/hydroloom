@@ -83,12 +83,12 @@ Changes to behavior:
   `TRUE`; a missing `fromnode` is not a node. Like the repeated-`id`
   test, this test is skipped when `validate_data = FALSE`.
 - `is_dendritic()` reads two flowlines leaving one `fromnode` as a
-  divergence whenever no `divergence` value is 2, so a table whose
-  `divergence` column is all missing, or holds only 0 and 1, beside such a
-  split is not dendritic, where it was `TRUE`. It stops on every condition
-  `hy()` stops on, an identifier with a fractional part or an infinite
-  value and a flag value other than 0 or 1 among them, and on a table with
-  no `id` column, where `hy()` warns.
+  divergence whenever no `divergence` value is 2, so such a split beside a
+  `divergence` column that is all missing, or holds only 0 and 1, is not
+  dendritic, where it was `TRUE`. It now stops, as `hy()` does, on an
+  identifier with a fractional part or an infinite value and on a flag
+  value other than 0 or 1. It also stops on a table with no `id` column,
+  where `hy()` warns.
 - `to_flownetwork()` takes its error and warning text from the shared
   remedies catalog and names the flowlines by `id` where a flowline has two
   main downstream paths or receives two main rivers, where it stopped with

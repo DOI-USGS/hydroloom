@@ -2123,6 +2123,17 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # the same table with validate_data false: the shared-fromnode test is
+  # skipped and no divergence value is 2; expect TRUE
+  - id: is_dendritic_node_split_divergence_zero_one_no_validate
+    function: is_dendritic
+    fixture: is_dendritic_node_split_divergence_zero_one.gpkg
+    args: {validate_data: false}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # node table, no divergence column, two flowlines with no fromnode; a
   # missing fromnode is no node, so no fromnode repeats; expect TRUE
   - id: is_dendritic_node_missing_fromnode

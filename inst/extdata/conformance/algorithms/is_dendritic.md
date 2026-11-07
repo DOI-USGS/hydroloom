@@ -21,7 +21,8 @@ Returns one value of vocabulary type `flag`: R `logical` of length one, never `N
 Python `bool`. The expectation is the S-7 scalar layer: one row, one column named
 `value`, compared `exact`. A case on a fixture that trips a Preconditions condition
 raises with its key (`id_toid_pair_repeated`, `id_missing`, `no_id_column`,
-`identifier_not_whole`, `identifier_not_finite`, `flag_value_not_binary`) and stores no
+`identifier_not_whole`, `identifier_not_finite`, `flag_value_not_binary`, and, from
+alignment, `name_alias_conflict`; Python also `identifier_mixed_type`) and stores no
 layer. Every other case stores a layer.
 
 Roxygen gives the argument and return prose: "Checks whether the network contains any
@@ -90,8 +91,8 @@ The answer is about what the table records, not about the river. A node-topology
 no 2 (cases `is_dendritic_node_split_divergence_missing`, all missing, and
 `is_dendritic_node_split_divergence_zero_one`, 0 and 1 only). A `divergence` column with
 no 2 does not say which channel of a split is minor: an all-missing column records
-nothing, and 0 or 1 on both channels is a broken coding, so the shared `fromnode`
-decides (RULES B-1). Where a `divergence` value is 2, rule 1 answers. An NHDPlusV2 table
+nothing, and a 0 on either channel leaving the split, or a 1 on both, is a broken
+coding, so the shared `fromnode` decides (RULES B-1). Where a `divergence` value is 2, rule 1 answers. An NHDPlusV2 table
 after `hy()` is `hy_topo`, with unique `id` and a `toid` graph that is a tree, and it is
 `FALSE` because its minor-path flowlines keep `divergence` 2 (case
 `is_dendritic_new_hope`). A table in source names gets the answer for the aligned table
@@ -103,8 +104,9 @@ in both languages (case `is_dendritic_new_hope_source_names`, `FALSE`, D3-197). 
 0. R, input that is not `hy()` output: align names (`align_names()`), then stop on the
    Preconditions conditions in their order: no `id` column (`no_id_column`); a
    fractional or infinite identifier (`identifier_not_whole`, `identifier_not_finite`)
-   and a missing `id` value (`id_missing`), through `hy()`'s identifier ingest; a flag
-   value other than 0 or 1 (`flag_value_not_binary`), through `hy()`'s flag ingest; and,
+   and a missing `id` value (`id_missing`), through `hy()`'s identifier ingest; a
+   missing flag value or one other than 0 or 1 (`flag_value_not_binary`), through
+   `hy()`'s flag ingest; and,
    with `id` and `toid` columns, two rows that repeat an (`id`, `toid`) pair
    (`id_toid_pair_repeated`). Python raises all five in `as_hy`.
 1. If `divergence` is a column and any non-missing value equals 2, return `FALSE`.
@@ -184,13 +186,16 @@ O(n) time: one pass over `divergence`, one hash pass over `id`, and one over the
   columns record a split (RULES B-1; cases `is_dendritic_node_split_divergence_missing`,
   all missing, and `is_dendritic_node_split_divergence_zero_one`, 0 on one channel and 1
   on the other). With `validate_data` false the test is skipped and the result is
-  `TRUE`.
+  `TRUE` (`is_dendritic_node_split_divergence_zero_one_no_validate`).
 - Missing `fromnode` on two flowlines that join below (`is_dendritic_node_missing_fromnode`):
   `TRUE`; a missing `fromnode` is no node.
 - 3DHP `divergence` (`new_hope_3dhp.gpkg`, case `is_dendritic_new_hope_3dhp`): read as
-  NHDPlus 0/1/2 coding after alignment, in R by `align_names()`. That coding is to be confirmed before M5; if it
-  differs, the 3DHP alias carries its own values map (S-2) and `hy()` converts on ingest
-  (D3-69).
+  NHDPlus 0/1/2 coding after alignment, in R by `align_names()`. That reading is
+  unconfirmed (D3-69); if the 3DHP coding differs, the 3DHP alias carries its own values
+  map (S-2) and `hy()` converts on ingest. The fixture has no `fromnode` or `tonode`
+  column, and its `toid`, built from `dnhydrosequence`, follows the main path only, so
+  only a `divergence` value of 2 can make it `FALSE`; whether `FALSE` is right rests on
+  D3-69.
 - Minor path that leaves a divergence and returns to the main stem downstream
   (`return_divergence.gpkg`): `FALSE` for both values of `validate_data`, by the
   `divergence` 2 test.
@@ -349,4 +354,9 @@ expectation layer `is_dendritic_divergence_attribute` holds one row, `value = FA
   moves from `TRUE` to `FALSE`. New cases `is_dendritic_node_split_divergence_zero_one`
   (`FALSE`), and the raise cases `is_dendritic_no_id_column`,
   `is_dendritic_identifier_not_whole`, `is_dendritic_identifier_not_finite`,
-  `is_dendritic_flag_value_not_binary`.
+  `is_dendritic_flag_value_not_binary`. Fix round (hydro H-01 to H-06): new case
+  `is_dendritic_node_split_divergence_zero_one_no_validate` (`TRUE`); the 3DHP Edge case
+  drops the passed M5 deadline and says only `divergence` 2 can make that fixture
+  `FALSE`; the Signature raise keys name `name_alias_conflict` and
+  `identifier_mixed_type`; Algorithm step 0 names the missing flag value; Definition
+  names the broken codings.
