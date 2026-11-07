@@ -222,6 +222,10 @@ Changes to behavior:
   `levelpath` and on a level path given two downstream level paths, naming
   the flowlines by `id`, where it returned no value or repeated rows. Error
   text comes from the shared remedies catalog.
+- `add_streamlevel()` stops when `coastal` is `TRUE` on some and `FALSE` on
+  others of the flowlines it reads for one terminal level path, naming the
+  level paths. It reads the flowlines that reach the terminal, or every
+  flowline of a level path that names only itself.
 - `hy_capabilities()` reports `add_streamlevel()` available on a `hy_topo`
   with `levelpath`, and through `add_toids()` on a node table.
 

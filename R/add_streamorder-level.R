@@ -462,10 +462,15 @@ stream_level_values <- function(x, coastal = NULL) {
   start <- rep(1L, length(paths))
 
   if (!is.null(is_coastal)) {
-    # a terminal levelpath is coastal where its rows that reach the terminal,
-    # or every row where none does, carry TRUE
-    read <- out_row | !lp %in% lp[out_row]
+    # a terminal levelpath reads the flag on its rows that reach the
+    # terminal, or on every row where none does; where those rows disagree
+    # the call stops, naming the levelpath (RULES B-2)
+    read <- lp %in% paths[is.na(down)] & (out_row | !lp %in% lp[out_row])
     coast <- tapply(is_coastal[read], as.character(lp[read]), any)
+    inland <- tapply(!is_coastal[read], as.character(lp[read]), any)
+
+    check_coastal_agree(paths, names(coast)[coast & inland], coastal_given)
+
     start[!coast[as.character(paths)] %in% TRUE] <- 4L
   }
 
@@ -508,6 +513,28 @@ check_coastal_flag <- function(v, ids, column) {
   }
 
   v == 1
+}
+
+# Text of remedies.json key coastal_flag_inconsistent (A-10): the coastal
+# flag read for one terminal levelpath holds one value (RULES B-2), the
+# levelpaths named by value in the order of each one's first row.
+check_coastal_agree <- function(paths, mixed, column) {
+
+  bad <- paths[as.character(paths) %in% mixed]
+
+  if (length(bad)) {
+    stop("Flag column ", column, " is true on some and false on other ",
+      "flowlines read for each of these terminal levelpaths: ",
+      paste(bad, collapse = ", "), ". A terminal levelpath (a main river path ",
+      "that drains to no other levelpath in the table) starts at stream level ",
+      "1 where it reaches the coast and 4 where it ends inland. The flag is ",
+      "read on its flowlines whose dn_levelpath is missing or names no ",
+      "levelpath in the table, or on all its flowlines where none is, so ",
+      "those flowlines carry one value. Set the flag to one value on those ",
+      "flowlines and call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
 }
 
 # Text of remedies.json keys stream_level_levelpath_missing and
