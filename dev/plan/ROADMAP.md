@@ -158,6 +158,7 @@ Each is a NEWS entry and new expectations, landed on `python-port` in the milest
 | `hydroloom_names()` stops when a value is not a hydroloom name (`register_name_unknown`) or an alias is a hydroloom name other than its value (`register_alias_is_name`), leaving the registry unchanged; in `align_names()` a registered alias wins over the vocabulary alias of another term (REVIEW_11032026 item 4, B-4) | S-2 | M5 |
 | Divergence and level-path ties fall through to identifier byte order | D-9, D-11 | M6 |
 | Missing `weight_attribute` raises naming the row | S-6 | M6 |
+| `add_pathlength` stops on a missing `length_km` value, naming the flowlines by `id` (`length_missing`), in place of returning a missing path length for every flowline upstream of it (REVIEW_11062026-M6b-run1 item 4, RULES B-1) | S-6 | M6 |
 | `no_id_column` raises in R `hy()` in place of warning (D3-147, D3-195) | A-10 | M6 |
 | A repeated (`id`, `toid`) pair raises at ingest; `check_hy_graph` lists the rows as their own table, columns `id` and `toid`, one row per distinct pair, checked after the divergence check and before the cycle check (D3-209); `is_dendritic` no longer reads a repeat as a divergence | S-6 | M6 |
 | `hy()` raises `flag_value_not_binary` on a flag column holding a missing value or a value other than 0, 1, `TRUE`, `FALSE`, naming the column and the rows by `id`, in place of the D3-152 warning; `hy_flag_missing` and `hy_flag_value_not_binary` become raise cases in both languages (RULES B-1, 2026-11-05) | S-2, I-9 | M6 |
