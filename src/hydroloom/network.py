@@ -1930,3 +1930,192 @@ def add_streamorder(network: pd.DataFrame) -> pd.DataFrame:
     out: pd.DataFrame = _route(df, add_streamorder, native)
 
     return _hy_reverse(out, names)
+
+
+def _first_rows(net: pd.DataFrame, rows: NDArray[np.bool_]) -> list[Any]:
+    # The flowlines of the selected rows, each once, in the order of its first
+    # row in the input.
+    ids: list[Any] = net["id"].to_numpy(dtype=object)[rows].tolist()
+
+    return list(dict.fromkeys(ids))
+
+
+def _coastal_flags(net: pd.DataFrame, column: str, label: str) -> NDArray[np.bool_]:
+    # The coastal flag of every row, read or not: a missing value or one other
+    # than 0, 1, True, False stops the call, and a column of another type
+    # stops on every row (add_streamlevel.md Preconditions).
+    values = net[column]
+    types = pd.api.types
+    if types.is_bool_dtype(values.dtype) or types.is_numeric_dtype(values.dtype):
+        number = _numbers(values)
+        bad = np.isnan(number) | ((number != 0) & (number != 1))
+    else:
+        number = np.zeros(len(values), dtype=np.float64)
+        bad = np.ones(len(values), dtype=bool)
+    if bad.any():
+        raise HydroloomError(
+            msg(
+                "flag_value_not_binary",
+                column=label,
+                rows=_join(_first_rows(net, bad)),
+            )
+        )
+
+    flags: NDArray[np.bool_] = number == 1
+
+    return flags
+
+
+def _dn_levelpath(net: pd.DataFrame) -> NDArray[np.object_]:
+    # The level path each row's flowline drains to: the column where the table
+    # has it, else the levelpath of the downmain toid, else of the toid.
+    if "dn_levelpath" in net.columns:
+        given: NDArray[np.object_] = net["dn_levelpath"].to_numpy(dtype=object)
+
+        return given
+
+    if "downmain" in net.columns:
+        main = net.loc[_true(net["downmain"]), ["id", "toid"]].drop_duplicates("id")
+        lookup = dict(zip(main["id"], main["toid"], strict=True))
+        toid = np.asarray([lookup.get(i) for i in net["id"]], dtype=object)
+    else:
+        toid = net["toid"].to_numpy(dtype=object)
+
+    flowlines = net.drop_duplicates("id")
+    at = pd.Index(flowlines["id"]).get_indexer(toid)
+    levelpath = flowlines["levelpath"].to_numpy(dtype=object)
+    inside = at >= 0
+    down = np.full(len(net), None, dtype=object)
+    down[inside] = levelpath[at[inside]]
+
+    return down
+
+
+def _add_streamlevel_impl(
+    net: pd.DataFrame, *, coastal_col: str | None, coastal_label: str | None
+) -> pd.DataFrame:
+    """Add stream_level to a frame with levelpath (add_streamlevel.md steps 2 to 6).
+
+    Rows stay in input order (D-14); every row of a level path carries its
+    value. An input ``stream_level`` is replaced (B-4).
+    """
+    # Preconditions, in check order.
+    flag = None
+    if coastal_col is not None:
+        if coastal_col not in net.columns:
+            raise KeyError(coastal_label)
+        flag = _coastal_flags(net, coastal_col, str(coastal_label))
+    absent = net["levelpath"].isna().to_numpy()
+    if absent.any():
+        raise HydroloomError(
+            msg("stream_level_levelpath_missing", rows=_join(_first_rows(net, absent)))
+        )
+    if len(net) == 0:
+        empty = pd.Series([], index=net.index, dtype=np.int32)
+
+        return _put_column(net, "stream_level", empty)
+
+    # Step 2: a row leaves its level path where its dn names another level
+    # path or none in the table; the leaving rows give one value per level path.
+    codes, uniques = pd.factorize(net["levelpath"])
+    codes = codes.astype(np.int64)
+    k = len(uniques)
+    target = uniques.get_indexer(_dn_levelpath(net)).astype(np.int64)
+    leave = target != codes
+    pairs = pd.DataFrame({"code": codes[leave], "to": target[leave]}).drop_duplicates()
+    several = pairs["code"].duplicated(keep=False).to_numpy()
+    if several.any():
+        split = np.zeros(k, dtype=bool)
+        split[pairs["code"].to_numpy()[several]] = True
+        rows = leave & split[codes]
+        raise HydroloomError(
+            msg("dn_levelpath_inconsistent", rows=_join(_first_rows(net, rows)))
+        )
+    down = np.full(k, -1, dtype=np.int64)
+    down[pairs["code"].to_numpy()] = pairs["to"].to_numpy()
+
+    # Step 3: start values. A terminal row is one whose dn is terminal; a level
+    # path with none reads every row.
+    start = np.ones(k, dtype=np.int64)
+    if flag is not None:
+        terminal = target < 0
+        reached = np.bincount(codes[terminal], minlength=k) > 0
+        by_terminal = np.bincount(codes[terminal & flag], minlength=k) > 0
+        by_any = np.bincount(codes[flag], minlength=k) > 0
+        start = np.where(np.where(reached, by_terminal, by_any), 1, 4)
+        start = start.astype(np.int64)
+
+    # Step 4: the sort stops on a cycle; reversed, each level path follows the
+    # level path it drains to.
+    names = uniques.to_numpy(dtype=object)
+    toids = np.full(k, "", dtype=object)
+    toids[down >= 0] = names[down[down >= 0]]
+    edges = pd.DataFrame({"id": names, "toid": toids})
+    ordered = _sort_network_impl(edges, split=False, outlets=None)
+    order = uniques.get_indexer(ordered["id"])[::-1].astype(np.int64)
+
+    # Steps 5 and 6.
+    level = accumulate.stream_level(down, start, order)
+
+    return _put_column(
+        net,
+        "stream_level",
+        pd.Series(level[codes].astype(np.int32), index=net.index, dtype=np.int32),
+    )
+
+
+@requires(
+    Representation.TOPO,
+    convert={Representation.NODE: _node_to_topo},
+    columns=["levelpath"],
+    via={Representation.NODE: "add_toids"},
+)
+@doc("add_streamlevel")
+def add_streamlevel(
+    network: pd.DataFrame, *, coastal: str | None = None
+) -> pd.DataFrame:
+    """Add stream level.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_streamlevel
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3],
+    ...         "toid": [3, 3, 0],
+    ...         "levelpath": [1, 2, 1],
+    ...         "dn_levelpath": [1, 1, 0],
+    ...     }
+    ... )
+    >>> add_streamlevel(net)["stream_level"].tolist()
+    [1, 2, 1]
+    """
+    df, names = _as_hy(network)
+    kind = _classify(df)
+    columns = set(df.columns)
+
+    # A table carrying both level-path columns is read as it stands, whatever
+    # its representation; any other needs toid or downmain to give dn_levelpath.
+    has_dn = "dn_levelpath" in columns
+    if "levelpath" not in columns or (kind is Representation.HY and not has_dn):
+        text = msg("needs_leveled", function="add_streamlevel", current=kind.value)
+        raise RepresentationError(text)
+    flownetwork = kind is Representation.FLOWNETWORK
+    if flownetwork and not has_dn and "downmain" not in columns:
+        raise HydroloomError(msg("dn_levelpath_required"))
+
+    column = None if coastal is None else names.get(coastal, coastal)
+    native = {Representation.TOPO: _add_streamlevel_impl}
+    out: pd.DataFrame
+    if has_dn or flownetwork:
+        out = _add_streamlevel_impl(df, coastal_col=column, coastal_label=coastal)
+    else:
+        out = _route(
+            df, add_streamlevel, native, coastal_col=column, coastal_label=coastal
+        )
+    # The node route reads a toid it built; the input did not carry one (B-2).
+    if "toid" in out.columns and "toid" not in df.columns:
+        out = out.drop(columns="toid")
+
+    return _hy_reverse(out, names)

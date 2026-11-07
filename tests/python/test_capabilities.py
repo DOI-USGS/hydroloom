@@ -245,7 +245,13 @@ def test_leveled_satisfies_topo():
     topo = pd.DataFrame({"id": [1, 2, 3], "toid": [2, 3, 0]})
     leveled = topo.assign(topo_sort=[3, 2, 1], levelpath=1, levelpath_outlet_id=3)
     a, b = capabilities(leveled), capabilities(topo)
-    rows = [f for f in b["function"] if "hy_topo" in _needs(f)]
+    # A function that reads levelpath answers differently: the leveled table
+    # has the column and the topo table does not.
+    rows = [
+        f
+        for f in b["function"]
+        if "hy_topo" in _needs(f) and "levelpath" not in _REGISTRY[f].columns
+    ]
 
     assert rows
     a, b = a.set_index("function").loc[rows], b.set_index("function").loc[rows]

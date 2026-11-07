@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["downstream_sum", "stream_order"]
+__all__ = ["downstream_sum", "stream_level", "stream_order"]
 
 
 def downstream_sum(
@@ -112,3 +112,40 @@ def stream_order(
             calculator[node] = 0
 
     return np.asarray(rank, dtype=np.int64), np.asarray(calculator, dtype=np.int64)
+
+
+def stream_level(
+    down: NDArray[np.int64],
+    start: NDArray[np.int64],
+    order: NDArray[np.int64],
+) -> NDArray[np.int64]:
+    """Give each position the level of the position it drains to, plus 1.
+
+    Visiting positions in ``order``, a position with no downstream neighbor
+    takes its ``start`` value and every other takes the level of its
+    downstream neighbor plus 1.
+
+    Parameters
+    ----------
+    down : NDArray[np.int64]
+        Length n, the downstream position of each position, -1 where there is
+        none.
+    start : NDArray[np.int64]
+        Length n, the level of a position with no downstream neighbor.
+    order : NDArray[np.int64]
+        Every position once, each after the position it drains to.
+
+    Returns
+    -------
+    NDArray[np.int64]
+        Length n, the level of each position.
+    """
+    downstream = np.asarray(down, dtype=np.int64).tolist()
+    first = np.asarray(start, dtype=np.int64).tolist()
+    level = [0] * len(downstream)
+
+    for node in np.asarray(order, dtype=np.int64).tolist():
+        below = downstream[node]
+        level[node] = first[node] if below < 0 else level[below] + 1
+
+    return np.asarray(level, dtype=np.int64)
