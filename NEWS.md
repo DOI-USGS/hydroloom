@@ -236,6 +236,34 @@ Changes to behavior:
   flowline of a level path that names only itself.
 - `hy_capabilities()` reports `add_streamlevel()` available on a `hy_topo`
   with `levelpath`, and through `add_toids()` on a node table.
+- `add_divergence()` breaks a tie that none of its rules settles by taking
+  the identifier first in byte order, the identifier compared as text, at
+  both the upstream and the downstream choice. It took the numeric or locale
+  minimum, so with integer ids 10 now comes before 9, and with text ids `B`
+  before `b`. `new_hope` and `coastal_example` agree with NHDPlus
+  `Divergence` on every flowline, as before.
+- `add_divergence()` reads whether a downstream flowline reaches the coast
+  from every coastal terminal at once. With more than 64 terminals it read
+  them in groups of neighbouring rows, so a flowline that reached a coastal
+  and an inland terminal of one group could be read as inland, and the
+  answer depended on row order.
+- `add_divergence()` no longer matches a missing upstream name to a missing
+  downstream name when it picks the upstream flowline whose name continues,
+  and it no longer writes `divergence_checks.txt` into the working
+  directory. The name column comes back as given, where names of white
+  space only came back missing and numbers as text.
+- `add_divergence()` runs where it stopped with internal errors: on a split
+  that no flowline reaches, on a terminal with no `tonode`, and on a network
+  with no rows. It reads a flownetwork that carries `fromnode` and `tonode`
+  through its nodes, where it recursed until "evaluation nested too
+  deeply", and stops where the rows of one flowline give two pairs of nodes
+  or two names or types. It stops when `name_attr` or `type_attr` names no
+  column.
+- `add_divergence()` stops when a terminal is in both `coastal_outlet_ids`
+  and `inland_outlet_ids`, where it read it as coastal, and names the
+  terminals in neither. A network with no `fromnode` and `tonode` stops with
+  the text `subset_network()` gives. Error text comes from the shared
+  remedies catalog. `divergence` is `integer` rather than `double`.
 
 hydroloom 1.3.0
 ==========

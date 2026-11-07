@@ -39,13 +39,16 @@ required_atts_add_divergence <- c("id", "fromnode", "tonode")
 #' 10: 1b<br>
 #'
 #' If all checks return and no primary connection has been identified, the
-#' connection with a smaller id is chosen.
+#' connection first in identifier byte order (the identifier compared as
+#' text) is chosen.
 #'
 #' In the case that there are two or more upstream connections, the upstream
 #' name to use is chosen 1) if there is only one upstream flowline with a name
 #' 2) if one of the upstream flowlines with a name matches the downstream line,
 #' 3) if one of the upstream flowlines is of a "major" type and others are not,
-#' and, 4) if no criteria exist to select one, the smallest id value otherwise.
+#' 4) if two or more are named, the one whose name the most flowlines in the
+#' network carry, and, 5) if no criteria exist to select one, the first in
+#' identifier byte order otherwise.
 #'
 #' @name add_divergence
 #' @export
@@ -88,8 +91,15 @@ add_divergence.data.frame <- function(x, coastal_outlet_ids, inland_outlet_ids,
 #' @export
 add_divergence.hy <- function(x, coastal_outlet_ids, inland_outlet_ids,
                               name_attr, type_attr, major_types) {
-  hy_classify_and_redispatch(x, "add_divergence", "hy_node", hy_guidance_node,
-    coastal_outlet_ids = coastal_outlet_ids,
+
+  # not hy_classify_and_redispatch(): its guidance text gives way to the
+  # catalog key needs_node_topology (A-10)
+  x <- classify_hy(x)
+
+  if (identical(hy_network_type(x), "hy"))
+    stop_needs_node_topology("add_divergence", x)
+
+  add_divergence(x, coastal_outlet_ids = coastal_outlet_ids,
     inland_outlet_ids = inland_outlet_ids,
     name_attr = name_attr, type_attr = type_attr,
     major_types = major_types)
@@ -99,8 +109,15 @@ add_divergence.hy <- function(x, coastal_outlet_ids, inland_outlet_ids,
 #' @export
 add_divergence.hy_topo <- function(x, coastal_outlet_ids, inland_outlet_ids,
                                    name_attr, type_attr, major_types) {
-  hy_topo_to_node(x, "add_divergence",
-    coastal_outlet_ids = coastal_outlet_ids,
+
+  # not hy_topo_to_node(): its guidance text gives way to the catalog key
+  # needs_node_topology (A-10)
+  x <- as_hy_node(x)
+
+  if (!inherits(x, "hy_node"))
+    stop_needs_node_topology("add_divergence", x)
+
+  add_divergence.hy_node(x, coastal_outlet_ids = coastal_outlet_ids,
     inland_outlet_ids = inland_outlet_ids,
     name_attr = name_attr, type_attr = type_attr,
     major_types = major_types)
@@ -111,88 +128,200 @@ add_divergence.hy_topo <- function(x, coastal_outlet_ids, inland_outlet_ids,
 add_divergence.hy_node <- function(x, coastal_outlet_ids, inland_outlet_ids,
                                    name_attr, type_attr, major_types) {
 
+  # a toid kept with the nodes holds one downstream flowline per split, the
+  # main path this function recomputes, so it is dropped
   x <- select(x, -any_of("toid"))
+
+  x$divergence <- divergence_values(x, coastal_outlet_ids, inland_outlet_ids,
+    name_attr, type_attr, major_types)
+
+  result <- classify_hy(x)
+  attr(result, "dendritic") <- FALSE
+
+  result
+
+}
+
+#' @export
+#' @noRd
+add_divergence.hy_flownetwork <- function(x, coastal_outlet_ids, inland_outlet_ids,
+                                          name_attr, type_attr, major_types) {
+
+  # node columns are read wherever the table carries them (RULES B-1)
+  if (!all(c(fromnode, tonode) %in% names(x)))
+    stop_needs_node_topology("add_divergence", x)
 
   name_attr <- align_name_char(name_attr)
   type_attr <- align_name_char(type_attr)
 
-  x[[name_attr]] <- gsub("^\\s*$", "", x[[name_attr]])
-  x[[name_attr]][x[[name_attr]] == ""] <- NA
+  check_divergence_columns(x, name_attr, type_attr)
+
+  # one row per flowline; its rows hold one pair of nodes, one name, and one
+  # type (RULES B-2)
+  flowlines <- as.data.frame(st_drop_geometry(x))
+  flowlines <- distinct(flowlines[unique(c(id, fromnode, tonode, name_attr, type_attr))])
+
+  nodes <- distinct(flowlines[c(id, fromnode, tonode)])
+  class(nodes) <- c("hy", class(nodes))
+  new_hy_node(nodes)
+
+  check_divergence_flowline_rows(flowlines)
+
+  class(flowlines) <- c("hy", class(flowlines))
+
+  values <- divergence_values(new_hy_node(flowlines), coastal_outlet_ids,
+    inland_outlet_ids, name_attr, type_attr, major_types)
+
+  x$divergence <- values[match(x$id, flowlines$id)]
+
+  x
+
+}
+
+# divergence of each row of a node table, one row per flowline: 0 not below a
+# split, 1 the main path, 2 a minor path (integer, I-9).
+divergence_values <- function(x, coastal_outlet_ids, inland_outlet_ids,
+                              name_attr, type_attr, major_types) {
+
+  name_attr <- align_name_char(name_attr)
+  type_attr <- align_name_char(type_attr)
 
   check_names(x, required_atts_add_divergence, "add_divergence")
+  check_divergence_columns(x, name_attr, type_attr)
 
-  all_term <- x[!x$tonode %in% x$fromnode, ]
+  if (nrow(x) == 0) return(integer())
 
-  if (!all(all_term$id %in% c(coastal_outlet_ids, inland_outlet_ids)))
-    stop("All outlets must be included in coastal and inland outlet id parameters")
+  # the name and type columns are read, not rewritten (RULES B-2); a name
+  # that is missing or only white space is no name
+  net <- data.frame(id = x$id, fromnode = x$fromnode, tonode = x$tonode)
+  net$name_att <- as.character(x[[name_attr]])
+  net$name_att[grepl("^\\s*$", net$name_att)] <- NA
+  net$type_att <- x[[type_attr]]
 
-  term <- split(all_term$id, cut(seq_along(all_term$id), 64, labels = FALSE))
+  # a missing fromnode is no node; a flowline whose tonode no flowline
+  # leaves is a terminal
+  nodes <- net$fromnode[!is.na(net$fromnode)]
+  terminal <- !net$tonode %in% nodes
 
-  x_save <- x
+  check_divergence_outlets(net$id[terminal], coastal_outlet_ids,
+    inland_outlet_ids)
 
-  x <- st_drop_geometry(x) |>
-    add_toids(return_dendritic = FALSE) |>
-    select(-all_of(c(fromnode, tonode))) |>
-    sort_network()
+  # a cycle stops (network_cycle), as the sort of every connection finds it
+  conn <- net[c("id", "fromnode", "tonode")]
+  class(conn) <- c("hy", class(conn))
+  conn <- add_toids(new_hy_node(conn), return_dendritic = FALSE)
+  invisible(sort_network(select(conn, -all_of(c(fromnode, tonode)))))
 
-  x_atts <- select(x, all_of(c("id", name_attr, type_attr)))
+  coastal <- divergence_coastal(net, terminal, coastal_outlet_ids)
 
-  x_save <- x_save[x_save$id %in% x$id, ]
+  name_count <- table(net$name_att)
 
-  x <- make_index_ids(x, mode = "from")
+  splits <- lapply(unique(nodes[duplicated(nodes)]), function(n) {
 
-  paths <- pblapply(term, function(i, net) {
-    try(navigate_network_dfs(x = net, starts = i,
-      direction = "up",
-      reset = FALSE))
-  }, net = x, cl = future_available())
+    j <- winnow_upstream(n, net, major_types, name_count)
 
-  paths_df <- data.frame(id = unlist(term),
-    paths = I(unlist(paths,
-      recursive = FALSE))) |>
-    mutate(coastal = id %in% coastal_outlet_ids) |>
-    unnest(cols = c(paths)) |>
-    unnest(cols = c(paths)) |>
-    select(all_of(c(id = "paths", "coastal"))) |>
-    distinct() |>
-    group_by(id) |>
-    filter(!(max(n()) > 1 & !.data$coastal)) |> # remove the non coastal outlet divergences
-    ungroup() |>
-    distinct()
+    j$coastal <- coastal[match(j$toid, net$id)]
+    j$major_type <- j$dn_type_att %in% major_types
 
-  x <- rename(x_save, all_of(c(name_att = name_attr, type_att = type_attr)))
+    list(main = down_level(j), leaving = j$toid)
+  })
 
-  name_count <- table(x$name_att)
+  main <- unlist(lapply(splits, `[[`, "main"))
+  leaving <- unlist(lapply(splits, `[[`, "leaving"))
 
-  junctions <- x |>
-    group_by(fromnode) |>
-    filter(max(n()) > 1) |>
-    pull(fromnode) |>
-    unique() |>
-    lapply(function(n, x_orig, major_types, name_count) winnow_upstream(n, x_orig, major_types, name_count),
-      x_orig = x, major_types = major_types, name_count = name_count)
+  out <- rep(0L, nrow(net))
+  out[net$id %in% leaving] <- 2L
+  out[net$id %in% main] <- 1L
 
-  junctions <- bind_rows(junctions)
+  out
 
-  all_div <- unique(junctions$toid)
+}
 
-  junctions <- junctions |>
-    group_by(id) |>
-    left_join(paths_df, by = c("toid" = "id")) |>
-    mutate(major_type = .data$dn_type_att %in% major_types) |>
-    group_split()
+# TRUE for each flowline that reaches a terminal listed in coastal_outlet_ids
+# along any downstream connection. One walk from every coastal terminal, so
+# the answer does not depend on row order (D-7).
+divergence_coastal <- function(net, terminal, coastal_outlet_ids) {
 
-  div <- lapply(junctions, down_level)
+  reach <- terminal & net$id %in% coastal_outlet_ids
 
-  result <- x_save |>
-    mutate(divergence = case_when(id %in% div ~ 1,
-      id %in% all_div ~ 2,
-      TRUE ~ 0))
+  # the flowlines that end at each node
+  ends_at <- split(seq_len(nrow(net)), as.character(net$tonode))
 
-  result <- classify_hy(result)
-  attr(result, "dendritic") <- FALSE
+  queue <- which(reach)
 
-  result
+  while (length(queue)) {
+
+    up_nodes <- unique(as.character(net$fromnode[queue]))
+    up_nodes <- up_nodes[!is.na(up_nodes)]
+
+    nxt <- unique(unlist(ends_at[up_nodes], use.names = FALSE))
+    nxt <- nxt[!reach[nxt]]
+
+    reach[nxt] <- TRUE
+    queue <- nxt
+  }
+
+  reach
+
+}
+
+# name_attr and type_attr name columns of x (RULES B-2): R's own text, no
+# catalog key.
+check_divergence_columns <- function(x, name_attr, type_attr) {
+
+  if (!name_attr %in% names(x))
+    stop("name_attr column ", name_attr, " must be in x", call. = FALSE)
+
+  if (!type_attr %in% names(x))
+    stop("type_attr column ", type_attr, " must be in x", call. = FALSE)
+
+}
+
+# Text of remedies.json keys divergence_outlets_unlisted and
+# divergence_outlets_overlap (A-10): every terminal is listed coastal or
+# inland, and not both (RULES B-2), named by id in input row order.
+check_divergence_outlets <- function(term, coastal_outlet_ids, inland_outlet_ids) {
+
+  unlisted <- term[!term %in% c(coastal_outlet_ids, inland_outlet_ids)]
+
+  if (length(unlisted)) {
+    stop("These terminal flowlines are in neither coastal_outlet_ids nor ",
+      "inland_outlet_ids: ", paste(unlisted, collapse = ", "), ". Where a ",
+      "river splits, add_divergence() prefers the downstream flowline that ",
+      "reaches the coast, so every terminal (a flowline whose tonode no ",
+      "flowline leaves) is listed as coastal or inland. Add each listed id ",
+      "to one of the two arguments and call again.", call. = FALSE)
+  }
+
+  both <- term[term %in% coastal_outlet_ids & term %in% inland_outlet_ids]
+
+  if (length(both)) {
+    stop("These terminal flowlines are in both coastal_outlet_ids and ",
+      "inland_outlet_ids: ", paste(both, collapse = ", "), ". A terminal ",
+      "reaches the coast or ends inland, not both. Remove each listed id ",
+      "from one of the two arguments and call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
+
+}
+
+# Text of remedies.json key divergence_attribute_inconsistent (A-10): the
+# rows of one flowline in a flownetwork hold one name and one type (RULES
+# B-2), the ids named in the order of each one's first row.
+check_divergence_flowline_rows <- function(flowlines) {
+
+  bad <- unique(flowlines$id[duplicated(flowlines$id)])
+
+  if (length(bad)) {
+    stop("These flowlines carry more than one name or type across their ",
+      "rows: ", paste(unique(flowlines$id[flowlines$id %in% bad]), collapse = ", "),
+      ". The name and type describe a flowline, so every row of one id ",
+      "holds the same value. Correct those rows and call again.",
+      call. = FALSE)
+  }
+
+  invisible(NULL)
 
 }
 
@@ -211,9 +340,9 @@ winnow_upstream <- function(n, x_orig, major_types, name_count) {
 
   # if that didn't get us there,
   if (nrow(ups) > 1 &&
-    # if one name matches
-    sum(ups$name_att %in% dns$name_att) == 1) {
-    ups <- filter(ups, .data$name_att %in% dns$name_att)
+    # if one name matches; a missing name matches nothing
+    sum(!is.na(ups$name_att) & ups$name_att %in% dns$name_att) == 1) {
+    ups <- filter(ups, !is.na(.data$name_att) & .data$name_att %in% dns$name_att)
   }
 
   # if one major type and one not
@@ -222,7 +351,7 @@ winnow_upstream <- function(n, x_orig, major_types, name_count) {
     ups <- filter(ups, .data$type_att %in% major_types)
   }
 
-  # just pick the one with the smaller name id and log
+  # pick the name the most flowlines carry, then identifier byte order
   if (nrow(ups) > 1) {
     if (sum(!is.na(ups$name_att)) > 1) {
 
@@ -232,19 +361,22 @@ winnow_upstream <- function(n, x_orig, major_types, name_count) {
 
       if (length(pick) == 1) {
         ups <- filter(ups, .data$name_att == pick)
-
-        cat(paste0("picking ", ups$id, " as main.\n"), file = "divergence_checks.txt", append = TRUE)
       }
 
     }
 
     if (nrow(ups) > 1) {
 
-      ups <- filter(ups, .data$id == min(.data$id))
+      # identifier byte order is the only fallthrough (D-9)
+      ups <- ups[id_byte_rank(ups$id) == 1, ]
 
     }
 
   }
+
+  # a split no flowline reaches has no upstream name or type
+  if (nrow(ups) == 0)
+    ups <- data.frame(id = NA, name_att = NA_character_, type_att = NA)
 
   data.frame(id = rep(ups$id, nrow(dns)),
     name_att = rep(ups$name_att, nrow(dns)),
@@ -357,7 +489,8 @@ down_level <- function(x) {
 
   }
 
-  x$toid[which(x$toid == min(x$toid))]
+  # identifier byte order is the only fallthrough (D-9)
+  x$toid[id_byte_rank(x$toid) == 1]
 
 }
 

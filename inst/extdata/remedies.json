@@ -51,7 +51,7 @@
       "condition": "The function walks the network through the junction points (nodes) where flowlines meet, given as fromnode and tonode, the node at each flowline's upstream and downstream end. The network has neither column, or has no toid and repeats an id, so a flowline has more than one pair of ends. A network with toid gets its nodes from make_node_topology(), with add_div = TRUE where an id repeats, one row per downstream connection; a network with neither toid nor nodes needs them from the source data. A node table that repeats an id usually repeats a flowline's row, and keeping one row per id fixes it.",
       "rows": "all",
       "fix": "make_node_topology(), with add_div = TRUE where an id repeats, then call again; without toid, add fromnode and tonode from the source data; where a node table repeats a flowline's row, keep one row per id.",
-      "raised_by": ["subset_network"],
+      "raised_by": ["subset_network", "add_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() follows the junction points (nodes) at the upstream and downstream ends of each flowline, fromnode and tonode, and this network (class: <type>) has no such columns, or gives a flowline more than one row without toid. All rows are affected. Build fromnode and tonode from toid with make_node_topology() (add_div = TRUE where an id repeats), or add them from the source data; where a node table repeats a flowline's row, keep one row per id. Then call again."
@@ -67,7 +67,7 @@
       "condition": "The network carries fromnode and tonode, the identifiers of the points at the upstream and downstream ends of each flowline, and repeats an id (a flownetwork, one row per downstream connection). Its connections are read through the nodes, one row per distinct (id, fromnode, tonode), and the rows of one id give more than one such pair. A flowline has one pair of ends, so two pairs have no physical reading (RULES B-2). Rows that repeat an id with the same fromnode and tonode do not stop.",
       "rows": "the rows sharing an id whose fromnode and tonode differ",
       "fix": "Give every row of each flowline the same fromnode and tonode, from the source data, then call again.",
-      "raised_by": ["add_streamorder"],
+      "raised_by": ["add_streamorder", "add_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "hy_node requires unique id. Each catchment or flowline appears once; non-dendritic topology is encoded through shared node identifiers, not row duplication."
@@ -251,6 +251,54 @@
       ],
       "python_class": "HydroloomError"
     },
+    "divergence_outlets_unlisted": {
+      "kind": "error",
+      "message": "These terminal flowlines are in neither coastal_outlet_ids nor inland_outlet_ids: {rows}. Where a river splits, add_divergence() prefers the downstream flowline that reaches the coast, so every terminal (a flowline whose tonode no flowline leaves) is listed as coastal or inland. Add each listed id to one of the two arguments and call again.",
+      "placeholders": {
+        "rows": "the ids of the terminal flowlines listed in neither argument, in input row order"
+      },
+      "condition": "add_divergence() reads, for each flowline leaving a split, whether it reaches a terminal listed in coastal_outlet_ids along any downstream connection. A terminal is a flowline whose tonode is missing or is the fromnode of no flowline in the table. One or more terminals are in neither argument, so whether the water there reaches the coast is unknown. An id in either argument that is not a terminal is not read.",
+      "rows": "the terminal flowlines in neither argument, by id",
+      "fix": "Add each listed id to coastal_outlet_ids or inland_outlet_ids, then call again.",
+      "raised_by": ["add_divergence"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These terminal flowlines are in neither coastal_outlet_ids nor inland_outlet_ids: <rows>. Where a river splits, add_divergence() prefers the downstream flowline that reaches the coast, so every terminal (a flowline whose tonode no flowline leaves) is listed as coastal or inland. Add each listed id to one of the two arguments and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "divergence_outlets_overlap": {
+      "kind": "error",
+      "message": "These terminal flowlines are in both coastal_outlet_ids and inland_outlet_ids: {rows}. A terminal reaches the coast or ends inland, not both. Remove each listed id from one of the two arguments and call again.",
+      "placeholders": {
+        "rows": "the ids of the terminal flowlines listed in both arguments, in input row order"
+      },
+      "condition": "add_divergence() reads each terminal as coastal or inland, and one or more terminals are listed as both, which has two readings (RULES B-2). An id in both arguments that is not a terminal is not read.",
+      "rows": "the terminal flowlines in both arguments, by id",
+      "fix": "Remove each listed id from coastal_outlet_ids or inland_outlet_ids, then call again.",
+      "raised_by": ["add_divergence"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These terminal flowlines are in both coastal_outlet_ids and inland_outlet_ids: <rows>. A terminal reaches the coast or ends inland, not both. Remove each listed id from one of the two arguments and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "divergence_attribute_inconsistent": {
+      "kind": "error",
+      "message": "These flowlines carry more than one name or type across their rows: {rows}. The name and type describe a flowline, so every row of one id holds the same value. Correct those rows and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose rows disagree, each once, in the order of each one's first row in the input"
+      },
+      "condition": "add_divergence() was given a flownetwork (one row per downstream connection, so an id repeats) that carries fromnode and tonode, and reads it through its nodes, one row per flowline. The rows of one or more flowlines give it more than one value in the name_attr or type_attr column, so no one name or type can be read for it (RULES B-2).",
+      "rows": "the flowlines whose rows disagree in name or type, by id",
+      "fix": "Give every row of each listed id the same name and type, then call again.",
+      "raised_by": ["add_divergence"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines carry more than one name or type across their rows: <rows>. The name and type describe a flowline, so every row of one id holds the same value. Correct those rows and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "divergence_missing": {
       "kind": "error",
       "message": "Column divergence is missing on these rows: {rows}. Keeping only the main path where a flowline splits needs divergence on every flowline: 0 not below a divergence, 1 the main path, 2 a minor path. Compute it with add_divergence() and call again.",
@@ -355,7 +403,7 @@
       "condition": "Some flowlines drain back into themselves: following toid downstream from one of them returns to it, so the network has no upstream-to-downstream order.",
       "rows": "the flowlines in each cycle, as check_hy_graph() returns them",
       "fix": "check_hy_graph() to list them, then correct their toid.",
-      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_streamlevel"],
+      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_streamlevel", "add_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "Some flowlines drain back into themselves: following toid downstream returns to the flowline it started from (a cycle). Run check_hy_graph() to list them, then correct their toid."

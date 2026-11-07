@@ -285,6 +285,4 @@ test_that("winnow works with name count", {
 
   expect_equal(hydroloom:::winnow_upstream(n, x_orig, major_types, name_count)$name_att[1],
     "00881819")
-
-  unlink("divergence_checks.txt")
 })
