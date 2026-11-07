@@ -216,12 +216,11 @@ outside A-10.
   detects duplicated id with toid".
 - NHDPlus Version 2 User Guide (McKay and others, 2012), `Divergence` attribute coding.
 - NHDPlus Version 2 User Guide, Data Model Version 2.1, March 13, 2019, the source for
-  reading a shared `fromnode` as a split: PlusFlowlineVAA `FromNode` and `ToNode`, the
-  points at the top and the end of each flowline (PDF p. 53); DivFracMP, whose rows for
-  the paths of one divergence share one `NodeNumber`, defined as PlusFlowlineVAA
-  `FromNode` (PDF p. 49); PlusFlow `NodeNumber`, the node at the bottom of `FromComID`
-  and the top of `ToComID` (PDF p. 55); Appendix A, Step 6, `Fromnode`/`Tonode` (PDF
-  p. 105). Page numbers are those of that copy.
+  reading a shared `fromnode` as a split, by section and attribute name: PlusFlowlineVAA
+  `FromNode` and `ToNode`, the points at the top and the end of each flowline; DivFracMP,
+  whose rows for the paths of one divergence share one `NodeNumber`, defined as
+  PlusFlowlineVAA `FromNode`; PlusFlow `NodeNumber`, the node at the bottom of
+  `FromComID` and the top of `ToComID`; Appendix A, Step 6, `Fromnode`/`Tonode`.
 - SPEC A-2, A-8, A-9, A-16, D-7, I-6, S-6, S-7.
 
 ## Worked example
@@ -308,3 +307,6 @@ expectation layer `is_dendritic_divergence_attribute` holds one row, `value = FA
   Guide node numbering. No binding change.
 - 2026-11-07, suite 0.1.0, M6b run 3 housekeeping (RULES P-2): the 3DHP Edge case says R
   reads `divergence` after `align_names()`, as unit 6 made it. No binding change.
+- 2026-11-07, suite 0.1.0, M6b run 4 unit 1 (REVIEW_11072026-M6b-run3 Citations needed):
+  References cite the NHDPlusV2 User Guide by section and attribute name, with no page.
+  No binding change.
