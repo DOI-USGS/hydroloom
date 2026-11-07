@@ -193,8 +193,8 @@ Changes to behavior:
 - `add_streamorder()` raises the order where two or more main-path
   flowlines of the top order meet beside a minor path, as NHDPlus
   `StreamOrde` does. A minor path (stream calculator 0) at the junction
-  blocked the increment, so the flowline below kept the top order. No
-  `new_hope` flowline meets such a junction, and none changes.
+  blocked the increment, so the flowline below kept the top order.
+  `new_hope` orders are unchanged.
 - `hy_capabilities()` reports `add_streamorder()` available on a node table
   and a flownetwork, which it runs.
 - `add_streamlevel()` gives stream level 1 to a level path whose

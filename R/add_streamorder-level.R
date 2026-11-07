@@ -145,7 +145,7 @@ stream_order_values <- function(net, x = net) {
       # need to know if all upstream catchments are on a minor path
       # all used to reset calc to order downstream of a confluence with a minor path
       all_calc_zero <- all(calcs == 0)
-      # any used to control whether to increment or not
+      # any used to decide whether calc-0 upstream orders are dropped
       any_calc_zero <- any(calcs == 0)
       # calc was set to zero already so can just move on if it's set
       cur_calc <- calc[i]
