@@ -5,6 +5,7 @@
 ## Plan
 
 Kickoff: dev/milestones/kickoffs/M6b-run-1.md.
+Kickoff: dev/milestones/kickoffs/M6b-run-2.md.
 
 ## Log
 
