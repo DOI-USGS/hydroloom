@@ -200,6 +200,9 @@ def test_flownetwork_answer(table):
     expected = set(FLOWNETWORK_AVAILABLE) | {"make_node_topology"}
     if {"divergence", "levelpath"} <= set(table.columns):
         expected.add("to_flownetwork")
+    # add_streamlevel reads levelpath (hy_capabilities.md Postconditions).
+    if "levelpath" in table.columns:
+        expected.add("add_streamlevel")
 
     assert available & patterned == expected & set(_REGISTRY)
     # subset_network reaches a flownetwork through make_node_topology (its
@@ -248,9 +251,7 @@ def test_leveled_satisfies_topo():
     # A function that reads levelpath answers differently: the leveled table
     # has the column and the topo table does not.
     rows = [
-        f
-        for f in b["function"]
-        if "hy_topo" in _needs(f) and "levelpath" not in _REGISTRY[f].columns
+        f for f in b["function"] if "hy_topo" in _needs(f) and f != "add_streamlevel"
     ]
 
     assert rows

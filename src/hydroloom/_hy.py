@@ -314,6 +314,13 @@ def _float_identifiers(values: pd.Series, column: Any) -> list[str | None]:
     return out
 
 
+def _not_flag(number: NDArray[np.float64]) -> NDArray[np.bool_]:
+    """Mark the values that are missing or not 0 or 1 (RULES B-1)."""
+    bad: NDArray[np.bool_] = np.isnan(number) | ((number != 0) & (number != 1))
+
+    return bad
+
+
 def _flag_values(values: pd.Series, column: Any, ids: pd.Series) -> pd.Series:
     """Return a 0/1 or boolean flag column as plain ``bool`` (M-18).
 
@@ -334,7 +341,7 @@ def _flag_values(values: pd.Series, column: Any, ids: pd.Series) -> pd.Series:
         return values
 
     number = values.to_numpy(dtype=np.float64, na_value=np.nan)
-    bad = np.isnan(number) | ((number != 0) & (number != 1))
+    bad = _not_flag(number)
     if bad.any():
         raise HydroloomError(
             msg(

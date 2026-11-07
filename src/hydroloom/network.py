@@ -21,6 +21,7 @@ from hydroloom._hy import (
     _identifier_values,
     _join,
     _missing,
+    _not_flag,
     _route,
     _true,
     requires,
@@ -743,6 +744,14 @@ def _numbers(values: pd.Series) -> NDArray[np.float64]:
     return number
 
 
+def _first_rows(net: pd.DataFrame, rows: NDArray[np.bool_]) -> list[Any]:
+    # The flowlines of the selected rows, each once, in the order of its first
+    # row in the input.
+    ids: list[Any] = net["id"].to_numpy(dtype=object)[rows].tolist()
+
+    return list(dict.fromkeys(ids))
+
+
 def _numbers_or_stop(
     net: pd.DataFrame, column: str, *, key: str, label: str
 ) -> NDArray[np.float64]:
@@ -751,9 +760,8 @@ def _numbers_or_stop(
     values = _numbers(net[column])
     missing = np.isnan(values)
     if missing.any():
-        flowlines = net["id"].to_numpy(dtype=object)[missing]
-        absent = list(dict.fromkeys(flowlines.tolist()))
-        raise HydroloomError(msg(key, column=label, rows=_join(absent)))
+        rows = _join(_first_rows(net, missing))
+        raise HydroloomError(msg(key, column=label, rows=rows))
 
     return values
 
@@ -1932,26 +1940,27 @@ def add_streamorder(network: pd.DataFrame) -> pd.DataFrame:
     return _hy_reverse(out, names)
 
 
-def _first_rows(net: pd.DataFrame, rows: NDArray[np.bool_]) -> list[Any]:
-    # The flowlines of the selected rows, each once, in the order of its first
-    # row in the input.
-    ids: list[Any] = net["id"].to_numpy(dtype=object)[rows].tolist()
+def _flag_number(value: Any) -> float:
+    # One element of an object column: a bool or a real number is a flag
+    # candidate; None, NaN, and every other type is missing.
+    numeric = (bool, np.bool_, int, float, np.integer, np.floating)
+    if isinstance(value, numeric):
+        return float(value)
 
-    return list(dict.fromkeys(ids))
+    return float("nan")
 
 
 def _coastal_flags(net: pd.DataFrame, column: str, label: str) -> NDArray[np.bool_]:
     # The coastal flag of every row, read or not: a missing value or one other
-    # than 0, 1, True, False stops the call, and a column of another type
-    # stops on every row (add_streamlevel.md Preconditions).
+    # than 0, 1, True, False stops the call. An object column is read value by
+    # value, so text stops on every row (add_streamlevel.md Preconditions).
     values = net[column]
     types = pd.api.types
     if types.is_bool_dtype(values.dtype) or types.is_numeric_dtype(values.dtype):
         number = _numbers(values)
-        bad = np.isnan(number) | ((number != 0) & (number != 1))
     else:
-        number = np.zeros(len(values), dtype=np.float64)
-        bad = np.ones(len(values), dtype=bool)
+        number = values.map(_flag_number).to_numpy(dtype=np.float64)
+    bad = _not_flag(number)
     if bad.any():
         raise HydroloomError(
             msg(
@@ -1966,18 +1975,19 @@ def _coastal_flags(net: pd.DataFrame, column: str, label: str) -> NDArray[np.boo
     return flags
 
 
-def _dn_levelpath(net: pd.DataFrame) -> NDArray[np.object_]:
+def _dn_levelpath(net: pd.DataFrame, *, flownetwork: bool) -> NDArray[np.object_]:
     # The level path each row's flowline drains to: the column where the table
-    # has it, else the levelpath of the downmain toid, else of the toid.
+    # has it, else, on a flownetwork, the levelpath of the downmain toid, else
+    # of the toid.
     if "dn_levelpath" in net.columns:
         given: NDArray[np.object_] = net["dn_levelpath"].to_numpy(dtype=object)
 
         return given
 
-    if "downmain" in net.columns:
+    if flownetwork:
         main = net.loc[_true(net["downmain"]), ["id", "toid"]].drop_duplicates("id")
         lookup = dict(zip(main["id"], main["toid"], strict=True))
-        toid = np.asarray([lookup.get(i) for i in net["id"]], dtype=object)
+        toid = net["id"].map(lookup).to_numpy(dtype=object)
     else:
         toid = net["toid"].to_numpy(dtype=object)
 
@@ -1992,7 +2002,11 @@ def _dn_levelpath(net: pd.DataFrame) -> NDArray[np.object_]:
 
 
 def _add_streamlevel_impl(
-    net: pd.DataFrame, *, coastal_col: str | None, coastal_label: str | None
+    net: pd.DataFrame,
+    *,
+    coastal_col: str | None,
+    coastal_label: str | None,
+    flownetwork: bool = False,
 ) -> pd.DataFrame:
     """Add stream_level to a frame with levelpath (add_streamlevel.md steps 2 to 6).
 
@@ -2020,7 +2034,8 @@ def _add_streamlevel_impl(
     codes, uniques = pd.factorize(net["levelpath"])
     codes = codes.astype(np.int64)
     k = len(uniques)
-    target = uniques.get_indexer(_dn_levelpath(net)).astype(np.int64)
+    down_levelpath = _dn_levelpath(net, flownetwork=flownetwork)
+    target = uniques.get_indexer(down_levelpath).astype(np.int64)
     leave = target != codes
     pairs = pd.DataFrame({"code": codes[leave], "to": target[leave]}).drop_duplicates()
     several = pairs["code"].duplicated(keep=False).to_numpy()
@@ -2064,8 +2079,18 @@ def _add_streamlevel_impl(
     )
 
 
+def _add_streamlevel_flownetwork(net: pd.DataFrame, **kw: Any) -> pd.DataFrame:
+    # A flowline with two toid gives one downstream level path only through
+    # downmain (add_streamlevel.md Preconditions).
+    if "downmain" not in net.columns:
+        raise HydroloomError(msg("dn_levelpath_required"))
+
+    return _add_streamlevel_impl(net, flownetwork=True, **kw)
+
+
 @requires(
     Representation.TOPO,
+    Representation.FLOWNETWORK,
     convert={Representation.NODE: _node_to_topo},
     columns=["levelpath"],
     via={Representation.NODE: "add_toids"},
@@ -2101,14 +2126,13 @@ def add_streamlevel(
     if "levelpath" not in columns or (kind is Representation.HY and not has_dn):
         text = msg("needs_leveled", function="add_streamlevel", current=kind.value)
         raise RepresentationError(text)
-    flownetwork = kind is Representation.FLOWNETWORK
-    if flownetwork and not has_dn and "downmain" not in columns:
-        raise HydroloomError(msg("dn_levelpath_required"))
-
     column = None if coastal is None else names.get(coastal, coastal)
-    native = {Representation.TOPO: _add_streamlevel_impl}
+    native = {
+        Representation.TOPO: _add_streamlevel_impl,
+        Representation.FLOWNETWORK: _add_streamlevel_flownetwork,
+    }
     out: pd.DataFrame
-    if has_dn or flownetwork:
+    if has_dn:
         out = _add_streamlevel_impl(df, coastal_col=column, coastal_label=coastal)
     else:
         out = _route(

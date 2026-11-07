@@ -91,11 +91,6 @@ def test_kernel_long_chain():
 # Stops ---------------------------------------------------------------------
 
 
-def _levels(**columns):
-    """Build a table of level paths from the columns given."""
-    return pd.DataFrame(columns)
-
-
 def _tributary(**extra):
     """Level path 20 (ids 4, 5) drains to level path 10 (ids 1, 2, 3)."""
     data = {
@@ -158,17 +153,30 @@ def test_coastal_absent_is_a_key_error_naming_the_column():
         ([1.0, np.nan, 1.0, 0.0, 1.0], "2"),
         ([1, 0, 1, 0, -1], "5"),
         (["yes", "no", "yes", "no", "yes"], "1, 2, 3, 4, 5"),
-        ([True, None, False, True, False], "1, 2, 3, 4, 5"),
+        ([True, None, False, True, False], "2"),
+        (np.array([True, np.nan, False, 2, "x"], dtype=object), "2, 4, 5"),
     ],
 )
 def test_coastal_values_must_be_a_flag(values, rows):
-    """A value other than 0, 1, True, False stops, a column of other type on all."""
+    """A value other than 0, 1, True, False stops, text on every row."""
     net = _tributary(coastal=values)
 
     with pytest.raises(HydroloomError) as info:
         add_streamlevel(net, coastal="coastal")
 
     assert str(info.value) == msg("flag_value_not_binary", column="coastal", rows=rows)
+
+
+def test_coastal_object_column_of_bools_is_a_flag():
+    """Python bools held as objects are flags, read as the bool column is."""
+    flags = [True, False, False, False, False]
+    as_bool = add_streamlevel(_tributary(coastal=flags), coastal="coastal")
+    as_object = _tributary(coastal=pd.Series(flags, dtype=object))
+
+    assert as_object["coastal"].dtype == object
+    assert add_streamlevel(as_object, coastal="coastal")["stream_level"].equals(
+        as_bool["stream_level"]
+    )
 
 
 def test_coastal_stop_lists_flowlines_once_in_first_row_order():
@@ -421,6 +429,15 @@ def test_flownetwork_downmain_gives_dn_levelpath():
     assert out["stream_level"].equals(add_streamlevel(given)["stream_level"])
     assert out.columns.tolist() == [*main.columns, "stream_level"]
     assert len(out) == 5
+
+
+def test_topo_table_takes_dn_levelpath_from_toid_not_downmain():
+    """A topo table takes dn_levelpath from toid, not downmain."""
+    net = _tributary().drop(columns="dn_levelpath")
+    plain = add_streamlevel(net)["stream_level"]
+    with_main = net.assign(downmain=False)
+
+    assert add_streamlevel(with_main)["stream_level"].equals(plain)
 
 
 def test_flownetwork_rows_share_their_level_path_value():
