@@ -2256,6 +2256,231 @@ fixture(data.frame(id = integer(), toid = integer(), levelpath = integer(),
   "I-11 zero rows: stream_level typed integer",
   "I-11")
 
+# add_divergence (algorithms/add_divergence.md) -------------------------------
+
+# A node table with text name and type columns; major type "river".
+adv <- function(id, fromnode, tonode, name, type) {
+  data.frame(id = as.integer(id), fromnode = as.integer(fromnode),
+    tonode = as.integer(tonode), name = name, type = type)
+}
+
+# The worked example: 1 and 2 meet at node 2, which splits into 3 and 4; 1's
+# name matches 3. 4 splits at node 5 into 6 (inland) and 7, which rejoins 3's
+# path above coastal 5.
+adv_worked <- adv(1:7, c(1, 3, 2, 2, 4, 5, 5), c(2, 2, 4, 5, 6, 7, 4),
+  c("Main", "Trib", "Main", NA, "Main", NA, NA),
+  c("river", "river", "river", "canal", "river", "canal", "canal"))
+
+fixture(adv_worked, "add_divergence_worked_example",
+  "synthetic; the worked example in algorithms/add_divergence.md",
+  "two splits: at node 2, 1 (Main) is the upstream flowline whose name matches a downstream one, and 3, of the same name, a river reaching the coast, is the main path (rule 1); at node 5, 7 reaches the coast and 6 does not (rule 7)",
+  c("D-9", "I-9"))
+
+fixture(adv_worked[7:1, ], "add_divergence_worked_example_shuffled",
+  "add_divergence_worked_example with its rows reversed",
+  "the same divergence whatever the row order, returned in input row order",
+  c("D-7", "D-14"))
+
+# One split per rule of Algorithm step 5. Component k: upstream flowline
+# 10k + 1 ends at node 10k + 1, which 10k + 2 and 10k + 3 leave; each is a
+# terminal, coastal or inland as the manifest args list it.
+adv_rule <- function(k, up_name, d_name, d_type, d_id = 10 * k + 2:3) {
+  adv(c(10 * k + 1, d_id), c(10 * k, 10 * k + 1, 10 * k + 1),
+    c(10 * k + 1, 10 * k + 2, 10 * k + 3),
+    c(up_name, d_name), c("river", d_type))
+}
+
+adv_rules <- rbind(
+  # 1: same name, major, coastal: 12
+  adv_rule(1, "A1", c("A1", "A1"), c("river", "river")),
+  # 2: same name, major: 22 (23 is coastal but a canal)
+  adv_rule(2, "A2", c("A2", "A2"), c("river", "canal")),
+  # 3: same name: 32 (a canal, inland, over a coastal river)
+  adv_rule(3, "A3", c("A3", "B3"), c("canal", "river")),
+  # 4: named, major, coastal: 42
+  adv_rule(4, NA, c("B4", "C4"), c("river", "river")),
+  # 5: every downstream flowline unnamed; major, coastal: 52 (53 coastal canal)
+  adv_rule(5, NA, c(NA, NA), c("river", "canal")),
+  # 6: named, coastal: 62 (a canal; 63 is a coastal river with no name)
+  adv_rule(6, NA, c("B6", NA), c("canal", "river")),
+  # 7: coastal: 72
+  adv_rule(7, NA, c(NA, NA), c("canal", "canal")),
+  # 8: named, none coastal, a major type among them: 82, the named canal,
+  # over the unnamed river 83 (the rule reads the name only)
+  adv_rule(8, NA, c("B8", NA), c("canal", "river")),
+  # 9: major: 92 (93 has no type)
+  adv_rule(9, NA, c(NA, NA), c("river", NA)),
+  # 10: named, none coastal, no major type: 102
+  adv_rule(10, NA, c("B10", NA), c("canal", "canal")),
+  # fallthrough: identifier byte order, "1100" before "199"
+  adv_rule(11, NA, c(NA, NA), c("canal", "canal"), d_id = c(199, 1100)))
+
+fixture(adv_rules, "add_divergence_main_rules",
+  "synthetic; one split per rule of algorithms/add_divergence.md Algorithm step 5",
+  "eleven independent splits, each settled by one rule of the precedence (same name, named, major type, coastal), the last by identifier byte order: 1100 is the main path over 199",
+  c("D-9", "I-9"))
+
+# Upstream winnowing, Algorithm step 4. Each component: two or three
+# flowlines end at one node, which two flowlines leave, each a terminal.
+adv_rules_up <- rbind(
+  # 1: the one named upstream flowline (A1) is read: 13 (A1) by rule 3,
+  # where unnamed it would be 14 (rule 4, coastal)
+  adv(c(11, 12, 13, 14), c(10, 19, 1, 1), c(1, 1, 18, 17),
+    c("A1", NA, "A1", "B1"), c("river", "river", "canal", "river")),
+  # 2: the one upstream name a downstream flowline carries (B2, on 22): 23
+  # by rule 3; read by byte order instead, A2 (21) would give 24 by rule 4
+  adv(c(21, 22, 23, 24), c(20, 29, 2, 2), c(2, 2, 27, 26),
+    c("A2", "B2", "B2", "C2"), c("river", "river", "canal", "river")),
+  # 3: both upstream names match; the one major type (31, A3, a river): 33
+  # by rule 3, where B3 would give 34 by rule 2
+  adv(c(31, 32, 33, 34), c(30, 39, 3, 3), c(3, 3, 37, 36),
+    c("A3", "B3", "A3", "B3"), c("river", "canal", "canal", "river")),
+  # 4: both match, both rivers; A4 is carried by more flowlines (42, 43,
+  # 40) than B4 (41, 44): 43 by rule 3, where byte order would read B4 (41)
+  adv(c(42, 41, 43, 44, 40), c(40, 49, 4, 4, 48), c(4, 4, 47, 46, 40),
+    c("A4", "B4", "A4", "B4", "A4"), c("river", "river", "canal", "canal", "river")),
+  # 5: both match, both rivers, each name on two flowlines; identifier byte
+  # order picks 510 (B5) before 52 (A5): 54 by rule 3
+  adv(c(52, 510, 53, 54), c(50, 59, 5, 5), c(5, 5, 57, 56),
+    c("A5", "B5", "A5", "B5"), c("river", "river", "canal", "canal")),
+  # 6: a missing name matches nothing: of A6, B6, and unnamed 63, only B6 is
+  # on a downstream flowline (64), so B6 is read and 64 is the main path by
+  # rule 2; 60 and 600 make A6 the more common name, which, read where the
+  # missing name on 63 matched 65's, gives 65 by rule 7
+  adv(c(61, 62, 63, 64, 65, 60, 600), c(69, 68, 67, 6, 6, 66, 601),
+    c(6, 6, 6, 605, 606, 69, 66),
+    c("A6", "B6", NA, "B6", NA, "A6", "A6"), "river"))
+
+fixture(adv_rules_up, "add_divergence_upstream_rules",
+  "synthetic; one split per rule of algorithms/add_divergence.md Algorithm step 4",
+  "six splits with two or more upstream flowlines, each settling which upstream name the downstream rules read: the one named, the one whose name a downstream flowline carries (a missing name matching nothing), the one major type, the more common name, identifier byte order",
+  c("D-9", "I-9"))
+
+fixture(adv(c(1, 2, 3, 4), c(1, 2, 2, 3), c(2, 3, 3, 4), NA_character_, "river") |>
+  transform(id = c("a", "B", "b", "z")),
+  "add_divergence_tie_text",
+  "synthetic",
+  "TEXT identifiers B and b leave one split and tie on every rule: B is first in byte order (D-1), where a locale order puts b first",
+  c("D-1", "D-9"))
+
+fixture(adv(c(1, 2, 3), c(1, 1, 3), c(3, 3, 4), NA_character_, "river"),
+  "add_divergence_headwater_split",
+  "synthetic",
+  "1 and 2 leave node 1, which no flowline reaches: a split with no upstream name, settled by identifier byte order, 1 main",
+  "D-9")
+
+fixture(adv(1:3, c(NA, NA, 3), c(3, 3, 4), NA_character_, "river"),
+  "add_divergence_fromnode_missing",
+  "synthetic",
+  "1 and 2 have no fromnode: a missing node is no node, so no split",
+  "I-5")
+
+fixture(adv(1:3, c(1, 2, 3), c(3, NA, 4), NA_character_, "river"),
+  "add_divergence_tonode_missing",
+  "synthetic",
+  "2 has no tonode: it is a terminal, listed among the outlets",
+  "I-5")
+
+fixture(adv(1:3, c(1, 2, 2), c(2, 3, 4), c(" ", " ", ""), c("river", "canal", "river")),
+  "add_divergence_name_blank",
+  "synthetic",
+  "names of white space only are no name: 2 (\" \") and 3 (\"\") leave node 2 below 1 (\" \"); 3, a coastal river, is the main path (rule 5), where reading \" \" as a name would pick 2 (rule 3); the name column comes back unchanged",
+  "D-9")
+
+fixture(adv(1, 1, 2, "A", "river"),
+  "add_divergence_single_flowline",
+  "synthetic (S-6 single-row network)",
+  "one flowline, a terminal: divergence 0",
+  "S-6")
+
+fixture(adv(1:5, 1:5, 11:15, NA_character_, "river"),
+  "add_divergence_all_terminals",
+  "synthetic (S-6 all terminals)",
+  "five flowlines and no connections, each a terminal: divergence 0",
+  "S-6")
+
+fixture(adv(integer(), integer(), integer(), character(), character()),
+  "add_divergence_zero_rows",
+  "synthetic",
+  "I-11 zero rows: divergence typed integer",
+  "I-11")
+
+fixture(adv(1:4, c(1, 2, 2, 3), c(2, 3, 1, 4), NA_character_, "river"),
+  "add_divergence_cycle",
+  "synthetic",
+  "3 leaves node 2 beside 2 and returns to node 1, above 1: a cycle",
+  "D-8")
+
+# The worked example as a flownetwork that keeps its nodes (every downstream
+# connection as toid), and as a toid table that keeps them (the main path at
+# each split).
+adv_fn <- merge(data.frame(id = c(1L, 1L, 2L, 2L, 3L, 4L, 4L, 5L, 6L, 7L),
+  toid = c(3L, 4L, 3L, 4L, 5L, 6L, 7L, 0L, 0L, 5L)), adv_worked, by = "id", sort = FALSE)
+adv_fn <- adv_fn[order(adv_fn$id, adv_fn$toid), c("id", "toid", "fromnode", "tonode", "name", "type")]
+
+fixture(adv_fn, "add_divergence_flownetwork",
+  "add_divergence_worked_example with every downstream connection as toid, two rows each for 1, 2, and 4",
+  "a flownetwork carrying fromnode and tonode: read through its nodes, every row taking its flowline's divergence",
+  c("I-6", "D-9"))
+
+adv_topo <- adv_fn[!duplicated(adv_fn$id), ]
+adv_topo$toid[adv_topo$id == 4] <- 7L
+
+fixture(adv_topo, "add_divergence_topo_nodes",
+  "add_divergence_worked_example with one toid per flowline, the main path at each split",
+  "a toid table carrying fromnode and tonode: read through its nodes, and toid dropped",
+  "D-9")
+
+fixture(adv_fn[c("id", "toid", "name", "type")], "add_divergence_flownetwork_no_nodes",
+  "add_divergence_flownetwork without fromnode and tonode",
+  "a flownetwork with no node columns: needs_node_topology",
+  "I-6")
+
+fixture(adv_topo[c("id", "toid", "name", "type")], "add_divergence_topo_no_nodes",
+  "add_divergence_topo_nodes without fromnode and tonode",
+  "a toid table with no node columns: needs_node_topology",
+  character())
+
+fixture(data.frame(id = 1:3, name = NA_character_, type = "river"),
+  "add_divergence_no_topology",
+  "synthetic",
+  "an identifier and no topology (representation hy): needs_node_topology",
+  character())
+
+fixture(transform(adv_fn, type = replace(type, 1, "canal")),
+  "add_divergence_flownetwork_type_differs",
+  "add_divergence_flownetwork with 1 a canal on its first row and a river on its second",
+  "the rows of 1 disagree in type: divergence_attribute_inconsistent",
+  "I-6")
+
+fixture(transform(adv_fn, tonode = replace(tonode, 1, 9L)),
+  "add_divergence_flownetwork_nodes_differ",
+  "add_divergence_flownetwork with 1 ending at node 9 on its first row and node 2 on its second",
+  "the rows of 1 give it two pairs of nodes: node_id_repeated",
+  "I-6")
+
+# More than 64 terminals, inland 500 first among them: 200 splits into 20,
+# which reaches inland 600 only, and 30, which splits into 40 (to coastal
+# 400) and 50 (to inland 500), so 30 reaches the coast and is the main path
+# (rule 7). R 1.3.0 walked the terminals in chunks and read 30 as inland.
+fixture(adv(c(500, 400, 600, 200, 20, 30, 40, 50, 1000 + 1:66),
+  c(15, 14, 16, 1, 2, 2, 3, 3, 1000 + 1:66),
+  c(25, 24, 26, 2, 16, 3, 14, 15, 2000 + 1:66), NA_character_, "river"),
+  "add_divergence_many_terminals",
+  "synthetic",
+  "74 flowlines and 69 terminals: 30, which reaches coastal 400 through 40, is the main path at node 2 over 20, which reaches only inland 600, whatever the order of the terminals",
+  c("D-7", "D-9"))
+
+# coastal_example.gpkg without its Coastline flowlines, attributes only: 29
+# coastal terminals and NHDPlus Divergence.
+ce <- sf::st_drop_geometry(sf::read_sf(file.path("inst", "extdata", "coastal_example.gpkg")))
+ce <- ce[ce$FTYPE != "Coastline", c("COMID", "gnis_id", "FTYPE", "FromNode", "ToNode", "Divergence")]
+
+fixture(ce, "add_divergence_coastal_example",
+  "inst/extdata/coastal_example.gpkg without its Coastline flowlines (tests/testthat/test_add_divergence.R \"add down main\"), attributes only",
+  "an NHDPlusV2 network draining to the coast through 29 terminals, with NHDPlus Divergence",
+  "D-9")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet
