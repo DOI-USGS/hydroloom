@@ -26,7 +26,7 @@ from hydroloom._hy import (
     _true,
     requires,
 )
-from hydroloom._kernels import accumulate, csr, sequential, walk
+from hydroloom._kernels import accumulate, csr, divergence, sequential, walk
 from hydroloom.errors import (
     HydroloomError,
     HydroloomWarning,
@@ -2151,5 +2151,223 @@ def add_streamlevel(
     # The node route reads a toid it built; the input did not carry one (B-2).
     if "toid" in out.columns and "toid" not in df.columns:
         out = out.drop(columns="toid")
+
+    return _hy_reverse(out, names)
+
+
+def _text(value: Any) -> str | None:
+    # An attribute value as text, None where it is missing; a whole number
+    # reads as its decimal string (add_divergence.md Algorithm step 2).
+    if _missing(value):
+        return None
+    if isinstance(value, str):
+        return value
+    if isinstance(value, float | np.floating) and float(value).is_integer():
+        return str(int(value))
+
+    return str(value)
+
+
+def _outlet_ids(outlets: Any) -> list[str]:
+    # Outlet identifiers compare with id as text (add_divergence.md Signature).
+    return [v for v in _start_values(outlets) if v is not None]
+
+
+def _flowline_rows(
+    net: pd.DataFrame, name_col: str, type_col: str
+) -> tuple[NDArray[np.int64], pd.Index, NDArray[np.int64]]:
+    """Return each row's flowline, the flowlines, and the first row of each.
+
+    A flowline has one pair of ends and one name and type across its rows
+    (add_divergence.md Preconditions); a flowline with rows that differ stops
+    the call. Flowlines are in the order of their first rows.
+    """
+    codes, uniques = pd.factorize(net["id"])
+    codes = codes.astype(np.int64)
+
+    ends = pd.DataFrame(
+        {"u": codes, "f": net["fromnode"], "t": net["tonode"]}
+    ).drop_duplicates()
+    if ends["u"].duplicated().any():
+        raise RepresentationError(msg("node_id_repeated"))
+
+    attributes = pd.DataFrame(
+        {"u": codes, "n": net[name_col], "t": net[type_col]}
+    ).drop_duplicates()
+    differ = attributes["u"].duplicated(keep=False).to_numpy()
+    if differ.any():
+        rows = uniques[np.unique(attributes["u"].to_numpy()[differ])].tolist()
+        raise HydroloomError(msg("divergence_attribute_inconsistent", rows=_join(rows)))
+
+    _, first = np.unique(codes, return_index=True)
+
+    return codes, uniques, first.astype(np.int64)
+
+
+def _add_divergence_impl(
+    net: pd.DataFrame,
+    *,
+    name_col: str,
+    type_col: str,
+    coastal_outlet_ids: Any,
+    inland_outlet_ids: Any,
+    major_types: Any,
+) -> pd.DataFrame:
+    """Code each flowline 0, 1, or 2 by its place at a split (add_divergence.md).
+
+    Rows come back in input order (D-14), every row of a flowline carrying the
+    flowline's value. A ``toid`` on a table with one row per flowline is
+    dropped; an input ``divergence`` is replaced (B-4).
+    """
+    codes, uniques, first = _flowline_rows(net, name_col, type_col)
+    if "toid" in net.columns and _classify(net) is not Representation.FLOWNETWORK:
+        net = net.drop(columns="toid")
+    if len(net) == 0:
+        empty = pd.Series([], index=net.index, dtype=np.int32)
+
+        return _put_column(net, "divergence", empty)
+
+    # Step 2: the flowlines' ends, names, and types.
+    k = len(uniques)
+    lines = net.iloc[first]
+    ids = uniques.to_numpy(dtype=object)
+    pair = np.concatenate(
+        [
+            lines["fromnode"].to_numpy(dtype=object),
+            lines["tonode"].to_numpy(dtype=object),
+        ]
+    )
+    node_codes, nodes = pd.factorize(pair)
+    fromnode, tonode = node_codes[:k].astype(np.int64), node_codes[k:].astype(np.int64)
+    m = len(nodes)
+
+    texts = [_text(v) for v in lines[name_col]]
+    names = np.array(
+        [v if v is not None and v.strip() else None for v in texts], dtype=object
+    )
+    name = pd.factorize(pd.Series(names, dtype=object))[0].astype(np.int64)
+    if isinstance(major_types, str) or not hasattr(major_types, "__iter__"):
+        major_types = [major_types]
+    majors = {t for t in map(_text, major_types) if t is not None}
+    major = np.array([_text(v) in majors for v in lines[type_col]], dtype=bool)
+
+    # Preconditions: a terminal has no flowline leaving its tonode.
+    starts = np.zeros(m + 1, dtype=bool)
+    starts[fromnode[fromnode >= 0]] = True
+    terminal = (tonode < 0) | ~starts[np.maximum(tonode, 0)]
+    coastal_ids, inland_ids = (
+        _outlet_ids(coastal_outlet_ids),
+        _outlet_ids(inland_outlet_ids),
+    )
+    in_coastal, in_inland = np.isin(ids, coastal_ids), np.isin(ids, inland_ids)
+    unlisted = terminal & ~in_coastal & ~in_inland
+    if unlisted.any():
+        raise HydroloomError(
+            msg("divergence_outlets_unlisted", rows=_join(ids[unlisted].tolist()))
+        )
+    both = terminal & in_coastal & in_inland
+    if both.any():
+        raise HydroloomError(
+            msg("divergence_outlets_overlap", rows=_join(ids[both].tolist()))
+        )
+
+    # The cycle check runs on the nodes: flowlines drain in a cycle where
+    # their nodes do (D-8).
+    joined = (fromnode >= 0) & (tonode >= 0)
+    indptr, indices, _ = csr.from_edges(
+        fromnode[joined], tonode[joined], m, np.zeros(m, dtype=np.int64)
+    )
+    if walk.has_cycle(indptr, indices):
+        raise HydroloomError(msg("network_cycle"))
+
+    # Steps 3 to 6.
+    coastal = divergence.coastal_reach(fromnode, tonode, terminal & in_coastal)
+    values = divergence.divergence_codes(
+        fromnode, tonode, name, major, coastal, _byte_rank(ids)
+    )
+
+    return _put_column(
+        net,
+        "divergence",
+        pd.Series(values[codes], index=net.index, dtype=np.int32),
+    )
+
+
+@requires(
+    Representation.NODE,
+    via={
+        Representation.TOPO: "make_node_topology",
+        Representation.FLOWNETWORK: "make_node_topology",
+    },
+)
+@doc("add_divergence")
+def add_divergence(
+    network: pd.DataFrame,
+    *,
+    coastal_outlet_ids: Sequence[str | int],
+    inland_outlet_ids: Sequence[str | int],
+    name_attr: str,
+    type_attr: str,
+    major_types: Sequence[Any],
+) -> pd.DataFrame:
+    """Add divergence.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_divergence
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3, 4, 5, 6, 7],
+    ...         "fromnode": [1, 3, 2, 2, 4, 5, 5],
+    ...         "tonode": [2, 2, 4, 5, 6, 7, 4],
+    ...         "name": ["Main", "Trib", "Main", None, "Main", None, None],
+    ...         "type": ["river", "river", "river", "canal", "river", "canal", "canal"],
+    ...     }
+    ... )
+    >>> out = add_divergence(
+    ...     net,
+    ...     coastal_outlet_ids=["5"],
+    ...     inland_outlet_ids=["6"],
+    ...     name_attr="name",
+    ...     type_attr="type",
+    ...     major_types=["river"],
+    ... )
+    >>> out["divergence"].tolist()
+    [0, 0, 1, 2, 0, 2, 1]
+    """
+    df, names = _as_hy(network)
+    current = _classify(df)
+    nodes = {"fromnode", "tonode"} <= set(df.columns)
+    if current is Representation.HY or not nodes:
+        raise RepresentationError(
+            msg("needs_node_topology", function="add_divergence", current=current.value)
+        )
+
+    # The attributes align as the table does (Signature).
+    name_col = names.get(name_attr, name_attr)
+    type_col = names.get(type_attr, type_attr)
+    if name_col not in df.columns:
+        raise KeyError(name_attr)
+    if type_col not in df.columns:
+        raise KeyError(type_attr)
+
+    kw: dict[str, Any] = {
+        "name_col": name_col,
+        "type_col": type_col,
+        "coastal_outlet_ids": coastal_outlet_ids,
+        "inland_outlet_ids": inland_outlet_ids,
+        "major_types": major_types,
+    }
+    out: pd.DataFrame
+    if current is Representation.NODE:
+        out = _route(
+            df, add_divergence, {Representation.NODE: _add_divergence_impl}, **kw
+        )
+    else:
+        # A toid table or flownetwork carrying nodes is read through them, the
+        # node downcast of Preconditions (D3-32); called outside _route as
+        # subset_network does, since the registry needs NODE only.
+        out = _add_divergence_impl(df, **kw)
 
     return _hy_reverse(out, names)

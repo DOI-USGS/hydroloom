@@ -185,7 +185,8 @@ def flownetworks(draw):
 def test_flownetwork_answer(table):
     """On a flownetwork the five named rows are available, no via (D3-42).
 
-    subset_network's via is make_node_topology (its code-table row).
+    subset_network's and add_divergence's via is make_node_topology (their
+    code-table rows).
     to_flownetwork is available too where divergence and levelpath are present.
     A table with a repeated (id, toid) pair returns the same answer and does not
     raise (D3-196).
@@ -205,10 +206,12 @@ def test_flownetwork_answer(table):
         expected.add("add_streamlevel")
 
     assert available & patterned == expected & set(_REGISTRY)
-    # subset_network reaches a flownetwork through make_node_topology (its
-    # code-table row, hy_capabilities.md); every other row has no via.
+    # subset_network and add_divergence reach a flownetwork through
+    # make_node_topology (their code-table rows, hy_capabilities.md); every
+    # other row has no via.
     via = dict(zip(out["function"], out["via"], strict=True))
     assert via.pop("subset_network") == "make_node_topology"
+    assert via.pop("add_divergence") == "make_node_topology"
     assert all(v == "" for v in via.values())
 
 
