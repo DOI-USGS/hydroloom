@@ -281,6 +281,31 @@ def test_cycle_among_level_paths():
     assert str(info.value) == msg("network_cycle")
 
 
+def test_coastal_disagreement_is_checked_before_network_cycle():
+    """The coastal flag stop comes before the sort that raises network_cycle."""
+    net = pd.DataFrame(
+        {
+            "id": ["1", "2", "3", "4", "5"],
+            "toid": ["", "", "", "", ""],
+            "levelpath": ["10", "20", "30", "40", "40"],
+            "dn_levelpath": ["20", "30", "20", "0", "0"],
+            "coastal": [True, True, True, True, False],
+        }
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        add_streamlevel(net)
+
+    assert str(info.value) == msg("network_cycle")
+
+    with pytest.raises(HydroloomError) as info:
+        add_streamlevel(net, coastal="coastal")
+
+    assert str(info.value) == msg(
+        "coastal_flag_inconsistent", column="coastal", levelpaths="40"
+    )
+
+
 def test_repeated_pair_stops_at_ingest():
     """A repeated (id, toid) pair stops before the function runs."""
     net = pd.DataFrame(
@@ -629,7 +654,10 @@ def basins(draw, selves=True):
 
     A level path's last flowline either joins a row of a later level path, so
     its ``toid`` is that row's id, or ends: with a ``dn_levelpath`` that is
-    outside the table, missing, or (when ``selves``) its own level path.
+    outside the table, missing, or (when ``selves``) its own level path. When
+    ``selves``, the flowlines partway along a level path that ends may also have
+    a ``dn_levelpath`` that is outside the table or missing, so a terminal level
+    path can have several terminal rows.
     """
     k = draw(st.integers(1, 6))
     names = [
@@ -656,10 +684,13 @@ def basins(draw, selves=True):
     for i in range(k):
         own = names[i]
         flowlines = rows_of[i]
-        for j, id_ in enumerate(flowlines[:-1]):
-            rows.append((id_, flowlines[j + 1], own, own))
-        last = flowlines[-1]
         joins = draw(st.sampled_from([*range(i + 1, k), None]))
+        for j, id_ in enumerate(flowlines[:-1]):
+            partway = own
+            if joins is None and selves:
+                partway = draw(st.sampled_from([own, "0", None]))
+            rows.append((id_, flowlines[j + 1], own, partway))
+        last = flowlines[-1]
         if joins is not None:
             rows.append(
                 (last, draw(st.sampled_from(rows_of[joins])), own, names[joins])
@@ -828,10 +859,22 @@ def test_permutation(net, rng):
     try:
         _reference(net, coastal=True)
     except ValueError:
-        # The stop is the same; only the order its listing follows differs.
+        # The stop names the same level paths; only the order of the listing differs.
+        listed = []
         for frame in (net, shuffled):
-            with pytest.raises(HydroloomError):
+            with pytest.raises(ValueError) as expected:
+                _reference(frame, coastal=True)
+            with pytest.raises(HydroloomError) as info:
                 add_streamlevel(frame, coastal="coastal")
+
+            assert str(info.value) == msg(
+                "coastal_flag_inconsistent",
+                column="coastal",
+                levelpaths=", ".join(expected.value.args[0]),
+            )
+            listed.append(set(expected.value.args[0]))
+
+        assert listed[0] == listed[1]
 
         return
     assert _by_id(add_streamlevel(net, coastal="coastal")) == _by_id(
