@@ -676,3 +676,27 @@ The style reviewer's blocker was that the 15 `hy_capabilities_*_python` layers h
 | style silent 1 | verify | description §Signature (`major_types`) | Whether `major_types` may be a scalar; the code accepts one (`network.py:2249-2250`) and the Signature says sequence. Same claim as spec silent 2. | — | record |
 
 Second review: not required
+
+### REVIEW_11072026-M6b-run3 dispositions and citations (run 4 unit 1) — 2026-11-07 — suite-v0.1.0
+
+No reader round: References and citation form only. The two binding-section edits in `add_streamlevel.md` (Signature line 26, Postconditions line 81) change only "PDF p. 108" to "`StreamLevel`", by the review file's Citations needed instruction (P-1; kickoff `dev/milestones/kickoffs/M6b-run-4.md`).
+
+Diff `6d9d1a3`..`89c5cd1` · commits `fe061c7` (rules) `89c5cd1` (descriptions) · Assisted-by `general-task-execution (claude-opus-5.5)` · effort high · builder `general-task-execution`
+Rounds 1 review, no fix round · verdict APPROVED · reviewers `hl-style-reviewer`
+Findings `.kiro/workflow-output/M6b-run-4/unit-1/` (`style.md`; builder notes in `builder.md`; not committed; this table is the record)
+
+RULES B-1 and B-2 gain the lines of REVIEW_11072026-M6b-run3 items 1 and 2, each dated 2026-11-07 with a `From:` entry citing the item. The M6b.md disposition cells for B-13 and B-14 now read `see REVIEW_11072026-M6b-run3`. Six descriptions (`add_streamlevel`, `add_levelpaths`, `add_pathlength`, `add_streamorder`, `add_divergence`, `is_dendritic`) cite the NHDPlusV2 User Guide by section and attribute name with no page, and each gains one Changes line ending "No binding change." `Rscript dev/validate.R` passes (46); `pixi run lint` and `pixi run test` pass (3114 passed, 102 skipped).
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | verify | none | `add_divergence.md:152`: beyond the instruction, the HR User's Guide bullet loses "Citation needed: the `Divergence` page" and gains "by its `Divergence` attribute entry"; the review file and kickoff give that form only for `StreamOrde` and `StreamCalc`. | Not applied (recorded). | record |
+| S-02 | verify | none | `add_streamlevel.md:136`: the same extension for `StreamLeve` and `DnLevelPat`; the review file says nothing about HR pages for this description. | Not applied (recorded). | record |
+| S-03 | verify | prose Shape | `add_divergence.md:152`: the rewritten NHDPlus V2 bullet is one sentence of about 100 words joined by semicolons, with the "Resolved" note at the end. | Not applied (recorded). | record |
+| S-04 | verify | none | `add_streamorder.md:140`; `add_pathlength.md:112`: two locators lose their page and get no section or attribute name in its place (`StreamOrde` equals `StreamCalc` on main paths, was p. 159; `PathLength` as the x-axis of a river profile, was p. 90). | Not applied (recorded). | record |
+| B-01 | — | none | Builder call: the NHDPlus HR User's Guide "Citation needed: pages" lines in `add_streamlevel.md` and `add_divergence.md` became attribute-entry citations (`StreamLeve`, `DnLevelPat`; `Divergence`), by extension of the `add_streamorder` instruction. | Applied (`89c5cd1`). | — |
+| B-02 | — | none | Builder call: earlier Changes lines that mention PDF pages (`add_levelpaths.md:182`, `add_pathlength.md:142`) stay as history. | Applied (`89c5cd1`). | P-2 |
+| B-03 | — | none | Builder call: where the old text gave only a page (`add_pathlength` p. 90, `add_streamorder` p. 159), the page was dropped and no section name was added; none was available from the repo. | Applied (`89c5cd1`). | P-1 |
+| B-04 | — | none | Builder call: the 3DHP specification download date ("dated October 2, 2023") stays; it is a specification date, not the page's revision date. | Applied (`89c5cd1`). | — |
+| B-05 | — | none | Builder call: `is_dendritic.md` keeps "Data Model Version 2.1, March 13, 2019"; only the pages and "Page numbers are those of that copy." went. | Applied (`89c5cd1`). | — |
+
+Second review: not required
