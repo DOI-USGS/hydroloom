@@ -794,7 +794,7 @@ hy_requires <- local({
     add_topo_sort           = topo(fn_topo),
     add_levelpaths          = topo(fn_topo),
     add_pathlength          = topo(columns = "length_km"),
-    add_streamorder         = topo(),
+    add_streamorder         = none(c("hy_topo", "hy_node", "hy_flownetwork")),
     accumulate_downstream   = topo(),
     check_hy_graph          = topo(fn_topo),
     get_bridge_flowlines    = list(pattern = fn_topo, columns = character(),

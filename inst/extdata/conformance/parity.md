@@ -30,3 +30,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `get_bridge_flowlines` | `get_bridge_flowlines` | r, python | 28 | 0 | 0 |
 | `add_levelpaths` | `add_levelpaths` | r, python | 17 | 0 | 0 |
 | `add_pathlength` | `add_pathlength` | r, python | 12 | 0 | 0 |
+| `add_streamorder` | `add_streamorder` | r, python | 15 | 0 | 0 |

@@ -3,7 +3,11 @@ test_that("add streamorder", {
   x <- sf::read_sf(system.file("extdata", "walker.gpkg", package = "hydroloom")) |>
     add_toids(return_dendritic = FALSE)
 
-  expect_error(y <- add_streamorder(x))
+  # an input stream order is replaced (RULES B-4)
+  y <- add_streamorder(x)
+
+  expect_false("stream_order" %in% names(y))
+  expect_equal(y$StreamOrde, x$StreamOrde)
 
   y <- dplyr::select(x, -StreamOrde, -StreamCalc)
 

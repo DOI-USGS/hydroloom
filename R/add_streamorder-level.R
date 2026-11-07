@@ -49,7 +49,17 @@ add_streamorder.hy <- function(x, status = TRUE) {
 #' @name add_streamorder
 #' @export
 add_streamorder.hy_node <- function(x, status = TRUE) {
-  hy_node_to_topo(x, "add_streamorder", status = status)
+
+  # Every downstream connection the nodes give, so a minor path takes the
+  # order of the flowline above it. Converting with add_toids() kept only the
+  # main path and made each minor path a headwater (RULES B-3).
+  nodes <- data.frame(id = x[[id]], fromnode = x[[fromnode]], tonode = x[[tonode]])
+  if (divergence %in% names(x)) nodes[[divergence]] <- x[[divergence]]
+  class(nodes) <- c("hy", class(nodes))
+
+  net <- add_toids(new_hy_node(nodes), return_dendritic = FALSE)
+
+  join_stream_order(x, stream_order_values(net))
 }
 
 #' @name add_streamorder
@@ -62,29 +72,60 @@ add_streamorder.hy_flownetwork <- function(x, status = TRUE) {
 #' @export
 add_streamorder.hy_topo <- function(x, status = TRUE) {
 
-  if ("stream_order" %in% names(x)) stop("network already contains a stream_order attribute")
+  join_stream_order(x, stream_order_values(x))
+}
 
-  net <- add_toids_internal(x)
+# Replaces any input stream_order and stream_calculator (RULES B-4) with the
+# computed values, one per flowline, on every input row in input row order.
+join_stream_order <- function(x, values) {
 
-  # if there's any non-dendritic network we need a divergence marker
-  if (length(unique(net$id)) < nrow(net)) {
+  x <- select(x, -any_of(c(stream_order, stream_calculator)))
 
-    required_atts <- c(id, toid, divergence)
-    error_context <- "If id, fromnode, tonode, and divergence are not supplied, add_streamorder with non-dendritic"
+  x <- left_join(x, values, by = "id")
 
-  } else {
+  classify_hy(x)
+}
 
-    required_atts <- c(id, toid)
-    error_context <- "add_streamorder"
+# One row per flowline: id, stream_order, stream_calculator (integer, I-9).
+# Text of remedies.json keys stream_order_divergence_required,
+# flownetwork_attribute_inconsistent, and stream_order_divergence_missing
+# (A-10).
+stream_order_values <- function(net) {
+
+  net <- st_drop_geometry(net)
+
+  if (anyDuplicated(net$id) && !divergence %in% names(net))
+    stop("The network has flowlines with more than one downstream flowline and ",
+      "no divergence column. add_streamorder() reads divergence to tell a minor ",
+      "path (divergence 2), which keeps the order of the flowline above it and ",
+      "does not raise the order where it rejoins, from the main path. Compute ",
+      "divergence with add_divergence() and call again.", call. = FALSE)
+
+  attrs <- NULL
+
+  if (divergence %in% names(net)) {
+
+    attrs <- distinct(select(net, all_of(c(id, divergence))))
+
+    if (anyDuplicated(attrs$id))
+      stop("These flowlines carry more than one value of divergence or ",
+        "levelpath across their rows: ",
+        paste(unique(attrs$id[duplicated(attrs$id)]), collapse = ", "),
+        ". Both describe a flowline, so every row of one id holds the same ",
+        "value. Correct those rows and call again.", call. = FALSE)
+
+    miss <- is.na(attrs$divergence)
+
+    if (any(miss))
+      stop("Column divergence has no value on these flowlines: ",
+        paste(attrs$id[miss], collapse = ", "), ". add_streamorder() reads ",
+        "divergence on every flowline to tell a minor path (divergence 2), ",
+        "which keeps the order of the flowline above it and does not raise the ",
+        "order where it rejoins, from the main path. Compute divergence with ",
+        "add_divergence() and call again.", call. = FALSE)
   }
 
-  if (!exists("net", inherits = FALSE)) {
-
-    check_names(net, required_atts, error_context)
-
-    net <- select(net, all_of(required_atts))
-
-  }
+  net <- select(net, all_of(c(id, toid)))
 
   out_val <- get_outlet_value(net)
 
@@ -100,16 +141,10 @@ add_streamorder.hy_topo <- function(x, status = TRUE) {
   order <- rep(1, length(index_ids$from$lengths))
   calc <- rep(1, length(order))
 
-  if (divergence %in% names(x)) {
-    # get a divergence marker as logical
-    div <- left_join(tibble(id = index_ids$to$to_list$id),
-      distinct(select(st_drop_geometry(x),
-        all_of(c(id, divergence)))),
-      by = id)
-
-    # set divergences to stream calc 0 to be propagated through minor paths
-    calc[div$divergence == 2] <- 0
-
+  if (!is.null(attrs)) {
+    # a minor path (divergence 2) starts at stream calc 0, carried down it
+    div <- attrs$divergence[match(index_ids$to$to_list$id, attrs$id)]
+    calc[div == 2] <- 0
   }
 
   for (i in seq_along(index_ids$from$lengths)) {
@@ -169,13 +204,8 @@ add_streamorder.hy_topo <- function(x, status = TRUE) {
     }
   }
 
-  x <- left_join(x,
-    bind_cols(id = unique(net$id), tibble(stream_order = order,
-      stream_calculator = calc)),
-    by = "id")
-
-  classify_hy(x)
-
+  tibble(id = index_ids$to$to_list$id, stream_order = as.integer(order),
+    stream_calculator = as.integer(calc))
 }
 
 #' @title Add Streamlevel

@@ -74,9 +74,9 @@ reports `add_divergence`, `add_return_divergence`, and `subset_network` unavaila
 though they run through the node downcast (D3-32), a `hy_flownetwork` that carries
 `fromnode`/`tonode` reports `subset_network` unavailable though it runs there natively,
 while its `via`, `make_node_topology`, stops on that input (`node_topology_present`),
-and the 1.3.0 entries for
-`add_streamorder` and `accumulate_downstream` report a flownetwork
-unavailable though R runs them; those entries are corrected as their descriptions land
+and the 1.3.0 entry for
+`accumulate_downstream` reports a flownetwork
+unavailable though R runs it; that entry is corrected as its description lands
 in M6 (D3-70).
 
 The code table, in row order; in R it is `hy_requires` in `R/hy_classes.R`. Each
@@ -92,7 +92,7 @@ phase-1 entry is its description's `requires` (D3-42); the other entries keep hy
 | `add_topo_sort` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `add_levelpaths` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `add_pathlength` | hy_topo | `length_km` | hy_node: `add_toids` |
-| `add_streamorder` | hy_topo | | hy_node: `add_toids` |
+| `add_streamorder` | hy_topo, hy_node, hy_flownetwork | | |
 | `accumulate_downstream` | hy_topo | | hy_node: `add_toids` |
 | `check_hy_graph` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `get_bridge_flowlines` | hy_topo, hy_flownetwork | | hy_node: `to_flownetwork` |
@@ -165,7 +165,7 @@ applies. No CSR index is built.
 - On an input with no representation, only rows whose pattern is `any` can be `TRUE`, and
   every `via` is `""`.
 - On a `hy_flownetwork` input, `available` is `TRUE` for `sort_network`,
-  `add_topo_sort`, `add_levelpaths`, `check_hy_graph`, `get_bridge_flowlines`, `navigate_network_dfs`,
+  `add_topo_sort`, `add_levelpaths`, `add_streamorder`, `check_hy_graph`, `get_bridge_flowlines`, `navigate_network_dfs`,
   `make_index_ids`, and `make_node_topology`, and for `to_flownetwork` when the input carries `divergence` and
   `levelpath`; `FALSE` for every other row not of pattern `any`; and `via` is
   `make_node_topology` on the `hy_node` rows and `""` on every other row (D3-42, D3-70).
@@ -199,7 +199,7 @@ only the rows its `@requires` registry holds (B-4).
   does not raise (D3-196). No R case: the two cases that ran `hy()` in `prepare` on this
   fixture were dropped when `hy()` began to raise.
 - Divergence (repeated `id` with distinct `toid`, `loop2.gpkg`, `hy_duplicated_id.gpkg`):
-  `hy_flownetwork`; the call returns with the eight flownetwork rows available, `via`
+  `hy_flownetwork`; the call returns with the nine flownetwork rows available, `via`
   `make_node_topology` on the three `hy_node` rows and `""` elsewhere; the table has no
   `divergence` or `levelpath`, so `to_flownetwork` is not
   available. Cases `hy_capabilities_duplicated_id` and
@@ -332,3 +332,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
 - 2026-11-06, suite 0.1.0, M6a run 2 unit 6 (A-4, BACKLOG M6 code-table row, D3-70; RULES P-2): the code table gains a `get_bridge_flowlines` row, `algorithms/get_bridge_flowlines.md`'s `requires`, the `hy_topo` and `hy_flownetwork` patterns with `hy_node: to_flownetwork`; R 1.3.0 had no row. The Postcondition on `via` admits `to_flownetwork`; the `hy_flownetwork` Postcondition lists `get_bridge_flowlines`; the worked example's counts become sixteen and nineteen, the Divergence Edge case's seven, the NextGen Edge case's thirteen and sixteen. Every R layer gains the row; Python layers do not change until Python registers the function.
 - 2026-11-06, suite 0.1.0, M6b run 1 unit 2 (A-4, BACKLOG M6 code-table row, D3-70; RULES P-2): the `add_levelpaths` row is `algorithms/add_levelpaths.md`'s `requires`, the `hy_topo` and `hy_flownetwork` patterns with `hy_node: add_toids`, since R runs a flownetwork. The `hy_flownetwork` Postcondition and the Divergence Edge case (eight rows) are restated to match, and the Definition no longer lists `add_levelpaths` among the 1.3.0 entries. R layer regenerated: `hy_capabilities_duplicated_id` gains `add_levelpaths` available. No Python layer changes: Python's registry has no `add_levelpaths` row yet.
 - 2026-11-06, suite 0.1.0, M6b run 1 unit 5 (A-4, BACKLOG M6 code-table row, D3-70; RULES P-2): the `add_pathlength` row is `algorithms/add_pathlength.md`'s `requires`, the `hy_topo` pattern with `length_km` and `hy_node: add_toids`; R 1.3.0 did not read the column. The worked example's counts become fifteen and eighteen and the NextGen Edge case's twelve and fifteen. R layers regenerated: `add_pathlength` becomes unavailable on `hy_capabilities_leveled`, `_leveled_conversions`, `_empty_network`, `_empty_network_no_conversions`, `_missing_weight`, `_sort_network_dups`, and `_sort_network_dups_conversions`, whose fixtures have no `length_km`. No Python layer changes: Python's registry has no `add_pathlength` row yet.
+- 2026-11-06, suite 0.1.0, M6b run 2 unit 4 (A-4, BACKLOG M6 code-table row, D3-70; RULES P-2): the `add_streamorder` row is `algorithms/add_streamorder.md`'s `requires`, the `hy_topo`, `hy_node`, and `hy_flownetwork` patterns with no via, since R reads a node table with every connection and runs a flownetwork. The `hy_flownetwork` Postcondition and the Divergence Edge case (nine rows) are restated to match, and the Definition no longer lists `add_streamorder` among the 1.3.0 entries. R layers regenerated: `add_streamorder` becomes available, with `via` `""` in place of `add_toids`, on `hy_capabilities_new_hope_node`, `_new_hope_node_shuffled`, `_return_divergence`, `_divergence_no_attribute`, `_node_aggregate`, and `_node_bare`; its `via` becomes `""` on `_new_hope_node_conversions` and `_divergence_no_attribute_conversions`; it becomes available on `_duplicated_id`. No Python layer changes: Python's registry has no `add_streamorder` row yet.

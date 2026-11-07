@@ -410,6 +410,10 @@
         {
           "name": "streamorde",
           "source": "nhdplus"
+        },
+        {
+          "name": "streamorder",
+          "source": "3dhp"
         }
       ],
       "computed_by": "add_streamorder",
@@ -424,6 +428,10 @@
         {
           "name": "streamcalc",
           "source": "nhdplus"
+        },
+        {
+          "name": "streamcalculator",
+          "source": "3dhp"
         }
       ],
       "computed_by": "add_streamorder",

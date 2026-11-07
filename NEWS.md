@@ -12,6 +12,8 @@ Changes that do not alter output:
   resets to the package aliases rather than removing all of them.
 - 3DHP `hydrosequence`, `dnhydrosequence`, and `uphydrosequence` are
   aliases of `topo_sort`, `dn_topo_sort`, and `up_topo_sort`.
+- 3DHP `streamorder` and `streamcalculator` are aliases of `stream_order`
+  and `stream_calculator`.
 - `hy_reverse()` and `is.hy()` work on `hy()` output with repeated `id`.
 - `make_index_ids()`, `sort_network()`, `add_topo_sort()`, and
   `navigate_network_dfs()` accept a network with no rows.
@@ -166,6 +168,23 @@ Changes to behavior:
   every flowline upstream of it.
 - `hy_capabilities()` reports `add_pathlength()` available only on a
   network with `length_km`, which it reads.
+- `add_streamorder()` reads a node table with every downstream connection,
+  so a minor path keeps the order of the flowline above it and does not
+  raise the order where it rejoins, as NHDPlus `StreamOrde` does. It
+  converted a node table with `add_toids()`, which made every minor path a
+  headwater of order 1; on `new_hope` 171 of 746 orders differed from
+  `StreamOrde`, and now none do. It no longer prints the conversion
+  message. It replaces an input `stream_order` and `stream_calculator`
+  (NHDPlus `StreamOrde`, `StreamCalc`), where it stopped on `stream_order`
+  and gave `stream_calculator` a `.x`/`.y` suffix. It stops on a network
+  that keeps every downstream connection with no `divergence` column, where
+  a returning minor path raised the order; on a missing `divergence` value,
+  naming the flowlines by `id`, where it read the value as not a minor path;
+  and on a flowline whose rows disagree in `divergence`. Both columns are
+  `integer` rather than `double`. Error text comes from the shared remedies
+  catalog.
+- `hy_capabilities()` reports `add_streamorder()` available on a node table
+  and a flownetwork, which it runs.
 
 hydroloom 1.3.0
 ==========

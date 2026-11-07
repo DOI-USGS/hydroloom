@@ -12,7 +12,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph(), which stops here in both languages (D3-45); add_toids() builds toid for it. Where the network has neither, the representation is hy. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column giving each flowline's downstream flowline, then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_topo.\n  Current input is: <type>.\n  Use add_toids() to build toid from fromnode/tonode, or hy(x, add_topo = TRUE).",
@@ -123,6 +123,36 @@
       "languages": ["r", "python"],
       "r_text": [
         "Column <column> has no value on these flowlines: <rows>. add_pathlength() adds up the length of every flowline downstream to the outlet, so a flowline with no length leaves every flowline upstream of it without a path length. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "stream_order_divergence_required": {
+      "kind": "error",
+      "message": "The network has flowlines with more than one downstream flowline and no divergence column. add_streamorder() reads divergence to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again.",
+      "placeholders": {},
+      "condition": "The network keeps every downstream connection where a flowline splits into two or more downstream flowlines (a divergence), and has no divergence column. A minor path keeps the stream order of the flowline above it, takes stream_calculator 0, and does not raise the order where it rejoins the main path, so add_streamorder() must know which downstream flowline at each split is the minor path.",
+      "rows": "all",
+      "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
+      "raised_by": ["add_streamorder"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The network has flowlines with more than one downstream flowline and no divergence column. add_streamorder() reads divergence to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "stream_order_divergence_missing": {
+      "kind": "error",
+      "message": "Column divergence has no value on these flowlines: {rows}. add_streamorder() reads divergence on every flowline to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines with no divergence value, each once, in the order of each one's first row in the input"
+      },
+      "condition": "The divergence column is present, but one or more flowlines have no value in it, so add_streamorder() cannot tell whether each is a minor path. The stop is raised whether or not the network has a divergence (RULES B-1).",
+      "rows": "the flowlines with no divergence value, by id",
+      "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
+      "raised_by": ["add_streamorder"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column divergence has no value on these flowlines: <rows>. add_streamorder() reads divergence on every flowline to tell a minor path (divergence 2), which keeps the order of the flowline above it and does not raise the order where it rejoins, from the main path. Compute divergence with add_divergence() and call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -572,7 +602,7 @@
       "condition": "In an id/toid table that keeps every downstream connection, a flowline above a divergence has one row per downstream flowline. divergence and levelpath describe the flowline, not the connection, and its rows give it more than one value of one of them, so no one value can be read.",
       "rows": "the flowlines whose rows disagree, by id",
       "fix": "Give every row of each listed id the same divergence and levelpath.",
-      "raised_by": ["to_flownetwork"],
+      "raised_by": ["to_flownetwork", "add_streamorder"],
       "languages": ["r", "python"],
       "r_text": [
         "These flowlines carry more than one value of divergence or levelpath across their rows: <rows>. Both describe a flowline, so every row of one id holds the same value. Correct those rows and call again."
