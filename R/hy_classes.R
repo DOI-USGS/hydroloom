@@ -803,7 +803,7 @@ hy_requires <- local({
       via = c(hy_node = "to_flownetwork")),
     navigate_hydro_network  = topo(),
     add_pfafstetter         = none("hy_leveled"),
-    add_streamlevel         = topo(columns = "levelpath"),
+    add_streamlevel         = topo(fn_topo, columns = "levelpath"),
 
     # fromnode/tonode operations (node identifiers)
     add_divergence          = node(),
