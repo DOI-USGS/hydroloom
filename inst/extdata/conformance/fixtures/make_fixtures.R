@@ -2138,6 +2138,18 @@ fixture(data.frame(id = 1:6, toid = c(999L, 1L, 2L, 0L, 4L, 5L),
   "two clipped basins: 1's dn_levelpath names level path 999, outside the table, and level path 300 names itself on every row, as where a table ends partway along a level path (New Hope); both are terminal, 1, 1, 2 and 1, 1, 2",
   "I-4")
 
+# H-03: the clipped table with coastal TRUE on 5 only. Level path 100's
+# terminal row (1) is FALSE, so it starts at 4; level path 300 has no terminal
+# row, so all its rows are read, and 5 makes it coastal.
+fixture(data.frame(id = 1:6, toid = c(999L, 1L, 2L, 0L, 4L, 5L),
+  levelpath = c(100L, 100L, 200L, 300L, 300L, 400L),
+  dn_levelpath = c(999L, 100L, 100L, 300L, 300L, 300L),
+  coastal = c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE)),
+  "add_streamlevel_clipped_coastal",
+  "add_streamlevel_clipped with coastal TRUE on 5 only",
+  "clipped terminals read by the coastal flag: level path 100, not flagged on its terminal row, starts at 4 (4, 4, 5); level path 300, with no terminal row, is read on every row and flagged on 5, so starts at 1 (1, 1, 2)",
+  "I-4")
+
 asf_net <- rbind(asl[1:5, ], data.frame(id = 5L, toid = 9L, levelpath = 20L,
   dn_levelpath = 20L), asl[6:8, ], data.frame(id = 9L, toid = 2L,
   levelpath = 60L, dn_levelpath = 10L))
@@ -2149,7 +2161,16 @@ fixture(asf_net, "add_streamlevel_flownetwork",
 
 fixture(asf_net[, c("id", "toid", "levelpath")], "add_streamlevel_flownetwork_no_dn",
   "add_streamlevel_flownetwork without dn_levelpath",
-  "a flownetwork with no dn_levelpath, which toid cannot give where a flowline has two: dn_levelpath_required",
+  "a flownetwork with neither dn_levelpath nor downmain, so toid cannot give dn_levelpath where a flowline has two: dn_levelpath_required",
+  "I-6")
+
+# H-08: downmain FALSE on 5 to 9 only; dn_levelpath is the levelpath of the
+# downmain toid (RULES B-1).
+fixture(cbind(asf_net[, c("id", "toid", "levelpath")],
+  downmain = c(rep(TRUE, 5), FALSE, rep(TRUE, 4))),
+  "add_streamlevel_flownetwork_downmain",
+  "add_streamlevel_flownetwork with downmain in place of dn_levelpath",
+  "a flownetwork with downmain and no dn_levelpath: dn_levelpath is the levelpath of each flowline's downmain toid, so every row of 5 is 2 and 9 is 2, as in add_streamlevel_flownetwork (RULES B-1)",
   "I-6")
 
 aslm <- asl
@@ -2168,12 +2189,15 @@ fixture(asli, "add_streamlevel_dn_inconsistent",
   "level path 20 drains to 10 on 4 and to 50 on 5: dn_levelpath_inconsistent naming 4, 5 (RULES B-2)",
   "I-4")
 
-fixture(data.frame(id = 1:8, fromnode = 1:8 * 10L,
-  tonode = c(999L, 10L, 20L, 20L, 40L, 50L, 60L, 30L),
-  levelpath = asl$levelpath, divergence = 0L),
+# H-15: flowline 9, level path 60, leaves node 40 beside 4 as the minor
+# channel (divergence 2, 4 coded 1) and drains to 1.
+fixture(data.frame(id = 1:9, fromnode = c(1:8 * 10L, 40L),
+  tonode = c(999L, 10L, 20L, 20L, 40L, 50L, 60L, 30L, 10L),
+  levelpath = c(asl$levelpath, 60L),
+  divergence = c(0L, 0L, 0L, 1L, 0L, 0L, 0L, 0L, 2L)),
   "add_streamlevel_node",
-  "add_streamlevel_worked_example as a node table with levelpath and no dn_levelpath",
-  "a node table without dn_levelpath is converted with add_toids() and dn_levelpath taken from toid (RULES B-3): the levels of the worked example",
+  "add_streamlevel_worked_example as a node table with levelpath and no dn_levelpath, with minor channel 9 below a divergence at node 40",
+  "a node table without dn_levelpath is converted with add_toids() and dn_levelpath taken from toid (RULES B-3): the levels of the worked example; 5 reaches 4, the main channel (divergence 1), and 9, a minor channel (divergence 2) on its own level path into 1, is 2",
   "I-4")
 
 fixture(data.frame(id = integer(), toid = integer(), levelpath = integer(),

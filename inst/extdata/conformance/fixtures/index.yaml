@@ -280,6 +280,22 @@ fixtures:
   rules:
   - I-4
   bytes: 73728
+- file: add_streamlevel_clipped_coastal.gpkg
+  source: add_streamlevel_clipped with coastal TRUE on 5 only
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - dn_levelpath
+  - coastal
+  exercises: 'clipped terminals read by the coastal flag: level path 100, not flagged
+    on its terminal row, starts at 4 (4, 4, 5); level path 300, with no terminal row,
+    is read on every row and flagged on 5, so starts at 1 (1, 1, 2)'
+  rules:
+  - I-4
+  bytes: 73728
 - file: add_streamlevel_coastal.gpkg
   source: synthetic
   rows: 7
@@ -340,6 +356,21 @@ fixtures:
   rules:
   - I-6
   bytes: 73728
+- file: add_streamlevel_flownetwork_downmain.gpkg
+  source: add_streamlevel_flownetwork with downmain in place of dn_levelpath
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - toid
+  - levelpath
+  - downmain
+  exercises: 'a flownetwork with downmain and no dn_levelpath: dn_levelpath is the
+    levelpath of each flowline''s downmain toid, so every row of 5 is 2 and 9 is 2,
+    as in add_streamlevel_flownetwork (RULES B-1)'
+  rules:
+  - I-6
+  bytes: 73728
 - file: add_streamlevel_flownetwork_no_dn.gpkg
   source: add_streamlevel_flownetwork without dn_levelpath
   rows: 10
@@ -348,8 +379,8 @@ fixtures:
   - id
   - toid
   - levelpath
-  exercises: 'a flownetwork with no dn_levelpath, which toid cannot give where a flowline
-    has two: dn_levelpath_required'
+  exercises: 'a flownetwork with neither dn_levelpath nor downmain, so toid cannot
+    give dn_levelpath where a flowline has two: dn_levelpath_required'
   rules:
   - I-6
   bytes: 73728
@@ -368,8 +399,9 @@ fixtures:
   - I-9
   bytes: 73728
 - file: add_streamlevel_node.gpkg
-  source: add_streamlevel_worked_example as a node table with levelpath and no dn_levelpath
-  rows: 8
+  source: add_streamlevel_worked_example as a node table with levelpath and no dn_levelpath,
+    with minor channel 9 below a divergence at node 40
+  rows: 9
   geometry: none
   columns:
   - id
@@ -378,7 +410,9 @@ fixtures:
   - levelpath
   - divergence
   exercises: 'a node table without dn_levelpath is converted with add_toids() and
-    dn_levelpath taken from toid (RULES B-3): the levels of the worked example'
+    dn_levelpath taken from toid (RULES B-3): the levels of the worked example; 5
+    reaches 4, the main channel (divergence 1), and 9, a minor channel (divergence
+    2) on its own level path into 1, is 2'
   rules:
   - I-4
   bytes: 73728

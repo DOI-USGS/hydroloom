@@ -7888,6 +7888,20 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # Algorithm step 3: clipped terminals read by the flag. Level path 100 is
+  # FALSE on its terminal row and starts at 4 (4, 4, 5); level path 300 has
+  # no terminal row, so every row is read, and TRUE on 5 starts it at 1
+  # (1, 1, 2)
+  - id: add_streamlevel_clipped_coastal
+    function: add_streamlevel
+    fixture: add_streamlevel_clipped_coastal.gpkg
+    args: {coastal: coastal}
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # I-6, RULES B-3: a flownetwork carrying dn_levelpath; both rows of 5 take
   # level 2. R 1.3.0 recursed until "evaluation nested too deeply"
   - id: add_streamlevel_flownetwork
@@ -7899,7 +7913,8 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # a flownetwork without dn_levelpath: toid cannot give it where 5 has two
+  # a flownetwork with neither dn_levelpath nor downmain: toid cannot give
+  # dn_levelpath where 5 has two
   - id: add_streamlevel_flownetwork_no_dn
     function: add_streamlevel
     fixture: add_streamlevel_flownetwork_no_dn.gpkg
@@ -7909,6 +7924,18 @@ cases:
     generator: [r]
     raises: error
     raises_key: dn_levelpath_required
+
+  # RULES B-1: a flownetwork with downmain and no dn_levelpath; dn_levelpath
+  # is the levelpath of each flowline's downmain toid, so the values of
+  # add_streamlevel_flownetwork
+  - id: add_streamlevel_flownetwork_downmain
+    function: add_streamlevel
+    fixture: add_streamlevel_flownetwork_downmain.gpkg
+    columns: [id, toid, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
 
   # RULES B-3: an hy_leveled from add_levelpaths(), with no dn_levelpath, which
   # toid gives; 6-3-1 is 1, 4-7 and 2 are 2, 5 is 3. R 1.3.0 stopped. Rows
@@ -7924,7 +7951,8 @@ cases:
     generator: [r]
 
   # RULES B-3: a node table with levelpath and no dn_levelpath is converted
-  # with add_toids(); the levels of the worked example, in input row order.
+  # with add_toids(); the levels of the worked example, in input row order,
+  # and 9, a minor channel (divergence 2) on level path 60 into 1, is 2.
   # toid is left out: its outlet fill is R-only (add_toids.md §Algorithm step 6)
   - id: add_streamlevel_node
     function: add_streamlevel
