@@ -1417,7 +1417,7 @@
       "x": "data.frame or hy object to test.",
       "validate_data": "logical. If `TRUE` (default), also checks for duplicated ids and for flowlines that share a `fromnode`. In R, if `FALSE`, only checks the `divergence` column (fast)."
     },
-    "description": "Checks whether the network contains any divergences. Returns `FALSE` if a `divergence` column exists with any value of 2, if the table has a `toid` column and duplicated `id` values (indicating row duplication from divergences), or if the table has `fromnode` and `tonode` columns, no `divergence` column, and two flowlines leaving one `fromnode`. Otherwise returns `TRUE`.",
+    "description": "Checks whether the network contains any divergences. Returns `FALSE` if a `divergence` column exists with any value of 2, if the table has a `toid` column and duplicated `id` values (indicating row duplication from divergences), or if the table has `fromnode` and `tonode` columns and two flowlines leaving one `fromnode`. Otherwise returns `TRUE`.",
     "details": null,
     "sections": {},
     "title": "Is the network dendritic?",

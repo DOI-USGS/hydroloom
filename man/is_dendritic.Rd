@@ -21,8 +21,8 @@ Checks whether the network contains any divergences.
 Returns \code{FALSE} if a \code{divergence} column exists with any
 value of 2, if the table has a \code{toid} column and duplicated
 \code{id} values (indicating row duplication from divergences), or if
-the table has \code{fromnode} and \code{tonode} columns, no
-\code{divergence} column, and two flowlines leaving one \code{fromnode}.
+the table has \code{fromnode} and \code{tonode} columns and two
+flowlines leaving one \code{fromnode}.
 Otherwise returns \code{TRUE}.
 }
 \examples{

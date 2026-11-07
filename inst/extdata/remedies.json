@@ -1099,10 +1099,11 @@
       "condition": "No input column is id or one of its aliases, so the catchments or flowlines have no identifier. Registering the identifier column's name as an alias of id (hydroloom_names() in R, register_names() in Python) is the alternative to renaming it. In R, hy() warns and returns the table with its names unchanged until the M6 change brings it to the raise (D3-147).",
       "rows": "all",
       "fix": "Rename the identifier column to id.",
-      "raised_by": ["hy", "hy_network_type"],
+      "raised_by": ["hy", "hy_network_type", "is_dendritic"],
       "languages": ["r", "python"],
       "r_text": [
-        "Unknown or uninitialised column: `id`."
+        "Unknown or uninitialised column: `id`.",
+        "No column was recognized as the identifier id (of each catchment or flowline). Rename the identifier column to id, or register its name as an alias of id."
       ],
       "r_text_from": "tibble",
       "r_class": "hydroloom_representation_error",
@@ -1135,7 +1136,8 @@
       "fix": "Correct the values, or cast the column to text, before hy().",
       "raised_by": [
         "hy",
-        "hy_network_type"
+        "hy_network_type",
+        "is_dendritic"
       ],
       "languages": [
         "r",
@@ -1156,7 +1158,7 @@
       "condition": "An identifier column arrives as floating-point numbers and one or more values is infinite, which has no reading as an identifier: it is not a whole number, and its text form would make a different identifier of it.",
       "rows": "the rows whose value is infinite",
       "fix": "Correct the values before hy().",
-      "raised_by": ["hy"],
+      "raised_by": ["hy", "is_dendritic"],
       "languages": ["r", "python"],
       "r_text": [
         "Column <column> holds an infinite number (Inf or -Inf) on these rows: <rows>. An identifier is a whole number or text, and an infinite value is neither; correct those values and call again."
@@ -1173,7 +1175,7 @@
       "condition": "A flag column (terminal_flag, start_flag, upmain, downmain) arrives as numbers or logicals and one or more values is missing or not 0, 1, TRUE, FALSE, so the column cannot be read as true and false on every row. hy() stops (RULES B-1, 2026-11-05, replacing the D3-152 warning).",
       "rows": "the rows whose value is missing or not 0, 1, TRUE, FALSE, by id",
       "fix": "Recode the values to 0 or 1, or TRUE or FALSE, with no missing value, before hy().",
-      "raised_by": ["hy", "add_streamlevel"],
+      "raised_by": ["hy", "add_streamlevel", "is_dendritic"],
       "languages": ["r", "python"],
       "r_text": [
         "Flag column <column> holds a value other than 0 or 1 (TRUE or FALSE) on these rows: <rows>. A flag is true or false on every row, and a missing value is neither. Recode those values and call again."

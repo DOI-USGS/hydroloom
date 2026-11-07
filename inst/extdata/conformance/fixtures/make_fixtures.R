@@ -716,7 +716,19 @@ fixture(data.frame(id = 1:4, fromnode = c(10L, 20L, 20L, 30L),
   tonode = c(20L, 30L, 40L, 50L), divergence = NA_integer_),
   "is_dendritic_node_split_divergence_missing",
   "synthetic (is_dendritic_node_split with a divergence column holding no value)",
-  "node table whose divergence column is present and all missing: flowlines 2 and 3 share node 20, but the shared-fromnode test is not read where a divergence column is present; dendritic")
+  "node table whose divergence column is present and all missing: flowlines 2 and 3 share node 20, and with no divergence 2 the shared-fromnode test reads the split; not dendritic")
+
+fixture(data.frame(id = 1:4, fromnode = c(10L, 20L, 20L, 30L),
+  tonode = c(20L, 30L, 40L, 50L), divergence = c(0L, 1L, 0L, 0L)),
+  "is_dendritic_node_split_divergence_zero_one",
+  "synthetic (is_dendritic_node_split with a divergence column coded 0 and 1 only)",
+  "node table whose divergence column holds no 2: flowlines 2 and 3 share node 20, coded 1 and 0, and the shared-fromnode test reads the split; not dendritic")
+
+fixture(data.frame(fromnode = c(10L, 20L, 20L), tonode = c(20L, 30L, 40L)),
+  "is_dendritic_no_id_column",
+  "synthetic",
+  "node table with no id column: raises no_id_column after alignment",
+  "A-10")
 
 # Function fixtures: add_toids (algorithms/add_toids.md) ---------------------
 

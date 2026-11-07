@@ -137,6 +137,42 @@ test_that("hy ingest: a missing id and a repeated (id, toid) pair stop", {
   expect_false(is_dendritic(x))
 })
 
+test_that("is_dendritic stops on hy() ingest conditions and reads a split with no divergence 2", {
+
+  # B-3: the ingest conditions stop as in hy(); no id column is a
+  # representation error (no_id_column)
+  x <- data.frame(fromnode = c(10L, 20L, 20L), tonode = c(20L, 30L, 40L))
+
+  expect_error(is_dendritic(x), "^No column was recognized as the identifier id",
+    class = "hydroloom_representation_error")
+
+  x <- data.frame(COMID = c(1, 2, 3.5), ToCOMID = c(2, 3, NA))
+
+  expect_error(is_dendritic(x, validate_data = FALSE),
+    "^Column COMID holds numbers with a fractional part on these rows: 3\\.")
+
+  x <- data.frame(COMID = c(1, 2, Inf), ToCOMID = c(2, 3, NA))
+
+  expect_error(is_dendritic(x), "^Column COMID holds an infinite number")
+
+  x <- data.frame(COMID = c(10L, 20L, 30L), ToCOMID = c(20L, 30L, 0L),
+    TerminalFl = c(0L, 0L, 2L))
+
+  expect_error(is_dendritic(x),
+    "^Flag column TerminalFl holds a value other than 0 or 1 \\(TRUE or FALSE\\) on these rows: 30\\.")
+
+  # B-1: a divergence column with no 2 beside a shared fromnode is a split
+  x <- data.frame(id = 1:4, fromnode = c(10L, 20L, 20L, 30L),
+    tonode = c(20L, 30L, 40L, 50L), divergence = NA_integer_)
+
+  expect_false(is_dendritic(x))
+  expect_true(is_dendritic(x, validate_data = FALSE))
+
+  x$divergence <- c(0L, 1L, 0L, 0L)
+
+  expect_false(is_dendritic(x))
+})
+
 test_that("test print", {
 
   p <- capture_output(print(hydroloom_name_definitions))

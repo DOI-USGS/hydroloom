@@ -269,6 +269,19 @@ stop_id_missing <- function(x, in_names) {
     "accumulated values downstream.", call. = FALSE)
 }
 
+# Text of remedies.json key no_id_column (A-10, D3-130): no column is id or
+# one of its aliases. A representation error; hy() itself still warns
+# (ROADMAP §4 no_id_column row).
+#' @noRd
+stop_no_id_column <- function(x) {
+
+  if (id %in% names(x)) return(invisible(NULL))
+
+  hy_representation_error("No column was recognized as the identifier id ",
+    "(of each catchment or flowline). Rename the identifier column to id, ",
+    "or register its name as an alias of id.", call. = FALSE)
+}
+
 # A repeated (id, toid) pair stops, naming the flowlines by id in order of
 # first row (id_toid_pair_repeated, S-6, D3-57). Read after the toid fill.
 #' @noRd

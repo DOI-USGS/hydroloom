@@ -2517,6 +2517,17 @@ fixtures:
   exercises: 'a divergence value of 2 on an otherwise dendritic chain: not dendritic'
   rules: []
   bytes: 73728
+- file: is_dendritic_no_id_column.gpkg
+  source: synthetic
+  rows: 3
+  geometry: none
+  columns:
+  - fromnode
+  - tonode
+  exercises: 'node table with no id column: raises no_id_column after alignment'
+  rules:
+  - A-10
+  bytes: 73728
 - file: is_dendritic_node_missing_fromnode.gpkg
   source: synthetic
   rows: 4
@@ -2551,8 +2562,22 @@ fixtures:
   - tonode
   - divergence
   exercises: 'node table whose divergence column is present and all missing: flowlines
-    2 and 3 share node 20, but the shared-fromnode test is not read where a divergence
-    column is present; dendritic'
+    2 and 3 share node 20, and with no divergence 2 the shared-fromnode test reads
+    the split; not dendritic'
+  rules: []
+  bytes: 73728
+- file: is_dendritic_node_split_divergence_zero_one.gpkg
+  source: synthetic (is_dendritic_node_split with a divergence column coded 0 and
+    1 only)
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'node table whose divergence column holds no 2: flowlines 2 and 3 share
+    node 20, coded 1 and 0, and the shared-fromnode test reads the split; not dendritic'
   rules: []
   bytes: 73728
 - file: is_dendritic_repeated_id.gpkg

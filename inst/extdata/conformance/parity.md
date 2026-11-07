@@ -17,7 +17,7 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `hydroloom_names` | `register_names` | r, python | 2 | 2 | 0 |
 | `hy_network_type` | `representation` | r, python | 20 | 6 | 0 |
 | `hy_capabilities` | `capabilities` | r, python | 40 | 25 | 15 |
-| `is_dendritic` | `is_dendritic` | r, python | 33 | 0 | 0 |
+| `is_dendritic` | `is_dendritic` | r, python | 38 | 0 | 0 |
 | `add_toids` | `add_toids` | r, python | 36 | 18 | 0 |
 | `make_index_ids` | `make_index_ids` | r, python | 33 | 0 | 0 |
 | `check_hy_graph` | `check_hy_graph` | r, python | 47 | 0 | 0 |

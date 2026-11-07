@@ -2102,12 +2102,22 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # is_dendritic_node_split with a divergence column holding no value: a
-  # present divergence column turns the shared-fromnode test off, so the
-  # split at node 20 is not read; expect TRUE (captured R behavior)
+  # is_dendritic_node_split with a divergence column holding no value: with no
+  # divergence 2 the shared-fromnode test reads the split at node 20; expect
+  # FALSE (BACKLOG M6 row, RULES B-1; the layer moved from TRUE)
   - id: is_dendritic_node_split_divergence_missing
     function: is_dendritic
     fixture: is_dendritic_node_split_divergence_missing.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same split with divergence coded 1 and 0 on the two channels, no 2;
+  # expect FALSE (BACKLOG M6 row, RULES B-1)
+  - id: is_dendritic_node_split_divergence_zero_one
+    function: is_dendritic
+    fixture: is_dendritic_node_split_divergence_zero_one.gpkg
     compare: exact
     order: exact
     supported_by: [r, python]
@@ -2315,6 +2325,52 @@ cases:
     generator: [r]
     raises: error
     raises_key: id_missing
+
+  # B-3: the other ingest conditions stop after alignment, as in hy() (BACKLOG
+  # M6 row). A node table with no id column raises no_id_column, where hy()
+  # warns
+  - id: is_dendritic_no_id_column
+    function: is_dendritic
+    fixture: is_dendritic_no_id_column.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: no_id_column
+
+  # COMID 3.5 on row 3 raises identifier_not_whole
+  - id: is_dendritic_identifier_not_whole
+    function: is_dendritic
+    fixture: hy_identifier_not_whole.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: identifier_not_whole
+
+  # COMID Inf on row 3 raises identifier_not_finite
+  - id: is_dendritic_identifier_not_finite
+    function: is_dendritic
+    fixture: hy_identifier_not_finite.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: identifier_not_finite
+
+  # TerminalFl 2 on COMID 30 raises flag_value_not_binary
+  - id: is_dendritic_flag_value_not_binary
+    function: is_dendritic
+    fixture: hy_flag_value_not_binary.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flag_value_not_binary
 
   # add_toids -----------------------------------------------------------------
   # Annotations from the proposed cases (D3-14) are kept as comments:
