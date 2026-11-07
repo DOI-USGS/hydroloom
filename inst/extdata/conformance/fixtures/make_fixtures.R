@@ -2302,7 +2302,8 @@ adv_rules <- rbind(
   adv_rule(4, NA, c("B4", "C4"), c("river", "river")),
   # 5: every downstream flowline unnamed; major, coastal: 52 (53 coastal canal)
   adv_rule(5, NA, c(NA, NA), c("river", "canal")),
-  # 6: named, coastal: 62 (a canal; 63 is a coastal river with no name)
+  # 5: unnamed, major, coastal: 63 (62 is a named coastal canal, which rule 6
+  # would pick)
   adv_rule(6, NA, c("B6", NA), c("canal", "river")),
   # 7: coastal: 72
   adv_rule(7, NA, c(NA, NA), c("canal", "canal")),
@@ -2315,14 +2316,22 @@ adv_rules <- rbind(
   adv_rule(10, NA, c("B10", NA), c("canal", "canal")),
   # fallthrough: identifier byte order, "1100" before "199"
   adv_rule(11, NA, c(NA, NA), c("canal", "canal"), d_id = c(199, 1100)),
-  # 8: named and major, none coastal: 124, where rule 9 (123, 124) and rule
-  # 10 (122, 124) tie and byte order would give 122
+  # 8, settled: named and major, none coastal: 124, where rule 9 (123, 124)
+  # and rule 10 (122, 124) would each give the first in byte order
   adv(c(121, 122, 123, 124), c(120, 121, 121, 121), c(121, 122, 123, 124),
-    c(NA, "C12", NA, "B12"), c("river", "canal", "river", "river")))
+    c(NA, "C12", NA, "B12"), c("river", "canal", "river", "river")),
+  # 6: named, coastal: 133 (a canal; 132 is an unnamed coastal canal, first
+  # in byte order)
+  adv_rule(13, NA, c(NA, "B13"), c("canal", "canal")),
+  # a tie on rule 4: 142 and 143 are named coastal rivers, and 142 is first
+  # of the two in byte order; 1410, an unnamed inland canal that matches no
+  # rule, is first of all three
+  adv(c(141, 142, 143, 1410), c(140, 141, 141, 141), c(141, 142, 143, 1410),
+    c(NA, "B14", "C14", NA), c("river", "river", "river", "canal")))
 
 fixture(adv_rules, "add_divergence_main_rules",
   "synthetic; one split per rule of algorithms/add_divergence.md Algorithm step 5",
-  "twelve independent splits, each settled by one rule of the precedence (same name, named, major type, coastal) or showing a rule that settles nothing, the fallthrough by identifier byte order: 1100 is the main path over 199",
+  "fourteen independent splits, each settled by one rule of the precedence (same name, named, major type, coastal) or showing a rule that settles nothing, a tie on a rule settled among the flowlines that match it, and the fallthrough by identifier byte order: 1100 is the main path over 199",
   c("D-9", "I-9"))
 
 # Upstream winnowing, Algorithm step 4. Each component: two or three
@@ -2336,8 +2345,8 @@ adv_rules_up <- rbind(
   # by rule 2; read by byte order instead, A2 (21) would give 24 by rule 4
   adv(c(21, 22, 23, 24), c(20, 29, 2, 2), c(2, 2, 27, 26),
     c("A2", "B2", "B2", "C2"), c("river", "river", "river", "river")),
-  # 3: both upstream names match; the one major type (31, A3, a river): 33
-  # by rule 2, where B3 would give 34 by rule 2
+  # 3: both upstream names match; the one major type (31, A3, a river) is
+  # read: 33 by rule 2 if A3 is read, 34 if B3 is read
   adv(c(31, 32, 33, 34), c(30, 39, 3, 3), c(3, 3, 37, 36),
     c("A3", "B3", "A3", "B3"), c("river", "canal", "river", "river")),
   # 4: both match, both rivers; A4 is carried by more flowlines (42, 43,

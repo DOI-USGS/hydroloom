@@ -96,7 +96,7 @@ The following list describes the order of precedence for tests\if{html}{\out{<br
 2: 1a, 2\if{html}{\out{<br>}}
 3: The NHDPlus uses diverted fraction this is not used currently.\if{html}{\out{<br>}}
 4: 1b, 2, 3\if{html}{\out{<br>}}
-5: 2, 3\if{html}{\out{<br>}}
+5: not 1b, 2, 3\if{html}{\out{<br>}}
 6: 1b, 3\if{html}{\out{<br>}}
 7: 3,\if{html}{\out{<br>}}
 8: 1b, 2\if{html}{\out{<br>}}

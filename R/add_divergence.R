@@ -31,7 +31,7 @@ required_atts_add_divergence <- c("id", "fromnode", "tonode")
 #' 2: 1a, 2<br>
 #' 3: The NHDPlus uses diverted fraction this is not used currently.<br>
 #' 4: 1b, 2, 3<br>
-#' 5: 2, 3<br>
+#' 5: not 1b, 2, 3<br>
 #' 6: 1b, 3<br>
 #' 7: 3,<br>
 #' 8: 1b, 2<br>
@@ -397,7 +397,7 @@ winnow_upstream <- function(n, x_orig, major_types, name_count) {
 # 2: 1a, 2
 # 3: uses divfrac -- skip
 # 4: 1b, 2, 3
-# 5: 2, 3 NOTE: there seems to be a type in the manual on this one?
+# 5: not 1b, 2, 3 (the manual repeats 9 here; read as flows to coast)
 # 6: 1b, 3
 # 7: 3,
 # 8: 1b, 2
@@ -412,80 +412,32 @@ down_level <- function(x) {
   # 336 Canal Ditch
   # 420 Underground Conduit
 
-  # if we have names on the upstream line we can check 1 and 2; 3, the
-  # diverted fraction, is skipped (NHDPlusV2 User Guide Appendix A, "Main
-  # path at a flow split")
-  if (!is.na(x$name_att[1])) {
-    pick <- which(x$dn_name_att == x$name_att[1] &
-      x$major_type & x$coastal)
+  named <- !is.na(x$dn_name_att)
+  same_name <- named & !is.na(x$name_att[1]) & x$dn_name_att == x$name_att[1]
 
-    if (length(pick) == 1) return(x$toid[pick])
+  # the rules of the NHDPlusV2 User Guide Appendix A, "Main path at a flow
+  # split", in its order; 3, the diverted fraction, is skipped. The first
+  # rule any downstream flowline matches decides.
+  rules <- list(
+    same_name & x$major_type & x$coastal, # 1
+    same_name & x$major_type, # 2
+    named & x$major_type & x$coastal, # 4
+    !named & x$major_type & x$coastal, # 5
+    named & x$coastal, # 6
+    x$coastal, # 7
+    named & x$major_type, # 8
+    x$major_type, # 9
+    named) # 10
 
-    pick <- which(x$dn_name_att == x$name_att[1] &
-      x$major_type)
+  for (pass in rules) {
 
-    if (length(pick) == 1) return(x$toid[pick])
-  }
+    if (any(pass)) {
+      # among the flowlines that match, identifier byte order in place of
+      # the guide's lowest ComID (D-9)
+      pick <- x$toid[pass]
 
-  # if any of the downs are named and a major type is in the mix we can check 4
-  if (any(!is.na(x$dn_name_att)) && any(x$major_type) && any(x$coastal)) {
-
-    pick <- which(!is.na(x$dn_name_att) & x$major_type & x$coastal)
-
-    if (length(pick) == 1) return(x$toid[pick])
-
-  }
-
-  # if all downs are unnamed and a major type and coastal are in the mix we can check 5
-  if (all(is.na(x$dn_name_att)) && any(x$major_type) && any(x$coastal)) {
-
-    pick <- which(x$major_type & x$coastal)
-
-    if (length(pick) == 1) return(x$toid[pick])
-  }
-
-  # if any of the downs are named and one goes coastal we can check 6
-  if (any(!is.na(x$dn_name_att)) && any(x$coastal)) {
-
-    pick <- which(!is.na(x$dn_name_att) & x$coastal)
-
-    if (length(pick) == 1) return(x$toid[pick])
-  }
-
-  # if any goes coastal we can check 7
-  if (any(x$coastal)) {
-
-    pick <- which(x$coastal)
-
-    if (length(pick) == 1) return(x$toid[pick])
-
-  }
-
-  # if any of the downs are named, none are coastal, and a major type is in
-  # the mix we can check 8: named and major
-  if (any(!is.na(x$dn_name_att)) && !any(x$coastal) && any(x$major_type)) {
-
-    pick <- which(!is.na(x$dn_name_att) & x$major_type)
-
-    if (length(pick) == 1) return(x$toid[pick])
-
-  }
-
-  # if any of the downs are major type we can check 9
-  if (any(x$major_type)) {
-
-    pick <- which(x$major_type)
-
-    if (length(pick) == 1) return(x$toid[pick])
-
-  }
-
-  # if any of the downs are named we can check 10
-  if (any(!is.na(x$dn_name_att)) && !any(x$coastal)) {
-
-    pick <- which(!is.na(x$dn_name_att))
-
-    if (length(pick) == 1) return(x$toid[pick])
+      return(pick[id_byte_rank(pick) == 1])
+    }
 
   }
 

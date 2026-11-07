@@ -142,7 +142,7 @@ fixtures:
 - file: add_divergence_main_rules.gpkg
   source: synthetic; one split per rule of algorithms/add_divergence.md Algorithm
     step 5
-  rows: 37
+  rows: 44
   geometry: none
   columns:
   - id
@@ -150,9 +150,10 @@ fixtures:
   - tonode
   - name
   - type
-  exercises: 'twelve independent splits, each settled by one rule of the precedence
+  exercises: 'fourteen independent splits, each settled by one rule of the precedence
     (same name, named, major type, coastal) or showing a rule that settles nothing,
-    the fallthrough by identifier byte order: 1100 is the main path over 199'
+    a tie on a rule settled among the flowlines that match it, and the fallthrough
+    by identifier byte order: 1100 is the main path over 199'
   rules:
   - D-9
   - I-9

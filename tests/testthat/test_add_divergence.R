@@ -44,8 +44,8 @@ test_that("complex split", {
 
   expect_equal(x$divergence[c(3, 4)], c(2, 1))
 
-  # major type name override; 3 is major so the name the upstream major type
-  # carries settles it
+  # major type name override: both upstream names are carried downstream, so
+  # the one upstream major type (1) gives the name, test1, which 3 carries
   x <- data.frame(id = c(1, 2, 3, 4, 5, 6, 7),
     fromnode = c(1, 2, 3, 3, 4, 5, 6),
     tonode = c(3, 3, 4, 5, 6, 6, 7),
@@ -55,6 +55,17 @@ test_that("complex split", {
   x <- add_divergence(x, 7, c(), name_attr = "name", type_attr = "type", major_types = 1)
 
   expect_equal(x$divergence[c(3, 4)], c(1, 2))
+
+  # same name, not major, loses to a named major type
+  x <- data.frame(id = c(1, 2, 3, 4, 5, 6, 7),
+    fromnode = c(1, 2, 3, 3, 4, 5, 6),
+    tonode = c(3, 3, 4, 5, 6, 6, 7),
+    name = c("test1", "test2", "test1", "test2", "", "", ""),
+    type = c(1, 2, 2, 1, 1, 1, 1))
+
+  x <- add_divergence(x, 7, c(), name_attr = "name", type_attr = "type", major_types = 1)
+
+  expect_equal(x$divergence[c(3, 4)], c(2, 1))
 
   # major type
   x <- data.frame(id = c(1, 2, 3, 4, 5, 6, 7),

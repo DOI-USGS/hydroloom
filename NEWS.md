@@ -266,10 +266,14 @@ Changes to behavior:
   remedies catalog. `divergence` is `integer` rather than `double`.
 - `add_divergence()` picks the main path by the rules of the NHDPlusV2 User
   Guide (Appendix A, "Main path at a flow split"). A downstream flowline
-  that carries the upstream name but is not a major type no longer wins
-  for its name alone; where none reaches the coast, a named flowline wins
-  only when it is also a major type. `new_hope` and `coastal_example` agree
-  with NHDPlus `Divergence` on every flowline, as before.
+  that carries the upstream name but is not a major type (`major_types`) no
+  longer wins for its name alone; where none reaches the coast, a named
+  flowline wins only when it is also a major type. An unnamed river that
+  reaches the coast now wins over a named canal that does. The first rule
+  any downstream flowline matches decides; where two or more match it, the
+  first of those in identifier byte order is the main path, where before
+  the next rule ran. `new_hope` and `coastal_example` agree with NHDPlus
+  `Divergence` on every flowline, as before.
 
 hydroloom 1.3.0
 ==========
