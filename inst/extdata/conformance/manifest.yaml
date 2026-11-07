@@ -7742,3 +7742,49 @@ cases:
     generator: [r]
     raises: error
     raises_key: flownetwork_attribute_inconsistent
+
+  # RULES B-1: 1 splits into 2, coded 2, and 999, outside the table; the
+  # connection out is the main path, so there is no stop, and 2 is order 1 with
+  # stream_calculator 0
+  - id: add_streamorder_outside_main
+    function: add_streamorder
+    fixture: add_streamorder_outside_main.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-1: 1 splits into 998 and 999, both outside the table, with no main
+  # path inside; each is minor and there is no stop; 1 is order 1
+  - id: add_streamorder_outside_two
+    function: add_streamorder
+    fixture: add_streamorder_outside_two.gpkg
+    columns: [id, toid, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-5: a node table with tonode missing on 2 and fromnode missing on 3; 1
+  # and 3 reach 2 (order 2), 2 reaches nothing, nothing reaches 3
+  - id: add_streamorder_node_missing
+    function: add_streamorder
+    fixture: add_streamorder_node_missing.gpkg
+    columns: [id, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-2: a flownetwork carrying fromnode and tonode whose two rows of 3
+  # give tonode 40 and 41; a flowline has one pair of ends
+  - id: add_streamorder_node_pairs_differ
+    function: add_streamorder
+    fixture: add_streamorder_node_pairs_differ.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: node_id_repeated

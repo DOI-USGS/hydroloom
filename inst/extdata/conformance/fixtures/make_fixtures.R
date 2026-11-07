@@ -2052,6 +2052,35 @@ fixture(asi, "add_streamorder_divergence_inconsistent",
   "a flownetwork whose rows of 3 disagree in divergence: flownetwork_attribute_inconsistent listing 3",
   "I-6")
 
+fixture(data.frame(id = c(1L, 1L, 2L), toid = c(2L, 999L, 0L),
+  divergence = c(0L, 0L, 2L)),
+  "add_streamorder_outside_main",
+  "synthetic (tests/python/test_add_streamorder.py test_connection_leaving_the_table_is_the_main_path)",
+  "1 splits into 2, coded 2, and 999, outside the table: the connection out is the main path, no stop (RULES B-1); 2 is order 1 with stream_calculator 0",
+  c("I-4", "I-6"))
+
+fixture(data.frame(id = c(1L, 1L), toid = c(998L, 999L), divergence = c(0L, 0L)),
+  "add_streamorder_outside_two",
+  "synthetic (tests/python/test_add_streamorder.py test_two_connections_leaving_the_table_and_none_inside_stop)",
+  "1 splits into 998 and 999, both outside the table, with no main path inside: each is minor, no stop (RULES B-1); 1 is order 1",
+  c("I-4", "I-6"))
+
+fixture(data.frame(id = 1:3, fromnode = c(10L, 20L, NA), tonode = c(20L, NA, 20L)),
+  "add_streamorder_node_missing",
+  "synthetic (tests/python/test_add_streamorder.py test_node_table_missing_nodes_are_terminal)",
+  "a node table with a missing tonode on 2 and a missing fromnode on 3: 1 and 3 reach 2, which is order 2 and reaches nothing; nothing reaches 3",
+  c("I-5", "I-6"))
+
+fixture(data.frame(id = c(1L, 2L, 3L, 3L, 4L, 5L, 6L),
+  toid = c(3L, 3L, 4L, 5L, 6L, 6L, 0L),
+  fromnode = c(10L, 20L, 30L, 30L, 40L, 41L, 50L),
+  tonode = c(30L, 30L, 40L, 41L, 50L, 50L, 60L),
+  divergence = c(0L, 0L, 0L, 0L, 1L, 2L, 0L)),
+  "add_streamorder_node_pairs_differ",
+  "synthetic",
+  "a flownetwork carrying fromnode and tonode whose two rows of 3 give tonode 40 and 41: one flowline has one pair of ends, node_id_repeated (RULES B-2)",
+  "I-6")
+
 fixture(data.frame(id = integer(), toid = integer()),
   "add_streamorder_zero_rows",
   "synthetic",

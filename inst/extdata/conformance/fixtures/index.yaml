@@ -398,6 +398,64 @@ fixtures:
   rules:
   - I-9
   bytes: 73728
+- file: add_streamorder_node_missing.gpkg
+  source: synthetic (tests/python/test_add_streamorder.py test_node_table_missing_nodes_are_terminal)
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  exercises: 'a node table with a missing tonode on 2 and a missing fromnode on 3:
+    1 and 3 reach 2, which is order 2 and reaches nothing; nothing reaches 3'
+  rules:
+  - I-5
+  - I-6
+  bytes: 73728
+- file: add_streamorder_node_pairs_differ.gpkg
+  source: synthetic
+  rows: 7
+  geometry: none
+  columns:
+  - id
+  - toid
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a flownetwork carrying fromnode and tonode whose two rows of 3 give
+    tonode 40 and 41: one flowline has one pair of ends, node_id_repeated (RULES B-2)'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_streamorder_outside_main.gpkg
+  source: synthetic (tests/python/test_add_streamorder.py test_connection_leaving_the_table_is_the_main_path)
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  exercises: '1 splits into 2, coded 2, and 999, outside the table: the connection
+    out is the main path, no stop (RULES B-1); 2 is order 1 with stream_calculator
+    0'
+  rules:
+  - I-4
+  - I-6
+  bytes: 73728
+- file: add_streamorder_outside_two.gpkg
+  source: synthetic (tests/python/test_add_streamorder.py test_two_connections_leaving_the_table_and_none_inside_stop)
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  exercises: '1 splits into 998 and 999, both outside the table, with no main path
+    inside: each is minor, no stop (RULES B-1); 1 is order 1'
+  rules:
+  - I-4
+  - I-6
+  bytes: 73728
 - file: add_streamorder_topo_nodes.gpkg
   source: add_streamorder_divergence with the toid add_toids() gives by default, so
     the table is an hy_topo that carries fromnode and tonode

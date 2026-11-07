@@ -59,6 +59,22 @@
       "r_class": "hydroloom_representation_error",
       "python_class": "RepresentationError"
     },
+    "node_id_repeated": {
+      "kind": "error",
+      "message": "hy_node requires unique id. Each catchment or flowline appears once; non-dendritic topology is encoded through shared node identifiers, not row duplication.",
+      "message_python": "The rows of one or more flowlines give the flowline more than one pair of fromnode and tonode, the identifiers of the points at its upstream and downstream ends; a flowline has one pair of ends. The rows sharing such an id are affected. Give every row of each flowline the same fromnode and tonode, then call again.",
+      "placeholders": {},
+      "condition": "The network carries fromnode and tonode, the identifiers of the points at the upstream and downstream ends of each flowline, and repeats an id (a flownetwork, one row per downstream connection). Its connections are read through the nodes, one row per distinct (id, fromnode, tonode), and the rows of one id give more than one such pair. A flowline has one pair of ends, so two pairs have no physical reading (RULES B-2). Rows that repeat an id with the same fromnode and tonode do not stop.",
+      "rows": "the rows sharing an id whose fromnode and tonode differ",
+      "fix": "Give every row of each flowline the same fromnode and tonode, from the source data, then call again.",
+      "raised_by": ["add_streamorder"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "hy_node requires unique id. Each catchment or flowline appears once; non-dendritic topology is encoded through shared node identifiers, not row duplication."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
     "toid_already_present": {
       "kind": "error",
       "message": "This network already has toid (class: {current}). add_toids() converts fromnode/tonode to toid.",

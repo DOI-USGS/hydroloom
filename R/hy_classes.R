@@ -374,6 +374,8 @@ new_hy_node <- function(x) {
 
   check_names(x, c(id, fromnode, tonode), "hy_node")
 
+  # Text of remedies.json key node_id_repeated (A-10); add_streamorder()
+  # reaches it through node_connections() where an id's rows differ in nodes.
   if (any(duplicated(x$id)))
     hy_representation_error("hy_node requires unique id. Each catchment or flowline ",
          "appears once; non-dendritic topology is encoded through ",
