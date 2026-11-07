@@ -8167,15 +8167,17 @@ cases:
     generator: [r]
 
   # D-9, Algorithm step 5: one split per rule; the main paths are 12 (rule 1),
-  # 22 (2), 32 (3), 42 (4), 52 (5), 62 (6), 72 (7), 82 (8, the named canal
-  # over the unnamed river), 92 (9, 93 has no type), 102 (10), and 1100
-  # (identifier byte order, before 199)
+  # 22 (2), 33 (4, a named coastal river over the same-name inland canal 32:
+  # rule 3, the diverted fraction, is not run), 42 (4), 52 (5), 62 (6), 72
+  # (7), 83 (9, the unnamed river over the named canal 82, which rule 8 does
+  # not read as major), 92 (9, 93 has no type), 102 (10), 1100 (identifier
+  # byte order, before 199), and 124 (8, the named river)
   - id: add_divergence_main_rules
     function: add_divergence
     fixture: add_divergence_main_rules.gpkg
     args:
       coastal_outlet_ids: ["12", "23", "33", "42", "52", "53", "62", "63", "72"]
-      inland_outlet_ids: ["13", "22", "32", "43", "73", "82", "83", "92", "93", "102", "103", "199", "1100"]
+      inland_outlet_ids: ["13", "22", "32", "43", "73", "82", "83", "92", "93", "102", "103", "199", "1100", "122", "123", "124"]
       name_attr: name
       type_attr: type
       major_types: [river]

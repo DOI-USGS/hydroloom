@@ -264,6 +264,12 @@ Changes to behavior:
   terminals in neither. A network with no `fromnode` and `tonode` stops with
   the text `subset_network()` gives. Error text comes from the shared
   remedies catalog. `divergence` is `integer` rather than `double`.
+- `add_divergence()` picks the main path by the rules of the NHDPlusV2 User
+  Guide (Appendix A, "Main path at a flow split"). A downstream flowline
+  that carries the upstream name but is not a major type no longer wins
+  for its name alone; where none reaches the coast, a named flowline wins
+  only when it is also a major type. `new_hope` and `coastal_example` agree
+  with NHDPlus `Divergence` on every flowline, as before.
 
 hydroloom 1.3.0
 ==========

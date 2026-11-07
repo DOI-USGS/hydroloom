@@ -2295,7 +2295,8 @@ adv_rules <- rbind(
   adv_rule(1, "A1", c("A1", "A1"), c("river", "river")),
   # 2: same name, major: 22 (23 is coastal but a canal)
   adv_rule(2, "A2", c("A2", "A2"), c("river", "canal")),
-  # 3: same name: 32 (a canal, inland, over a coastal river)
+  # 3, the diverted fraction, is not run: a same-name canal, inland (32),
+  # loses to a named coastal river (33) by rule 4
   adv_rule(3, "A3", c("A3", "B3"), c("canal", "river")),
   # 4: named, major, coastal: 42
   adv_rule(4, NA, c("B4", "C4"), c("river", "river")),
@@ -2305,44 +2306,48 @@ adv_rules <- rbind(
   adv_rule(6, NA, c("B6", NA), c("canal", "river")),
   # 7: coastal: 72
   adv_rule(7, NA, c(NA, NA), c("canal", "canal")),
-  # 8: named, none coastal, a major type among them: 82, the named canal,
-  # over the unnamed river 83 (the rule reads the name only)
+  # 8 settles nothing, since the named flowline (82) is a canal; the unnamed
+  # river 83 is the main path by rule 9
   adv_rule(8, NA, c("B8", NA), c("canal", "river")),
   # 9: major: 92 (93 has no type)
   adv_rule(9, NA, c(NA, NA), c("river", NA)),
   # 10: named, none coastal, no major type: 102
   adv_rule(10, NA, c("B10", NA), c("canal", "canal")),
   # fallthrough: identifier byte order, "1100" before "199"
-  adv_rule(11, NA, c(NA, NA), c("canal", "canal"), d_id = c(199, 1100)))
+  adv_rule(11, NA, c(NA, NA), c("canal", "canal"), d_id = c(199, 1100)),
+  # 8: named and major, none coastal: 124, where rule 9 (123, 124) and rule
+  # 10 (122, 124) tie and byte order would give 122
+  adv(c(121, 122, 123, 124), c(120, 121, 121, 121), c(121, 122, 123, 124),
+    c(NA, "C12", NA, "B12"), c("river", "canal", "river", "river")))
 
 fixture(adv_rules, "add_divergence_main_rules",
   "synthetic; one split per rule of algorithms/add_divergence.md Algorithm step 5",
-  "eleven independent splits, each settled by one rule of the precedence (same name, named, major type, coastal), the last by identifier byte order: 1100 is the main path over 199",
+  "twelve independent splits, each settled by one rule of the precedence (same name, named, major type, coastal) or showing a rule that settles nothing, the fallthrough by identifier byte order: 1100 is the main path over 199",
   c("D-9", "I-9"))
 
 # Upstream winnowing, Algorithm step 4. Each component: two or three
 # flowlines end at one node, which two flowlines leave, each a terminal.
 adv_rules_up <- rbind(
-  # 1: the one named upstream flowline (A1) is read: 13 (A1) by rule 3,
+  # 1: the one named upstream flowline (A1) is read: 13 (A1) by rule 2,
   # where unnamed it would be 14 (rule 4, coastal)
   adv(c(11, 12, 13, 14), c(10, 19, 1, 1), c(1, 1, 18, 17),
-    c("A1", NA, "A1", "B1"), c("river", "river", "canal", "river")),
+    c("A1", NA, "A1", "B1"), c("river", "river", "river", "river")),
   # 2: the one upstream name a downstream flowline carries (B2, on 22): 23
-  # by rule 3; read by byte order instead, A2 (21) would give 24 by rule 4
+  # by rule 2; read by byte order instead, A2 (21) would give 24 by rule 4
   adv(c(21, 22, 23, 24), c(20, 29, 2, 2), c(2, 2, 27, 26),
-    c("A2", "B2", "B2", "C2"), c("river", "river", "canal", "river")),
+    c("A2", "B2", "B2", "C2"), c("river", "river", "river", "river")),
   # 3: both upstream names match; the one major type (31, A3, a river): 33
-  # by rule 3, where B3 would give 34 by rule 2
+  # by rule 2, where B3 would give 34 by rule 2
   adv(c(31, 32, 33, 34), c(30, 39, 3, 3), c(3, 3, 37, 36),
-    c("A3", "B3", "A3", "B3"), c("river", "canal", "canal", "river")),
+    c("A3", "B3", "A3", "B3"), c("river", "canal", "river", "river")),
   # 4: both match, both rivers; A4 is carried by more flowlines (42, 43,
-  # 40) than B4 (41, 44): 43 by rule 3, where byte order would read B4 (41)
+  # 40) than B4 (41, 44): 43 by rule 2, where byte order would read B4 (41)
   adv(c(42, 41, 43, 44, 40), c(40, 49, 4, 4, 48), c(4, 4, 47, 46, 40),
-    c("A4", "B4", "A4", "B4", "A4"), c("river", "river", "canal", "canal", "river")),
+    c("A4", "B4", "A4", "B4", "A4"), c("river", "river", "river", "river", "river")),
   # 5: both match, both rivers, each name on two flowlines; identifier byte
-  # order picks 510 (B5) before 52 (A5): 54 by rule 3
+  # order picks 510 (B5) before 52 (A5): 54 by rule 2
   adv(c(52, 510, 53, 54), c(50, 59, 5, 5), c(5, 5, 57, 56),
-    c("A5", "B5", "A5", "B5"), c("river", "river", "canal", "canal")),
+    c("A5", "B5", "A5", "B5"), c("river", "river", "river", "river")),
   # 6: a missing name matches nothing: of A6, B6, and unnamed 63, only B6 is
   # on a downstream flowline (64), so B6 is read and 64 is the main path by
   # rule 2; 60 and 600 make A6 the more common name, which, read where the
@@ -2381,10 +2386,10 @@ fixture(adv(1:3, c(1, 2, 3), c(3, NA, 4), NA_character_, "river"),
   "2 has no tonode: it is a terminal, listed among the outlets",
   "I-5")
 
-fixture(adv(1:3, c(1, 2, 2), c(2, 3, 4), c(" ", " ", ""), c("river", "canal", "river")),
+fixture(adv(1:3, c(1, 2, 2), c(2, 3, 4), c(" ", " ", ""), c("river", "river", "river")),
   "add_divergence_name_blank",
   "synthetic",
-  "names of white space only are no name: 2 (\" \") and 3 (\"\") leave node 2 below 1 (\" \"); 3, a coastal river, is the main path (rule 5), where reading \" \" as a name would pick 2 (rule 3); the name column comes back unchanged",
+  "names of white space only are no name: 2 (\" \") and 3 (\"\") leave node 2 below 1 (\" \"); 3, a coastal river, is the main path (rule 5), where reading \" \" as a name would pick 2 (rule 2); the name column comes back unchanged",
   "D-9")
 
 fixture(adv(1, 1, 2, "A", "river"),

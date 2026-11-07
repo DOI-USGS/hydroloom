@@ -142,7 +142,7 @@ fixtures:
 - file: add_divergence_main_rules.gpkg
   source: synthetic; one split per rule of algorithms/add_divergence.md Algorithm
     step 5
-  rows: 33
+  rows: 37
   geometry: none
   columns:
   - id
@@ -150,9 +150,9 @@ fixtures:
   - tonode
   - name
   - type
-  exercises: 'eleven independent splits, each settled by one rule of the precedence
-    (same name, named, major type, coastal), the last by identifier byte order: 1100
-    is the main path over 199'
+  exercises: 'twelve independent splits, each settled by one rule of the precedence
+    (same name, named, major type, coastal) or showing a rule that settles nothing,
+    the fallthrough by identifier byte order: 1100 is the main path over 199'
   rules:
   - D-9
   - I-9
@@ -186,7 +186,7 @@ fixtures:
   - type
   exercises: 'names of white space only are no name: 2 (" ") and 3 ("") leave node
     2 below 1 (" "); 3, a coastal river, is the main path (rule 5), where reading
-    " " as a name would pick 2 (rule 3); the name column comes back unchanged'
+    " " as a name would pick 2 (rule 2); the name column comes back unchanged'
   rules:
   - D-9
   bytes: 73728

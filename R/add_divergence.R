@@ -412,7 +412,9 @@ down_level <- function(x) {
   # 336 Canal Ditch
   # 420 Underground Conduit
 
-  # if we have names on the upstream line we can check 1 and 2
+  # if we have names on the upstream line we can check 1 and 2; 3, the
+  # diverted fraction, is skipped (NHDPlusV2 User Guide Appendix A, "Main
+  # path at a flow split")
   if (!is.na(x$name_att[1])) {
     pick <- which(x$dn_name_att == x$name_att[1] &
       x$major_type & x$coastal)
@@ -421,10 +423,6 @@ down_level <- function(x) {
 
     pick <- which(x$dn_name_att == x$name_att[1] &
       x$major_type)
-
-    if (length(pick) == 1) return(x$toid[pick])
-
-    pick <- which(x$dn_name_att == x$name_att[1])
 
     if (length(pick) == 1) return(x$toid[pick])
   }
@@ -463,10 +461,11 @@ down_level <- function(x) {
 
   }
 
-  # if any of the downs are named and none are coastal we can check 8
+  # if any of the downs are named, none are coastal, and a major type is in
+  # the mix we can check 8: named and major
   if (any(!is.na(x$dn_name_att)) && !any(x$coastal) && any(x$major_type)) {
 
-    pick <- which(!is.na(x$dn_name_att))
+    pick <- which(!is.na(x$dn_name_att) & x$major_type)
 
     if (length(pick) == 1) return(x$toid[pick])
 

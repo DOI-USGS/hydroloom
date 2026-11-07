@@ -44,12 +44,13 @@ test_that("complex split", {
 
   expect_equal(x$divergence[c(3, 4)], c(2, 1))
 
-  # major type name override
+  # major type name override; 3 is major so the name the upstream major type
+  # carries settles it
   x <- data.frame(id = c(1, 2, 3, 4, 5, 6, 7),
     fromnode = c(1, 2, 3, 3, 4, 5, 6),
     tonode = c(3, 3, 4, 5, 6, 6, 7),
     name = c("test1", "test2", "test1", "test2", "", "", ""),
-    type = c(1, 2, 2, 1, 1, 1, 1))
+    type = c(1, 2, 1, 1, 1, 1, 1))
 
   x <- add_divergence(x, 7, c(), name_attr = "name", type_attr = "type", major_types = 1)
 
@@ -250,7 +251,9 @@ test_that("base down_level", {
     major_type = c(FALSE, FALSE),
   )
 
-  testthat::expect_equal(hydroloom:::down_level(k), "7ff2749a-869f-480f-a092-cbe3a4446ef0")
+  # two named canals, one carrying the upstream name: no rule of the User
+  # Guide reads the name alone, so identifier byte order settles it
+  testthat::expect_equal(hydroloom:::down_level(k), "6f0fb7e8-b38c-4252-a9a2-3865d94987d5")
 
 })
 
