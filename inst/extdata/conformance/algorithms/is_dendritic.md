@@ -20,32 +20,37 @@ validate_data=True)` (SPEC A-16; A-9 keeps the R argument).
 Returns one value of vocabulary type `flag`: R `logical` of length one, never `NA`;
 Python `bool`. The expectation is the S-7 scalar layer: one row, one column named
 `value`, compared `exact`. A case on a fixture that repeats an (`id`, `toid`) pair raises
-(`id_toid_pair_repeated`) and stores no layer; every other case stores a layer.
+(`id_toid_pair_repeated`), and one on a fixture with a missing `id` value raises
+(`id_missing`); neither stores a layer. Every other case stores a layer.
 
 Roxygen gives the argument and return prose: "Checks whether the network contains any
-divergences"; `x` "data.frame or hy object to test"; `validate_data` "If `FALSE`, only
-checks the `divergence` column (fast). If `TRUE` (default), also checks for duplicated
-ids"; returns "logical. TRUE if the network is dendritic."
+divergences"; `x` "data.frame or hy object to test"; `validate_data` "If `TRUE`
+(default), also checks for duplicated ids and for flowlines that share a `fromnode`. In
+R, if `FALSE`, only checks the `divergence` column (fast)"; returns "logical. TRUE if the
+network is dendritic."
 
 No kernel is involved (K-1, K-11).
 
 ## Preconditions
 
 None. The function accepts any table, including a zero-row table and one in source
-names; `requires` is `[any]`. R raises one condition: on input that is not `hy()`
-output and has hydroloom-named `id` and `toid` columns, a repeated (`id`, `toid`) pair
-stops (`id_toid_pair_repeated`, S-6, D3-57); R does not check source-named input until
-the BACKLOG `align_names()` row lands. The stop holds for
-both values of `validate_data`, since a repeated pair is a data error, not a divergence;
-`hy()` output has passed the same check. R reads `id` without `hy()`, so it raises no
-other ingest condition. Python aligns names and types `id` as
-`as_hy` does and raises what `as_hy` raises (D3-29), including the S-6 repeated (`id`,
-`toid`) pair (D3-57). No representation check and no
-conversion is applied. It reads three columns when present, by their hydroloom names:
-`divergence`, `toid`, and `id`. R does no alias lookup, so in R a table in source names
-(`Divergence`, `tocomid`) is read as if those columns were absent; call `hy()` first.
-Python aligns names first, as `representation` does (D3-29, D3-34), so a table in source
-names is read under the hydroloom names `as_hy` would give its columns (D3-197).
+names; `requires` is `[any]`. Both languages align names first (RULES B-4, D3-29,
+D3-197): R calls `align_names()` on input that is not `hy()` output, and Python calls
+`as_hy`, as `representation` does (D3-34). A table in source names (`COMID`, `ToCOMID`,
+`Divergence`) is read under the hydroloom names alignment gives its columns, and
+alignment raises what it raises on its own (`name_alias_conflict`).
+
+After alignment two conditions stop, in this order, as they do in `hy()`:
+
+1. a missing `id` value (`id_missing`, naming the rows by position, RULES B-1, I-12);
+2. a repeated (`id`, `toid`) pair (`id_toid_pair_repeated`, S-6, D3-57).
+
+Both hold for both values of `validate_data`, since each is a data error, not a
+divergence. `hy()` output has passed the same checks and R reads it as it stands. R
+checks only these two of the ingest conditions; Python types `id` as `as_hy` does and
+raises everything `as_hy` raises (D3-29), these two included. No representation check
+and no conversion is applied. It reads five columns when present, by their hydroloom
+names: `divergence`, `toid`, `id`, `fromnode`, and `tonode`.
 
 `validate_data` must be a single `TRUE` or `FALSE`. R stops with the base error
 "missing value where TRUE/FALSE needed" on `NA`, and only when the divergence test has
@@ -53,36 +58,51 @@ not already returned; Python requires `bool`. Neither is a hydroloom condition.
 
 ## Definition
 
-The result is `FALSE` when either holds, and `TRUE` otherwise:
+The result is `FALSE` when any of these holds, and `TRUE` otherwise:
 
 1. a `divergence` column is present and holds at least one value equal to 2 (a minor
    path leaving a divergence, NHDPlus coding: 0 none, 1 main, 2 minor); missing values
    are ignored;
 2. `validate_data` is true, a `toid` column is present, and `id` repeats (the
    flownetwork pattern, I-6, where a flowline with two downstream connections has two
-   rows).
+   rows);
+3. `validate_data` is true, no `divergence` column is present, `fromnode` and `tonode`
+   are both present, and two flowlines with different `id` share a `fromnode` (the node
+   form of a divergence, A-2 `hy_node`, where two flowlines leave one node). A missing
+   `fromnode` is no node, so it matches nothing; rows that repeat one flowline's `id`
+   and `fromnode` count as one flowline.
 
 The answer is about what the table records, not about the river. A node-topology table
-(`fromnode`/`tonode`, unique `id`, A-2 `hy_node`) whose divergences are encoded only by a
-shared `fromnode` and that has no `divergence` column is `TRUE`. The converse also
-holds: an NHDPlusV2 table after `hy()` is `hy_topo`, with unique `id` and a `toid` graph
-that is a tree, and it is `FALSE` because its minor-path flowlines keep `divergence` 2
-(case `is_dendritic_new_hope`). In R a table in source names is `TRUE` whatever it holds, because none of the
-three names is present; Python aligns the names first and gives the answer for the
-aligned table (D3-197). The `dendritic` attribute that R's `hy()` sets is not read.
+(`fromnode`/`tonode`, unique `id`) whose divergences are encoded only by a shared
+`fromnode` and that has no `divergence` column is `FALSE` by rule 3 (cases
+`is_dendritic_node_split` and `is_dendritic_divergence_no_attribute`). Where a
+`divergence` column is present, rule 1 answers from it and rule 3 is not read: the
+column is the table's record of which channel is minor. An NHDPlusV2 table after `hy()`
+is `hy_topo`, with unique `id` and a `toid` graph that is a tree, and it is `FALSE`
+because its minor-path flowlines keep `divergence` 2 (case `is_dendritic_new_hope`). A
+table in source names gets the answer for the aligned table in both languages (case
+`is_dendritic_new_hope_source_names`, `FALSE`, D3-197). The `dendritic` attribute that
+R's `hy()` sets is not read.
 
 ## Algorithm
 
-0. R, input that is not `hy()` output, with `id` and `toid` columns: if two rows repeat
-   an (`id`, `toid`) pair, stop (`id_toid_pair_repeated`). Python raises it in `as_hy`.
+0. R, input that is not `hy()` output: align names (`align_names()`). If any `id` value
+   is missing, stop (`id_missing`), naming the rows by position. Then, with `id` and
+   `toid` columns, if two rows repeat an (`id`, `toid`) pair, stop
+   (`id_toid_pair_repeated`). Python raises both in `as_hy`.
 1. If `divergence` is a column and any non-missing value equals 2, return `FALSE`.
 2. If `validate_data`, `toid` is a column, and any `id` value is a repeat of an earlier
-   one, return `FALSE`. When `id` is absent the test finds no repeat. How missing `id`
-   values compare here, and that step 1 ignores a missing `divergence`, are captured
-   behavior stated in Edge cases, not tie rules (reader round H-05).
-3. Return `TRUE`.
+   one, return `FALSE`. When `id` is absent the test finds no repeat. That step 1
+   ignores a missing `divergence` is captured behavior stated in Edge cases, not a tie
+   rule (reader round H-05).
+3. If `validate_data`, `divergence` is not a column, and `fromnode` and `tonode` are
+   columns: take the distinct (`id`, `fromnode`) rows, drop those whose `fromnode` is
+   missing, and return `FALSE` if any `fromnode` value repeats.
+4. Return `TRUE`.
 
-No tie rule or sentinel applies. The result does not depend on row order (D-7); case
+No tie rule applies. Step 3's sentinel binds: a missing `fromnode` is no node and is
+never a repeat (case `is_dendritic_node_missing_fromnode`). The result does not depend on
+row order (D-7); case
 `is_dendritic_new_hope_shuffled` holds the same value as `is_dendritic_new_hope` on the
 permuted rows of `new_hope_shuffled.gpkg`. No CSR index is built.
 
@@ -98,15 +118,18 @@ permuted rows of `new_hope_shuffled.gpkg`. No CSR index is built.
   `TRUE`.
 - With `validate_data` true, a table with `toid` is `FALSE` whenever its representation
   is `hy_flownetwork` (A-2).
+- With `validate_data` true, a table with `fromnode` and `tonode` and no `divergence`
+  column is `FALSE` whenever two flowlines with different `id` share a non-missing
+  `fromnode`.
 - The result is unchanged by adding, removing, or changing any column other than
-  `divergence`, `toid`, and `id`; in Python, any column other than those that name
+  `divergence`, `toid`, `id`, `fromnode`, and `tonode`, and other than those that name
   alignment maps to them.
 - The input is not modified (A-8).
 
 ## Complexity
 
-O(n) time: one pass over `divergence` and one hash pass over `id`. O(n) space for the
-repeat test, O(1) otherwise.
+O(n) time: one pass over `divergence`, one hash pass over `id`, and one over the
+(`id`, `fromnode`) rows. O(n) space for the repeat tests, O(1) otherwise.
 
 ## Edge cases
 
@@ -127,9 +150,15 @@ repeat test, O(1) otherwise.
   The raise case on `sort_network_dups.gpkg` is `hy_sort_network_dups_pair_repeated`
   (M5 run 4 unit 4).
 - Divergence shown only by a shared `fromnode` in a node table with no `divergence`
-  column (`divergence_no_attribute.gpkg`, case `is_dendritic_divergence_no_attribute`):
-  `TRUE`, as the Definition says. Detecting it from the repeated `fromnode` lands with
-  `add_divergence` in M6 (D3-34).
+  column (`divergence_no_attribute.gpkg`, case `is_dendritic_divergence_no_attribute`;
+  `is_dendritic_node_split.gpkg`, case `is_dendritic_node_split`): `FALSE` by
+  Definition rule 3, which landed for `add_divergence` (BACKLOG M6, D3-34). With
+  `validate_data` false the test is skipped and the result is `TRUE`
+  (`is_dendritic_node_split_no_validate`). `print()` on a `hy_node` calls
+  `is_dendritic(x, validate_data = FALSE)`, so it still prints such a table as
+  dendritic.
+- Missing `fromnode` on two flowlines that join below (`is_dendritic_node_missing_fromnode`):
+  `TRUE`; a missing `fromnode` is no node.
 - 3DHP `divergence` (`new_hope_3dhp.gpkg`, case `is_dendritic_new_hope_3dhp`): read as
   NHDPlus 0/1/2 coding without `hy()`. That coding is to be confirmed before M5; if it
   differs, the 3DHP alias carries its own values map (S-2) and `hy()` converts on ingest
@@ -137,12 +166,20 @@ repeat test, O(1) otherwise.
 - Minor path that leaves a divergence and returns to the main stem downstream
   (`return_divergence.gpkg`): `FALSE` for both values of `validate_data`, by the
   `divergence` 2 test.
-- Repeated `id` without `toid` (node topology): `TRUE`; the repeat test needs `toid`.
-- Missing `divergence` value: ignored. Missing `id` values: in R, which reads `id`
-  without `hy()`, two or more count as a repeat (R `duplicated()`), and two with one
-  `toid` repeat a pair and stop. Python raises `id_missing` at ingest (I-12, B-1), so the
-  repeat reading is R's. Both are captured, not contract, with no case
-  (REVIEW_10282026 rule 4 as amended: tolerated, not advertised).
+- Repeated `id` without `toid` (node topology): not a divergence by rule 2, which needs
+  `toid`. With `fromnode` and `tonode` and no `divergence` column, rule 3 reads the
+  distinct (`id`, `fromnode`) rows, so one flowline listed twice from one node is
+  `TRUE`, and the result is `FALSE` only where two flowlines with different `id` leave
+  one node. In R, a node table with no `id` column compares `fromnode` alone, each row
+  a flowline; Python raises at `as_hy` there. That reading is R's, captured, with no
+  case.
+- Missing `divergence` value: ignored. Missing `id` values: both languages stop with
+  `id_missing` after alignment, naming the rows by position, ahead of the repeated-pair
+  check that two missing values with one `toid` would also trip (I-12, B-1; case
+  `is_dendritic_id_missing_two`, in NHDPlus names).
+- Source names: the answer is the aligned table's. `is_dendritic_new_hope_source_names`
+  reads `Divergence` and is `FALSE`; `is_dendritic_repeated_id_source_names` reads
+  `COMID` and `ToCOMID` as `id` and `toid` and is `FALSE` by rule 2.
 - `divergence` stored as text, or coded outside 0, 1, 2: R compares with `==` against 2,
   so text `"2"` reads as minor and 3 is ignored. This is captured R behavior, not
   contract; no case.
@@ -153,17 +190,20 @@ repeat test, O(1) otherwise.
 
 none
 
-The function raises and warns on nothing of its own. In R, the repeated (`id`, `toid`)
-pair stop is `hy()`'s key, `id_toid_pair_repeated`, checked here on input `hy()` has not
-read. In Python the keys `as_hy` raises
+The function raises and warns on nothing of its own. In R, the missing-`id` stop and the
+repeated (`id`, `toid`) pair stop are `hy()`'s keys, `id_missing` and
+`id_toid_pair_repeated`, checked here after alignment on input `hy()` has not read, and
+alignment raises `align_names()`'s own conditions. In Python the keys `as_hy` raises
 at alignment are inherited from `as_hy`. The base R error on `validate_data = NA` is
 outside A-10.
 
 ## References
 
 - `R/hy_classes.R`: `is_dendritic()`; `classify_hy()` for the repeated-`id` rule; the
-  `print` method that calls `is_dendritic(x, validate_data = FALSE)`.
-- `R/hy.R`: `hy()`, which sets the `dendritic` attribute by the same divergence test.
+  `print` methods that call `is_dendritic(x, validate_data = FALSE)`.
+- `R/hy.R`: `hy()`, which sets the `dendritic` attribute by the same divergence test;
+  `stop_id_missing()` and `stop_repeated_pairs()`, the two ingest stops. `R/align_names.R`:
+  `align_names()`.
 - `tests/testthat/test_hy_classes.R`: "is_dendritic works correctly", "is_dendritic
   detects duplicated id with toid".
 - NHDPlus Version 2 User Guide (McKay and others, 2012), `Divergence` attribute coding.
@@ -236,3 +276,14 @@ expectation layer `is_dendritic_divergence_attribute` holds one row, `value = FA
   Fix round: Preconditions scope R's pair stop to hydroloom-named `id` and `toid`
   columns, as step 0 does (S-07); hy.md scopes its Signature flag sentence (H-01) and
   states the R and Python `toid` fill difference for the pair check (S-05).
+- 2026-11-07, suite 0.1.0, M6b run 3 unit 6, the two BACKLOG M6 `is_dendritic` rows the
+  maintainer decided 2026-11-05 (D3-34, D3-197, M6a run 1 unit 2; RULES B-1, B-4; ROADMAP
+  §4 M6 rows): R aligns names first and stops on a missing `id` (`id_missing`) before the
+  pair check, as Python does; Definition rule 3 makes a node table whose divergences show
+  only as a shared `fromnode`, with no `divergence` column, `FALSE` under `validate_data`
+  true, a missing `fromnode` being no node (Signature, Preconditions, Definition,
+  Algorithm, Postconditions, Edge cases, Remedies). `is_dendritic_divergence_no_attribute`
+  and `is_dendritic_new_hope_source_names` move from `TRUE` to `FALSE`, and the second is
+  shared, its `r_only` dropped. New cases `is_dendritic_node_split`,
+  `is_dendritic_node_split_no_validate`, `is_dendritic_node_missing_fromnode`,
+  `is_dendritic_repeated_id_source_names`, `is_dendritic_id_missing_two`.
