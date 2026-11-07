@@ -8368,7 +8368,6 @@ cases:
       name_attr: name
       type_attr: type
       major_types: [river]
-    columns: [id, divergence]
     compare: exact
     order: exact
     supported_by: [r, python]
