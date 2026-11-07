@@ -1,0 +1,186 @@
+---
+requires:
+  pattern: [hy_node]
+  columns: []
+  via:
+    hy_topo: make_node_topology
+    hy_flownetwork: make_node_topology
+---
+
+# add_divergence
+
+## Signature
+
+R: `add_divergence(x, coastal_outlet_ids, inland_outlet_ids, name_attr, type_attr, major_types)`, with methods for `data.frame`, `hy`, `hy_topo`, `hy_node`, and `hy_flownetwork`. No argument has a default.
+
+| argument | type | default |
+| --- | --- | --- |
+| `x` / `network` | table (data.frame, tibble, or sf; Python DataFrame or GeoDataFrame) | required |
+| `coastal_outlet_ids` | identifier vector, values of `id`: the terminals that reach the coast; may be empty (R `c()`) | required |
+| `inland_outlet_ids` | identifier vector, values of `id`: the terminals that end inland; may be empty | required |
+| `name_attr` | column name, text: the column holding each flowline's name or name identifier (NHDPlus `GNIS_ID`) | required |
+| `type_attr` | column name, text: the column holding each flowline's feature type (NHDPlus `FTYPE`) | required |
+| `major_types` | vector of values of the `type_attr` column read as major, for example rivers over canals | required |
+
+Python (ROADMAP §2, phase 2; SPEC A-9): `add_divergence(network, *, coastal_outlet_ids, inland_outlet_ids, name_attr, type_attr, major_types)`, returning a DataFrame, or a GeoDataFrame when the input is one. `network` is R's `x` (A-9); the other five are keyword-only and required. RULES B-5 drops nothing: every R argument is read. `coastal_outlet_ids`, `inland_outlet_ids`, and `major_types` are sequences; the outlet identifiers are compared with `id` as text (R `%in%` compares a number with a text `id` as text; Python has one identifier type, `str`, I-1 and B-5). SPEC A-16 has no row for the function, a phase-2 one. Both languages align `name_attr` and `type_attr` to a hydroloom name as they align the table (R `align_name_char`, Python the `as_hy` alias map), so `FTYPE` reads the column `as_hy` renames to `feature_type` (RULES B-4, every function aligns names before it reads them).
+
+Return: one row per input row, every input column carried, with this column written:
+
+| column | type | when |
+| --- | --- | --- |
+| `divergence` | code (vocabulary type `code`, values 0, 1, 2): R `integer`, Python `int32`; never missing (I-9) | always |
+
+An input `divergence` column (NHDPlus `Divergence`) is replaced by the computed one; its values are not read (RULES B-4). On the `data.frame` route both languages return the input's column names, so the computed divergence of `new_hope` is returned as `Divergence`. The `name_attr` and `type_attr` columns come back unchanged (RULES B-2). A table with one row per flowline that carries `toid` beside `fromnode` and `tonode` (`hy_topo`) is returned without `toid`, which holds one downstream flowline per split, the main path the function recomputes; a flownetwork keeps its `toid`, one row per connection. Column position is not contract (D-14): R places `divergence` last; Python keeps the input columns in input order, a replaced column in its place, and appends a column the input lacks. An `hy` input returns `hy_node` in R, with `attr(x, "dendritic")` `FALSE`, or `hy_flownetwork` for a flownetwork; a `data.frame` input returns with no hydroloom class; Python returns no class and no attribute.
+
+Row order binds: both languages return the rows in input row order (D-14; every case compares under `order: exact`). A flownetwork input returns every one of its rows, each carrying the value of its flowline (`id`).
+
+No kernel is named (K-6). The walk that marks coastal flowlines and the per-split rules are language-local code below the boundary (K-1); their shape is the author's.
+
+## Preconditions
+
+The input goes through `hy()` (R) or `as_hy` (Python), which raise their own conditions (`id_missing`, `id_toid_pair_repeated`, the identifier and flag checks; Python `no_id_column` on a table with no `id`, where R warns and continues, RULES B-5). The function walks `fromnode` and `tonode` and reads them wherever the table carries them (RULES B-1). What runs:
+
+- `hy_node` (`id` unique, `fromnode`, `tonode`, no `toid`): the body.
+- `hy_topo` and `hy_leveled` (`id` unique with `toid`) carrying `fromnode` and `tonode`: read through the nodes as a `hy_node` (R downcasts it, D3-32); `toid` is not read and is not returned.
+- `hy_flownetwork` (`id` repeated with `toid`, I-6) carrying `fromnode` and `tonode`: read through the nodes, one flowline per distinct `id`; `toid` is not read and is returned unchanged.
+
+What is raised, in check order:
+
+- No `fromnode` and `tonode`, both present: stop with `needs_node_topology`, a representation error in both languages (R `hydroloom_representation_error`, Python `RepresentationError`). This covers `hy` (an identifier and no topology), `hy_topo` and `hy_leveled` without node columns, `hy_flownetwork` without them, and a node table whose `id` repeats with no `toid`, which is `hy` (A-2).
+- `name_attr`, then `type_attr`, naming a column the table lacks after alignment: R stops with "name_attr column <name> must be in x" (or "type_attr column ..."), a text with no key; Python raises `KeyError` carrying the column name, with no catalog key (RULES B-2, A-10).
+- A flownetwork whose rows give one `id` more than one (`fromnode`, `tonode`) pair: stop with `node_id_repeated`, since a flowline has one pair of ends (RULES B-2). R raises it from its node class as `hydroloom_representation_error`; Python raises `RepresentationError`.
+- A flownetwork whose rows give one `id` more than one value in the `name_attr` or `type_attr` column: stop with `divergence_attribute_inconsistent`, listing those flowlines by `id`, each once, in the order of each one's first row in the input (RULES B-2: a coding with several readings is refused). A missing value counts as a value. Python raises `HydroloomError`.
+- A terminal in neither `coastal_outlet_ids` nor `inland_outlet_ids`: stop with `divergence_outlets_unlisted`, listing those terminals by `id` in input row order. A terminal is a flowline whose `tonode` is missing or is the `fromnode` of no flowline in the table. Python raises `HydroloomError`.
+- A terminal in both arguments: stop with `divergence_outlets_overlap`, listing those terminals by `id` in input row order (RULES B-2: a terminal reaches the coast or ends inland, not both). Python raises `HydroloomError`.
+- A cycle in the connections the nodes give: stop with `network_cycle` (D-8). R finds it by sorting every connection (`add_toids(return_dendritic = FALSE)`, then `sort_network()`).
+
+An identifier in either outlet argument that is not a terminal is not read. Zero rows return after the column checks (I-11). A missing `fromnode` is no node and a missing `tonode` makes a terminal; neither stops. Geometry is not read, so no CRS is checked (RULES B-3, G-4 and G-5 bind only a function that measures geometry). In both languages the text of every stop comes from `remedies.json` by key (A-10), apart from the two column stops.
+
+## Definition
+
+Roxygen: given a non-dendritic flow network and required attributes, adds a divergence attribute according to NHDPlus data model methods. When considering downstream connections with diversions, three factors decide which is primary: 1a) same name, 1b) is named, 2) feature type (`type_attr` controls this), 3) flows to coast (a coastal connection is preferred). The order of precedence for tests is 1: 1a, 2, 3; 2: 1a, 2; 3: the NHDPlus uses diverted fraction, not used here; 4: 1b, 2, 3; 5: 2, 3; 6: 1b, 3; 7: 3; 8: 1b, 2; 9: 2; 10: 1b. If no test settles it, the connection first in identifier byte order is chosen. Where two or more upstream connections meet, the upstream name to use is chosen 1) if only one upstream flowline has a name, 2) if one named upstream flowline matches the downstream line, 3) if one upstream flowline is of a major type and others are not, 4) if two or more are named, the one whose name the most flowlines in the network carry, and 5) otherwise the first in identifier byte order.
+
+Divergence marks where a river splits. A split is a node (a junction point given in `fromnode` and `tonode`) that two or more flowlines leave. One flowline leaving each split is the main path, coded 1, and every other is a minor path, coded 2; a flowline that leaves no split is coded 0. This is NHDPlus PlusFlowlineVAA `Divergence` (NHDPlusV2 User Guide, PlusFlowlineVAA, PDF pp. 53 to 54, beside `FromNode` and `ToNode`), whose coding the vocabulary's `divergence` term gives: 0 none, 1 main, 2 minor. Functions that need one downstream flowline per split read the column: `add_toids()` keeps the main path, and `add_levelpaths()` and `add_streamorder()` follow it.
+
+The main path is chosen by name, then by type, then by whether a flowline reaches the coast. The name continuing from upstream decides first: a downstream flowline carrying the upstream river's name is the main path, preferred where it is also a major type and reaches the coast. Without that, a named flowline is preferred over an unnamed one, a major type (`major_types`) over the others, and a flowline that reaches a terminal listed in `coastal_outlet_ids`, through any chain of downstream connections, over one that does not. Algorithm step 5 gives the ten tests in their order, each settling the split only where exactly one downstream flowline passes it, and identifier byte order settles what none of them does (D-9). Where two or more flowlines end at the split, step 4 first picks the one whose name the downstream tests read. A name that is missing or holds only white space is no name.
+
+The ten tests are the rule sequence R implements, codified as written (SPEC D-9). The roxygen list and the R body differ in three places, and the body binds: the third test is same name alone, where the roxygen list gives NHDPlus's diverted-fraction test, which the function does not use; the eighth reads the name alone, under the guard that a major type is among the downstream flowlines and none reaches the coast, where the roxygen list gives named and major; and the fifth applies only where no downstream flowline is named, a test the R source annotates as a possible typo in the source manual. Whether the sequence matches the method NHDPlus used to code `Divergence` is not confirmed from a source (RULES B-3, 2026-11-07; References). On the two NHDPlusV2 networks in the suite it does: on `new_hope`, with its outlet listed coastal, all 746 values equal NHDPlus `Divergence`, and on `coastal_example` (535 flowlines, 29 coastal terminals) all 535 do. The divergence is a property of the table given and the outlets listed.
+
+## Algorithm
+
+1. Route (A-3). `data.frame`: `hy(x)`, dispatch, then restore the input names. `hy`: re-classify and dispatch, or stop with `needs_node_topology` where the representation is `hy`. `hy_topo`: downcast to `hy_node` where `fromnode` and `tonode` are present, otherwise stop with `needs_node_topology`. `hy_node`: drop `toid` if present, then the body. `hy_flownetwork`: stop with `needs_node_topology` without node columns; otherwise reduce to one row per distinct (`id`, `fromnode`, `tonode`, name, type), stopping with `node_id_repeated` and then `divergence_attribute_inconsistent` where an `id` keeps two rows, run the body on that node table, and write each flowline's value on every one of its rows. Python: `as_hy`, then `_route` with native bodies for `hy_node`, for `hy_topo` (a `hy_leveled` frame takes it, A-3) carrying node columns, and for `hy_flownetwork` carrying them, and the `needs_node_topology` stop otherwise.
+2. Read, per flowline: the name (the `name_attr` value, where a missing value or a text of white space only is no name; values compared for equality, R as text), the type (the `type_attr` value), and major (the type is one of `major_types`; a missing type is not major). The input columns are not rewritten. Check the outlets (Preconditions). Zero rows: return the input with `divergence` added, typed `integer` / `int32`, no rows (I-11).
+3. Coastal: a flowline is coastal where it is a terminal listed in `coastal_outlet_ids` or a downstream connection leads from it to a coastal flowline, a connection running from a flowline to every flowline whose `fromnode` is its `tonode`. One walk upstream from every coastal terminal at once gives the set, so it does not depend on row order (D-7). A missing `fromnode` connects to nothing above, and a missing `tonode` to nothing below.
+4. Splits: every non-missing `fromnode` value that two or more flowlines carry. At each split, its downstream flowlines leave it and its upstream flowlines are those whose `tonode` is the split. The upstream name is read from one upstream flowline:
+   - None: no upstream name.
+   - One: its name.
+   - Two or more: apply in order, each only while two or more remain: (a) where exactly one is named, keep it; (b) where exactly one is named with a name some downstream flowline at the split carries, keep it (a missing name matches nothing); (c) where exactly one is of major type, keep it; (d) where two or more remaining are named, count for each name they carry the flowlines in the table that carry it, and where exactly one name has the largest count keep those that carry it; (e) keep the first in identifier byte order (D-9, D-1). The upstream name is the kept flowline's name, which may be none.
+5. Main path: over the downstream flowlines at the split, apply the tests in order. A test settles the split where exactly one downstream flowline passes it, and that flowline is the main path; otherwise the next test runs. A guard, where given, must hold for the test to run.
+   1. With an upstream name: name equal to it, major, and coastal.
+   2. With an upstream name: name equal to it and major.
+   3. With an upstream name: name equal to it.
+   4. Guard: some downstream flowline named, some major, some coastal. Test: named, major, and coastal.
+   5. Guard: no downstream flowline named, some major, some coastal. Test: major and coastal.
+   6. Guard: some named, some coastal. Test: named and coastal.
+   7. Guard: some coastal. Test: coastal.
+   8. Guard: some named, none coastal, some major. Test: named.
+   9. Guard: some major. Test: major.
+   10. Guard: some named, none coastal. Test: named.
+   11. Fallthrough: the first in identifier byte order (D-9).
+6. Write `divergence`: 1 on each main path, 2 on every other flowline that leaves a split, 0 elsewhere, on each input row from its flowline, replacing an input column; return the rows in input row order (D-14) with every input column but a dropped `toid`.
+
+Tie rules, binding: every "exactly one" in steps 4 and 5 is a count of flowlines passing the test; two or more passing is a tie, and the next test runs. The only fallthrough, in step 4 (e) and step 5 test 11, is identifier byte order: the identifiers compared as text in code-point order (D-1), an integer `id` as its decimal string, so `10` comes before `9` and `B` before `b` (D-9; R 1.3.0 took the numeric or locale minimum, ROADMAP §4). Name equality is exact; a missing name equals nothing; the name count in step 4 (d) counts flowlines over the whole table (one row per flowline). Sentinels, binding: a missing name, a name of white space only, a missing type (not major), a missing `fromnode` (no node), a missing `tonode` (a terminal). Binding: the reading of step 2, the coastal set of step 3, the split and upstream definitions and the five steps of step 4 with their order, the tests and guards of step 5 with their order, and the codes and row order of step 6. Step order otherwise does not bind beyond the check order of Preconditions. Nothing depends on randomness or scheduling (D-15). No CSR index is required.
+
+## Postconditions
+
+- Every input row is returned, once, in input row order; every input column is carried unchanged apart from an input `divergence`, which is replaced, and a `toid` on a table with one row per flowline, which is dropped. The `name_attr` and `type_attr` columns are unchanged. Rows with one `id` carry the same `divergence`.
+- `divergence` is an integer in {0, 1, 2}, never missing (I-9).
+- A flowline that leaves no split has `divergence` 0. At each split exactly one of the flowlines that leave it has 1 and every other has 2.
+- At each split, the flowline with 1 is the one steps 4 and 5 select; where the tests leave two or more, it is the first of the downstream flowlines in identifier byte order (D-9).
+- The values do not read an input `divergence`.
+- D-7: for a row-permuted input, every flowline's `divergence` is equal.
+- Zero-row input returns zero rows, with `divergence` present and typed `integer` / `int32` (I-11).
+
+## Complexity
+
+O(n + m + s·k) time and O(n + m) space for n flowlines, m connections, s splits, and k flowlines at the largest split: the coastal walk visits each connection once, and each split reads its upstream and downstream flowlines. R's cycle check sorts every connection, O(n + m). The name count is one pass over the table.
+
+## Edge cases
+
+- One flowline, a terminal (`add_divergence_single_flowline`, S-6): 0.
+- No connections (`add_divergence_all_terminals`, S-6): five terminals, each 0.
+- The worked example (`add_divergence_worked_example`): two splits, one settled by the upstream name (test 1), one by the coast (test 7). The same rows reversed give the same values in the reversed order (`add_divergence_worked_example_shuffled`, D-7).
+- One split per test of step 5 (`add_divergence_main_rules`), the eighth giving the named canal 82 over the unnamed river 83, and the fallthrough giving 1100 over 199 by byte order. R 1.3.0 took the smaller number, 199 (RULES B-3, ROADMAP §4).
+- One split per step of step 4 (`add_divergence_upstream_rules`), among them a missing upstream name beside an unnamed downstream flowline: the missing name matches nothing, so B6 is read and 64 is the main path. R 1.3.0 counted a missing name equal to a missing name, read A6, and made 65 the main path (RULES B-3; the roxygen reads "with a name").
+- Text identifiers tied on every test (`add_divergence_tie_text`): `B` before `b` in byte order. R 1.3.0 took the locale minimum, `b`.
+- A split no flowline reaches (`add_divergence_headwater_split`): no upstream name; the tests run on the downstream flowlines, and byte order makes 1 the main path. R 1.3.0 stopped with an internal error ("arguments imply differing number of rows").
+- A missing `fromnode` on two flowlines (`add_divergence_fromnode_missing`): no node, so no split; every flowline 0.
+- A missing `tonode` (`add_divergence_tonode_missing`): a terminal, which must be listed; 0. R 1.3.0 stopped with an internal error.
+- Names of white space only (`add_divergence_name_blank`): no name, so the coastal river 3 is the main path (test 5); the name column comes back as given. R 1.3.0 returned those names as missing values (RULES B-2).
+- More than 64 terminals (`add_divergence_many_terminals`): 30 reaches coastal 400 through 40 and is the main path at node 2. R 1.3.0 walked the terminals in groups of neighbouring rows and visited a flowline from the first terminal of its group only, so where inland 500 came first 30 was read as inland and 20, the smaller identifier, became the main path (D-7, RULES B-3).
+- A flownetwork carrying `fromnode` and `tonode` (`add_divergence_flownetwork`): the values of the worked example on every row, `toid` kept. R 1.3.0 recursed until "evaluation nested too deeply" (RULES B-3). Without node columns (`add_divergence_flownetwork_no_nodes`): `needs_node_topology`. Rows of one flowline giving two pairs of nodes (`add_divergence_flownetwork_nodes_differ`): `node_id_repeated`. Rows of one flowline disagreeing in type (`add_divergence_flownetwork_type_differs`): `divergence_attribute_inconsistent`.
+- A `toid` table carrying `fromnode` and `tonode` (`add_divergence_topo_nodes`): read through the nodes, the values of the worked example, `toid` dropped. Without node columns (`add_divergence_topo_no_nodes`): `needs_node_topology`. An identifier and no topology (`add_divergence_no_topology`): `needs_node_topology`. R 1.3.0 stopped on these two with its representation guidance, without a key, and recursed on a flownetwork without node columns.
+- New Hope, a node table with NHDPlus `Divergence` (`add_divergence_new_hope`, outlet 8897784 listed coastal, `name_attr = "GNIS_ID"`, `type_attr = "FTYPE"`, major `StreamRiver`, `ArtificialPath`, `Connector`): `Divergence` replaced; all 746 values equal NHDPlus `Divergence` (579 coded 0, 83 coded 1, 84 coded 2).
+- `coastal_example` (`add_divergence_coastal_example`, its Coastline flowlines removed, 29 terminals listed coastal, `name_attr = "gnis_id"`): all 535 values equal NHDPlus `Divergence`.
+- An input `divergence` (`add_divergence_new_hope`, `Divergence`): replaced (RULES B-4), as R 1.3.0 did.
+- `name_attr` or `type_attr` naming no column (`add_divergence_name_attr_absent`, `add_divergence_type_attr_absent`): stop, no key (RULES B-2). R 1.3.0 stopped with an internal error.
+- A terminal in neither outlet argument (`add_divergence_outlets_unlisted`, 6): `divergence_outlets_unlisted`. R 1.3.0 stopped with a text that listed none. A terminal in both (`add_divergence_outlets_overlap`, 5): `divergence_outlets_overlap`. R 1.3.0 read it as coastal.
+- A cycle (`add_divergence_cycle`): `network_cycle`. Its text speaks of `toid`, where the cycle here runs through the nodes, for the M6 read.
+- A table with no `id` column: R warns (`no_id_column`) and continues; Python raises `no_id_column` at ingest (RULES B-5). No case.
+- Duplicated row: a repeated (`id`, `toid`) pair stops at ingest (`id_toid_pair_repeated`, D3-57). No case of its own.
+- Zero rows: zero rows, typed (`add_divergence_zero_rows`, I-11). R 1.3.0 stopped with an internal error.
+- R 1.3.0 also wrote a file, `divergence_checks.txt`, into the working directory whenever step 4 (d) decided; nothing is written (RULES B-3).
+- Zero-length line, missing weight: not read.
+
+## Remedies
+
+| condition | what is wrong | which rows | the one call that fixes it | `remedies.json` key |
+| --- | --- | --- | --- | --- |
+| no `fromnode` and `tonode`, or `id` repeated with no `toid` | The function follows the junction points (nodes) at the ends of each flowline, and the network has no fromnode and tonode, or gives a flowline more than one row without toid. | all | make_node_topology(), with add_div = TRUE where an id repeats, then call again; without toid, add fromnode and tonode from the source data. | `needs_node_topology` |
+| a flownetwork whose rows give one `id` two pairs of nodes | A flowline has one pair of ends, and its rows give it two or more. | the rows sharing such an `id` | Give every row of each flowline the same fromnode and tonode, from the source data, then call again. | `node_id_repeated` |
+| a flownetwork whose rows give one `id` two names or types | The name and type describe a flowline, and its rows give it more than one. | the flowlines whose rows disagree, by `id` | Give every row of each listed id the same name and type, then call again. | `divergence_attribute_inconsistent` |
+| a terminal in neither outlet argument | Whether a downstream flowline reaches the coast decides some splits, so every terminal is listed as coastal or inland. | the terminals in neither argument, by `id` | Add each listed id to coastal_outlet_ids or inland_outlet_ids, then call again. | `divergence_outlets_unlisted` |
+| a terminal in both outlet arguments | A terminal reaches the coast or ends inland, not both. | the terminals in both arguments, by `id` | Remove each listed id from coastal_outlet_ids or inland_outlet_ids, then call again. | `divergence_outlets_overlap` |
+| cycle | Some flowlines drain back into themselves. | the flowlines in the cycle | check_hy_graph() to list them, then correct their nodes. | `network_cycle` |
+| repeated (`id`, `toid`) pair | Two or more rows give one flowline the same downstream flowline. | the rows that repeat an (id, toid) pair, by id | Drop the repeated rows, keeping the one that is correct, before as_hy(). | `id_toid_pair_repeated` |
+| `name_attr` or `type_attr` not a column | The argument names a column the table lacks. | all | Pass the name of the name or type column. | none: R stops with its own text; Python raises KeyError (RULES B-2) |
+
+`divergence_outlets_unlisted`, `divergence_outlets_overlap`, and `divergence_attribute_inconsistent` are drafted for these stops (agent-drafted, for the M6 read of `remedies.json`; BACKLOG M6). `flownetwork_attribute_inconsistent` is not reused, since its text names divergence and levelpath. `needs_node_topology`, `node_id_repeated`, and `network_cycle` gain `add_divergence` in `raised_by`, their text reused. For the M6 read: the `network_cycle` text says "following toid downstream" and "correct their toid", where the cycle here runs through `fromnode` and `tonode` and `check_hy_graph()` needs `toid` (`check_hy_graph(to_flownetwork(x))` lists it), as the `subset_network` note on that key says; the `node_id_repeated` shared text speaks of the R class and lists no flowline.
+
+## References
+
+- NHDPlus Version 2 User Guide (McKay and others, 2012), page numbers of the PDF: PlusFlowlineVAA `Divergence`, `FromNode`, and `ToNode` (pp. 53 to 54; confirmed in `REVIEW_11062026.md`). Citation needed: the page that gives the value meanings 0, 1, 2 of `Divergence`; and the source of the main-path rule sequence, the manual the R source cites for test 5, and whether NHDPlus applied it as Algorithm step 5 does, with the diverted-fraction test the roxygen list gives third.
+- NHDPlus High Resolution User's Guide (Moore and others, 2019, USGS Open-File Report 2019–1096), cited in `vignettes/articles/advanced_network.Rmd` for the value-added attributes. Citation needed: the `Divergence` page.
+- Vocabulary: `inst/extdata/hy_vocab.json` term `divergence` (type `code`, values 0 none, 1 main, 2 minor) and `feature_type` (alias `ftype`). No 3DHP alias is added: the function writes `divergence` and reads no 3DHP field that BACKLOG M6 lists (ROADMAP §4, D3-205).
+- R source: `R/add_divergence.R` (`add_divergence` and methods, `divergence_values`, `divergence_coastal`, `winnow_upstream`, `down_level`, `check_divergence_columns`, `check_divergence_outlets`, `check_divergence_flowline_rows`), `R/sort_network.R` (`id_byte_rank`, the cycle stop), `R/add_toids.R` (the connections of a node table), `R/subset_network.R` (`stop_needs_node_topology`), `R/hy_classes.R` (`as_hy_node`, `new_hy_node`, `hy_requires`).
+- Tests: `tests/testthat/test_add_divergence.R` (the `complex split` networks, `coastal_example.gpkg` against NHDPlus `Divergence`, and `down_level` and `winnow_upstream` on single splits from NHDPlus HR and 3DHP data).
+- Descriptions: `algorithms/add_toids.md` (the main path a dendritic table keeps), `algorithms/subset_network.md` (the node route and `needs_node_topology`), `algorithms/sort_network.md` (the cycle stop), `algorithms/hy_capabilities.md` (the code-table row).
+- SPEC D-1, D-7, D-8, D-9, D-14, D-15, I-1, I-6, I-9, I-11, K-1, K-6, A-2, A-3, A-4, A-9, A-10; RULES B-1, B-2, B-3, B-4, B-5.
+
+## Worked example
+
+Fixture `fixtures/add_divergence_worked_example.gpkg`, aspatial, INTEGER `id`, `fromnode`, `tonode`, TEXT `name` and `type`, rows in this order, with the values returned for `coastal_outlet_ids = "5"`, `inland_outlet_ids = "6"`, `major_types = "river"`:
+
+| id | fromnode | tonode | name | type | divergence |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 2 | Main | river | 0 |
+| 2 | 3 | 2 | Trib | river | 0 |
+| 3 | 2 | 4 | Main | river | 1 |
+| 4 | 2 | 5 | | canal | 2 |
+| 5 | 4 | 6 | Main | river | 0 |
+| 6 | 5 | 7 | | canal | 2 |
+| 7 | 5 | 4 | | canal | 1 |
+
+The terminals are 5 and 6, whose `tonode` no flowline leaves. Coastal: 5, then 3 and 7, which drain to node 4 above it, then 4, which drains to node 5 above 7, then 1 and 2. 6 is not. Node 2 is a split, left by 3 and 4, reached by 1 and 2. Both are named, and only Main is carried by a downstream flowline (3), so the upstream name is Main (step 4 b). Test 1: 3 is named Main, a river, and coastal, and 4 is unnamed, so 3 is 1 and 4 is 2. Node 5 is a split, left by 6 and 7, reached by 4, which has no name. Neither downstream flowline is named or of a major type, so the guards of tests 4 to 6 do not hold; test 7: only 7 is coastal, so 7 is 1 and 6 is 2. Every other flowline leaves no split and is 0.
+
+## Changes
+
+- 2026-11-07, suite 0.1.0, M6b run 3 unit 8: first description. R changes that land with it, with NEWS:
+  - SPEC D-9 and the ROADMAP §4 row "Divergence and level-path ties fall through to identifier byte order": both fallthroughs, step 4 (e) and step 5 test 11, take the first identifier in byte order, where R 1.3.0 took the numeric or locale minimum.
+  - RULES B-3, accidents: a split no flowline reaches, a missing `tonode` on a listed terminal, zero rows, and a `name_attr` or `type_attr` naming no column stopped with internal errors; a flownetwork recursed; a missing upstream name matched a missing downstream name in step 4 (b), against the roxygen's "with a name"; whether a flowline reaches the coast depended on the order of the terminals once there were more than 64 (D-7); a file was written to the working directory.
+  - RULES B-1 (a function that walks node columns reads them wherever the table carries them): a flownetwork carrying `fromnode` and `tonode` is read through its nodes, stopping with `node_id_repeated` or `divergence_attribute_inconsistent`, agent-drafted, where its rows disagree.
+  - RULES B-2: the name column comes back as given, where R 1.3.0 returned names of white space only as missing values and a number as text; a terminal listed in neither outlet argument stops with `divergence_outlets_unlisted`, agent-drafted, naming the terminals, and one listed in both with `divergence_outlets_overlap`, agent-drafted, where R 1.3.0 read it as coastal.
+  - SPEC A-10 and the ROADMAP §4 row "Error text from the per-function remedies table": a table with no node columns stops with `needs_node_topology`, as `subset_network` does, in place of the representation guidance.
+  - SPEC I-9: `divergence` is `integer`, where R 1.3.0 returned `double`.
+  - The ROADMAP §4 row added with this unit names the user-visible changes among these: the stop on a terminal listed in both outlet arguments, the name column returned as given, and the `integer` type.
+  - Captured, not changed: the ten tests of step 5 with their guards and the five steps of step 4, as the R body runs them (D-9), the third, fifth, and eighth where they differ from the roxygen list; `toid` dropped from a `hy_topo`; an input `divergence` replaced; rows in input order (D-14), which R already kept; the `hy_capabilities()` row, `hy_node` with `hy_topo, hy_flownetwork: make_node_topology` (A-4, BACKLOG M6 code-table row).
