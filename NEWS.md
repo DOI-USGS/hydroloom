@@ -74,6 +74,14 @@ Changes to behavior:
   position, where it kept the value. Every function that calls `hy()`
   stops the same way. `is_dendritic()` stops on a repeated pair rather
   than reading it as a divergence.
+- `is_dendritic()` aligns names first, as `hy()` does, so a table in
+  source names (`COMID`, `ToCOMID`, `Divergence`) is read under
+  hydroloom names, where it read only columns already in those names. It stops on a
+  missing `id` value, naming the rows by position, as `hy()` does. A
+  table with `fromnode` and `tonode` and no `divergence` column is
+  not dendritic when two flowlines leave one `fromnode`, where it was
+  `TRUE`; a missing `fromnode` is not a node. Like the repeated-`id`
+  test, this test is skipped when `validate_data = FALSE`.
 - `to_flownetwork()` takes its error and warning text from the shared
   remedies catalog and names the flowlines by `id` where a flowline has two
   main downstream paths or receives two main rivers, where it stopped with

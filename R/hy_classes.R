@@ -678,13 +678,15 @@ hy_network_type <- function(x) {
 #'
 #' @description Checks whether the network contains any divergences.
 #' Returns \code{FALSE} if a \code{divergence} column exists with any
-#' value of 2, or if the table has a \code{toid} column and duplicated
-#' \code{id} values (indicating row duplication from divergences).
+#' value of 2, if the table has a \code{toid} column and duplicated
+#' \code{id} values (indicating row duplication from divergences), or if
+#' the table has \code{fromnode} and \code{tonode} columns, no
+#' \code{divergence} column, and two flowlines leaving one \code{fromnode}.
 #' Otherwise returns \code{TRUE}.
 #' @param x data.frame or hy object to test.
 #' @param validate_data logical. If \code{TRUE} (default), also checks
-#' for duplicated ids. In R, if \code{FALSE}, only checks the
-#' \code{divergence} column (fast).
+#' for duplicated ids and for flowlines that share a \code{fromnode}. In R,
+#' if \code{FALSE}, only checks the \code{divergence} column (fast).
 #' @returns logical. TRUE if the network is dendritic.
 #' @export
 #' @examples
@@ -693,16 +695,38 @@ hy_network_type <- function(x) {
 #'
 is_dendritic <- function(x, validate_data = TRUE) {
 
-  # A repeated (id, toid) pair is a data error, not a divergence (S-6, D3-57);
-  # hy() output has already been checked.
-  if (!inherits(x, c("hy", "hy_flownetwork"))) stop_repeated_pairs(x)
+  # hy() output is aligned and checked already. Other input is aligned first
+  # (RULES B-4); then a missing id (id_missing, B-1, I-12) and a repeated
+  # (id, toid) pair (id_toid_pair_repeated, S-6, D3-57) stop, as in hy().
+  if (!inherits(x, c("hy", "hy_flownetwork"))) {
+    if (inherits(x, "sf")) x <- st_drop_geometry(x)
 
-  if (divergence %in% names(x) && any(x[[divergence]] == 2, na.rm = TRUE)) {
+    in_names <- names(x)
+
+    x <- align_names(x)
+
+    stop_id_missing(x, in_names)
+
+    stop_repeated_pairs(x)
+  }
+
+  has_divergence <- divergence %in% names(x)
+
+  if (has_divergence && any(x[[divergence]] == 2, na.rm = TRUE)) {
     return(FALSE)
   }
 
   if (validate_data && toid %in% names(x) && any(duplicated(x[[id]]))) {
     return(FALSE)
+  }
+
+  # With no divergence column, a node table shows a divergence only as two
+  # flowlines leaving one fromnode; a missing fromnode is no node, and rows
+  # repeating one flowline's fromnode are one flowline (BACKLOG M6, B-1).
+  if (validate_data && !has_divergence && all(c(fromnode, tonode) %in% names(x))) {
+    leaving <- unique(as.data.frame(x)[intersect(c(id, fromnode), names(x))])
+
+    if (anyDuplicated(leaving[[fromnode]], incomparables = NA)) return(FALSE)
   }
 
   TRUE

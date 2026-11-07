@@ -207,16 +207,7 @@ ingest_ids <- function(x, in_names) {
 
     x[[n]] <- ingest_id(v)
 
-    if (n == id && any(is.na(x[[n]]))) {
-      stop("Column ", in_names[match(n, names(x))],
-        ", read as id, has no value on these rows: ",
-        paste(which(is.na(x[[n]])), collapse = ", "),
-        ". Each flowline or catchment needs an id, since results and messages ",
-        "identify it by that value. Give each of those rows its identifier ",
-        "(for catchments joined to flowlines, the catchment's own identifier) ",
-        "and call again; dropping the rows instead removes their area from ",
-        "accumulated values downstream.", call. = FALSE)
-    }
+    if (n == id) stop_id_missing(x, in_names)
   }
 
   for (p in list(c(id, toid), c(fromnode, tonode))) {
@@ -258,6 +249,24 @@ ingest_flags <- function(x, in_names) {
   }
 
   x
+}
+
+# Text of remedies.json key id_missing (A-10): a missing id value stops,
+# naming the rows by position (B-1, I-12). in_names are the input column
+# names, position for position with names(x).
+#' @noRd
+stop_id_missing <- function(x, in_names) {
+
+  if (!id %in% names(x) || !anyNA(x[[id]])) return(invisible(NULL))
+
+  stop("Column ", in_names[match(id, names(x))],
+    ", read as id, has no value on these rows: ",
+    paste(which(is.na(x[[id]])), collapse = ", "),
+    ". Each flowline or catchment needs an id, since results and messages ",
+    "identify it by that value. Give each of those rows its identifier ",
+    "(for catchments joined to flowlines, the catchment's own identifier) ",
+    "and call again; dropping the rows instead removes their area from ",
+    "accumulated values downstream.", call. = FALSE)
 }
 
 # A repeated (id, toid) pair stops, naming the flowlines by id in order of

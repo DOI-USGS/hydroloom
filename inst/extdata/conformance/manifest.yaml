@@ -1963,15 +1963,15 @@ cases:
     generator: [python]
 
   # is_dendritic --------------------------------------------------------------
-  # Annotations from the proposed cases (D3-14): every case is shared except
-  # is_dendritic_new_hope_source_names (D3-197), which carries r_only; the
+  # Annotations from the proposed cases (D3-14): every case is shared; the
   # shared cases are [r, python], since the Python definition gives the same
   # value (M5 run 4 unit 8). Values are those probed against R. The two
   # duplicated-edge cases raise id_toid_pair_repeated in both languages (S-6,
   # D3-57, M6 §4 row); the raise on sort_network_dups.gpkg is
   # hy_sort_network_dups_pair_repeated, under hy (D3-210, D3-217). prepare:
-  # hy (D3-11) where the fixture is in source names; R reads hydroloom names
-  # only, Python aligns names first.
+  # hy (D3-11) where the fixture is in source names; R and Python both align
+  # names first (M6b run 3 unit 6, BACKLOG M6 rows), so a case without it
+  # reads source names as aligned.
 
   # Definition rule 1: divergence == 2.
   # NHDPlusV2 with Divergence 2 after hy(); expect FALSE
@@ -2005,17 +2005,16 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # python_omitted: R-only (D3-197); R does no alias lookup, so
-  # Divergence/FromNode are not hydroloom names and the result is TRUE; Python
-  # aligns names first, so the case stays [r] when Python generates
+  # source names, no prepare: both languages align names first, so
+  # Divergence is read and holds 2; expect FALSE. Shared since R aligns names
+  # (BACKLOG M6 rows, RULES B-4); the layer moved from TRUE (R read no alias)
   - id: is_dendritic_new_hope_source_names
     function: is_dendritic
     fixture: new_hope.gpkg
     compare: exact
     order: exact
-    supported_by: [r]
+    supported_by: [r, python]
     generator: [r]
-    r_only: is_dendritic.md §Preconditions
 
   # source table already has lowercase divergence with 2; FALSE without hy()
   - id: is_dendritic_new_hope_3dhp
@@ -2055,8 +2054,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # node topology with divergences but no divergence column; expect TRUE
-  # (Definition, captured as is)
+  # node topology with divergences but no divergence column: flowlines share
+  # a fromnode at nodes 104, 107, 108; expect FALSE (BACKLOG M6 row; the
+  # layer moved from TRUE)
   - id: is_dendritic_divergence_no_attribute
     function: is_dendritic
     fixture: divergence_no_attribute.gpkg

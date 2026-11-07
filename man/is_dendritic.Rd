@@ -10,8 +10,8 @@ is_dendritic(x, validate_data = TRUE)
 \item{x}{data.frame or hy object to test.}
 
 \item{validate_data}{logical. If \code{TRUE} (default), also checks
-for duplicated ids. In R, if \code{FALSE}, only checks the
-\code{divergence} column (fast).}
+for duplicated ids and for flowlines that share a \code{fromnode}. In R,
+if \code{FALSE}, only checks the \code{divergence} column (fast).}
 }
 \value{
 logical. TRUE if the network is dendritic.
@@ -19,8 +19,10 @@ logical. TRUE if the network is dendritic.
 \description{
 Checks whether the network contains any divergences.
 Returns \code{FALSE} if a \code{divergence} column exists with any
-value of 2, or if the table has a \code{toid} column and duplicated
-\code{id} values (indicating row duplication from divergences).
+value of 2, if the table has a \code{toid} column and duplicated
+\code{id} values (indicating row duplication from divergences), or if
+the table has \code{fromnode} and \code{tonode} columns, no
+\code{divergence} column, and two flowlines leaving one \code{fromnode}.
 Otherwise returns \code{TRUE}.
 }
 \examples{
