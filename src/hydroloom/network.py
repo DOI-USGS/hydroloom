@@ -1655,17 +1655,27 @@ def add_levelpaths(
     return _hy_reverse(out, names)
 
 
-def _add_pathlength_impl(net: pd.DataFrame) -> pd.DataFrame:
+def _add_pathlength_impl(
+    net: pd.DataFrame, *, length_label: str = "length_km"
+) -> pd.DataFrame:
     """Sum the lengths downstream of each flowline (add_pathlength.md steps 2 to 6).
 
     Rows stay in input order (D-14). A ``toid`` that is no ``id`` is terminal
-    (I-4) and the flowline an outlet, path length 0.
+    (I-4) and the flowline an outlet, path length 0. A flowline with no length
+    stops the call, whether or not any flowline lies upstream of it (S-6).
     """
     if "length_km" not in net.columns:
         raise KeyError("length_km")
 
     n = len(net)
     length = _numbers(net["length_km"])
+    missing = np.isnan(length)
+    if missing.any():
+        flowlines = net["id"].to_numpy(dtype=object)[missing]
+        absent = list(dict.fromkeys(flowlines.tolist()))
+        raise HydroloomError(
+            msg("length_missing", column=length_label, rows=_join(absent))
+        )
     if n == 0:
         total = np.zeros(0, dtype=np.float64)
     else:
@@ -1706,7 +1716,9 @@ def add_pathlength(network: pd.DataFrame) -> pd.DataFrame:
     [6.0, 4.0, 0.0]
     """
     df, names = _as_hy(network)
+    # The stop on a missing length gives the column as the caller named it.
+    label = next((k for k, v in names.items() if v == "length_km"), "length_km")
     native = {Representation.TOPO: _add_pathlength_impl}
-    out: pd.DataFrame = _route(df, add_pathlength, native)
+    out: pd.DataFrame = _route(df, add_pathlength, native, length_label=label)
 
     return _hy_reverse(out, names)

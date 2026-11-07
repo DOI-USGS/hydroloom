@@ -21,12 +21,13 @@ from numpydoc.docscrape import get_doc_object
 from numpydoc.validate import validate
 from shapely.geometry import Point
 
-from conformance import run_doctest
+from conformance import load_manifest, read_fixture, run_doctest
 from hydroloom import add_pathlength
 from hydroloom._kernels.accumulate import downstream_sum
 from hydroloom.errors import HydroloomError, RepresentationError, msg
 
 PROPERTY = settings(derandomize=True, max_examples=200, deadline=None)
+CASES = {case["id"]: case for case in load_manifest()["cases"]}
 
 
 # Kernel --------------------------------------------------------------------
@@ -167,6 +168,56 @@ def test_node_table_without_length_km():
         add_pathlength(net)
 
     assert info.value.args == ("length_km",)
+
+
+def test_missing_length_fixture_lists_2_and_4():
+    """The fixture's stop lists 2 and 4, which the raise case does not compare."""
+    case = CASES["add_pathlength_missing_length"]
+    text = msg(case["raises_key"], column="length_km", rows="2, 4")
+
+    with pytest.raises(HydroloomError) as info:
+        add_pathlength(read_fixture(case["fixture"]))
+
+    assert str(info.value) == text
+
+
+def test_missing_length_none_lists_each_flowline_once_in_row_order():
+    """None reads as missing; flowlines are listed once, in input row order."""
+    net = pd.DataFrame(
+        {
+            "id": [9, 8, 7],
+            "toid": [8, 7, 0],
+            "length_km": [None, 1.0, None],
+        }
+    )
+    text = msg("length_missing", column="length_km", rows="9, 7")
+
+    with pytest.raises(HydroloomError) as info:
+        add_pathlength(net)
+
+    assert str(info.value) == text
+
+
+def test_missing_length_names_the_column_as_called():
+    """The stop gives the length column as the caller named it."""
+    net = pd.DataFrame({"COMID": [1, 2], "ToCOMID": [2, 0], "LENGTHKM": [np.nan, 2.0]})
+    text = msg("length_missing", column="LENGTHKM", rows="1")
+
+    with pytest.raises(HydroloomError) as info:
+        add_pathlength(net)
+
+    assert str(info.value) == text
+
+
+def test_missing_length_raised_where_nothing_is_upstream():
+    """The stop is raised whether or not a flowline lies upstream (S-6)."""
+    net = pd.DataFrame({"id": [1], "toid": [0], "length_km": [np.nan]})
+    text = msg("length_missing", column="length_km", rows="1")
+
+    with pytest.raises(HydroloomError) as info:
+        add_pathlength(net)
+
+    assert str(info.value) == text
 
 
 # Interface -----------------------------------------------------------------
@@ -359,7 +410,6 @@ def networks(draw):
             st.one_of(
                 st.sampled_from([0.0, 0.5, 1.0, 2.25, 100.0]),
                 st.floats(0, 1000, allow_nan=False),
-                st.just(np.nan),
             ),
             min_size=n,
             max_size=n,
@@ -375,7 +425,7 @@ def _reference(net):
     length = dict(zip(net["id"], net["length_km"], strict=True))
     out = {}
     for start in net["id"]:
-        # Sum the lengths strictly downstream, nearest first; NaN spoils it.
+        # Sum the lengths strictly downstream, nearest first.
         total, here = 0.0, start
         chain = []
         while toid[here] in toid:
@@ -397,11 +447,9 @@ def test_path_length_is_the_sum_downstream(net):
     found = dict(zip(out["id"], out["pathlength_km"], strict=True))
 
     assert out["id"].tolist() == net["id"].tolist()
-    assert out["length_km"].tolist() == pytest.approx(
-        net["length_km"].tolist(), nan_ok=True
-    )
+    assert out["length_km"].tolist() == pytest.approx(net["length_km"].tolist())
     for key, value in expected.items():
-        assert found[key] == pytest.approx(value, abs=1e-3, nan_ok=True)
+        assert found[key] == pytest.approx(value, abs=1e-3)
 
 
 @PROPERTY
@@ -416,19 +464,25 @@ def test_outlets_zero_and_recurrence(net):
         if toid not in path:
             assert path[id_] == 0.0
         else:
-            assert path[id_] == pytest.approx(
-                path[toid] + length[toid], abs=1e-3, nan_ok=True
-            )
-        # Missing exactly where the downstream value or its length is.
-        if toid in path:
-            spoiled = np.isnan(path[toid]) or np.isnan(length[toid])
-            assert np.isnan(path[id_]) == spoiled
+            assert path[id_] == pytest.approx(path[toid] + length[toid], abs=1e-3)
+
+
+@PROPERTY
+@given(networks(), st.data())
+def test_a_missing_length_stops_the_call(net, data):
+    """A missing length on any flowline raises, whatever lies upstream of it."""
+    at = data.draw(st.integers(0, len(net) - 1))
+    net = net.assign(length_km=net["length_km"].where(net.index != at, np.nan))
+    text = msg("length_missing", column="length_km", rows=net["id"][at])
+
+    with pytest.raises(HydroloomError) as info:
+        add_pathlength(net)
+
+    assert str(info.value) == text
 
 
 @PROPERTY
 @given(networks())
-def test_not_negative_where_no_length_is(net):
-    """Without a missing length, path lengths are not negative."""
-    net = net.assign(length_km=net["length_km"].fillna(1.0))
-
+def test_not_negative(net):
+    """Path lengths are not negative where no length is."""
     assert (add_pathlength(net)["pathlength_km"] >= 0).all()
