@@ -743,6 +743,21 @@ def _numbers(values: pd.Series) -> NDArray[np.float64]:
     return number
 
 
+def _numbers_or_stop(
+    net: pd.DataFrame, column: str, *, key: str, label: str
+) -> NDArray[np.float64]:
+    # The values of ``column``; a missing one stops the call with the catalog
+    # message ``key``, listing each flowline once in input row order.
+    values = _numbers(net[column])
+    missing = np.isnan(values)
+    if missing.any():
+        flowlines = net["id"].to_numpy(dtype=object)[missing]
+        absent = list(dict.fromkeys(flowlines.tolist()))
+        raise HydroloomError(msg(key, column=label, rows=_join(absent)))
+
+    return values
+
+
 def _divergence_issues(
     net: pd.DataFrame, *, fraction_tol: float
 ) -> pd.DataFrame | None:
@@ -1534,14 +1549,7 @@ def _add_levelpaths_impl(
     # Step 3: divergence first, then the weights.
     if not net["id"].is_unique and "divergence" not in net.columns:
         raise HydroloomError(msg("divergence_required"))
-    weight = _numbers(net[weight_col])
-    missing = np.isnan(weight)
-    if missing.any():
-        flowlines = net["id"].to_numpy(dtype=object)[missing]
-        absent = list(dict.fromkeys(flowlines.tolist()))
-        raise HydroloomError(
-            msg("weight_missing", column=weight_label, rows=_join(absent))
-        )
+    weight = _numbers_or_stop(net, weight_col, key="weight_missing", label=weight_label)
     if len(net) == 0:
         return _zero_row_levelpaths(net)
 
@@ -1668,14 +1676,9 @@ def _add_pathlength_impl(
         raise KeyError("length_km")
 
     n = len(net)
-    length = _numbers(net["length_km"])
-    missing = np.isnan(length)
-    if missing.any():
-        flowlines = net["id"].to_numpy(dtype=object)[missing]
-        absent = list(dict.fromkeys(flowlines.tolist()))
-        raise HydroloomError(
-            msg("length_missing", column=length_label, rows=_join(absent))
-        )
+    length = _numbers_or_stop(
+        net, "length_km", key="length_missing", label=length_label
+    )
     if n == 0:
         total = np.zeros(0, dtype=np.float64)
     else:

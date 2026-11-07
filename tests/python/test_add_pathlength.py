@@ -220,6 +220,17 @@ def test_missing_length_raised_where_nothing_is_upstream():
     assert str(info.value) == text
 
 
+def test_missing_length_is_checked_before_the_cycle():
+    """A cycle plus a missing length raises length_missing (Preconditions order)."""
+    net = pd.DataFrame({"id": [1, 2], "toid": [2, 1], "length_km": [np.nan, 2.0]})
+    text = msg("length_missing", column="length_km", rows="1")
+
+    with pytest.raises(HydroloomError) as info:
+        add_pathlength(net)
+
+    assert str(info.value) == text
+
+
 # Interface -----------------------------------------------------------------
 
 
