@@ -526,9 +526,9 @@
   "add_streamlevel": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast of is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
+      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast or is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
     },
-    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1 (see note 1). Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
+    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1. Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
     "details": null,
     "sections": {},
     "title": "Add Streamlevel",
@@ -537,9 +537,9 @@
   "add_streamlevel.data.frame": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast of is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
+      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast or is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
     },
-    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1 (see note 1). Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
+    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1. Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
     "details": null,
     "sections": {},
     "title": "Add Streamlevel",
@@ -548,9 +548,9 @@
   "add_streamlevel.hy": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast of is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
+      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast or is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
     },
-    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1 (see note 1). Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
+    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1. Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
     "details": null,
     "sections": {},
     "title": "Add Streamlevel",
@@ -559,9 +559,9 @@
   "add_streamlevel.hy_leveled": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast of is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
+      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast or is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
     },
-    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1 (see note 1). Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
+    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1. Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
     "details": null,
     "sections": {},
     "title": "Add Streamlevel",
@@ -570,9 +570,9 @@
   "add_streamlevel.hy_topo": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast of is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
+      "coastal": "character attribute name containing a logical flag indicating if a given terminal catchment flows to the coast or is an inland sink. If no coastal flag is included, all terminal paths are assumed to be coastal."
     },
-    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1 (see note 1). Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
+    "description": "Applies a topological sort and calculates stream level. Algorithm: Terminal level paths are assigned level 1. Paths that terminate at a level 1 are assigned level 2. This pattern is repeated until no paths remain.\n\nIf a TRUE/FALSE coastal attribute is included, coastal terminal paths begin at 1 and internal terminal paths begin at 4 as is implemented by the NHD stream leveling rules.",
     "details": null,
     "sections": {},
     "title": "Add Streamlevel",

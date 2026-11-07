@@ -201,7 +201,8 @@ Changes to behavior:
   `dn_levelpath`, it takes the level path of each flowline's `toid`, and it
   converts a node table that carries `levelpath` alone with `add_toids()`.
   It stopped on both. It runs on a flownetwork that carries `dn_levelpath`,
-  where it recursed until "evaluation nested too deeply".
+  or `downmain`, from whose `toid` it takes `dn_levelpath`, where it
+  recursed until "evaluation nested too deeply".
 - `add_streamlevel()` overwrites a source `stream_level` (NHDPlus
   `StreamLeve`) with the value computed from the table given, where it gave
   the column a `.x`/`.y` suffix. The column is `integer` rather than
@@ -210,7 +211,9 @@ Changes to behavior:
 - `add_streamlevel()` reads `coastal` as a flag and stops on a missing value
   or any value other than 0, 1, `TRUE`, `FALSE`, naming the rows by `id`,
   where it read a missing value as coastal. It stops when `coastal` names no
-  column, where it read every terminal as coastal. It stops on a missing
+  column, where it read every terminal as coastal. A `coastal` given by a
+  source name that `hy()` renames is read under its hydroloom name, where
+  it was ignored. It stops on a missing
   `levelpath` and on a level path given two downstream level paths, naming
   the flowlines by `id`, where it returned no value or repeated rows. Error
   text comes from the shared remedies catalog.

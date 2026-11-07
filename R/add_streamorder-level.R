@@ -272,7 +272,7 @@ check_stream_order_divergence <- function(net, attrs) {
 
 #' @title Add Streamlevel
 #' @description Applies a topological sort and calculates stream level.
-#' Algorithm: Terminal level paths are assigned level 1 (see note 1).
+#' Algorithm: Terminal level paths are assigned level 1.
 #' Paths that terminate at a level 1 are assigned level 2. This pattern is
 #' repeated until no paths remain.
 #'
@@ -282,10 +282,10 @@ check_stream_order_divergence <- function(net, attrs) {
 #' @inheritParams hy
 #' @details
 #'
-#' Required attributes: `levelpath`, and `dn_levelpath` or `id` and `toid`
+#' Required attributes: `levelpath` and one of `dn_levelpath`, `toid` (`downmain` if `id` repeats), or node topology
 #'
 #' @param coastal character attribute name containing a logical flag
-#' indicating if a given terminal catchment flows to the coast of is an
+#' indicating if a given terminal catchment flows to the coast or is an
 #' inland sink. If no coastal flag is included, all terminal paths are
 #' assumed to be coastal.
 #'
@@ -379,24 +379,19 @@ add_streamlevel.hy_leveled <- function(x, coastal = NULL) {
 #' @noRd
 add_streamlevel.hy_flownetwork <- function(x, coastal = NULL) {
 
-  if (!levelpath %in% names(x)) {
-    hy_dispatch_error("add_streamlevel", "hy_leveled", x,
-      "Use add_levelpaths() to add levelpath attributes.")
-  }
-
-  # Text of remedies.json key dn_levelpath_required (A-10).
-  if (!dn_levelpath %in% names(x)) {
+  # Text of remedies.json key dn_levelpath_required (A-10). With downmain,
+  # dn_levelpath is the levelpath of the downmain toid (RULES B-1).
+  if (levelpath %in% names(x) && !any(c(dn_levelpath, downmain) %in% names(x))) {
     stop("add_streamlevel() reads dn_levelpath, the levelpath of each ",
-      "flowline's main downstream flowline, and the network has no ",
-      "dn_levelpath column. Where every flowline has one toid, ",
-      "add_streamlevel() takes dn_levelpath from the levelpath of that toid; ",
-      "here some flowlines have more than one, below a divergence (a place ",
-      "where a river splits). Add dn_levelpath, or call add_streamlevel() ",
-      "before to_flownetwork(), then call again.",
+      "flowline's main downstream flowline, and the network has neither ",
+      "dn_levelpath nor downmain to take it from. Some flowlines have more ",
+      "than one toid at a divergence (a place where a river splits), so toid ",
+      "does not say which is the main channel. Call add_streamlevel() on the ",
+      "network before to_flownetwork(), then call again.",
       call. = FALSE)
   }
 
-  stream_level_values(x, coastal)
+  add_streamlevel.hy_topo(x, coastal)
 }
 
 # Writes stream_level (integer, I-9) on every input row from its levelpath,
@@ -435,6 +430,11 @@ stream_level_values <- function(x, coastal = NULL) {
 
   dn <- if (dn_levelpath %in% names(net)) {
     net[[dn_levelpath]]
+  } else if (downmain %in% names(net)) {
+    # the toid of each flowline's downmain row (RULES B-1)
+    main <- net[[downmain]] %in% TRUE
+    main_toid <- net[[toid]][main][match(net[[id]], net[[id]][main])]
+    lp[match(main_toid, net[[id]])]
   } else {
     lp[match(net[[toid]], net[[id]])]
   }
@@ -444,12 +444,12 @@ stream_level_values <- function(x, coastal = NULL) {
     is_coastal <- check_coastal_flag(net[[coastal]], ids, coastal_given)
   }
 
-  check_stream_level_levelpath(lp, dn, ids)
-
   # rows that leave their levelpath; TRUE in out_row where they leave the
   # table (terminal)
   out_row <- is.na(dn) | !dn %in% lp
   leave <- out_row | dn != lp
+
+  check_stream_level_levelpath(lp, dn, ids, out_row, leave)
 
   paths <- unique(lp)
 
@@ -512,21 +512,19 @@ check_coastal_flag <- function(v, ids, column) {
 # Text of remedies.json keys stream_level_levelpath_missing and
 # dn_levelpath_inconsistent (A-10), naming the flowlines by id (RULES B-1,
 # B-2). A missing dn_levelpath, and one naming no levelpath in the table, read
-# as terminal (I-4, I-5), so they are one reading.
-check_stream_level_levelpath <- function(lp, dn, ids) {
+# as terminal (I-4, I-5), so they are one reading. out_row and leave come from
+# stream_level_values().
+check_stream_level_levelpath <- function(lp, dn, ids, out_row, leave) {
 
-  missing <- is.na(lp)
+  no_lp <- is.na(lp)
 
-  if (any(missing)) {
+  if (any(no_lp)) {
     stop("Column levelpath has no value on these flowlines: ",
-      paste(unique(ids[missing]), collapse = ", "), ". add_streamlevel() gives every ",
+      paste(unique(ids[no_lp]), collapse = ", "), ". add_streamlevel() gives every ",
       "flowline the stream level of the levelpath it lies on, so each ",
       "flowline needs a levelpath. Compute levelpath with add_levelpaths() ",
       "and call again.", call. = FALSE)
   }
-
-  out_row <- is.na(dn) | !dn %in% lp
-  leave <- out_row | dn != lp
 
   to <- as.character(dn)
   to[out_row] <- NA_character_
@@ -536,11 +534,14 @@ check_stream_level_levelpath <- function(lp, dn, ids) {
 
   if (any(bad)) {
     stop("These flowlines give their levelpath more than one downstream ",
-      "levelpath in dn_levelpath: ", paste(unique(ids[bad]), collapse = ", "),
-      ". A levelpath (a main river path) drains to one levelpath, or ends at ",
-      "a terminal, so the flowlines of one levelpath whose dn_levelpath ",
-      "differs from their own levelpath all name the same one. Correct ",
-      "dn_levelpath on those flowlines and call again.", call. = FALSE)
+      "levelpath: ", paste(unique(ids[bad]), collapse = ", "),
+      ". A levelpath (a main river path) drains to one levelpath or ends at ",
+      "a terminal (a dn_levelpath that is missing or names no levelpath in ",
+      "the table), so the flowlines that leave one levelpath all name the ",
+      "same one. Where the network has no dn_levelpath, it is the levelpath ",
+      "of each flowline's toid. Recompute levelpath with add_levelpaths() on ",
+      "the network without its dn_levelpath column, then call again.",
+      call. = FALSE)
   }
 
   invisible(NULL)
