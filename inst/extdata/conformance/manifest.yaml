@@ -7431,8 +7431,10 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # S-6, B-1, ROADMAP §4: length_km missing on 2; stops naming 2
-  # (REVIEW_11062026-M6b-run1 item 4), where 1 above it was returned missing
+  # S-6, B-1, ROADMAP §4: length_km missing on 2 and on headwater 4, whose
+  # length no path length reads; stops with length_missing on 2 and 4
+  # (REVIEW_11062026-M6b-run1 item 4), where 1 above 2 was returned missing.
+  # The raise form checks the key only, so the listed ids are not compared
   - id: add_pathlength_missing_length
     function: add_pathlength
     fixture: add_pathlength_missing_length.gpkg

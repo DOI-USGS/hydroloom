@@ -111,18 +111,18 @@
     },
     "length_missing": {
       "kind": "error",
-      "message": "Column {column} has no value on these flowlines: {rows}. add_pathlength() adds up the length of every flowline downstream to the outlet, so a flowline with no length leaves every flowline upstream of it without a path length. Give each listed flowline a length, then call again.",
+      "message": "Column {column} has no value on these flowlines: {rows}. add_pathlength() adds up the length of every flowline downstream to the outlet, so a flowline with no length leaves every flowline upstream of it without a path length. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
       "placeholders": {
         "column": "the length column (length_km), as the caller named it",
         "rows": "the ids of the flowlines with no value in the length column, in input row order"
       },
       "condition": "The length_km column is present, but one or more flowlines have no value in it. The path length of a flowline adds up length_km over every flowline downstream of it to the outlet, so a missing length would leave every flowline upstream of it without a path length. The stop is raised whether or not any flowline lies upstream of the one with no length (RULES B-1, SPEC S-6).",
       "rows": "the flowlines with no length_km value, by id",
-      "fix": "Give each listed flowline a value in the length column, then call again.",
+      "fix": "Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
       "raised_by": ["add_pathlength"],
       "languages": ["r", "python"],
       "r_text": [
-        "Column <column> has no value on these flowlines: <rows>. add_pathlength() adds up the length of every flowline downstream to the outlet, so a flowline with no length leaves every flowline upstream of it without a path length. Give each listed flowline a length, then call again."
+        "Column <column> has no value on these flowlines: <rows>. add_pathlength() adds up the length of every flowline downstream to the outlet, so a flowline with no length leaves every flowline upstream of it without a path length. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
       ],
       "python_class": "HydroloomError"
     },

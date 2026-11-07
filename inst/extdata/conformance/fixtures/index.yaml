@@ -206,7 +206,9 @@ fixtures:
   - id
   - toid
   - length_km
-  exercises: 'length_km missing on 2: add_pathlength stops naming 2 (length_missing)'
+  exercises: 'length_km missing on 2, below 1, and on headwater 4, whose length no
+    path length reads: add_pathlength stops with length_missing on 2 and 4, in row
+    order'
   rules:
   - S-6
   bytes: 73728

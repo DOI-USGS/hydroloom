@@ -84,8 +84,9 @@ add_pathlength.hy_topo <- function(x) {
 }
 
 # Text of remedies.json key length_missing (A-10): every flowline needs a
-# length, named by id in input row order (B-1, S-6), the column as the
-# caller gave it (B-2).
+# length, listed by id in input row order (B-1, S-6), the column as the
+# caller gave it (B-2). check_weight_missing() is not reused because its text
+# speaks of the weight that decides a confluence.
 check_length_missing <- function(x) {
 
   missing <- is.na(x$length_km)
@@ -98,7 +99,8 @@ check_length_missing <- function(x) {
   stop("Column ", column, " has no value on these flowlines: ",
     paste(x$id[missing], collapse = ", "), ". add_pathlength() adds up the ",
     "length of every flowline downstream to the outlet, so a flowline with no ",
-    "length leaves every flowline upstream of it without a path length. Give ",
-    "each listed flowline a length, then call again.",
+    "length leaves every flowline upstream of it without a path length. Take ",
+    "each listed flowline's length in km from the source data (NHDPlus ",
+    "LENGTHKM, 3DHP lengthkm), then call again.",
     call. = FALSE)
 }

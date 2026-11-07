@@ -1930,10 +1930,10 @@ fixture(data.frame(id = 1:5, toid = c(2L, 999L, 4L, 0L, 4L), length_km = c(1, 2,
   "2 drains to 999, a flowline outside the table, and is an outlet with path length 0, as 4 (toid 0) is; R 1.3.0 returned NA on 1 and 2",
   "I-4")
 
-fixture(data.frame(id = 1:4, toid = c(2L, 3L, 0L, 3L), length_km = c(1, NA, 1, 1)),
+fixture(data.frame(id = 1:4, toid = c(2L, 3L, 0L, 3L), length_km = c(1, NA, 1, NA)),
   "add_pathlength_missing_length",
   "synthetic",
-  "length_km missing on 2: add_pathlength stops naming 2 (length_missing)",
+  "length_km missing on 2, below 1, and on headwater 4, whose length no path length reads: add_pathlength stops with length_missing on 2 and 4, in row order",
   "S-6")
 
 fixture(data.frame(id = 1:6, fromnode = c(10L, 20L, 20L, 30L, 40L, 50L),
