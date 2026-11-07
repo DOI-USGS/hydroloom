@@ -1725,3 +1725,199 @@ def add_pathlength(network: pd.DataFrame) -> pd.DataFrame:
     out: pd.DataFrame = _route(df, add_pathlength, native, length_label=label)
 
     return _hy_reverse(out, names)
+
+
+def _stream_connections(
+    net: pd.DataFrame, codes: NDArray[np.int64], uniques: pd.Index
+) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.object_]]:
+    """Return every downstream connection as (upstream, downstream, label).
+
+    Positions are the flowline codes of ``uniques``; the downstream position is
+    -1 for a connection that leaves the table, and the label is the id (or the
+    outside ``toid``) it reaches. A table that carries ``fromnode`` and
+    ``tonode`` is read through its nodes, in the order of the upstream
+    flowline and then the downstream one; any other table through the ``toid``
+    of each row, in row order (add_streamorder.md Preconditions, Algorithm
+    step 1).
+    """
+    names = uniques.to_numpy(dtype=object)
+    if {"fromnode", "tonode"} <= set(net.columns):
+        nodes = pd.DataFrame(
+            {"u": codes, "from": net["fromnode"], "to": net["tonode"]}
+        ).drop_duplicates()
+        up = nodes.loc[nodes["to"].notna(), ["u", "to"]]
+        down = nodes.loc[nodes["from"].notna(), ["u", "from"]]
+        pairs = up.merge(down, left_on="to", right_on="from", suffixes=("_up", "_down"))
+        pairs = (
+            pairs[["u_up", "u_down"]]
+            .drop_duplicates()
+            .sort_values(["u_up", "u_down"], kind="stable")
+        )
+        source = pairs["u_up"].to_numpy(dtype=np.int64)
+        target = pairs["u_down"].to_numpy(dtype=np.int64)
+
+        return source, target, names[target]
+
+    toids = net["toid"].to_numpy(dtype=object)
+    target = uniques.get_indexer(net["toid"]).astype(np.int64)
+    keep = (target >= 0) | (toids != "")
+
+    return codes[keep], target[keep], toids[keep]
+
+
+def _flowline_divergence(
+    net: pd.DataFrame, codes: NDArray[np.int64], uniques: pd.Index
+) -> NDArray[np.float64]:
+    # One value per flowline; a flowline whose rows disagree stops the call
+    # (a missing value is one of the values).
+    value = _numbers(net["divergence"])
+    distinct = (
+        pd.DataFrame({"code": codes, "d": value})
+        .groupby("code", sort=True)["d"]
+        .nunique(dropna=False)
+        .to_numpy()
+    )
+    if (distinct > 1).any():
+        rows = uniques[distinct > 1].tolist()
+        raise HydroloomError(
+            msg("flownetwork_attribute_inconsistent", rows=_join(rows))
+        )
+    _, first = np.unique(codes, return_index=True)
+    flowline: NDArray[np.float64] = value[first]
+
+    return flowline
+
+
+def _check_stream_divergence(
+    divergence: NDArray[np.float64],
+    uniques: pd.Index,
+    source: NDArray[np.int64],
+    target: NDArray[np.int64],
+    label: NDArray[np.object_],
+) -> None:
+    """Stop on a divergence the order cannot be formed from (Preconditions).
+
+    The inconsistent-rows stop has been raised; here the values are one per
+    flowline. In check order: a value outside 0, 1, 2; a missing value on a
+    flowline that leaves a split; a split without exactly one main path.
+    """
+    k = len(uniques)
+    present = ~np.isnan(divergence)
+    invalid = present & ~np.isin(divergence, [0, 1, 2])
+    if invalid.any():
+        raise HydroloomError(
+            msg("divergence_value_invalid", rows=_join(uniques[invalid].tolist()))
+        )
+
+    split = np.bincount(source, minlength=k) >= 2
+    inside = target >= 0
+    reached = np.zeros(k, dtype=bool)
+    reached[target[inside & split[source]]] = True
+    missing = reached & ~present
+    if missing.any():
+        raise HydroloomError(
+            msg(
+                "stream_order_divergence_missing", rows=_join(uniques[missing].tolist())
+            )
+        )
+
+    # Exactly one main path (divergence other than 2) among the flowlines in
+    # the table that leave the split; a lone connection that leaves the table
+    # is the main path when none inside is.
+    main = np.zeros(len(target), dtype=bool)
+    main[inside] = divergence[target[inside]] != 2
+    mains = np.bincount(source[main], minlength=k)
+    leaving = np.bincount(source[~inside], minlength=k)
+    bad = split & ~((mains == 1) | ((mains == 0) & (leaving == 1)))
+    if bad.any():
+        rows = list(dict.fromkeys(label[bad[source]].tolist()))
+        raise HydroloomError(msg("divergence_coding_invalid", rows=_join(rows)))
+
+
+def _add_streamorder_impl(net: pd.DataFrame) -> pd.DataFrame:
+    """Add stream_order and stream_calculator (add_streamorder.md Algorithm).
+
+    Rows come back in input order (D-14), every row of a flowline carrying the
+    flowline's values. Input columns of the two names are replaced (B-4).
+    """
+    n = len(net)
+    if n == 0:
+        empty = pd.Series([], index=net.index, dtype=np.int32)
+        out = _put_column(net, "stream_order", empty)
+
+        return _put_column(out, "stream_calculator", empty)
+
+    # Step 1: the connections, as positions of the flowlines (first appearance).
+    codes, uniques = pd.factorize(net["id"])
+    codes = codes.astype(np.int64)
+    k = len(uniques)
+    source, target, label = _stream_connections(net, codes, uniques)
+    inside = target >= 0
+
+    # Step 2: the checks, in order.
+    divergence = np.full(k, np.nan)
+    if "divergence" in net.columns or (np.bincount(source, minlength=k) >= 2).any():
+        if "divergence" not in net.columns:
+            raise HydroloomError(msg("stream_order_divergence_required"))
+        divergence = _flowline_divergence(net, codes, uniques)
+        _check_stream_divergence(divergence, uniques, source, target, label)
+
+    # Step 3: the sort stops on a cycle; a flowline with no connection is an
+    # outlet (toid ""), the rest take a row per connection.
+    ends = np.bincount(source, minlength=k) == 0
+    names = uniques.to_numpy(dtype=object)
+    edges = pd.DataFrame(
+        {
+            "id": np.concatenate([names[source], names[ends]]),
+            "toid": np.concatenate([label, np.full(int(ends.sum()), "", dtype=object)]),
+        }
+    )
+    ordered = _sort_network_impl(edges, split=False, outlets=None)
+    visit = uniques.get_indexer(pd.unique(ordered["id"])).astype(np.int64)
+
+    # Steps 4 to 6: the upstream CSR and one pass.
+    indptr, indices, _ = csr.from_edges(
+        target[inside], source[inside], k, np.zeros(k, dtype=np.int64)
+    )
+    minor = (divergence == 2).astype(np.int64)
+    rank, calculator = accumulate.stream_order(indptr, indices, minor, visit)
+
+    # Step 7: each input row takes the values of its flowline.
+    out = _put_column(
+        net,
+        "stream_order",
+        pd.Series(rank[codes].astype(np.int32), index=net.index, dtype=np.int32),
+    )
+
+    return _put_column(
+        out,
+        "stream_calculator",
+        pd.Series(calculator[codes].astype(np.int32), index=net.index, dtype=np.int32),
+    )
+
+
+@requires(Representation.TOPO, Representation.NODE, Representation.FLOWNETWORK)
+@doc("add_streamorder")
+def add_streamorder(network: pd.DataFrame) -> pd.DataFrame:
+    """Add stream order.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_streamorder
+    >>> net = pd.DataFrame({"id": [1, 2, 3], "toid": [3, 3, 0]})
+    >>> out = add_streamorder(net)
+    >>> out["stream_order"].tolist()
+    [1, 1, 2]
+    >>> out["stream_calculator"].tolist()
+    [1, 1, 2]
+    """
+    df, names = _as_hy(network)
+    native = {
+        Representation.TOPO: _add_streamorder_impl,
+        Representation.NODE: _add_streamorder_impl,
+        Representation.FLOWNETWORK: _add_streamorder_impl,
+    }
+    out: pd.DataFrame = _route(df, add_streamorder, native)
+
+    return _hy_reverse(out, names)

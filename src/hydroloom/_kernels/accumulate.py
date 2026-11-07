@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["downstream_sum"]
+__all__ = ["downstream_sum", "stream_order"]
 
 
 def downstream_sum(
@@ -50,3 +50,65 @@ def downstream_sum(
             total[node] = total[below] + weights[below]
 
     return np.asarray(total, dtype=np.float64)
+
+
+def stream_order(
+    indptr: NDArray[np.int64],
+    indices: NDArray[np.int64],
+    minor: NDArray[np.int64],
+    order: NDArray[np.int64],
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """Give each position its stream order and stream calculator in one pass.
+
+    Every position starts at order 1 and calculator 1, and a minor position at
+    calculator 0. Visiting positions in ``order``, a position with upstream
+    neighbors reads their orders ``o`` and calculators ``c``. If some but not
+    all ``c`` are 0, the orders whose ``c`` is 0 are dropped, and ``m`` is the
+    largest order left. Then:
+
+    1. a minor position takes order ``m`` and keeps calculator 0;
+    2. else, if no ``c`` is 0 and two or more orders equal ``m``, it takes
+       order ``m + 1`` and calculator ``m + 1``;
+    3. else, if not every ``c`` is 0, it takes order ``m`` and calculator ``m``;
+    4. else it takes order ``m`` and calculator 0.
+
+    Parameters
+    ----------
+    indptr, indices : NDArray[np.int64]
+        The upstream CSR: the neighbors of position i flow into it and are
+        ``indices[indptr[i]:indptr[i + 1]]``, each once.
+    minor : NDArray[np.int64]
+        Length n, 1 where the position is a minor path and 0 elsewhere.
+    order : NDArray[np.int64]
+        Every position once, each after all its upstream neighbors.
+
+    Returns
+    -------
+    stream_order, stream_calculator : NDArray[np.int64]
+        Length n, the order and the calculator of each position.
+    """
+    start = np.asarray(indptr, dtype=np.int64).tolist()
+    upstream = np.asarray(indices, dtype=np.int64).tolist()
+    calculator = [0 if flag else 1 for flag in np.asarray(minor).tolist()]
+    rank = [1] * len(calculator)
+
+    for node in np.asarray(order, dtype=np.int64).tolist():
+        above = upstream[start[node] : start[node + 1]]
+        if not above:
+            continue
+
+        zeros = sum(1 for u in above if calculator[u] == 0)
+        every = zeros == len(above)
+        counted = [rank[u] for u in above if every or calculator[u] > 0]
+        top = max(counted)
+        if calculator[node] == 0:
+            rank[node] = top
+        elif zeros == 0 and counted.count(top) >= 2:
+            rank[node] = calculator[node] = top + 1
+        elif not every:
+            rank[node] = calculator[node] = top
+        else:
+            rank[node] = top
+            calculator[node] = 0
+
+    return np.asarray(rank, dtype=np.int64), np.asarray(calculator, dtype=np.int64)
