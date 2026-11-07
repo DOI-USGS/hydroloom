@@ -7431,16 +7431,17 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # B-1: length_km missing on 2; 2 keeps 1, 1 above it is missing, 3 and 4
-  # are 0 and 1
+  # S-6, B-1, ROADMAP §4: length_km missing on 2; stops naming 2
+  # (REVIEW_11062026-M6b-run1 item 4), where 1 above it was returned missing
   - id: add_pathlength_missing_length
     function: add_pathlength
     fixture: add_pathlength_missing_length.gpkg
-    columns: [id, toid, pathlength_km]
-    compare: tolerance
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
+    raises: error
+    raises_key: length_missing
 
   # I-6, D-12: a node table split at node 20 into main 2 and minor 3, which
   # rejoin at node 50 above 6; through add_toids() the minor path 3 follows its

@@ -206,10 +206,9 @@ fixtures:
   - id
   - toid
   - length_km
-  exercises: 'length_km missing on 2: 2 keeps its path length 1, 1 above it is missing,
-    3 and 4 are unaffected'
+  exercises: 'length_km missing on 2: add_pathlength stops naming 2 (length_missing)'
   rules:
-  - D-12
+  - S-6
   bytes: 73728
 - file: add_pathlength_terminal_outside.gpkg
   source: synthetic

@@ -55,6 +55,8 @@ add_pathlength.hy_topo <- function(x) {
 
   check_names(x, c(id, toid, length_km), "add_pathlength")
 
+  check_length_missing(x)
+
   orig_order <- select(x, id)
 
   x <- sort_network(st_drop_geometry(x))[rev(seq_len(nrow(x))), ]
@@ -79,4 +81,24 @@ add_pathlength.hy_topo <- function(x) {
   x <- left_join(orig_order, x, by = id)
 
   classify_hy(x)
+}
+
+# Text of remedies.json key length_missing (A-10): every flowline needs a
+# length, named by id in input row order (B-1, S-6), the column as the
+# caller gave it (B-2).
+check_length_missing <- function(x) {
+
+  missing <- is.na(x$length_km)
+  if (!any(missing)) return(invisible(NULL))
+
+  orig_names <- attr(x, "orig_names")
+  column <- names(orig_names)[match(length_km, orig_names)]
+  if (length(column) == 0 || is.na(column)) column <- length_km
+
+  stop("Column ", column, " has no value on these flowlines: ",
+    paste(x$id[missing], collapse = ", "), ". add_pathlength() adds up the ",
+    "length of every flowline downstream to the outlet, so a flowline with no ",
+    "length leaves every flowline upstream of it without a path length. Give ",
+    "each listed flowline a length, then call again.",
+    call. = FALSE)
 }

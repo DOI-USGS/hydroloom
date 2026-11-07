@@ -161,7 +161,9 @@ Changes to behavior:
   the `toid` was `0` or `""`. It converts a node table with `add_toids()`,
   where it stopped with advice to call `add_toids()`. On a flownetwork it
   stops with the representation guidance, where it stopped with
-  "evaluation nested too deeply".
+  "evaluation nested too deeply". It stops on a missing `length_km` value,
+  naming the flowlines by `id`, where it returned a missing path length for
+  every flowline upstream of it.
 - `hy_capabilities()` reports `add_pathlength()` available only on a
   network with `length_km`, which it reads.
 
