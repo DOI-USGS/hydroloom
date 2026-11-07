@@ -712,6 +712,12 @@ fixture(data.frame(id = 1:4, fromnode = c(NA, NA, 20L, 30L),
   "synthetic",
   "node table with no divergence column: flowlines 1 and 2 have no fromnode and join at node 20; a missing fromnode is no node, so dendritic")
 
+fixture(data.frame(id = 1:4, fromnode = c(10L, 20L, 20L, 30L),
+  tonode = c(20L, 30L, 40L, 50L), divergence = NA_integer_),
+  "is_dendritic_node_split_divergence_missing",
+  "synthetic (is_dendritic_node_split with a divergence column holding no value)",
+  "node table whose divergence column is present and all missing: flowlines 2 and 3 share node 20, but the shared-fromnode test is not read where a divergence column is present; dendritic")
+
 # Function fixtures: add_toids (algorithms/add_toids.md) ---------------------
 
 # Flowline 1 splits at node 20 into main path 2 and minor path 3, which

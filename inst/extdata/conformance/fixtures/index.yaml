@@ -2202,6 +2202,20 @@ fixtures:
     20, a divergence shown only by the repeated fromnode; not dendritic'
   rules: []
   bytes: 73728
+- file: is_dendritic_node_split_divergence_missing.gpkg
+  source: synthetic (is_dendritic_node_split with a divergence column holding no value)
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'node table whose divergence column is present and all missing: flowlines
+    2 and 3 share node 20, but the shared-fromnode test is not read where a divergence
+    column is present; dendritic'
+  rules: []
+  bytes: 73728
 - file: is_dendritic_repeated_id.gpkg
   source: synthetic; tests/testthat/test_hy_classes.R
   rows: 3

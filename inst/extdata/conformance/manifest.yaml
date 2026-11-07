@@ -2065,6 +2065,17 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # NHDPlusV2 New Hope with Divergence removed, source names aligned: its 83
+  # divergences show only as a shared FromNode, the nodes above the 83
+  # Divergence 2 rows of new_hope.gpkg; expect FALSE
+  - id: is_dendritic_new_hope_no_divergence
+    function: is_dendritic
+    fixture: new_hope_no_divergence.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # node table, no divergence column, two flowlines leaving node 20;
   # expect FALSE
   - id: is_dendritic_node_split
@@ -2081,6 +2092,17 @@ cases:
     function: is_dendritic
     fixture: is_dendritic_node_split.gpkg
     args: {validate_data: false}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # is_dendritic_node_split with a divergence column holding no value: a
+  # present divergence column turns the shared-fromnode test off, so the
+  # split at node 20 is not read; expect TRUE (captured R behavior)
+  - id: is_dendritic_node_split_divergence_missing
+    function: is_dendritic
+    fixture: is_dendritic_node_split_divergence_missing.gpkg
     compare: exact
     order: exact
     supported_by: [r, python]
