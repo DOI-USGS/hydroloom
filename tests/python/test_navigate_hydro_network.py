@@ -17,6 +17,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import pint
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -25,7 +26,7 @@ from numpydoc.validate import validate
 from shapely.geometry import Point
 
 import hydroloom
-from conformance import DimensionalityError, Quantity, load_manifest, read_fixture
+from conformance import UNITS, load_manifest, read_fixture
 from hydroloom import capabilities, navigate_hydro_network
 from hydroloom._kernels.sequential import navigate_hydro
 from hydroloom.errors import (
@@ -185,7 +186,7 @@ def test_input_not_modified():
     """The input is not modified (A-8)."""
     net = _worked()
     before = net.copy()
-    navigate_hydro_network(net, "5", mode="DD", distance=Quantity(3, "km"))
+    navigate_hydro_network(net, "5", mode="DD", distance=UNITS.Quantity(3, "km"))
 
     pd.testing.assert_frame_equal(net, before)
 
@@ -207,8 +208,8 @@ def test_nhdplus_names_are_read():
     )
 
     for mode in MODES:
-        want = _ids(net, "5", mode, distance=Quantity(3, "km"))
-        got = _ids(nhd, "5", mode, distance=Quantity(3, "km"))
+        want = _ids(net, "5", mode, distance=UNITS.Quantity(3, "km"))
+        got = _ids(nhd, "5", mode, distance=UNITS.Quantity(3, "km"))
         assert got == want
 
 
@@ -283,7 +284,7 @@ def test_distance_invalid_text():
     net = _worked()
     text = msg("distance_invalid")
 
-    bad = (-1, -0.5, np.nan, "3", [1, 2], [], True, Quantity(-1, "km"))
+    bad = (-1, -0.5, np.nan, "3", [1, 2], [], True, UNITS.Quantity(-1, "km"))
     for distance in bad:
         with pytest.raises(HydroloomError) as info:
             navigate_hydro_network(net, "5", mode="DM", distance=distance)
@@ -293,9 +294,9 @@ def test_distance_invalid_text():
 def test_distance_zero_and_infinity_are_numbers():
     """0 and infinity are distances; 0 limits the walk, infinity does not."""
     net = _worked()
-    km = Quantity(1, "km")
-    zero = Quantity(0, "km")
-    huge = Quantity(np.inf, "km")
+    km = UNITS.Quantity(1, "km")
+    zero = UNITS.Quantity(0, "km")
+    huge = UNITS.Quantity(np.inf, "km")
 
     assert _ids(net, "5", "DM", distance=zero) == ["5"]
     assert _ids(net, "5", "DM", distance=huge) == _ids(net, "5", "DM")
@@ -304,8 +305,10 @@ def test_distance_zero_and_infinity_are_numbers():
 
 def test_mass_is_the_unit_librarys_error():
     """A dimension other than length is not a catalog stop (G-3)."""
-    with pytest.raises(DimensionalityError) as info:
-        navigate_hydro_network(_worked(), "5", mode="DM", distance=Quantity(2, "kg"))
+    with pytest.raises(pint.DimensionalityError) as info:
+        navigate_hydro_network(
+            _worked(), "5", mode="DM", distance=UNITS.Quantity(2, "kg")
+        )
 
     assert not isinstance(info.value, HydroloomError)
 
@@ -329,7 +332,7 @@ def test_quantity_and_no_distance_do_not_warn():
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        navigate_hydro_network(net, "5", mode="DD", distance=Quantity(2, "mi"))
+        navigate_hydro_network(net, "5", mode="DD", distance=UNITS.Quantity(2, "mi"))
         navigate_hydro_network(net, "5", mode="DD")
 
 
@@ -349,8 +352,8 @@ def test_units_give_one_result():
     with pytest.warns(UnitsAssumedWarning):
         bare = _ids(net, "5", "DM", distance=km)
 
-    assert bare == _ids(net, "5", "DM", distance=Quantity(km, "km"))
-    assert bare == _ids(net, "5", "DM", distance=Quantity(2, "mi"))
+    assert bare == _ids(net, "5", "DM", distance=UNITS.Quantity(km, "km"))
+    assert bare == _ids(net, "5", "DM", distance=UNITS.Quantity(2, "mi"))
     assert bare == ["5", "4", "3"]
 
 
@@ -375,7 +378,7 @@ def test_columns_required_text():
         missing="length_km",
     )
     with pytest.raises(HydroloomError) as info:
-        navigate_hydro_network(net, "5", mode="UM", distance=Quantity(1, "km"))
+        navigate_hydro_network(net, "5", mode="UM", distance=UNITS.Quantity(1, "km"))
     assert str(info.value) == text
 
 
@@ -419,7 +422,7 @@ def test_missing_value_in_a_column_the_mode_does_not_read():
     with pytest.raises(HydroloomError):
         navigate_hydro_network(net, "3", mode="DD")
     with pytest.raises(HydroloomError):
-        navigate_hydro_network(net, "3", mode="DM", distance=Quantity(1, "km"))
+        navigate_hydro_network(net, "3", mode="DM", distance=UNITS.Quantity(1, "km"))
 
 
 def test_missing_levelpath_value_stops():
@@ -509,7 +512,7 @@ def test_zero_length_start_with_distance_zero():
             "length_km": [0.0, 0.0],
         }
     )
-    zero = Quantity(0, "km")
+    zero = UNITS.Quantity(0, "km")
 
     assert _ids(net, 1, "UM", distance=zero) == ["1", "2"]
     assert _ids(net, 2, "DM", distance=zero) == ["1", "2"]
@@ -660,7 +663,7 @@ def test_walk_matches_the_definition(net, data, mode, distance):
     """The result is the Definition's set, in input row order (Postconditions)."""
     frame, g = net
     start = data.draw(st.integers(0, g["n"] - 1))
-    given_distance = None if distance is None else Quantity(distance, "km")
+    given_distance = None if distance is None else UNITS.Quantity(distance, "km")
 
     out = navigate_hydro_network(
         frame, g["ids"][start], mode=mode, distance=given_distance
@@ -679,7 +682,7 @@ def test_nested_modes_and_distance(net, data, distance):
     frame, g = net
     start = data.draw(st.integers(0, g["n"] - 1))
     sid = g["ids"][start]
-    limit = None if distance is None else Quantity(distance, "km")
+    limit = None if distance is None else UNITS.Quantity(distance, "km")
 
     def run(mode, limit):
         return set(navigate_hydro_network(frame, sid, mode=mode, distance=limit))
@@ -699,7 +702,7 @@ def test_distance_less_than_start_length_is_the_start(net, data, mode):
     short = g["length"][start] - 0.5
 
     out = navigate_hydro_network(
-        frame, g["ids"][start], mode=mode, distance=Quantity(short, "km")
+        frame, g["ids"][start], mode=mode, distance=UNITS.Quantity(short, "km")
     )
 
     assert out.tolist() == [str(g["ids"][start])]
@@ -757,7 +760,7 @@ def test_permuted_rows_give_the_same_identifiers(net, data, mode, distance):
     frame, g = net
     start = data.draw(st.integers(0, g["n"] - 1))
     perm = data.draw(st.permutations(range(len(frame))))
-    limit = None if distance is None else Quantity(distance, "km")
+    limit = None if distance is None else UNITS.Quantity(distance, "km")
     shuffled = frame.iloc[perm].reset_index(drop=True)
 
     one = navigate_hydro_network(frame, g["ids"][start], mode=mode, distance=limit)

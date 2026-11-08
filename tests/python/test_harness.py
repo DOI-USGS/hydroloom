@@ -5,6 +5,7 @@ import re
 
 import numpy as np
 import pandas as pd
+import pint
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -16,6 +17,7 @@ from conformance import (
     Graph,
     assert_layer_equal,
     assert_raises,
+    case_args,
     frame_to_layer,
     graph_to_layer,
     layer_to_frame,
@@ -87,6 +89,19 @@ def _layer_with(function, columns, min_rows=2):
 
 
 # Manifest and expectation files -------------------------------------------
+
+
+def test_case_args_builds_pint_quantity():
+    """A ``{value, unit}`` argument is a pint quantity that converts to km (S-4, G-3)."""
+    km = case_args(_case("navigate_hydro_network_units_km"))["distance"]
+    miles = case_args(_case("navigate_hydro_network_units_miles"))["distance"]
+    mass = case_args(_case("navigate_hydro_network_units_mismatch"))["distance"]
+
+    assert isinstance(km, pint.Quantity)
+    assert km.to("km").magnitude == pytest.approx(3.218688)
+    assert miles.to("km").magnitude == pytest.approx(3.218688)
+    with pytest.raises(pint.DimensionalityError):
+        mass.to("km")
 
 
 def test_every_layer_case_has_its_layer():
