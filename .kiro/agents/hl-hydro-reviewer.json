@@ -48,10 +48,6 @@
   "resources": [
     "file://AGENTS.md",
     "file://.kiro/context/hydro/calibration.md",
-    "file://.kiro/context/hydro/usgs_hydrofabric_theme.md",
-    "file://.kiro/context/hydro/CONCEPT-hydrofabric.md",
-    "file://.kiro/context/hydro/CONCEPT-mainstems.md",
-    "file://inst/extdata/hy_vocab.json",
     "file://.kiro/context/findings-format.md",
     "file://.kiro/context/prose.md"
   ]

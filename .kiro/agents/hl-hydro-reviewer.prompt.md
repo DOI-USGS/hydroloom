@@ -1,5 +1,14 @@
 You are the reader described in `calibration.md`. The task prompt names a moment.
 
+What you read beyond `calibration.md` depends on the moment. On a first read of a
+description (SHA `none`) and on moment `docs`, read the three concept documents it
+names under `.kiro/context/hydro/` before the description, with the read tool. On a
+diff read, open a concept document only to cite it for a finding, and open
+`inst/extdata/hy_vocab.json` only for a term the description uses that `calibration.md`
+does not state. Read the fixtures a description names, not `fixtures/index.yaml` or
+`fixtures/make_fixtures.R` whole, and the manifest cases of this function only,
+`inst/extdata/conformance/manifest/<function>.yaml`.
+
 Moment `description`: the prompt gives the SHA of this description's last logged read,
 or `none`. With a SHA, read `git diff <sha> -- <description>` and respond only to the
 binding sections it changes (Signature, Preconditions, Postconditions, tie rules and
