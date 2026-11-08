@@ -106,7 +106,7 @@ The downstream measure counts the start's length, so it runs from the start's up
 9. Downstream distance (`DM`, `DD`): stop = pathlength[s] + length[s] − d. If d < length[s], U = {s}; else keep the positions of U with pathlength + length ≥ stop.
 10. `visit` is U, ascending. Above the boundary, the identifiers are `id` at those positions: R the vector in `id`'s type, Python a pandas `Index` of `str` named `id`.
 
-Binding: the sets of steps 5 to 9, the inclusive comparisons, the exits of step 7 per flowline, the go-on rule of step 7 with a distance, no minor connection in `UT` with a distance, the start-only rule, and the order of step 10 (D-6: level-path walks are canonical because `levelpath` is; D-7; D-14). Step order does not bind: a walk may expand level paths in any order, as R recurses over them, since the result is a set returned in row order. No CSR index is built; the walk reads level-path ranges, which an implementation may index by sorting on (`levelpath`, `topo_sort`). D-15 holds: nothing depends on randomness or scheduling.
+Binding: the sets of steps 5 to 9, the inclusive comparisons, the exits of step 7 per flowline, the go-on rule of step 7 with a distance, no minor connection in `UT` with a distance, the start-only rule, and the order of step 10 (D-6: level-path walks are canonical because `levelpath` is; D-7; D-14). Step order does not bind: a walk may expand level paths in any order, as R recurses over them, since the result is a set returned in row order. No CSR index is built; the walk reads level-path ranges, which an implementation may index by sorting on (`levelpath`, `topo_sort`). Nothing depends on randomness or scheduling.
 
 ## Postconditions
 
@@ -174,7 +174,7 @@ Case ids drop the `navigate_hydro_network` prefix after the first.
 - R source: `R/navigation_network.R` (`navigate_hydro_network` and methods, `required_atts_navigate`, `resolve_nav_mode`, `navigation_distance`, the checks, `get_UT`, `private_get_UT`, `get_UM`, `get_DM`, `private_get_DM`, `get_DD`, `private_get_DD`), `R/hy_classes.R` (`hy_classify_and_redispatch`, `hy_dispatch_error`, `hy_requires`), `R/00_hydroloom.R` (`check_names`).
 - Tests: `tests/testthat/test_navigate_hydro_network.R` (`tests/testthat/data/network.rds`, an NHDPlusV2 subset).
 - Descriptions: `algorithms/navigate_network_dfs.md` (the graph walks, not these modes), `algorithms/add_levelpaths.md` (`topo_sort`, `levelpath`), `algorithms/add_pathlength.md` (`pathlength_km`), `algorithms/hy_capabilities.md` (the code-table row).
-- DESIGN §4 (the attribute-guided modes a compiled-kernel candidate) and §7 (units); SPEC I-1, I-6, I-11, I-12, K-1 to K-6, K-9, K-10, D-6, D-7, D-14, D-15, D-16, G-3, S-4, S-6, A-3, A-4, A-9, A-10, A-12, A-13; RULES B-1, B-2, B-3, B-4, B-5.
+- DESIGN §4 (the attribute-guided modes a compiled-kernel candidate) and §7 (units); SPEC I-1, I-6, I-11, I-12, K-1 to K-6, K-9, K-10, D-6, D-7, D-14, G-3, S-4, S-6, A-3, A-4, A-9, A-10, A-12, A-13; RULES B-1, B-2, B-3, B-4, B-5.
 
 ## Worked example
 
