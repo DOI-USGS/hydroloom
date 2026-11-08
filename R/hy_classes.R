@@ -829,7 +829,7 @@ hy_requires <- local({
     check_hy_graph          = topo(fn_topo),
     get_bridge_flowlines    = list(pattern = fn_topo, columns = character(),
       via = c(hy_node = "to_flownetwork")),
-    navigate_hydro_network  = topo(),
+    navigate_hydro_network  = none(c("hy_topo", "hy_node", "hy"), c("topo_sort", "levelpath")),
     add_pfafstetter         = topo(columns = c("topo_sort", "levelpath", "total_da_sqkm")),
     add_streamlevel         = topo(fn_topo, columns = "levelpath"),
 

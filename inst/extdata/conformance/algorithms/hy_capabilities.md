@@ -97,7 +97,7 @@ phase-1 entry is its description's `requires` (D3-42); the other entries keep hy
 | `accumulate_downstream` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `check_hy_graph` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `get_bridge_flowlines` | hy_topo, hy_flownetwork | | hy_node: `to_flownetwork` |
-| `navigate_hydro_network` | hy_topo | | hy_node: `add_toids` |
+| `navigate_hydro_network` | hy_topo, hy_node, hy | `topo_sort`, `levelpath` | |
 | `add_pfafstetter` | hy_topo | `topo_sort`, `levelpath`, `total_da_sqkm` | hy_node: `add_toids` |
 | `add_streamlevel` | hy_topo, hy_flownetwork | `levelpath` | hy_node: `add_toids` |
 | `add_divergence` | hy_node | | hy_topo, hy_flownetwork: `make_node_topology` |
@@ -120,7 +120,12 @@ For a function `f` and input with representation `r`:
 
 - `f` is directly callable when `r` satisfies `f`'s pattern and every column in `f`'s
   `columns` is present. `hy_leveled` satisfies `hy_topo` (A-3). A pattern of `any` is
-  satisfied by every input, including one with no representation.
+  satisfied by every input, including one with no representation. A pattern of `hy` is
+  satisfied by the plain `hy` representation, a table `hy()` names but cannot place in
+  the other four. R's `inherits()` also matches `hy_topo`, `hy_leveled`, and `hy_node`,
+  which inherit from `hy`, and Python's does not, so a pattern that lists `hy` lists
+  `hy_topo` and `hy_node` too and both languages agree. No pattern of `hy` is satisfied
+  by a `hy_flownetwork`.
 - `via` is the entry of `f`'s via map for `r` (with the same subsumption) when `f` is not
   directly callable, and `""` otherwise or when the map has no entry for `r`. The via
   entry is reported without testing `f`'s columns.
@@ -207,11 +212,12 @@ only the rows its `@requires` registry holds (B-4).
   `hy_capabilities_duplicated_id_python` on `hy_duplicated_id.gpkg`.
 - Real NextGen table (`sort_network_dups_distinct.gpkg`, which is
   `sort_network_dups.gpkg` with its three repeated (`id`, `toid`) pairs removed): every
-  `id` is unique, so `hy()` stamps `hy_topo`. Twelve rows are available, and
+  `id` is unique, so `hy()` stamps `hy_topo`. Eleven rows are available, and
   `add_divergence`, `add_return_divergence`, and `subset_network` have
-  `via = "make_node_topology"`; with `include_conversions = TRUE` (R only) fifteen are
+  `via = "make_node_topology"`; with `include_conversions = TRUE` (R only) fourteen are
   available. `add_toids` has `via = ""`, since the table has `toid`, and `add_pathlength`
-  is not available, since it has no `length_km`. Cases
+  is not available, since it has no `length_km`, nor `navigate_hydro_network`, since it
+  has no `levelpath`. Cases
   `hy_capabilities_sort_network_dups` and
   `hy_capabilities_sort_network_dups_conversions` (D3-57, D3-210).
 - Node table without a `divergence` column (`divergence_no_attribute.gpkg`):
@@ -342,3 +348,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
 - 2026-11-07, suite 0.1.0, M6b run 4 unit 6 (A-4, BACKLOG M6 code-table row, D3-70; RULES B-1, P-2): the `add_return_divergence` row is `algorithms/add_return_divergence.md`'s `requires`, unchanged (`hy_node` with `divergence`, via `hy_topo, hy_flownetwork: make_node_topology`). The Definition sentence on `FALSE` rows names `add_return_divergence` beside `add_divergence` and `subset_network` on a flownetwork carrying `fromnode`/`tonode`, which it now reads natively. No layer changes.
 - 2026-11-07, suite 0.1.0, M6b run 5 unit 4 (A-4, BACKLOG M6 code-table row, D3-33, D3-70, hy_capabilities H-08; RULES P-2): the `add_pfafstetter` row is `algorithms/add_pfafstetter.md`'s `requires`, the `hy_topo` pattern with `topo_sort`, `levelpath`, and `total_da_sqkm` and `hy_node: add_toids`, in place of 1.3.0's `hy_leveled` with no columns. The Worked example's table has no `total_da_sqkm`, so fourteen rows are available, and seventeen with `include_conversions = TRUE`. Eleven R layers change in the `add_pfafstetter` row only: `available` on the leveled, `new_hope` topo, and three conversions cases, `via` on the node-table cases. No binding section changes.
 - 2026-11-08, suite 0.1.0, M6c run 1 unit 2 (A-4, BACKLOG M6 code-table row, D3-70; RULES P-2): the `accumulate_downstream` row is `algorithms/accumulate_downstream.md`'s `requires`, the `hy_topo` and `hy_flownetwork` patterns with `hy_node: add_toids`, since R runs a flownetwork. The `hy_flownetwork` Postcondition and the Divergence Edge case (ten rows) are restated to match, and the Definition no longer lists the 1.3.0 entry among the `FALSE` rows that run. One R layer changes, `hy_capabilities_duplicated_id`, in the `accumulate_downstream` row only.
+- 2026-11-08, suite 0.1.0, M6c run 1 unit 4 (A-4, BACKLOG M6 code-table row, D3-70; RULES P-2): the `navigate_hydro_network` row is `algorithms/navigate_hydro_network.md`'s `requires`, the `hy_topo`, `hy_node`, and `hy` patterns with `topo_sort` and `levelpath` and no via, in place of 1.3.0's `hy_topo` with no columns and `hy_node: add_toids`, since the walk reads attributes, not `toid`, and runs on a node table or a plain `hy` table that carries them. Definition states the `hy` pattern; the NextGen Edge case's counts become eleven and fourteen. R layers regenerated: the 19 `hy_capabilities` cases whose input is `hy_topo` without `levelpath`, or a node table (`navigate_hydro_network` now available on New Hope as read and `via` `""` elsewhere). The Python-generated layers move when Python registers the function (unit 5).

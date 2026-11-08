@@ -382,8 +382,10 @@ Changes to behavior:
 - `navigate_hydro_network()` stops with the `add_levelpaths()` guidance on
   a flownetwork, where it recursed until R stopped; it runs on any table
   with one row per `id`, `topo_sort`, and `levelpath`, and names the
-  other columns a mode needs when they are absent. Called with `mode`
-  alone, it lists the columns the mode reads again.
+  other columns a mode needs when they are absent. `hy_capabilities()`
+  reports it available on such a table, a node table included, and not on
+  one without `levelpath`. Called with `mode` alone, it lists the columns
+  the mode reads again.
 
 hydroloom 1.3.0
 ==========
