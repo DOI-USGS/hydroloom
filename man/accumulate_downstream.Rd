@@ -44,8 +44,7 @@ given a variable, accumulate according to network topology.
 See details for additional information.
 }
 \details{
-Required attributes: \code{id} and \code{toid}, or \code{id}, \code{fromnode}, and \code{tonode};
-\code{divergence} where flow splits.
+Required attributes: \code{id} and \code{toid}, or \code{id}, \code{fromnode}, and \code{tonode}; \code{divergence} where flow splits.
 
 Conditionally: \code{divergence_fraction}
 (if divergence apportioned routing is desired).

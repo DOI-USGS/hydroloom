@@ -9,8 +9,7 @@
 #' @param quiet logical if TRUE, no message or progress bar is shown.
 #' @details
 #'
-#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`;
-#' `divergence` where flow splits.
+#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`; `divergence` where flow splits.
 #'
 #' Conditionally: `divergence_fraction`
 #' (if divergence apportioned routing is desired).
@@ -146,8 +145,9 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
     required_atts <- c(required_atts, divergence)
     error_context <- "accumulate_downstream for a non-dendritic network"
 
-    if (divergence_fraction %in% names(net) && !total)
+    if (divergence_fraction %in% names(net) && !total) {
       required_atts <- c(required_atts, divergence_fraction)
+    }
 
   } else {
 
@@ -365,17 +365,19 @@ check_accumulate_values <- function(x, cols, orig_names) {
 
   for (col in cols) {
     missing <- is.na(x[[col]])
-    if (any(missing))
+    if (any(missing)) {
       stop_accumulate_value_missing(accumulate_column_name(col, orig_names),
         unique(ids[missing]))
+    }
   }
 
   for (col in cols) {
     pairs <- unique(data.frame(id = ids, value = x[[col]]))
     bad <- unique(pairs$id[duplicated(pairs$id)])
-    if (length(bad))
+    if (length(bad)) {
       stop_accumulate_value_inconsistent(accumulate_column_name(col, orig_names),
         unique(ids[ids %in% bad]))
+    }
   }
 
   invisible(NULL)
@@ -386,9 +388,10 @@ stop_accumulate_value_missing <- function(column, ids) {
 
   stop("Column ", column, " has no value on these flowlines: ",
     paste(ids, collapse = ", "), ". accumulate_downstream() carries each ",
-    "flowline's value, apportioned by divergence and divergence_fraction ",
-    "where flow splits, into every flowline downstream of it, so a flowline ",
-    "with no value leaves every flowline downstream of it without a total. ",
+    "flowline's value of var into the flowlines downstream of it; with ",
+    "total = FALSE, divergence and divergence_fraction decide how a split ",
+    "divides that value. A flowline with no value in the column leaves ",
+    "every flowline downstream of it without a total. ",
     "Give each listed flowline a value in the column, then call again.",
     call. = FALSE)
 }

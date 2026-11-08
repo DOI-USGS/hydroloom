@@ -144,7 +144,7 @@
     },
     "accumulate_value_missing": {
       "kind": "error",
-      "message": "Column {column} has no value on these flowlines: {rows}. accumulate_downstream() carries each flowline's value, apportioned by divergence and divergence_fraction where flow splits, into every flowline downstream of it, so a flowline with no value leaves every flowline downstream of it without a total. Give each listed flowline a value in the column, then call again.",
+      "message": "Column {column} has no value on these flowlines: {rows}. accumulate_downstream() carries each flowline's value of var into the flowlines downstream of it; with total = FALSE, divergence and divergence_fraction decide how a split divides that value. A flowline with no value in the column leaves every flowline downstream of it without a total. Give each listed flowline a value in the column, then call again.",
       "placeholders": {
         "column": "the first column read with a missing value, in the order var, divergence, divergence_fraction, as the caller named it",
         "rows": "the ids of the flowlines with no value in that column, each once, in the order of each one's first row in the input"
@@ -155,7 +155,7 @@
       "raised_by": ["accumulate_downstream"],
       "languages": ["r", "python"],
       "r_text": [
-        "Column <column> has no value on these flowlines: <rows>. accumulate_downstream() carries each flowline's value, apportioned by divergence and divergence_fraction where flow splits, into every flowline downstream of it, so a flowline with no value leaves every flowline downstream of it without a total. Give each listed flowline a value in the column, then call again."
+        "Column <column> has no value on these flowlines: <rows>. accumulate_downstream() carries each flowline's value of var into the flowlines downstream of it; with total = FALSE, divergence and divergence_fraction decide how a split divides that value. A flowline with no value in the column leaves every flowline downstream of it without a total. Give each listed flowline a value in the column, then call again."
       ],
       "python_class": "HydroloomError"
     },

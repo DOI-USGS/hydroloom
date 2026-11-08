@@ -341,16 +341,16 @@ Changes to behavior:
   with `topo_sort`, `levelpath`, and `total_da_sqkm`, and through
   `add_toids()` on a node table, where it reported it available on any
   `hy_leveled`, with or without a drainage area, and on no `hy_topo`.
-- `accumulate_downstream()` stops on a missing value in `var`, naming the
+- `accumulate_downstream()` stops on a missing value in `var`, listing the
   flowlines by `id`, where it warned and returned missing totals; on a
   network where flow splits it stops the same way on a missing
   `divergence`, and on a missing `divergence_fraction` with
   `total = FALSE`. It stops when the rows of one flowline disagree in a
   column it reads, where it returned more values than input rows. Error
   text comes from the shared remedies catalog.
-- `accumulate_downstream(total = TRUE)` names by `id` the flowlines whose
-  junction points cannot be placed, where it named their positions in a
-  sorted working table, and no longer reads `divergence_fraction`.
+- `accumulate_downstream(total = TRUE)` lists by `id` the flowlines whose
+  junction points cannot be placed, where it gave their positions in a
+  sorted working table.
 - `accumulate_downstream()` returns a double vector, `numeric(0)` on zero
   rows, where it returned an integer vector for an integer `var` with
   `total = TRUE` or on a network of headwaters, and `NULL` on zero rows. A
