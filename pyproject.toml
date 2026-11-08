@@ -196,6 +196,7 @@ bench = { cmd = "python benchmarks/run_bench.py", depends-on = ["install"] }
 [tool.pixi.feature.dev.dependencies]
 pytest = "*"
 hypothesis = "*"
+pint = "*"
 import-linter = "*"
 ruff = "*"
 mypy = "*"
