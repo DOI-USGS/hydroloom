@@ -913,3 +913,24 @@ The implementer's shell was denied for the whole unit, so its edits were unverif
 | ST-05 | verify | harness S-7 (steering `tests/python/**`) | About 34 inline `.tolist() == [...]` expectations on computed values; the shape matches `test_add_divergence.py` (32). | Not applied (recorded). | record |
 
 Second review: not required (the description names no kernel; `return_flags` is language-local)
+
+### REVIEW_11072026-M6b-run4 dispositions and citations (run 5 unit 1) — 2026-11-07 — suite-v0.1.0
+
+No reader round: no binding section changed (kickoff `dev/milestones/kickoffs/M6b-run-5.md`).
+
+Diff `aad2b40`..`01ceb77` · commits `f97e4d1` (rules) `683e9e0` (Log cells) `01ceb77` (descriptions) · Assisted-by `general-task-execution (claude-opus-5.5)` · effort high · builder `general-task-execution`
+Rounds 1 review, no fix round · verdict APPROVED · reviewers `hl-style-reviewer`
+Findings `.kiro/workflow-output/M6b-run-5/unit-1/` (`style.md`; builder notes in `builder.md`; not committed; this table is the record)
+
+RULES P-2 gains the line of REVIEW_11072026-M6b-run4 item 2 (`f97e4d1`), dated 2026-11-07, with the item added to its `From:` entry. Ten Log cells fill (`683e9e0`): nine read `P-2` (B-01, B-04, B-05 of run 3 unit 1; B-10 of unit 2; B-05, B-07, B-08 of unit 4; B-14 and B-24 of `add_return_divergence`) and B-15 reads `see REVIEW_11072026-M6b-run4`. The rows sat one line below the kickoff's numbers because the kickoff commit added a Plan line. `add_streamorder.md` and `add_pathlength.md` change in References only (`01ceb77`) and each gains one Changes line ending "No binding change." `test-conformance-schema.R` passes (47) and `test-conformance-remedies.R` passes (370); `pixi run lint` and `pixi run test` pass (3280 passed, 102 skipped).
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | verify | none | `add_streamorder.md:140`: "This is the source of the step 6 rule (Definition)." now follows the new EROM caveat 2 clause, but the step 6 rule comes from Appendix A step 10, so "This" can read as the caveat. | Not applied (recorded). | record |
+| S-02 | verify | none | `add_streamorder.md:140`: the References bullet runs past 150 words in one semicolon chain (prose Shape); the added clause is about 50 words and follows the chain's form. | Not applied (recorded). | record |
+| S-03 | verify | none | The kickoff and REVIEW_11072026-M6b-run4 item 2 name the Log rows by line number (696 to 880); at `01ceb77` they sit one line lower. The rows named by id match the ten rows changed. | Not applied (recorded). | record |
+| B-01 | — | none | Builder call: in `add_streamorder.md` the uncited clause "the check that `StreamOrde` equals `StreamCalc` on main paths" is replaced by the EROM caveat 2 citation in the same NHDPlusV2 User Guide bullet. | Applied (`01ceb77`). | P-2 |
+| B-02 | — | none | Builder call: in `add_pathlength.md` "`PathLength` as the x-axis of a river profile" is replaced by the "Example 3: Profile Plots" (Figure 19) citation in the same bullet; "x-axis" becomes "axis" as the review file words it. | Applied (`01ceb77`). | P-2 |
+| B-03 | — | none | Builder call: each description gains a Changes line after the run 4 unit 1 References-only lines ("No binding change."). | Applied (`01ceb77`). | P-2 |
+
+Second review: not required
