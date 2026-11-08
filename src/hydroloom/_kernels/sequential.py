@@ -11,7 +11,10 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["dfs_paths", "find_bridges", "level_paths"]
+__all__ = ["dfs_paths", "find_bridges", "level_paths", "pfafstetter"]
+
+# The most tributaries that split a unit (add_pfafstetter.md Algorithm step 6).
+_SPLIT = 4
 
 # The stack entry that marks a break (navigate_network_dfs.md Algorithm step 6,
 # K-4: -1, never 0).
@@ -281,3 +284,140 @@ def level_paths(
         outlet[front] = origin
 
     return outlet
+
+
+def pfafstetter(
+    indptr: NDArray[np.int64],
+    indices: NDArray[np.int64],
+    outlet: NDArray[np.int64],
+    topo_sort: NDArray[np.int64],
+    area: NDArray[np.float64],
+    id_rank: NDArray[np.int64],
+    max_level: int,
+) -> NDArray[np.int64]:
+    """Return the Pfafstetter codes of every position at every level.
+
+    add_pfafstetter.md Signature and Algorithm steps 5 to 10. Each terminal
+    position starts a level-1 unit whose main river is its level path. A unit
+    is split at the four tributaries of its main river with the largest
+    ``area`` (smallest ``id_rank`` first among equal areas, compared exactly),
+    numbered upstream by the ``topo_sort`` of the flowline each enters, then
+    by their own ``topo_sort``, then by ``id_rank``. The children are the
+    tributary basins (digits 2, 4, 6, 8, the tributary's level path) and the
+    interbasins of the main river between them (digits 1, 3, 5, 7, 9); a
+    tributary that is a basin at a coarser level is no tributary. A unit with
+    no tributary takes digit 1 at every finer level. A position the walk does
+    not reach takes the codes of the first coded position downstream.
+
+    Parameters
+    ----------
+    indptr, indices : NDArray[np.int64]
+        The upstream graph in CSR: the range of position ``i`` holds the
+        positions whose downstream flowline is ``i``. Order within a range
+        does not bind.
+    outlet : NDArray[np.int64]
+        Length n, the position of the outlet of each position's level path
+        (the shape ``level_paths`` returns).
+    topo_sort : NDArray[np.int64]
+        Length n, increasing upstream along a level path.
+    area : NDArray[np.float64]
+        Length n, no missing value.
+    id_rank : NDArray[np.int64]
+        Length n, the 0-based rank of each identifier in byte order, all
+        distinct.
+    max_level : int
+        The number of levels, at least 1.
+
+    Returns
+    -------
+    codes : NDArray[np.int64]
+        Shape (n, ``max_level``); ``codes[i, k - 1]`` is the level-k code of
+        position ``i``. A position on a cycle, which no terminal reaches,
+        holds -1 (K-4).
+    """
+    ptr = np.asarray(indptr, dtype=np.int64)
+    members_of = np.asarray(indices, dtype=np.int64)
+    path_of = np.asarray(outlet, dtype=np.int64)
+    topo = np.asarray(topo_sort, dtype=np.int64)
+    size = np.asarray(area, dtype=np.float64)
+    rank = np.asarray(id_rank, dtype=np.int64)
+    n = len(ptr) - 1
+    codes = np.full((n, max_level), -1, dtype=np.int64)
+    if n == 0:
+        return codes
+
+    # Downstream position, -1 at a terminal (K-4).
+    down = np.full(n, -1, dtype=np.int64)
+    down[members_of] = np.repeat(np.arange(n, dtype=np.int64), np.diff(ptr))
+
+    # The positions of each level path, found by the outlet they share.
+    by_path = np.argsort(path_of, kind="stable")
+    sorted_paths = path_of[by_path]
+
+    def path(position: int) -> NDArray[np.int64]:
+        key = path_of[position]
+        lo = np.searchsorted(sorted_paths, key, side="left")
+        hi = np.searchsorted(sorted_paths, key, side="right")
+        found: NDArray[np.int64] = by_path[lo:hi]
+
+        return found
+
+    terminals = np.flatnonzero(down < 0)
+    is_basin = np.zeros(n, dtype=bool)
+
+    # Level by level; a unit is its code and the positions of its main river.
+    units = [(0, path(int(o))) for o in terminals]
+    for level in range(1, max_level + 1):
+        children: list[tuple[int, NDArray[np.int64]]] = []
+        for code, river in units:
+            # Step 6: the level-path outlets entering the main river, other
+            # than the basins of a coarser level.
+            tributaries = [
+                int(j)
+                for i in river.tolist()
+                for j in members_of[ptr[i] : ptr[i + 1]].tolist()
+                if path_of[j] != path_of[i] and not is_basin[j]
+            ]
+            if not tributaries:
+                # Step 8: not split; digit 1 at this and every finer level.
+                for k in range(level, max_level + 1):
+                    width = k - level + 1
+                    codes[river, k - 1] = code * 10**width + (10**width - 1) // 9
+                continue
+
+            chosen = np.asarray(tributaries, dtype=np.int64)
+            chosen = chosen[np.lexsort((rank[chosen], -size[chosen]))][:_SPLIT]
+            chosen = chosen[
+                np.lexsort((rank[chosen], topo[chosen], topo[down[chosen]]))
+            ]
+            bounds = topo[down[chosen]]
+
+            # Step 7: interbasins by the entering flowline's topo_sort.
+            digit = 2 * np.searchsorted(bounds, topo[river], side="left") + 1
+            for d in np.unique(digit).tolist():
+                part = river[digit == d]
+                child = 10 * code + d
+                codes[part, level - 1] = child
+                children.append((child, part))
+
+            # Step 7 and 9: a basin is the tributary's level path; it takes
+            # the leading digits of its code at the coarser levels.
+            for number, t in enumerate(chosen.tolist(), start=1):
+                part = path(t)
+                is_basin[part] = True
+                child = 10 * code + 2 * number
+                for j in range(level):
+                    codes[part, level - 1 - j] = child // 10**j
+                children.append((child, part))
+        units = children if level < max_level else []
+
+    # Step 10: a position the walk did not code takes the codes of the
+    # position it drains to, filled downstream before upstream.
+    queue = terminals.tolist()
+    for i in queue:
+        for j in members_of[ptr[i] : ptr[i + 1]].tolist():
+            if codes[j, 0] < 0:
+                codes[j] = codes[i]
+            queue.append(j)
+
+    return codes

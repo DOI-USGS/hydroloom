@@ -1678,6 +1678,144 @@ def add_levelpaths(
     return _hy_reverse(out, names)
 
 
+def _pfafstetter_columns(
+    net: pd.DataFrame, labels: dict[str, str]
+) -> dict[str, NDArray[Any]]:
+    """Check the three columns the codes read and return them as arrays.
+
+    add_pfafstetter.md Algorithm step 2: the drainage area column, then a
+    missing value in ``topo_sort``, ``levelpath``, ``total_da_sqkm``, in that
+    order, the first one that has one named as the caller gave it.
+    """
+    if "total_da_sqkm" not in net.columns:
+        raise HydroloomError(msg("drainage_area_required"))
+
+    topo = _numbers(net["topo_sort"])
+    level = net["levelpath"].to_numpy(dtype=object)
+    area = _numbers(net["total_da_sqkm"])
+    gaps = {
+        "topo_sort": np.isnan(topo),
+        "levelpath": np.asarray(pd.isna(level), dtype=bool),
+        "total_da_sqkm": np.isnan(area),
+    }
+    for column, gap in gaps.items():
+        if gap.any():
+            rows = _join(_first_rows(net, gap))
+            raise HydroloomError(
+                msg("pfafstetter_value_missing", column=labels[column], rows=rows)
+            )
+
+    return {"topo_sort": topo, "levelpath": level, "total_da_sqkm": area}
+
+
+def _add_pfafstetter_impl(
+    net: pd.DataFrame, *, max_level: int, labels: dict[str, str]
+) -> pd.DataFrame:
+    """Add the Pfafstetter code columns to a topo frame (add_pfafstetter.md).
+
+    Rows stay in input order (D-14). The codes are ``float64`` (Signature); an
+    input column of a code name is replaced in its place (B-4).
+    """
+    values = _pfafstetter_columns(net, labels)
+    n = len(net)
+    if n == 0:
+        codes = np.zeros((0, max_level), dtype=np.int64)
+    else:
+        # Step 4: dense positions, the upstream CSR, the level path outlets
+        # and the byte rank of each id.
+        ids = net["id"].to_numpy(dtype=object)
+        rank = _byte_rank(ids)
+        down = pd.Index(ids).get_indexer(net["toid"]).astype(np.int64)
+        inside = down >= 0
+        indptr, indices, _ = csr.from_edges(
+            down[inside], np.flatnonzero(inside).astype(np.int64), n, rank
+        )
+        topo = values["topo_sort"].astype(np.int64)
+        path, _ = pd.factorize(values["levelpath"])
+        path = path.astype(np.int64)
+        order = np.lexsort((topo, path))
+        first = np.ones(n, dtype=bool)
+        first[1:] = path[order][1:] != path[order][:-1]
+        outlet = order[first][path]
+
+        # Step 5.
+        codes = sequential.pfafstetter(
+            indptr, indices, outlet, topo, values["total_da_sqkm"], rank, max_level
+        )
+
+    out = net
+    for level in range(1, max_level + 1):
+        column = pd.Series(codes[:, level - 1], index=out.index, dtype=np.float64)
+        out = _put_column(out, f"pf_level_{level}", column)
+
+    return out
+
+
+@requires(
+    Representation.TOPO,
+    convert={Representation.NODE: _node_to_topo},
+    columns=["topo_sort", "levelpath", "total_da_sqkm"],
+    via={Representation.NODE: "add_toids"},
+)
+@doc("add_pfafstetter")
+def add_pfafstetter(network: pd.DataFrame, *, max_level: int = 2) -> pd.DataFrame:
+    """Add Pfafstetter codes.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_pfafstetter
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3, 4],
+    ...         "toid": [0, 1, 2, 2],
+    ...         "topo_sort": [1, 2, 3, 4],
+    ...         "levelpath": [1, 1, 1, 4],
+    ...         "total_da_sqkm": [10.0, 9.0, 5.0, 3.0],
+    ...     }
+    ... )
+    >>> out = add_pfafstetter(net, max_level=2)
+    >>> out["pf_level_1"].tolist()
+    [1.0, 1.0, 3.0, 2.0]
+    >>> out["pf_level_2"].tolist()
+    [11.0, 11.0, 31.0, 21.0]
+    """
+    if (
+        isinstance(max_level, bool)
+        or not isinstance(max_level, int | np.integer)
+        or max_level < 1
+    ):
+        raise HydroloomError(msg("max_level_invalid"))
+
+    df, names = _as_hy(network)
+    current = _classify(df)
+    # A hy table and a flownetwork have no single downstream flowline to
+    # follow; a table without the pair add_levelpaths returns has no river.
+    if (
+        current in (Representation.HY, Representation.FLOWNETWORK)
+        or "topo_sort" not in df.columns
+        or "levelpath" not in df.columns
+    ):
+        raise RepresentationError(
+            msg("needs_leveled", function="add_pfafstetter", current=current.value)
+        )
+
+    # The stops give a column as the caller named it.
+    labels = {
+        column: next((k for k, v in names.items() if v == column), column)
+        for column in ("topo_sort", "levelpath", "total_da_sqkm")
+    }
+    native = {Representation.TOPO: _add_pfafstetter_impl}
+    out: pd.DataFrame = _route(
+        df, add_pfafstetter, native, max_level=int(max_level), labels=labels
+    )
+    if "toid" not in df.columns:
+        # The toid a node table's conversion built is not returned (B-2).
+        out = out.drop(columns="toid")
+
+    return _hy_reverse(out, names)
+
+
 def _add_pathlength_impl(
     net: pd.DataFrame, *, length_label: str = "length_km"
 ) -> pd.DataFrame:
