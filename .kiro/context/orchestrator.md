@@ -69,6 +69,18 @@ user-visible behavior change nothing names (RULES B-3). Never push.
 - A reviewer brief names a commit SHA that git has already returned. No reviewer is
   dispatched on a working tree, and the ledger records a SHA only after the commit
   returns it.
+- A fix round runs only on a REVISE verdict. On APPROVED, a `should` row is recorded
+  `record` like a `verify` row, and the orchestrator lists it in the brief of the next
+  unit that edits the function, where it is applied or answered in the response
+  column. A `verify` row never opens a fix round.
+- `hl-style-reviewer` runs on a function's first Python unit. A follow-up Python unit,
+  one that changes a rule or a stop in an existing port, gets `hl-spec-reviewer` alone;
+  its lint gate stands in for the idiom read.
+- A sub-agent reads the files its brief names and the parts of the suite that belong
+  to its function: `manifest/<function>.yaml`, the fixtures the description names, and
+  the Log entries of its unit. It does not open `manifest.yaml`'s full case list,
+  `fixtures/index.yaml`, or a milestone record whole; the brief carries the lines it
+  needs.
 - Expectation layers a Python generator writes under `inst/extdata/conformance/expected/`
   are staged and committed by the unit's description-side builder, never by
   `hl-implementer`, whose profile cannot `git add inst/`. The kickoff's "Who does what"
@@ -92,6 +104,12 @@ user-visible behavior change nothing names (RULES B-3). Never push.
   the review item names the cell.
 - The ledger `.kiro/workflow-output/<run>/state.md` holds one line per unit: status,
   commit SHA, decision ids. On restart, read it and `git log --oneline -20` first.
+- The record is one `dev/milestones/M6<letter>.md` per function group (ROADMAP M6
+  Record). A group's record opens with its first kickoff, holding `## Summary`,
+  `## Plan` and `## Log`; the earlier group's record is not read again except for a
+  cell a review file names. The attributes group through `add_return_divergence` is
+  `M6b.md`; `add_pfafstetter`, `accumulate_downstream` and `navigate_hydro_network`
+  are `M6c.md`.
 - Sub-agent output goes under `.kiro/workflow-output/<run>/<unit>/`; a final message is at
   most 15 lines; test and check output reaches the orchestrator through filters only.
 
