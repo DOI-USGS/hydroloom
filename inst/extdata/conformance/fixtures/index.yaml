@@ -804,9 +804,9 @@ fixtures:
   - fromnode
   - tonode
   - divergence
-  exercises: 'splits with two minor paths: one return per split, the most upstream
-    where the minor paths rejoin the main path at two junctions, and none where two
-    minor paths meet each other'
+  exercises: 'splits with two minor paths: every return is marked, both junctions
+    where the minor paths rejoin the main path and the junction where two minor
+    paths meet each other'
   rules: []
   bytes: 73728
 - file: add_return_divergence_minor_terminal.gpkg
@@ -820,6 +820,20 @@ fixtures:
   - divergence
   exercises: 'a minor path that ends at a terminal and never rejoins: every flowline
     0'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_minor_tributary.gpkg
+  source: synthetic
+  rows: 7
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a minor path joined by a tributary before it returns: the tributary
+    junction is not a return, and the junction where the joined path meets the main
+    path is'
   rules: []
   bytes: 73728
 - file: add_return_divergence_no_topology.gpkg
@@ -842,9 +856,8 @@ fixtures:
   - tonode
   - divergence
   exercises: 'a minor path that rejoins the main path''s flowlines on two branches
-    below a later split: the candidate with the larger topo_sort is the return'
-  rules:
-  - D-4
+    below a later split: both junctions are returns'
+  rules: []
   bytes: 73728
 - file: add_return_divergence_return_branches_byte_order.gpkg
   source: add_return_divergence_return_branches with 8 relabeled 10 and 10 relabeled
@@ -856,12 +869,9 @@ fixtures:
   - fromnode
   - tonode
   - divergence
-  exercises: 'candidates on two branches whose ids sort differently by bytes and by
-    number: the one first in identifier byte order has the larger topo_sort and is
-    the return'
-  rules:
-  - D-1
-  - D-4
+  exercises: 'returns on two branches whose ids sort differently by bytes and by
+    number: both are marked, whatever the identifier order'
+  rules: []
   bytes: 73728
 - file: add_return_divergence_return_split.gpkg
   source: synthetic

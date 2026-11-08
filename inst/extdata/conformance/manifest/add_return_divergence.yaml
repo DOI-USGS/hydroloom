@@ -5,8 +5,8 @@ cases:
   # Synthetic cases are node tables with id, fromnode, tonode, and divergence.
 
   # worked example: at node 102, minor 6 reaches the main path at node 104
-  # (7 into 4) and at node 105 (9 into 5); 4 is the more upstream, so 4 is
-  # marked; at node 106, minor 8 returns at node 105, so 5 is marked
+  # (where 3 and 7 end) and at node 105 (where 4 and 9 end), so 4 and 5 are
+  # marked; at node 106, minor 8 returns at node 105, so 5 is marked again
   - id: add_return_divergence_worked_example
     function: add_return_divergence
     fixture: return_divergence.gpkg
@@ -64,10 +64,10 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # one return per split: at node 11, minors 13 and 14 rejoin the main path
-  # at nodes 13 and 14, and only 16, the more upstream, is marked; at node 21,
-  # minors 23 and 24 meet each other at node 23, and only 27, below the
-  # return to the main path at node 24, is marked
+  # every return junction is marked (NHDPlus RtnDiv): at node 11, minors 13
+  # and 14 rejoin the main path at nodes 13 and 14, so 16 and 17 are marked;
+  # at node 21, minors 23 and 24 meet each other at node 23, so 25 is marked,
+  # and 25 returns to the main path at node 24, so 27 is marked
   - id: add_return_divergence_minor_paths
     function: add_return_divergence
     fixture: add_return_divergence_minor_paths.gpkg
@@ -78,11 +78,24 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # D-4: below the split at node 2, minor 3 rejoins the main path's flowlines
-  # at node 5 (6 into 8) and node 6 (7 into 9), on the two branches of the
-  # later split at node 3; neither is upstream of the other, and 8 has the
-  # larger topo_sort (5 to 2), so 8 is marked; the splits at nodes 3 and 4
-  # each return at node 7, so 10 is marked
+  # tributary 4 joins minor 3 at node 4; 4 is in neither the split's main
+  # nor its diverted set, so 5 is not marked; 5 returns to the main path at
+  # node 6, so 7 is marked
+  - id: add_return_divergence_minor_tributary
+    function: add_return_divergence
+    fixture: add_return_divergence_minor_tributary.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # below the split at node 2, minor 3 rejoins the main path's flowlines at
+  # node 5 (where 4 and 6 end) and node 6 (where 5 and 7 end), on the two
+  # branches of the later split at node 3; both are returns, so 8 and 9 are
+  # marked; the splits at nodes 3 and 4 each return at node 7, so 10 is
+  # marked
   - id: add_return_divergence_return_branches
     function: add_return_divergence
     fixture: add_return_divergence_return_branches.gpkg
@@ -93,10 +106,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # D-1, D-4: return_branches with 8 relabeled 10 and 10 relabeled 11; the
-  # candidates 10 and 9 are siblings above 11, and "10" sorts before "9" by
-  # bytes, so 10 has the larger topo_sort and is marked, where number order
-  # would mark 9; 11 is marked as before
+  # return_branches with 8 relabeled 10 and 10 relabeled 11, ids that sort
+  # differently by bytes and by number; no order is read, so 10, 9, and 11
+  # are marked
   - id: add_return_divergence_return_branches_byte_order
     function: add_return_divergence
     fixture: add_return_divergence_return_branches_byte_order.gpkg
@@ -205,9 +217,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # real network, a node table carrying NHDPlus Divergence and RtnDiv; 745
-  # of the 746 values equal NHDPlus RtnDiv (8893640, where two minor paths
-  # meet each other, is the one that does not)
+  # real network, a node table carrying NHDPlus Divergence and RtnDiv; all
+  # 746 values equal NHDPlus RtnDiv, 8893640 included, where two minor paths
+  # of one split meet
   - id: add_return_divergence_new_hope
     function: add_return_divergence
     fixture: new_hope.gpkg

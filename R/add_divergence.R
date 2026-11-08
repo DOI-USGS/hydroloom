@@ -448,8 +448,7 @@ down_level <- function(x) {
 
 #' Add Return Divergence
 #' @description Adds a return divergence attribute to the provided network.
-#' The method implemented matches that of the NHDPlus except
-#' in the rare case that a diversion includes more than one secondary path.
+#' The method implemented matches that of the NHDPlus.
 #'
 #' See \link{add_divergence} and \link{make_node_topology}.
 #'
@@ -471,12 +470,9 @@ down_level <- function(x) {
 #' secondary diversion paths terminate where they combine with a previously
 #' visited feature.
 #'
-#' If the diverted paths result in only one outlet, the feature it flows to
-#' is marked as a return divergence.
-#'
-#' If the diverted paths result in more than one outlet, the one that flows to
-#' the most upstream feature in the set of features downstream of the primary
-#' outlet of the diversion is marked as the return divergence.
+#' A feature is marked as a return divergence where two or more features of
+#' these paths end at its upstream node and at least one of them is on a
+#' secondary path.
 #'
 #' @inheritParams hy
 #' @param status boolean if status updates should be printed.
@@ -491,8 +487,6 @@ down_level <- function(x) {
 #' x <- add_return_divergence(x)
 #'
 #' sum(x$return_divergence == x$RtnDiv)
-#'
-#' # see description for documentation of one that does not match
 #'
 add_return_divergence <- function(x, status = TRUE) {
   UseMethod("add_return_divergence")
@@ -598,11 +592,13 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
     group_by(fromnode) |>
     group_split()
 
-  # get a dendritic network to traverse
+  nodes <- net
+
+  # every connection kept; add_topo_sort() stops on a cycle (network_cycle)
   net <- add_toids(net, return_dendritic = FALSE) |>
     add_topo_sort()
 
-  outlets <- lapply(all_div, function(d, g, net) {
+  outlets <- lapply(all_div, function(d, g, nodes) {
     # the one flowline not coded 2 is the main path, a 0 included
     main <- d$id[d$divergence != 2]
     divs <- d$id[d$divergence == 2]
@@ -610,33 +606,24 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
     # need to pass main as the first start
     starts <- c(main, divs)
 
+    # the first walk is the main set; the minor walks stop at a flowline
+    # already visited, so they are the diverted set
     paths <- navigate_network_dfs_internal(g, starts, reset = FALSE, main = FALSE)
 
-    out <- unlist(lapply(paths[2:length(paths)], function(x) {
-      lapply(x, function(x2) tail(unlist(x2, recursive = TRUE, use.names = FALSE), 1))
-    }))
+    main_set <- unlist(paths[1], recursive = TRUE, use.names = FALSE)
+    div_set <- setdiff(unlist(paths[-1], recursive = TRUE, use.names = FALSE), main_set)
 
-    if (length(out) > 1) {
-      main <- unlist(paths[1], recursive = TRUE, use.names = FALSE)
+    # a return junction is a node where two or more flowlines of the main or
+    # diverted set end, at least one of them diverted (NHDPlus RtnDiv)
+    ends <- nodes$tonode[nodes$id %in% c(main_set, div_set) & !is.na(nodes$tonode)]
+    junctions <- unique(ends[duplicated(ends)])
+    junctions <- junctions[junctions %in% nodes$tonode[nodes$id %in% div_set]]
 
-      out_net <- net |>
-        filter(.data$id %in% out & .data$toid %in% main) |>
-        left_join(select(net, all_of(c(id, to_topo_sort = topo_sort))),
-          by = c("toid" = "id"))
+    nodes$id[!is.na(nodes$fromnode) & nodes$fromnode %in% junctions]
 
-      # diverted paths that reach no flowline of the main path return nowhere
-      out_net <- filter(out_net, .data$to_topo_sort == max(c(-Inf, .data$to_topo_sort)))
+  }, g = make_index_ids(net), nodes = nodes)
 
-      out <- unique(out_net$id)
-    }
-
-    out
-
-  }, g = make_index_ids(net), net = net)
-
-  outlets <- unlist(outlets)
-
-  return <- net$toid[net$id %in% outlets]
+  return <- unlist(outlets)
 
   # the one flowline not coded 2 at a split was read as the main path. Text of
   # remedies.json key divergence_zero_main_path (A-10).

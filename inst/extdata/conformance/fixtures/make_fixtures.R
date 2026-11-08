@@ -2548,10 +2548,10 @@ fixture(ard(1:4, c(1, 2, 2, 3), c(2, 3, 4, 5), c(0, 1, 2, 0)),
   "a minor path that ends at a terminal and never rejoins: every flowline 0")
 
 # Two splits, each left by two minor paths. At node 11, 13 rejoins the main
-# path at node 13 (into 16) and 14 at node 14 (into 17): only 16, the more
-# upstream, is marked. At node 21, minors 23 and 24 meet at node 23 and 25
-# rejoins the main path at node 24 (into 27): 27 is marked, and 25, where
-# the two minor paths meet, is not.
+# path at node 13 (into 16) and 14 at node 14 (into 17): both are returns,
+# and 16 and 17 are marked. At node 21, minors 23 and 24 meet at node 23
+# (into 25) and 25 rejoins the main path at node 24 (into 27): 25 and 27 are
+# marked, as NHDPlus RtnDiv marks new_hope 8893640.
 fixture(rbind(
   ard(11:17, c(10, 11, 11, 11, 12, 13, 14), c(11, 12, 13, 14, 13, 14, 15),
     c(0, 1, 2, 2, 0, 0, 0)),
@@ -2559,28 +2559,35 @@ fixture(rbind(
     c(0, 1, 2, 2, 0, 0, 0))),
   "add_return_divergence_minor_paths",
   "synthetic",
-  "splits with two minor paths: one return per split, the most upstream where the minor paths rejoin the main path at two junctions, and none where two minor paths meet each other")
+  "splits with two minor paths: every return is marked, both junctions where the minor paths rejoin the main path and the junction where two minor paths meet each other")
+
+# 3 leaves the split at node 2 and is joined at node 4 by tributary 4, which
+# is in neither the split's main nor its diverted set, so 5 is not marked;
+# 5 rejoins the main path at node 6 (into 7), and 7 is marked.
+fixture(ard(1:7, c(1, 2, 2, 5, 4, 3, 6), c(2, 3, 4, 4, 6, 6, 7),
+  c(0, 1, 2, 0, 0, 0, 0)),
+  "add_return_divergence_minor_tributary",
+  "synthetic",
+  "a minor path joined by a tributary before it returns: the tributary junction is not a return, and the junction where the joined path meets the main path is")
 
 # Below the split at node 2 the main path splits again at node 3 (4, 5) and
 # the minor path at node 4 (6, 7); 6 rejoins at node 5 (into 8) and 7 at
 # node 6 (into 9), on two branches neither of which is upstream of the
-# other, so topo_sort decides between 8 and 9.
+# other; both are returns.
 fixture(ard(1:10, c(1, 2, 2, 3, 3, 4, 4, 5, 6, 7), c(2, 3, 4, 5, 6, 5, 6, 7, 7, 8),
   c(0, 1, 2, 1, 2, 1, 2, 0, 0, 0)),
   "add_return_divergence_return_branches",
   "synthetic",
-  "a minor path that rejoins the main path's flowlines on two branches below a later split: the candidate with the larger topo_sort is the return",
-  "D-4")
+  "a minor path that rejoins the main path's flowlines on two branches below a later split: both junctions are returns")
 
 # add_return_divergence_return_branches with 8 relabeled 10 and 10 relabeled
-# 11: the candidates 10 and 9 sort "10" before "9" by bytes and 9 before 10 by
-# number, so the sibling order of add_topo_sort() decides which is marked.
+# 11: ids that sort "10" before "9" by bytes and 9 before 10 by number; no
+# order is read, so the same flowlines are marked.
 fixture(ard(c(1:7, 10, 9, 11), c(1, 2, 2, 3, 3, 4, 4, 5, 6, 7),
   c(2, 3, 4, 5, 6, 5, 6, 7, 7, 8), c(0, 1, 2, 1, 2, 1, 2, 0, 0, 0)),
   "add_return_divergence_return_branches_byte_order",
   "add_return_divergence_return_branches with 8 relabeled 10 and 10 relabeled 11",
-  "candidates on two branches whose ids sort differently by bytes and by number: the one first in identifier byte order has the larger topo_sort and is the return",
-  c("D-1", "D-4"))
+  "returns on two branches whose ids sort differently by bytes and by number: both are marked, whatever the identifier order")
 
 # 1 and 2 leave node 1, which no flowline reaches; 2 returns at node 4.
 fixture(ard(1:5, c(1, 1, 2, 3, 4), c(2, 3, 4, 4, 5), c(1, 2, 0, 0, 0)),

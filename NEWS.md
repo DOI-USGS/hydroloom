@@ -297,10 +297,14 @@ Changes to behavior:
   path ends at two terminals. `return_divergence` is `logical`, `TRUE` where
   a minor path returns, rather than `double` 0 and 1; code that compares it
   to 0 or 1, or to NHDPlus `RtnDiv`, still works, and code that tests
-  `== 1` can test the value directly. `new_hope` agrees with NHDPlus
-  `RtnDiv` on 745 of 746 flowlines, as before: where two minor paths of one
-  split meet before rejoining the main path (8893640), NHDPlus marks that
-  meeting too, and `add_return_divergence()` marks one return per split.
+  `== 1` can test the value directly.
+- `add_return_divergence()` marks every return of a split, as NHDPlus
+  `RtnDiv` does: every flowline at whose upstream end two flowlines below
+  the split meet, at least one of them on a minor path. It marked one return
+  per split, the most upstream, and missed the junction where two minor
+  paths of one split meet each other before rejoining the main path, and the
+  second of two junctions where minor paths rejoin it. `new_hope` now agrees
+  with NHDPlus `RtnDiv` on all 746 flowlines, where it agreed on 745.
 
 hydroloom 1.3.0
 ==========

@@ -5,7 +5,7 @@ test_that("add_return_diversion", {
 
   x <- add_return_divergence(x)
 
-  expect_equal(sum(x$return_divergence == x$RtnDiv), 745)
+  expect_equal(sum(x$return_divergence == x$RtnDiv), 746)
 
   expect_type(x$return_divergence, "logical")
 })

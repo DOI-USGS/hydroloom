@@ -33,4 +33,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_streamorder` | `add_streamorder` | r, python | 22 | 0 | 0 |
 | `add_streamlevel` | `add_streamlevel` | r, python | 21 | 0 | 0 |
 | `add_divergence` | `add_divergence` | r, python | 27 | 0 | 0 |
-| `add_return_divergence` | `add_return_divergence` | r, python | 30 | 0 | 0 |
+| `add_return_divergence` | `add_return_divergence` | r, python | 31 | 0 | 0 |
