@@ -109,7 +109,38 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # upstream stop 3 - 1.5 + 3.5 = 5: 4 (pathlength 4.5), not 5 (5.5)
+  # upmain is UM: 5, 4, 3
+  - id: navigate_hydro_network_long_mode_upmain
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: upmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # up is UT: 5, 4, 3, 7, 8
+  - id: navigate_hydro_network_long_mode_up
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # down is DD: 5 to 1 and the minor path 9, 10
+  - id: navigate_hydro_network_long_mode_down
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: down}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # upstream stop 3 + 3.5 = 6.5: 5's downstream end (5.5) lies 2.5 km above
+  # 3's, so 5, the flowline the distance ends in, is reached with 4
   - id: navigate_hydro_network_um_distance
     function: navigate_hydro_network
     fixture: navigate_hydro_network_worked_example.gpkg
@@ -119,19 +150,29 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # the UM stop with UT: 4 and the tributary 8 (4.5), not 5 or 7 (5.5)
-  - id: navigate_hydro_network_ut_distance
+  # stop 3 + 1.5 = 4.5 is 4's downstream end: 4 is reached, 5 (5.5) is not
+  - id: navigate_hydro_network_um_distance_boundary
     function: navigate_hydro_network
     fixture: navigate_hydro_network_worked_example.gpkg
-    args: {start: "3", mode: UT, distance: 3.5}
+    args: {start: "3", mode: UM, distance: 1.5}
     compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
 
-  # with a distance UT adds nothing through a minor connection: no 12 or
-  # 15, however far
-  - id: navigate_hydro_network_ut_distance_no_minor
+  # stop 3 + 2 = 5: 4 and the tributary 8 (4.5), not 5 or 7 (5.5)
+  - id: navigate_hydro_network_ut_distance
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: UT, distance: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # with a distance UT follows minor connections: from 1, 12 and 15 through
+  # the minor connection of 12 into 14
+  - id: navigate_hydro_network_ut_distance_minor
     function: navigate_hydro_network
     fixture: navigate_hydro_network_worked_example.gpkg
     args: {start: "1", mode: UT, distance: 100}
@@ -140,11 +181,23 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # stop 0 - 1 + 2 = 1: 1, 2, and 10 (pathlength 0, 1, 1)
+  # stop 0 + 2 = 2: 2, 10 (1) and 9 (2); 3 and 14 (3) lie past it, so 12
+  # and 15, within 2 on their own pathlength_km, are not reached through 14
   - id: navigate_hydro_network_ut_distance_short
     function: navigate_hydro_network
     fixture: navigate_hydro_network_worked_example.gpkg
     args: {start: "1", mode: UT, distance: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a braid: from 10 the minor connection of 5 into 9 is followed within
+  # the distance, so 5 is reached
+  - id: navigate_hydro_network_ut_distance_braid
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "10", mode: UT, distance: 100}
     compare: exact
     order: exact
     supported_by: [r, python]

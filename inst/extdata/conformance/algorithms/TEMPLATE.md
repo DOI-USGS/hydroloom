@@ -5,9 +5,11 @@
 # hy_capabilities() and capabilities() are tested against it.
 requires:
   # Representations the function runs on natively, by A-2 name: hy_topo, hy_leveled,
-  # hy_node, hy_flownetwork. Use [any] for any table and [none] when the function
-  # takes no network. hy_leveled satisfies hy_topo (A-3); list it only when the
-  # function needs levelpath attributes.
+  # hy_node, hy_flownetwork, and hy (an id and no topology, as A-2 `representation`
+  # returns it). A pattern that lists hy lists hy_topo and hy_node too
+  # (hy_capabilities.md Definition). Use [any] for any table and [none] when the
+  # function takes no network. hy_leveled satisfies hy_topo (A-3); list it only when
+  # the function needs levelpath attributes.
   pattern: [hy_topo]
   # hy vocabulary columns read beyond those that define the pattern (A-2 column
   # rules). Use [] when the pattern's own columns are enough.
