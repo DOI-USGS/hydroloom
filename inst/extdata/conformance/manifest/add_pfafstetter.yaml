@@ -15,7 +15,8 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # max_level 1: one column; 13 and 21, basins at no level, have no code
+  # max_level 1: one column; 13 and 21, basins at no level, take the code of
+  # the flowline each enters (2 from 11, 3 from 3)
   - id: add_pfafstetter_worked_example_level_1
     function: add_pfafstetter
     fixture: add_pfafstetter_worked_example.gpkg
@@ -98,12 +99,13 @@ cases:
     generator: [r]
 
   # B-4: a main river with no tributary, 1 and 11 on every flowline; the
-  # input pf_level_1 of 9 replaced
+  # input pf_level_1 of 9 replaced and pf_level_3 of 999, above max_level,
+  # carried unchanged
   - id: add_pfafstetter_no_tributary
     function: add_pfafstetter
     fixture: add_pfafstetter_no_tributary.gpkg
     args: {max_level: 2}
-    columns: [id, pf_level_1, pf_level_2]
+    columns: [id, pf_level_1, pf_level_2, pf_level_3]
     compare: exact
     order: exact
     supported_by: [r, python]
@@ -121,14 +123,38 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # S-6 all terminals, leveled first: the flowline with topo_sort 1 is 1, 11;
-  # the four others, each its own network, have no code
+  # S-6 all terminals, leveled first: each flowline is its own basin, coded
+  # 1, 11
   - id: add_pfafstetter_all_terminals
     function: add_pfafstetter
     fixture: all_terminals.gpkg
     prepare: {function: add_levelpaths, args: {name_attribute: name, weight_attribute: total_da_sqkm}}
     args: {max_level: 2}
     columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1: two terminal outlets, each basin coded on its own; 1 and 11 are both
+  # 1, 11, and 4 and 14 both 2, 21
+  - id: add_pfafstetter_two_basins
+    function: add_pfafstetter
+    fixture: add_pfafstetter_two_basins.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a node table with a divergence: the minor path 5, through add_toids(), is
+  # a tributary of 2 ranked by its total_da_sqkm as given, basin 4; no
+  # columns listed, so the layer holds every returned column and no toid
+  - id: add_pfafstetter_divergence
+    function: add_pfafstetter
+    fixture: add_pfafstetter_divergence.gpkg
+    args: {max_level: 2}
     compare: exact
     order: exact
     supported_by: [r, python]
@@ -146,7 +172,7 @@ cases:
     generator: [r]
 
   # real network: a node table in NHDPlus names (Hydroseq, LevelPathI,
-  # TotDASqKM) through add_toids(); 212 of 746 flowlines have no code
+  # TotDASqKM) through add_toids(); every flowline coded at every level
   - id: add_pfafstetter_new_hope
     function: add_pfafstetter
     fixture: new_hope.gpkg

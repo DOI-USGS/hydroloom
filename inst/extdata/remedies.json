@@ -172,7 +172,7 @@
     },
     "pfafstetter_value_missing": {
       "kind": "error",
-      "message": "Column {column} has no value on these flowlines: {rows}. add_pfafstetter() follows each main river by topo_sort and levelpath and splits it at its four largest tributaries by total_da_sqkm, so every flowline needs all three. Give each listed flowline a value, then call again.",
+      "message": "Column {column} has no value on these flowlines, listed by id: {rows}. add_pfafstetter() orders each main river by topo_sort, groups its flowlines by levelpath, and splits it at its four largest tributaries by total_da_sqkm, so every flowline needs a value in all three columns. Give each listed flowline a value in that column, then call again.",
       "placeholders": {
         "column": "the first of topo_sort, levelpath, and total_da_sqkm, in that order, with a missing value, as the caller named it",
         "rows": "the ids of the flowlines with no value in that column, each once, in the order of each one's first row in the input"
@@ -183,7 +183,7 @@
       "raised_by": ["add_pfafstetter"],
       "languages": ["r", "python"],
       "r_text": [
-        "Column <column> has no value on these flowlines: <rows>. add_pfafstetter() follows each main river by topo_sort and levelpath and splits it at its four largest tributaries by total_da_sqkm, so every flowline needs all three. Give each listed flowline a value, then call again."
+        "Column <column> has no value on these flowlines, listed by id: <rows>. add_pfafstetter() orders each main river by topo_sort, groups its flowlines by levelpath, and splits it at its four largest tributaries by total_da_sqkm, so every flowline needs a value in all three columns. Give each listed flowline a value in that column, then call again."
       ],
       "python_class": "HydroloomError"
     },

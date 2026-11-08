@@ -679,6 +679,23 @@ fixtures:
   rules:
   - D-7
   bytes: 73728
+- file: add_pfafstetter_divergence.gpkg
+  source: synthetic
+  rows: 11
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'a node table with a minor path (5) that rejoins the main river: through
+    add_toids() it is a tributary ranked by its total_da_sqkm as given, basin 4; returned
+    without toid'
+  rules: []
+  bytes: 73728
 - file: add_pfafstetter_missing_area.gpkg
   source: synthetic
   rows: 3
@@ -705,8 +722,23 @@ fixtures:
   - levelpath
   - total_da_sqkm
   - pf_level_1
+  - pf_level_3
   exercises: 'a main river with no tributary: codes 1, 11; an input pf_level_1 of
-    9 replaced'
+    9 replaced and an input pf_level_3 of 999 carried'
+  rules: []
+  bytes: 73728
+- file: add_pfafstetter_two_basins.gpkg
+  source: synthetic
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'two terminal outlets: each basin coded on its own, outlets 1 and 11
+    both coded 1, 11'
   rules: []
   bytes: 73728
 - file: add_pfafstetter_worked_example.gpkg

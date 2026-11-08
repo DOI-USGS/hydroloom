@@ -330,6 +330,13 @@ Changes to behavior:
   where it recursed until "evaluation nested too deeply". It replaces an
   input `pf_level_<k>` column it computes, where it gave it a `.x`/`.y`
   suffix.
+- `add_pfafstetter()` gives every flowline a code at every level. A
+  flowline on a tributary too small to split any unit up to `max_level`
+  takes the codes of the first coded flowline downstream, the interbasin it
+  drains to, and each terminal outlet's basin is coded on its own, so codes
+  repeat across basins. Both were left without a code, 212 of 746 flowlines
+  on `new_hope` with `max_level = 4`, and only the network draining to the
+  smallest `topo_sort` was coded. No code a flowline had changes.
 - `hy_capabilities()` reports `add_pfafstetter()` available on a `hy_topo`
   with `topo_sort`, `levelpath`, and `total_da_sqkm`, and through
   `add_toids()` on a node table, where it reported it available on any

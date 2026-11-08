@@ -12,7 +12,14 @@ required_atts_pfafsetter <- c(id, toid, total_da_sqkm, topo_sort, levelpath)
 #' @param status boolean if status updates should be printed.
 #' @details
 #'
-#' Required attributes: `id`, `toid`, `total_da_sqkm`, `topo_sort`, `levelpath`
+#' Required attributes: `id`, `total_da_sqkm`, `topo_sort`, `levelpath`, and
+#' `toid` on an edge list; a node table (`fromnode`, `tonode`) carrying
+#' `topo_sort` and `levelpath` is converted with \link{add_toids}.
+#'
+#' Each terminal outlet's basin is coded on its own, so codes repeat across
+#' basins. A flowline on a tributary that splits no unit up to `max_level`
+#' takes the codes of the first coded flowline downstream, the interbasin it
+#' drains to, so every flowline has a code at every level.
 #'
 #' @returns data.frame with added Pfafstetter code columns, `pf_level_1` to
 #' `pf_level_<max_level>`
@@ -160,18 +167,49 @@ add_pfafstetter.hy_leveled <- function(x, max_level = 2, status = FALSE) {
     return(classify_hy(x))
   }
 
-  mainstem_levelpath <- unique(x$levelpath[x$topo_sort == min(x$topo_sort)])
+  xs <- add_levelpath_outlet_ids(select(st_drop_geometry(x),
+    all_of(required_atts_pfafsetter)))
 
-  mainstem <- st_drop_geometry(x)[x$levelpath == mainstem_levelpath, ]
+  down <- match(xs$toid, xs$id)
 
-  x <- left_join(x,
-    bind_rows(get_pfaf_9(select(st_drop_geometry(x),
-      all_of(required_atts_pfafsetter)),
-    mainstem, max_level, status = status)) |>
+  # each terminal outlet's basin is coded on its own, the outlet 1, 11, and
+  # so on (RULES B-1)
+  basin <- fill_downstream(ifelse(is.na(down), seq_len(nrow(xs)), NA_integer_),
+    down)[, 1]
 
-      cleanup_pfaf(max_level), by = id)
+  pfaf <- lapply(split(xs, basin), function(b) {
+    get_pfaf_9(b, b[b$levelpath == b$levelpath[is_outlet(b)], ], max_level,
+      status = status)
+  })
+
+  pfaf <- as.data.frame(cleanup_pfaf(bind_rows(unlist(pfaf, recursive = FALSE)),
+    max_level))
+
+  # a flowline the walk does not reach takes the codes of the first coded
+  # flowline downstream, the interbasin it drains to (SPEC I-9, RULES B-1)
+  codes <- fill_downstream(as.matrix(pfaf[match(xs$id, pfaf$id), pf_names]),
+    down)
+
+  for (i in seq_along(pf_names)) x[[pf_names[i]]] <- unname(codes[, i])
 
   classify_hy(x)
+}
+
+# For each row with no value, the values of the first row downstream (down,
+# the row of each row's toid) that has them; v is a vector or a matrix whose
+# rows are missing whole.
+fill_downstream <- function(v, down) {
+
+  v <- as.matrix(v)
+
+  repeat {
+    fill <- which(is.na(v[, 1]) & !is.na(down))
+    fill <- fill[!is.na(v[down[fill], 1])]
+    if (length(fill) == 0) break
+    v[fill, ] <- v[down[fill], , drop = FALSE]
+  }
+
+  v
 }
 
 # max_level is a whole number of at least 1 (RULES B-1); text of remedies.json
@@ -223,11 +261,12 @@ check_pfaf_value_missing <- function(x) {
     if (!any(missing)) next
 
     stop("Column ", caller_column(x, name), " has no value on these ",
-      "flowlines: ", paste(unique(x$id[missing]), collapse = ", "), ". ",
-      "add_pfafstetter() follows each main river by topo_sort and levelpath ",
-      "and splits it at its four largest tributaries by total_da_sqkm, so ",
-      "every flowline needs all three. Give each listed flowline a value, ",
-      "then call again.",
+      "flowlines, listed by id: ", paste(unique(x$id[missing]), collapse = ", "),
+      ". add_pfafstetter() orders each main river by topo_sort, groups its ",
+      "flowlines by levelpath, and splits it at its four largest tributaries ",
+      "by total_da_sqkm, so every flowline needs a value in all three ",
+      "columns. Give each listed flowline a value in that column, then call ",
+      "again.",
       call. = FALSE)
   }
 
@@ -258,13 +297,13 @@ get_pfaf_9 <- function(x, mainstem, max_level, pre_pfaf = 0, excluded = NULL, st
   # identifier byte order (D-1, RULES B-3), then arranged along the mainstem
   # downstream first; tributaries entering one flowline in ascending
   # topo_sort, then identifier byte order (D-7).
-  t4_tribs <- trib_outlets[order(-trib_outlets$total_da_sqkm,
-    as.character(trib_outlets$id), method = "radix"), ]
+  t4_tribs <- arrange(trib_outlets, desc(.data$total_da_sqkm),
+    as.character(.data$id))
   t4_tribs <- t4_tribs[seq_len(min(4, nrow(t4_tribs))), ]
   t4_tribs <- left_join(t4_tribs, select(x, "id", ms_ts = "topo_sort"),
     by = c("toid" = "id"))
-  t4_tribs <- t4_tribs[order(t4_tribs$ms_ts, t4_tribs$topo_sort,
-    as.character(t4_tribs$id), method = "radix"), ]
+  t4_tribs <- arrange(t4_tribs, .data$ms_ts, .data$topo_sort,
+    as.character(.data$id))
 
   ms_inter <- lapply(seq_len(5), function(x, ms, ts) {
     if (x > (length(ts) + 1)) return(data.frame(id = ms$id[NA_integer_]))

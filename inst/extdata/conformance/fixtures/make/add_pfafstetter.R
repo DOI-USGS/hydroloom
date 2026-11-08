@@ -8,7 +8,8 @@
 # a small tributary 13 joining 11), 21, 31, 41, 51. The four largest by
 # drainage area, 11, 31, 41, 51, split the main river at level 1; 21, the
 # smallest, is coded only at level 2, inside interbasin 3, and 13 only inside
-# basin 2. With max_level = 1 neither has a code.
+# basin 2. With max_level = 1 each takes the code of the flowline it enters:
+# 21 is 3 and 13 is 2.
 pf_worked <- data.frame(
   id = c(1L, 2L, 3L, 4L, 5L, 6L, 7L, 11L, 12L, 13L, 21L, 31L, 41L, 51L),
   toid = c(0L, 1L, 2L, 3L, 4L, 5L, 6L, 2L, 11L, 11L, 3L, 4L, 5L, 6L),
@@ -83,14 +84,45 @@ fixture(pf_ancestor, "add_pfafstetter_ancestor_tributary",
   "synthetic",
   "a level-1 basin (31) entering the top flowline of a level-2 interbasin (19): at level 3 it is not a tributary of interbasin 19, so the four small tributaries 51 to 54 all become basins")
 
-# A main river with no tributary, carrying a stale pf_level_1: one unit at
-# level 1, digit 1 at each finer level, the input column replaced.
+# A main river with no tributary, carrying a stale pf_level_1 and a
+# pf_level_3: one unit at level 1, digit 1 at each finer level; pf_level_1 is
+# replaced and pf_level_3, above max_level = 2, is carried unchanged.
 fixture(data.frame(
   id = 1:3, toid = c(0L, 1L, 2L), topo_sort = 1:3, levelpath = 1L,
-  total_da_sqkm = c(3, 2, 1), pf_level_1 = 9),
+  total_da_sqkm = c(3, 2, 1), pf_level_1 = 9, pf_level_3 = 999),
   "add_pfafstetter_no_tributary",
   "synthetic",
-  "a main river with no tributary: codes 1, 11; an input pf_level_1 of 9 replaced")
+  "a main river with no tributary: codes 1, 11; an input pf_level_1 of 9 replaced and an input pf_level_3 of 999 carried")
+
+# Two networks, each with its own terminal outlet (1 and 11) and one
+# tributary: each basin is coded on its own, so the codes repeat.
+fixture(data.frame(
+  id = c(1L, 2L, 3L, 4L, 11L, 12L, 13L, 14L),
+  toid = c(0L, 1L, 2L, 2L, 0L, 11L, 12L, 12L),
+  topo_sort = 1:8,
+  levelpath = c(1L, 1L, 1L, 4L, 5L, 5L, 5L, 8L),
+  total_da_sqkm = c(10, 9, 3, 5, 20, 18, 6, 10)),
+  "add_pfafstetter_two_basins",
+  "synthetic",
+  "two terminal outlets: each basin coded on its own, outlets 1 and 11 both coded 1, 11")
+
+# A node table with a divergence: at the top of 3, flow splits into 3 (main,
+# divergence 1) and the minor path 5 (divergence 2), which rejoins at the top
+# of 2. add_toids() drops 5's upstream connection, so 5 is a level path of
+# its own entering 2, and its total_da_sqkm as given (16) ranks it among the
+# four tributaries of the main river 1, 2, 3, 4, 8, 11, ahead of 10 (1).
+# topo_sort and levelpath are the pair add_levelpaths() gives on that toid.
+fixture(data.frame(
+  id = c(1L, 2L, 3L, 4L, 8L, 11L, 6L, 5L, 7L, 9L, 10L),
+  fromnode = c(2L, 3L, 4L, 5L, 6L, 7L, 20L, 4L, 21L, 22L, 23L),
+  tonode = c(1L, 2L, 3L, 4L, 5L, 6L, 2L, 3L, 5L, 6L, 7L),
+  divergence = c(0L, 0L, 1L, 0L, 0L, 0L, 0L, 2L, 0L, 0L, 0L),
+  topo_sort = 1:11,
+  levelpath = c(rep(1L, 6), 7:11),
+  total_da_sqkm = c(62, 50, 30, 42, 33, 30, 10, 16, 5, 3, 1)),
+  "add_pfafstetter_divergence",
+  "synthetic",
+  "a node table with a minor path (5) that rejoins the main river: through add_toids() it is a tributary ranked by its total_da_sqkm as given, basin 4; returned without toid")
 
 fixture(data.frame(
   id = 1:3, toid = c(0L, 1L, 1L), topo_sort = 1:3, levelpath = c(1L, 1L, 3L),

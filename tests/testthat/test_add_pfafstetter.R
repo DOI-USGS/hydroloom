@@ -26,9 +26,10 @@ test_that("get_pfaf", {
 
   pfaf <- add_pfafstetter(fl, max_level = 4)
 
-  # 4504 since a tributary already a basin at a coarser level no longer takes a
-  # finer interbasin's tributary slot (RULES B-1): four more flowlines coded
-  expect_equal(sum(!is.na(c(pfaf$pf_level_1, pfaf$pf_level_4))), 4504)
+  # every flowline coded at every level (SPEC I-9, RULES B-1): a flowline the
+  # walk does not reach takes the codes of the first coded flowline
+  # downstream, and each terminal's basin is coded on its own
+  expect_equal(sum(!is.na(c(pfaf$pf_level_1, pfaf$pf_level_4))), 2 * nrow(pfaf))
 
   expect_equal(pfaf$pf_level_3[pfaf$id == 15000500061836], 611)
 
@@ -56,5 +57,6 @@ test_that("get_pfaf", {
 
   pfaf <- add_pfafstetter(fl, max_level = 2)
 
-  expect_equal(sum(!is.na(pfaf$pf_level_2)), 57)
+  # every flowline coded (SPEC I-9, RULES B-1), where 57 were
+  expect_equal(sum(!is.na(pfaf$pf_level_2)), nrow(pfaf))
 })
