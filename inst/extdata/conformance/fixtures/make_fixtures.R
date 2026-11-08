@@ -2507,6 +2507,172 @@ fixture(ce, "add_divergence_coastal_example",
   "an NHDPlusV2 network draining to the coast through 29 terminals, with NHDPlus Divergence",
   "D-9")
 
+# add_return_divergence (algorithms/add_return_divergence.md) -----------------
+
+# A node table with a divergence column.
+ard <- function(id, fromnode, tonode, divergence) {
+  data.frame(id = as.integer(id), fromnode = as.integer(fromnode),
+    tonode = as.integer(tonode), divergence = as.integer(divergence))
+}
+
+# The worked example is return_divergence.gpkg (above), here without
+# length_km.
+ard_worked <- ard(1:10, c(101, 102, 103, 104, 105, 102, 106, 106, 108, 109),
+  c(102, 103, 104, 105, 109, 106, 104, 108, 105, 110),
+  c(0, 1, 0, 0, 0, 2, 1, 2, 0, 0))
+
+fixture(ard_worked[10:1, ], "add_return_divergence_worked_example_shuffled",
+  "return_divergence.gpkg without length_km, its rows reversed",
+  "the same return divergences whatever the row order, returned in input row order",
+  c("D-7", "D-14"))
+
+fixture(transform(ard_worked, return_divergence = 1L), "add_return_divergence_input_replaced",
+  "return_divergence.gpkg without length_km, with a return_divergence column of 1 on every row",
+  "an input return_divergence is replaced by the computed one, not read")
+
+# 3 leaves the split at node 2 and returns at node 5, which 5 (main) and 6
+# (minor) leave: both are marked. 6 returns at node 8, above 9.
+fixture(ard(1:9, c(1, 2, 2, 3, 5, 5, 6, 7, 8), c(2, 3, 5, 5, 6, 7, 8, 8, 9),
+  c(0, 1, 2, 0, 1, 2, 0, 0, 0)),
+  "add_return_divergence_return_split",
+  "synthetic",
+  "a minor path that returns at a junction that is itself a split: every flowline leaving that junction is marked")
+
+# 3 leaves the split at node 2 and ends at a terminal: no return.
+fixture(ard(1:4, c(1, 2, 2, 3), c(2, 3, 4, 5), c(0, 1, 2, 0)),
+  "add_return_divergence_minor_terminal",
+  "synthetic",
+  "a minor path that ends at a terminal and never rejoins: every flowline 0")
+
+# Two splits, each left by two minor paths. At node 11, 13 rejoins the main
+# path at node 13 (into 16) and 14 at node 14 (into 17): only 16, the more
+# upstream, is marked. At node 21, minors 23 and 24 meet at node 23 and 25
+# rejoins the main path at node 24 (into 27): 27 is marked, and 25, where
+# the two minor paths meet, is not.
+fixture(rbind(
+  ard(11:17, c(10, 11, 11, 11, 12, 13, 14), c(11, 12, 13, 14, 13, 14, 15),
+    c(0, 1, 2, 2, 0, 0, 0)),
+  ard(21:27, c(20, 21, 21, 21, 23, 22, 24), c(21, 22, 23, 23, 24, 24, 25),
+    c(0, 1, 2, 2, 0, 0, 0))),
+  "add_return_divergence_minor_paths",
+  "synthetic",
+  "splits with two minor paths: one return per split, the most upstream where the minor paths rejoin the main path at two junctions, and none where two minor paths meet each other")
+
+# 1 and 2 leave node 1, which no flowline reaches; 2 returns at node 4.
+fixture(ard(1:5, c(1, 1, 2, 3, 4), c(2, 3, 4, 4, 5), c(1, 2, 0, 0, 0)),
+  "add_return_divergence_headwater_split",
+  "synthetic",
+  "a split no flowline reaches: its minor path returns at node 4, and 5 is marked")
+
+# 1 (coded 1) and 2 (coded 2) have no fromnode, so they leave no split.
+fixture(ard(1:5, c(NA, NA, 3, 4, 5), c(3, 4, 5, 5, 6), c(1, 2, 0, 0, 0)),
+  "add_return_divergence_fromnode_missing",
+  "synthetic",
+  "a missing fromnode is no node: 1 and 2 share none, so no split and no return")
+
+# A missing value and a 9 on flowlines that leave no split are not read; 3
+# leaves the split at node 2 and returns at node 5, into 6.
+fixture(ard(1:6, c(1, 2, 2, 3, 4, 5), c(2, 3, 4, 5, 5, 6), c(NA, 1, 2, 9, 0, NA)),
+  "add_return_divergence_divergence_off_split",
+  "synthetic",
+  "divergence missing (1, 6) and 9 (4) on flowlines that leave no split: not read")
+
+fixture(ard(integer(), integer(), integer(), integer()),
+  "add_return_divergence_zero_rows",
+  "synthetic",
+  "I-11 zero rows: return_divergence typed integer",
+  "I-11")
+
+fixture(ard(1, 1, 2, 0),
+  "add_return_divergence_single_flowline",
+  "synthetic (S-6 single-row network)",
+  "one flowline, a terminal: return_divergence 0",
+  "S-6")
+
+# The worked example as a flownetwork that keeps its nodes (every downstream
+# connection as toid), and as a toid table that keeps them (the main path at
+# each split).
+ard_fn <- merge(data.frame(id = c(1L, 1L, 2L, 3L, 4L, 5L, 6L, 6L, 7L, 8L, 9L, 10L),
+  toid = c(2L, 6L, 3L, 4L, 5L, 10L, 7L, 8L, 4L, 9L, 5L, 0L)), ard_worked, by = "id", sort = FALSE)
+ard_fn <- ard_fn[order(ard_fn$id, ard_fn$toid), c("id", "toid", "fromnode", "tonode", "divergence")]
+
+fixture(ard_fn, "add_return_divergence_flownetwork",
+  "return_divergence.gpkg with every downstream connection as toid, two rows each for 1 and 6",
+  "a flownetwork carrying fromnode and tonode: read through its nodes, every row taking its flowline's return_divergence, toid kept",
+  "I-6")
+
+ard_topo <- ard_fn[!duplicated(ard_fn$id), ]
+ard_topo$toid[ard_topo$id == 6] <- 7L
+
+fixture(ard_topo, "add_return_divergence_topo_nodes",
+  "return_divergence.gpkg with one toid per flowline, the main path at each split",
+  "a toid table carrying fromnode and tonode: read through its nodes, toid kept")
+
+fixture(ard_fn[c("id", "toid", "divergence")], "add_return_divergence_flownetwork_no_nodes",
+  "add_return_divergence_flownetwork without fromnode and tonode",
+  "a flownetwork with no node columns: needs_node_topology",
+  "I-6")
+
+fixture(ard_topo[c("id", "toid", "divergence")], "add_return_divergence_topo_no_nodes",
+  "add_return_divergence_topo_nodes without fromnode and tonode",
+  "a toid table with no node columns: needs_node_topology")
+
+fixture(data.frame(id = 1:3, divergence = 0L),
+  "add_return_divergence_no_topology",
+  "synthetic",
+  "an identifier and no topology (representation hy): needs_node_topology")
+
+fixture(transform(ard_fn, divergence = replace(divergence, 8, 1L)),
+  "add_return_divergence_flownetwork_divergence_differs",
+  "add_return_divergence_flownetwork with 6 coded 1 on its second row",
+  "the rows of 6 disagree in divergence: flownetwork_attribute_inconsistent",
+  "I-6")
+
+fixture(transform(ard_fn, tonode = replace(tonode, 1, 9L)),
+  "add_return_divergence_flownetwork_nodes_differ",
+  "add_return_divergence_flownetwork with 1 ending at node 9 on its first row and node 102 on its second",
+  "the rows of 1 give it two pairs of nodes: node_id_repeated",
+  "I-6")
+
+fixture(transform(ard_worked, divergence = replace(divergence, 6, NA)),
+  "add_return_divergence_divergence_missing",
+  "return_divergence.gpkg without length_km, divergence missing on 6",
+  "a missing divergence on a flowline that leaves a split: divergence_split_unreadable")
+
+fixture(transform(ard_worked, divergence = replace(divergence, 8, 9L)),
+  "add_return_divergence_divergence_value_invalid",
+  "return_divergence.gpkg without length_km, divergence 9 on 8",
+  "a divergence other than 0, 1, or 2 on a flowline that leaves a split: divergence_split_unreadable")
+
+# The split at node 2 has two main paths (2, 3 coded 1) and the split at
+# node 12 none (12, 13 coded 2).
+fixture(rbind(ard(1:4, c(1, 2, 2, 3), c(2, 3, 4, 5), c(0, 1, 1, 0)),
+  ard(11:14, c(11, 12, 12, 13), c(12, 13, 14, 15), c(0, 2, 2, 0))),
+  "add_return_divergence_coding_invalid",
+  "synthetic",
+  "a split with two main paths and one with none: divergence_coding_invalid naming 2, 3, 12, 13")
+
+# The split at node 2: 2 coded 0 and 3 coded 2; 3 returns at node 3.
+fixture(ard(1:4, c(1, 2, 2, 3), c(2, 3, 3, 4), c(0, 0, 2, 0)),
+  "add_return_divergence_zero_main",
+  "synthetic",
+  "a split whose main path is coded 0: read as the main path, warning divergence_zero_main_path naming 2")
+
+fixture(ard(1:4, c(1, 2, 2, 3), c(2, 3, 1, 4), c(0, 1, 2, 0)),
+  "add_return_divergence_cycle",
+  "synthetic",
+  "3 leaves node 2 beside 2 and returns to node 1, above 1: a cycle",
+  "D-8")
+
+# coastal_example.gpkg without its Coastline flowlines, attributes only, with
+# NHDPlus Divergence and rtndiv.
+ce_rd <- sf::st_drop_geometry(sf::read_sf(file.path("inst", "extdata", "coastal_example.gpkg")))
+ce_rd <- ce_rd[ce_rd$FTYPE != "Coastline", c("COMID", "FromNode", "ToNode", "Divergence", "rtndiv")]
+
+fixture(ce_rd, "add_return_divergence_coastal_example",
+  "inst/extdata/coastal_example.gpkg without its Coastline flowlines, attributes only",
+  "an NHDPlusV2 network with six splits and NHDPlus Divergence and rtndiv")
+
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 
 # One network, 1 -> 2 -> 3 -> 5 and 4 -> 5, written once per outlet

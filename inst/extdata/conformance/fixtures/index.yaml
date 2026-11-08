@@ -604,6 +604,311 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: add_return_divergence_coastal_example.gpkg
+  source: inst/extdata/coastal_example.gpkg without its Coastline flowlines, attributes
+    only
+  rows: 535
+  geometry: none
+  columns:
+  - COMID
+  - FromNode
+  - ToNode
+  - Divergence
+  - rtndiv
+  exercises: an NHDPlusV2 network with six splits and NHDPlus Divergence and rtndiv
+  rules: []
+  bytes: 86016
+- file: add_return_divergence_coding_invalid.gpkg
+  source: synthetic
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a split with two main paths and one with none: divergence_coding_invalid
+    naming 2, 3, 12, 13'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_cycle.gpkg
+  source: synthetic
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: '3 leaves node 2 beside 2 and returns to node 1, above 1: a cycle'
+  rules:
+  - D-8
+  bytes: 73728
+- file: add_return_divergence_divergence_missing.gpkg
+  source: return_divergence.gpkg without length_km, divergence missing on 6
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a missing divergence on a flowline that leaves a split: divergence_split_unreadable'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_divergence_off_split.gpkg
+  source: synthetic
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'divergence missing (1, 6) and 9 (4) on flowlines that leave no split:
+    not read'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_divergence_value_invalid.gpkg
+  source: return_divergence.gpkg without length_km, divergence 9 on 8
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a divergence other than 0, 1, or 2 on a flowline that leaves a split:
+    divergence_split_unreadable'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_flownetwork.gpkg
+  source: return_divergence.gpkg with every downstream connection as toid, two rows
+    each for 1 and 6
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a flownetwork carrying fromnode and tonode: read through its nodes,
+    every row taking its flowline''s return_divergence, toid kept'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_return_divergence_flownetwork_divergence_differs.gpkg
+  source: add_return_divergence_flownetwork with 6 coded 1 on its second row
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'the rows of 6 disagree in divergence: flownetwork_attribute_inconsistent'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_return_divergence_flownetwork_no_nodes.gpkg
+  source: add_return_divergence_flownetwork without fromnode and tonode
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  exercises: 'a flownetwork with no node columns: needs_node_topology'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_return_divergence_flownetwork_nodes_differ.gpkg
+  source: add_return_divergence_flownetwork with 1 ending at node 9 on its first row
+    and node 102 on its second
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'the rows of 1 give it two pairs of nodes: node_id_repeated'
+  rules:
+  - I-6
+  bytes: 73728
+- file: add_return_divergence_fromnode_missing.gpkg
+  source: synthetic
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a missing fromnode is no node: 1 and 2 share none, so no split and no
+    return'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_headwater_split.gpkg
+  source: synthetic
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a split no flowline reaches: its minor path returns at node 4, and 5
+    is marked'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_input_replaced.gpkg
+  source: return_divergence.gpkg without length_km, with a return_divergence column
+    of 1 on every row
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - return_divergence
+  exercises: an input return_divergence is replaced by the computed one, not read
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_minor_paths.gpkg
+  source: synthetic
+  rows: 14
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'splits with two minor paths: one return per split, the most upstream
+    where the minor paths rejoin the main path at two junctions, and none where two
+    minor paths meet each other'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_minor_terminal.gpkg
+  source: synthetic
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a minor path that ends at a terminal and never rejoins: every flowline
+    0'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_no_topology.gpkg
+  source: synthetic
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - divergence
+  exercises: 'an identifier and no topology (representation hy): needs_node_topology'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_return_split.gpkg
+  source: synthetic
+  rows: 9
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a minor path that returns at a junction that is itself a split: every
+    flowline leaving that junction is marked'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_single_flowline.gpkg
+  source: synthetic (S-6 single-row network)
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'one flowline, a terminal: return_divergence 0'
+  rules:
+  - S-6
+  bytes: 73728
+- file: add_return_divergence_topo_no_nodes.gpkg
+  source: add_return_divergence_topo_nodes without fromnode and tonode
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  exercises: 'a toid table with no node columns: needs_node_topology'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_topo_nodes.gpkg
+  source: return_divergence.gpkg with one toid per flowline, the main path at each
+    split
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - toid
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a toid table carrying fromnode and tonode: read through its nodes, toid
+    kept'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_worked_example_shuffled.gpkg
+  source: return_divergence.gpkg without length_km, its rows reversed
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: the same return divergences whatever the row order, returned in input
+    row order
+  rules:
+  - D-7
+  - D-14
+  bytes: 73728
+- file: add_return_divergence_zero_main.gpkg
+  source: synthetic
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a split whose main path is coded 0: read as the main path, warning divergence_zero_main_path
+    naming 2'
+  rules: []
+  bytes: 73728
+- file: add_return_divergence_zero_rows.gpkg
+  source: synthetic
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'I-11 zero rows: return_divergence typed integer'
+  rules:
+  - I-11
+  bytes: 73728
 - file: add_streamlevel_clipped.gpkg
   source: synthetic
   rows: 6
