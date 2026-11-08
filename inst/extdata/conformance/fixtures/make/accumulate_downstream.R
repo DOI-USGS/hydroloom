@@ -1,0 +1,142 @@
+# Function fixtures: accumulate_downstream (algorithms/accumulate_downstream.md).
+# Sourced by make_fixtures.R with fixture() and build() in scope. Every
+# fixture is aspatial; the value accumulated is da_sqkm (local drainage
+# area) unless a fixture says otherwise.
+
+# A dendritic network: 1 -> 2 -> 3 -> 4 and 6 -> 7 -> 8 -> 9 -> 4, with 4 an
+# outlet (toid 0), and 10 draining to 999, a flowline outside the table, so
+# 10 is an outlet too (I-4). Totals: 1, 3, 6, 20, 1, 3, 6, 10, 5.
+acc_worked <- data.frame(
+  id = c(1L, 2L, 3L, 4L, 6L, 7L, 8L, 9L, 10L),
+  toid = c(2L, 3L, 4L, 0L, 7L, 8L, 9L, 4L, 999L),
+  da_sqkm = c(1, 2, 3, 4, 1, 2, 3, 4, 5))
+
+fixture(acc_worked, "accumulate_downstream_worked_example",
+  "synthetic; the worked example in algorithms/accumulate_downstream.md",
+  "a dendritic network: a confluence at 4 and two chains; 10 drains to a flowline outside the table and is an outlet",
+  c("D-12", "I-4"))
+
+# A fixed permutation, no seed: the rows reversed.
+fixture(acc_worked[rev(seq_len(nrow(acc_worked))), ], "accumulate_downstream_worked_example_shuffled",
+  "accumulate_downstream_worked_example with its rows reversed",
+  "the same network in another row order: the same totals, in the new input order",
+  c("D-7", "D-14"))
+
+# The worked example with an integer value column and a divergence_fraction
+# of 0.5 on every flowline: one flowline per id, so no fraction is read, and
+# the totals are double.
+fixture(data.frame(acc_worked[, c("id", "toid")], n_value = as.integer(acc_worked$da_sqkm),
+  divergence_fraction = 0.5),
+  "accumulate_downstream_integer",
+  "accumulate_downstream_worked_example with da_sqkm as the integer column n_value and divergence_fraction 0.5",
+  "an integer value column returns double totals; on a network with one row per flowline divergence_fraction is not read")
+
+# A split and a rejoin as a node table: 1 drains to node 2, where flow splits
+# into 2 (main, divergence 1) and 3 (minor, divergence 2); 2 continues as 4,
+# and 3 and 4 rejoin at node 5 above the outlet 5.
+acc_div <- data.frame(
+  id = 1:5,
+  fromnode = c(1L, 2L, 2L, 3L, 5L),
+  tonode = c(2L, 3L, 5L, 5L, 6L),
+  divergence = c(0L, 1L, 2L, 0L, 0L),
+  da_sqkm = c(1, 2, 4, 1, 8))
+
+fixture(acc_div, "accumulate_downstream_divergence",
+  "synthetic",
+  "a node table with a split (main 2, minor 3) that rejoins above the outlet 5: dendritic routing gives the minor path its own value, total routing counts 1 once at 5",
+  "I-6")
+
+fixture(cbind(acc_div, divergence_fraction = c(1, 0.75, 0.25, 1, 1)),
+  "accumulate_downstream_divergence_fraction",
+  "accumulate_downstream_divergence with divergence_fraction 0.75 on the main path 2 and 0.25 on the minor path 3",
+  "divergence-apportioned routing: 2 carries 0.75 and 3 carries 0.25 of the flow from 1",
+  c("I-6", "D-13"))
+
+# The same split as an edge list with every downstream connection: 1 has two
+# rows, so hy() reads a flownetwork.
+acc_fn <- data.frame(
+  id = c(1L, 1L, 2L, 3L, 4L, 5L),
+  toid = c(2L, 3L, 4L, 5L, 5L, 0L),
+  divergence = c(0L, 0L, 1L, 2L, 0L, 0L),
+  da_sqkm = c(1, 1, 2, 4, 1, 8))
+
+fixture(acc_fn, "accumulate_downstream_flownetwork",
+  "accumulate_downstream_divergence as id and toid, two rows for 1",
+  "a flownetwork: each row returns its flowline's total",
+  "I-6")
+
+fixture(acc_fn[rev(seq_len(nrow(acc_fn))), ], "accumulate_downstream_flownetwork_shuffled",
+  "accumulate_downstream_flownetwork with its rows reversed",
+  "the flownetwork in another row order: the same totals, in the new input order",
+  c("D-7", "D-14"))
+
+# Three paths leave 1: 2 (main), 3 and 4 (minor), which rejoin at 7; 5 joins
+# 2 at 6; 6 and 7 meet at the outlet 8. Every value is 1, so the total of a
+# flowline counts it and its upstream flowlines, each once.
+fixture(data.frame(
+  id = c(1L, 1L, 1L, 5L, 2L, 3L, 4L, 6L, 7L, 8L),
+  toid = c(2L, 3L, 4L, 6L, 6L, 7L, 7L, 8L, 8L, 0L),
+  divergence = c(0L, 0L, 0L, 0L, 1L, 2L, 2L, 0L, 0L, 0L),
+  val = 1),
+  "accumulate_downstream_three_way_split",
+  "synthetic; tests/testthat/test_accumulate.R \"part closed test\"",
+  "one flowline split three ways, two minor paths rejoining before the main path: total routing counts 1 once at 7 and at 8")
+
+# A node table with no divergence column and no split: converted with
+# add_toids(), 1 and 2 join at 3.
+fixture(data.frame(id = 1:3, fromnode = c(1L, 2L, 3L), tonode = c(3L, 3L, 4L),
+  da_sqkm = c(1, 2, 3)),
+  "accumulate_downstream_node_no_divergence",
+  "synthetic",
+  "a node table with no divergence column and no split: converted with add_toids(); totals 1, 2, 6")
+
+fixture(data.frame(id = integer(), toid = integer(), da_sqkm = numeric()),
+  "accumulate_downstream_zero_rows",
+  "synthetic",
+  "I-11 zero rows: zero values, double",
+  "I-11")
+
+fixture(cbind(acc_div, divergence_fraction = c(1, 0.75, NA, 1, 1)),
+  "accumulate_downstream_missing_fraction",
+  "accumulate_downstream_divergence_fraction with no divergence_fraction on 3",
+  "S-6 missing divergence_fraction where it is read (total = FALSE): raises naming flowline 3",
+  "S-6")
+
+fixture(transform(acc_fn, divergence = c(0L, 0L, 1L, NA, 0L, 0L)),
+  "accumulate_downstream_missing_divergence",
+  "accumulate_downstream_flownetwork with no divergence on 3",
+  "S-6 missing divergence on a flownetwork: raises naming flowline 3",
+  "S-6")
+
+fixture(transform(acc_fn, da_sqkm = c(1, 5, 2, 4, 1, 8)),
+  "accumulate_downstream_inconsistent",
+  "accumulate_downstream_flownetwork with da_sqkm 1 and 5 on the two rows of 1",
+  "the rows of one flowline disagree in the value column: raises naming flowline 1")
+
+fixture(acc_fn[, c("id", "toid", "da_sqkm")],
+  "accumulate_downstream_flownetwork_no_divergence",
+  "accumulate_downstream_flownetwork without its divergence column",
+  "a flownetwork with no divergence column: raises")
+
+# 10 and 20 drain to 30, and 20 also to 40: no junction point can start 30
+# (get_bridge_flowlines.md), so total routing stops naming 30.
+fixture(data.frame(
+  id = c(10L, 20L, 20L, 30L, 40L),
+  toid = c(30L, 30L, 40L, 0L, 0L),
+  divergence = c(0L, 1L, 2L, 0L, 0L),
+  da_sqkm = 1),
+  "accumulate_downstream_unrepresentable",
+  "synthetic; the bridge_junctions_unrepresentable example in dev/plan/BACKLOG.md",
+  "flowlines draining to 30 also drain to different others: total routing stops naming 30 by id")
+
+fixture(data.frame(id = 1:3, da_sqkm = 1),
+  "accumulate_downstream_no_toid",
+  "synthetic",
+  "a table with an identifier and no toid or fromnode/tonode: raises needs_topo")
+
+# 2 and 3 drain to each other above 1.
+fixture(data.frame(id = 1:3, toid = c(0L, 3L, 2L), da_sqkm = 1),
+  "accumulate_downstream_cycle",
+  "synthetic",
+  "2 and 3 drain to each other: raises network_cycle from the sort",
+  "D-8")

@@ -1,0 +1,338 @@
+# hydroloom conformance cases for accumulate_downstream (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The layer is one `value` column, one row per input
+# row in input row order (algorithms/accumulate_downstream.md Signature).
+cases:
+  # accumulate_downstream -----------------------------------------------------
+  # worked example, dendritic: 1, 3, 6, 20, 1, 3, 6, 10, 5; 10 drains to 999,
+  # outside the table, and is an outlet (I-4)
+  - id: accumulate_downstream_worked_example
+    function: accumulate_downstream
+    fixture: accumulate_downstream_worked_example.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # total routing on a dendritic network: the same totals
+  - id: accumulate_downstream_worked_example_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_worked_example.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same totals, in
+  # the new input order
+  - id: accumulate_downstream_worked_example_shuffled
+    function: accumulate_downstream
+    fixture: accumulate_downstream_worked_example_shuffled.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-4: an integer column returns double totals with total routing
+  - id: accumulate_downstream_integer_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_integer.gpkg
+    args: {var: n_value, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # one row per flowline: divergence_fraction (0.5 on every row) is not read;
+  # 1, 3, 6, 20, 1, 3, 6, 10, 5 as double
+  - id: accumulate_downstream_dendritic_fraction
+    function: accumulate_downstream
+    fixture: accumulate_downstream_integer.gpkg
+    args: {var: n_value}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # node table, dendritic routing: minor 3 carries only its own value;
+  # 1, 3, 4, 4, 16
+  - id: accumulate_downstream_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # node table, total routing: 3 carries 1 too, and 5 counts 1 once;
+  # 1, 3, 5, 4, 16
+  - id: accumulate_downstream_divergence_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_divergence.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # divergence apportioned: 0.75 of 1 to 2 and 0.25 to 3;
+  # 1, 2.75, 4.25, 3.75, 16
+  - id: accumulate_downstream_divergence_fraction
+    function: accumulate_downstream
+    fixture: accumulate_downstream_divergence_fraction.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # total routing does not read divergence_fraction: 1, 3, 5, 4, 16
+  - id: accumulate_downstream_divergence_fraction_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_divergence_fraction.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-6: the split as a flownetwork, each row its flowline's total;
+  # 1, 1, 3, 4, 4, 16
+  - id: accumulate_downstream_flownetwork
+    function: accumulate_downstream
+    fixture: accumulate_downstream_flownetwork.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # total routing on the flownetwork: 1, 1, 3, 5, 4, 16
+  - id: accumulate_downstream_flownetwork_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_flownetwork.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the flownetwork with its rows reversed, total routing
+  - id: accumulate_downstream_flownetwork_shuffled
+    function: accumulate_downstream
+    fixture: accumulate_downstream_flownetwork_shuffled.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # three paths leave 1 and two rejoin at 7 before the outlet 8, total
+  # routing: 1, 1, 1, 1, 2, 2, 2, 4, 4, 8
+  - id: accumulate_downstream_three_way_split_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_three_way_split.gpkg
+    args: {var: val, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the three-way split, dendritic routing: 3 and 4 carry only their own
+  # value; 1, 1, 1, 1, 2, 1, 1, 4, 3, 8
+  - id: accumulate_downstream_three_way_split
+    function: accumulate_downstream
+    fixture: accumulate_downstream_three_way_split.gpkg
+    args: {var: val}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-3: a node table with no divergence and no split, converted with
+  # add_toids(); 1, 2, 6
+  - id: accumulate_downstream_node_no_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_node_no_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 single-row network: its own value, 1
+  - id: accumulate_downstream_single_flowline
+    function: accumulate_downstream
+    fixture: single_flowline.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 all terminals: each flowline its own value
+  - id: accumulate_downstream_all_terminals
+    function: accumulate_downstream
+    fixture: all_terminals.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, zero values
+  - id: accumulate_downstream_zero_rows
+    function: accumulate_downstream
+    fixture: accumulate_downstream_zero_rows.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table in NHDPlus names through add_toids(),
+  # dendritic routing of AreaSqKM; the outlet is the sum of every AreaSqKM
+  - id: accumulate_downstream_new_hope
+    function: accumulate_downstream
+    fixture: new_hope.gpkg
+    args: {var: AreaSqKM}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, total routing: NHDPlus TotDASqKM on every flowline
+  - id: accumulate_downstream_new_hope_total
+    function: accumulate_downstream
+    fixture: new_hope.gpkg
+    args: {var: AreaSqKM, total: true}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: New Hope with its rows permuted, total routing; the same
+  # totals, in the new input order
+  - id: accumulate_downstream_new_hope_shuffled_total
+    function: accumulate_downstream
+    fixture: new_hope_shuffled.gpkg
+    args: {var: AreaSqKM, total: true}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6, B-1, ROADMAP 4: da_sqkm missing on 2; names 2
+  - id: accumulate_downstream_missing_weight
+    function: accumulate_downstream
+    fixture: missing_weight.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: accumulate_value_missing
+
+  # S-6, B-1: divergence_fraction missing on 3, read with total = FALSE
+  - id: accumulate_downstream_missing_fraction
+    function: accumulate_downstream
+    fixture: accumulate_downstream_missing_fraction.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: accumulate_value_missing
+
+  # S-6, B-1: divergence missing on 3 of a flownetwork
+  - id: accumulate_downstream_missing_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_missing_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: accumulate_value_missing
+
+  # B-1: the two rows of 1 disagree in da_sqkm; names 1
+  - id: accumulate_downstream_inconsistent
+    function: accumulate_downstream
+    fixture: accumulate_downstream_inconsistent.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: accumulate_value_inconsistent
+
+  # B-2: total routing on a table no junction points hold; names 30 by id
+  - id: accumulate_downstream_unrepresentable
+    function: accumulate_downstream
+    fixture: accumulate_downstream_unrepresentable.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: bridge_junctions_unrepresentable
+
+  # an identifier and no toid or fromnode/tonode
+  - id: accumulate_downstream_no_toid
+    function: accumulate_downstream
+    fixture: accumulate_downstream_no_toid.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # D-8: 2 and 3 drain to each other; network_cycle from the sort
+  - id: accumulate_downstream_cycle
+    function: accumulate_downstream
+    fixture: accumulate_downstream_cycle.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # a flownetwork with no divergence column: R stops with its own text,
+  # Python raises KeyError (RULES B-2, as add_pathlength does); no catalog key
+  - id: accumulate_downstream_flownetwork_no_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_flownetwork_no_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # var names no column: R stops with its own text, Python raises KeyError
+  # (RULES B-2); no catalog key
+  - id: accumulate_downstream_no_var
+    function: accumulate_downstream
+    fixture: accumulate_downstream_worked_example.gpkg
+    args: {var: weight}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
