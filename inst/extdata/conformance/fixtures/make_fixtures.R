@@ -13,6 +13,9 @@
 # GeoPackage files are not byte-identical across runs (GDAL writes
 # timestamps); their contents are.
 #
+# Fixtures for functions ported after add_return_divergence are in make/<function>.R,
+# sourced near the end of this file; read the file for your function, not this one.
+#
 # To build only some fixtures, name their stems in HYDROLOOM_FIXTURES,
 # separated by commas or spaces:
 #
@@ -2751,6 +2754,18 @@ fixture(data.frame(
   "synthetic (tests/testthat/test_outlet_conventions.R \"unique-per-outlet identifiers preserved\")",
   "two outlets (t1, t2) each with its own downstream identifier outside the table; neither collapses to \"\"",
   "I-4")
+
+# Per-function fixture files -------------------------------------------------
+#
+# Fixtures for a function ported after add_return_divergence live in
+# make/<function>.R, one file per function, sourced here with fixture(), rds()
+# and build() in scope. A builder reads and edits only its function's file; the
+# fixtures above stay where they are.
+
+for (f in sort(list.files(file.path(out_dir, "make"), pattern = "[.]R$", full.names = TRUE),
+  method = "radix")) {
+  source(f, local = FALSE)
+}
 
 # Index ---------------------------------------------------------------------
 
