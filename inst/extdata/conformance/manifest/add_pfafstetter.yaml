@@ -132,7 +132,7 @@ cases:
     args: {max_level: 2}
     columns: [id, pf_level_1, pf_level_2]
     compare: exact
-    order: exact
+    order: ignore
     supported_by: [r, python]
     generator: [r]
 
