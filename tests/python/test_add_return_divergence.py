@@ -61,41 +61,59 @@ def _arrays(values, dtype=np.int64):
     return np.asarray(values, dtype=dtype)
 
 
-def _flags(fromnode, tonode, minor, topo_sort):
-    return return_flags(
-        _arrays(fromnode),
-        _arrays(tonode),
-        _arrays(minor, bool),
-        _arrays(topo_sort),
-    )
+def _flags(fromnode, tonode, minor):
+    return return_flags(_arrays(fromnode), _arrays(tonode), _arrays(minor, bool))
 
 
 # Kernel --------------------------------------------------------------------
 
-# The worked example as node codes (node - 101), with the minor flowlines and
-# the topo_sort its description gives, by row.
+# The worked example as node codes (node - 101), with the minor flowlines, by
+# row.
 W_FROM = [0, 1, 2, 3, 4, 1, 5, 5, 7, 8]
 W_TO = [1, 2, 3, 4, 8, 5, 3, 7, 4, 9]
 W_MINOR = [0, 0, 0, 0, 0, 1, 0, 1, 0, 0]
-W_TOPO = [10, 9, 8, 5, 2, 7, 6, 4, 3, 1]
 
 
 def test_kernel_worked_example():
     """The worked example marks 4 and 5."""
-    assert _flags(W_FROM, W_TO, W_MINOR, W_TOPO).tolist() == WORKED
+    assert _flags(W_FROM, W_TO, W_MINOR).tolist() == WORKED
 
 
-def test_kernel_largest_topo_sort_settles_the_candidates():
-    """With 5 sorted above 4, the split at node 102 returns at node 105."""
-    topo = list(W_TOPO)
-    topo[3], topo[4] = 2, 5
+def test_kernel_every_return_junction_is_marked():
+    """A minor path that rejoins the main set at two junctions marks both."""
+    # Split at node 0: main 0 -> 1 -> 2 -> 3 -> 4 (rows 0 to 3), minor row 4
+    # to node 5, which splits again: row 5 ends at node 2 and row 6 at node 3.
+    out = _flags(
+        [0, 1, 2, 3, 0, 5, 5],
+        [1, 2, 3, 4, 5, 2, 3],
+        [0, 0, 0, 0, 1, 0, 1],
+    )
 
-    assert _flags(W_FROM, W_TO, W_MINOR, topo).tolist() == _only(4)
+    # Node 2 is left by row 2 and node 3 by row 3.
+    assert out.tolist() == [False, False, True, True, False, False, False]
+
+
+def test_kernel_minor_paths_meeting_each_other_return():
+    """Two minor paths of one split that meet before the main set mark below."""
+    # Split at node 0: main 0 (to 1), minors 1 and 2 (to 2); both end at node
+    # 2 and 3 leaves it.
+    out = _flags([0, 0, 0, 2], [1, 2, 2, 3], [0, 1, 1, 0])
+
+    assert out.tolist() == [False, False, False, True]
+
+
+def test_kernel_tributary_junction_is_not_a_return():
+    """A flowline outside both sets meeting a minor path marks nothing."""
+    # Split at node 0: main 0 (to 1), minor 1 (to 2); tributary 2 (node 3 to
+    # node 2) meets 1; 3 leaves node 2.
+    out = _flags([0, 0, 3, 2], [1, 2, 2, 4], [0, 1, 0, 0])
+
+    assert out.tolist() == [False, False, False, False]
 
 
 def test_kernel_empty():
     """No flowlines give an empty bool array."""
-    out = _flags([], [], [], [])
+    out = _flags([], [], [])
 
     assert out.dtype == np.bool_
     assert out.tolist() == []
@@ -103,27 +121,27 @@ def test_kernel_empty():
 
 def test_kernel_minor_path_to_a_terminal_returns_nowhere():
     """A minor path no connection joins to the main set marks nothing."""
-    assert _flags([0, 0], [1, 2], [0, 1], [2, 1]).tolist() == [False, False]
+    assert _flags([0, 0], [1, 2], [0, 1]).tolist() == [False, False]
 
 
 def test_kernel_every_flowline_leaving_the_junction_is_marked():
     """A return at a junction that is itself a split marks both flowlines."""
     # Minor 1 joins main 0 at node 1, which 2 (main) and 3 (minor) leave.
-    out = _flags([0, 0, 1, 1], [1, 1, 3, 4], [0, 1, 0, 1], [4, 3, 2, 1])
+    out = _flags([0, 0, 1, 1], [1, 1, 3, 4], [0, 1, 0, 1])
 
     assert out.tolist() == [False, False, True, True]
 
 
 def test_kernel_missing_nodes_join_nothing():
     """A missing node (-1) is no split and no connection."""
-    out = _flags([-1, -1, -1], [-1, -1, -1], [0, 1, 0], [3, 2, 1])
+    out = _flags([-1, -1, -1], [-1, -1, -1], [0, 1, 0])
 
     assert out.tolist() == [False, False, False]
 
 
 def test_kernel_does_not_depend_on_flowline_order():
     """Reversing the flowlines reverses the result."""
-    out = _flags(W_FROM[::-1], W_TO[::-1], W_MINOR[::-1], W_TOPO[::-1])
+    out = _flags(W_FROM[::-1], W_TO[::-1], W_MINOR[::-1])
 
     assert out.tolist() == WORKED[::-1]
 
@@ -674,10 +692,10 @@ def _by_id(out):
     return dict(zip(out["id"], out["return_divergence"], strict=True))
 
 
-def _candidates(net):
-    # The candidate junctions of each split, read from the Definition: the
-    # start of each main-set flowline that a connection from the diverted set
-    # reaches.
+def _junctions(net):
+    # The return junctions of each split, read from the Definition: a node at
+    # which two or more flowlines of the main and diverted sets end, at least
+    # one of them diverted. Also the flowlines starting at each node.
     from_of = dict(zip(net["id"], net["fromnode"], strict=True))
     to_of = dict(zip(net["id"], net["tonode"], strict=True))
     div = dict(zip(net["id"], net["divergence"], strict=True))
@@ -709,50 +727,45 @@ def _candidates(net):
             continue
         main = reach([i for i in leaving if div[i] != 2], set())
         diverted = reach([i for i in leaving if div[i] == 2], main)
-        found[node] = {from_of[t] for d in diverted for t in below(d) if t in main}
+        junctions = set()
+        for d in diverted:
+            t = to_of[d]
+            if pd.isna(t):
+                continue
+            enders = [i for i in main | diverted if to_of[i] == t]
+            if len(enders) >= 2:
+                junctions.add(t)
+        found[node] = junctions
 
-    return found, starting, from_of
+    return found, starting
 
 
 @PROPERTY
 @given(networks())
-def test_marked_flowlines_follow_the_return_junctions(net):
-    """Each split marks every flowline leaving one of its candidate junctions."""
+def test_marked_flowlines_are_those_leaving_a_return_junction(net):
+    """A flowline is marked exactly when it leaves a return junction of a split."""
     out = add_return_divergence(net)
-    values = _by_id(out)
-    found, starting, from_of = _candidates(net)
-    marked = {i for i, flag in values.items() if flag}
-    flagged = {from_of[i] for i in marked}
+    found, starting = _junctions(net)
+    expected = {
+        i
+        for junctions in found.values()
+        for t in junctions
+        for i in starting.get(t, [])
+    }
 
     assert out["id"].tolist() == net["id"].tolist()
     assert out["return_divergence"].dtype == bool
-    # A junction is marked whole.
-    for junction in flagged:
-        assert all(values[i] for i in starting[junction])
-    # Only a candidate junction of some split is marked.
-    allowed = set().union(*found.values())
-    assert flagged <= allowed
-    # Each split with a candidate has one marked, and marks at most one.
-    for candidates in found.values():
-        if candidates:
-            assert candidates & flagged
-    assert len(flagged) <= sum(1 for c in found.values() if c)
-    # A split with one candidate marks it.
-    for candidates in found.values():
-        if len(candidates) == 1:
-            assert candidates <= flagged
-    if not allowed:
-        assert not marked
+    assert {i for i, flag in _by_id(out).items() if flag} == expected
 
 
 @PROPERTY
 @given(networks())
 def test_divergence_off_a_split_is_not_read_for_any_value(net):
     """Changing divergence on flowlines that leave no split changes nothing."""
-    _, starting, from_of = _candidates(net)
-    off = [i for i, f in from_of.items() if pd.isna(f) or len(starting[f]) < 2]
+    _, starting = _junctions(net)
+    leaving = {i for ids in starting.values() if len(ids) >= 2 for i in ids}
     changed = net.copy()
-    changed.loc[changed["id"].isin(off), "divergence"] = 9
+    changed.loc[~changed["id"].isin(leaving), "divergence"] = 9
 
     assert _by_id(add_return_divergence(changed)) == _by_id(add_return_divergence(net))
 

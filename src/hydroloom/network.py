@@ -2434,13 +2434,12 @@ def _add_return_divergence_impl(net: pd.DataFrame) -> pd.DataFrame:
             msg("divergence_coding_invalid", rows=_join(ids[invalid].tolist()))
         )
 
-    # Step 3: the sort stops on a cycle; every connection is kept.
+    # Step 3: the sort of every connection stops on a cycle; its values are
+    # not read.
     frame = pd.DataFrame({"id": ids, "fromnode": start, "tonode": finish})
     edges = _add_toids_impl(frame, return_dendritic=False)
     pairs = pd.DataFrame(edges[["id", "toid"]])
-    ordered = _add_topo_sort_impl(pairs, outlets=None).drop_duplicates("id")
-    at = pd.Index(ordered["id"]).get_indexer(ids)
-    topo = ordered["topo_sort"].to_numpy(dtype=np.int64)[at]
+    _add_topo_sort_impl(pairs, outlets=None)
     zero = split & (div == 0)
     if zero.any():
         warnings.warn(
@@ -2449,9 +2448,9 @@ def _add_return_divergence_impl(net: pd.DataFrame) -> pd.DataFrame:
             stacklevel=_stack_level(),
         )
 
-    # Steps 4 and 5: one return junction per split; each row takes the value
-    # of its flowline.
-    marked = return_divergence.return_flags(fromnode, tonode, minor, topo)
+    # Steps 4 and 5: every return junction of every split; each row takes the
+    # value of its flowline.
+    marked = return_divergence.return_flags(fromnode, tonode, minor)
 
     return _put_column(
         net,
