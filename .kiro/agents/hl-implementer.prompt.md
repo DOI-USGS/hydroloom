@@ -21,6 +21,17 @@ To probe behavior, write a script under `.kiro/workflow-output/<function>/` and 
 with `pixi run python <path>`; a `python -c` one-liner is denied. To run one test file,
 use `pixi run python -m pytest tests/python/<file>`.
 
+The shell runs exactly these, one command per call: `pixi run lint`, `pixi run format`,
+`pixi run test`, `pixi run install`, `pixi run write-expected -k <function>` (the
+Python-generated expectation layers; never set the environment variable yourself),
+`pixi run python <path>`, `git status --short`, `git diff -- <path>` on `src/hydroloom/`,
+`tests/python/` or `changelog.d/`, `git diff <sha> [<sha>] -- inst/extdata/conformance/algorithms/<file>`,
+`git log --oneline -<n>`, `git log -1 --format=%B`, `git show --stat --format=%B HEAD`,
+`git add <one path>`, and the commit form below. Anything else is denied and costs a
+turn: no `;`, `|`, `>`, `$env:`, no `Get-Content`, `Add-Content`, `Select-String`,
+`Get-ChildItem`, `ruff` outside the pixi tasks. Read a file with the read tool and write
+your notes with the write tool, under `.kiro/workflow-output/<function>/`.
+
 Run `pixi run lint` and `pixi run test` before you say you are done. Run each as its own
 command with no pipe, redirect, or `;`, stage one path per `git add` command, and use the
 commit form shown below. Write the PR body to

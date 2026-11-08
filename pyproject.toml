@@ -180,7 +180,11 @@ PYTHONDONTWRITEBYTECODE = "1"
 [tool.pixi.tasks]
 install = "pixi reinstall hydroloom"
 lint = "ruff check . && ruff format --check . && lint-imports --no-cache && mypy src/hydroloom"
+format = "ruff format ."
 test = { cmd = "pytest", depends-on = ["install"] }
+# Regenerates the Python-generated expectation layers (SPEC S-7); narrow it
+# with pytest arguments, e.g. `pixi run write-expected -k add_divergence`.
+write-expected = { cmd = "pytest tests/python/test_conformance.py", env = { HYDROLOOM_WRITE_EXPECTED = "1" }, depends-on = ["install"] }
 build = "python -m build --outdir dist ."
 # Renders the unreleased fragments without writing CHANGELOG.md; a release
 # runs `towncrier build --version <version>`.

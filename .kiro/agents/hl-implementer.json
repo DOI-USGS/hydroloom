@@ -70,7 +70,15 @@
           "git commit -m * --trailer \"Assisted-by: *\"",
           "git commit -m * --trailer Assisted-by: *",
           "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: *\"",
-          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: *"
+          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: *",
+          "pixi run format*",
+          "pixi run write-expected*",
+          "git log --oneline*",
+          "git log -1 --format=*",
+          "git show --stat --format=* HEAD",
+          "git diff * -- inst/extdata/conformance/algorithms/*",
+          "git diff * * -- inst/extdata/conformance/algorithms/*",
+          "git add .kiro/workflow-output/*"
         ],
         "effect": "allow"
       },
@@ -106,7 +114,15 @@
           "git commit -m * --trailer \"Assisted-by: *\"",
           "git commit -m * --trailer Assisted-by: *",
           "git commit -F .kiro/workflow-output/* --trailer \"Assisted-by: *\"",
-          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: *"
+          "git commit -F .kiro/workflow-output/* --trailer Assisted-by: *",
+          "pixi run format*",
+          "pixi run write-expected*",
+          "git log --oneline*",
+          "git log -1 --format=*",
+          "git show --stat --format=* HEAD",
+          "git diff * -- inst/extdata/conformance/algorithms/*",
+          "git diff * * -- inst/extdata/conformance/algorithms/*",
+          "git add .kiro/workflow-output/*"
         ],
         "effect": "deny"
       },
@@ -121,7 +137,9 @@
           "pixi run install*",
           "pixi reinstall hydroloom",
           "pixi run python -m pytest tests/python/*",
-          "pixi run python .kiro/workflow-output/*"
+          "pixi run python .kiro/workflow-output/*",
+          "pixi run format*",
+          "pixi run write-expected*"
         ],
         "effect": "deny"
       },
@@ -136,7 +154,9 @@
           "git diff -- changelog.d/*",
           "git diff --stat -- src/hydroloom/*",
           "git diff --stat -- tests/python/*",
-          "git diff --stat -- changelog.d/*"
+          "git diff --stat -- changelog.d/*",
+          "git diff * -- inst/extdata/conformance/algorithms/*",
+          "git diff * * -- inst/extdata/conformance/algorithms/*"
         ],
         "effect": "deny"
       },
@@ -159,7 +179,12 @@
           "git config*",
           "git -*"
         ],
-        "effect": "deny"
+        "effect": "deny",
+        "exclude": [
+          "git log --oneline*",
+          "git log -1 --format=*",
+          "git show --stat --format=* HEAD"
+        ]
       },
       {
         "capability": "shell",
