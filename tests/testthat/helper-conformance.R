@@ -21,6 +21,21 @@ read_conformance_yaml <- function(path) {
   ))
 }
 
+# The manifest is manifest.yaml (suite_version, functions) plus one cases file per
+# function, manifest/<function>.yaml, concatenated in the order of `functions` so
+# the whole validates against manifest.schema.json as one document (SPEC S-4).
+read_manifest <- function(dir) {
+
+  manifest <- read_conformance_yaml(file.path(dir, "manifest.yaml"))
+
+  files <- file.path(dir, "manifest", paste0(names(manifest$functions), ".yaml"))
+  files <- files[file.exists(files)]
+
+  manifest$cases <- do.call(c, c(list(), lapply(files, function(f) read_conformance_yaml(f)$cases)))
+
+  manifest
+}
+
 yaml_to_json <- function(x) {
 
   jsonlite::toJSON(x, auto_unbox = TRUE, null = "null", digits = NA)

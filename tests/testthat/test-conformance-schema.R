@@ -4,7 +4,7 @@ test_that("manifest validates against its schema", {
   skip_if_not_installed("jsonvalidate")
 
   dir <- conformance_dir()
-  manifest <- read_conformance_yaml(file.path(dir, "manifest.yaml"))
+  manifest <- read_manifest(dir)
 
   expect_true(jsonvalidate::json_validate(
     yaml_to_json(manifest), file.path(dir, "manifest.schema.json"),

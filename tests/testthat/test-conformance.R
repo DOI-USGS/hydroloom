@@ -24,7 +24,7 @@ for (cc in cases) {
 # D3-182).
 if (write_expected_mode() && length(cases)) {
   test_that("write mode leaves only stored layers in the expectation files", {
-    manifest <- read_conformance_yaml(file.path(conformance_dir(), "manifest.yaml"))
+    manifest <- read_manifest(conformance_dir())
 
     tidy_expected(manifest)
 

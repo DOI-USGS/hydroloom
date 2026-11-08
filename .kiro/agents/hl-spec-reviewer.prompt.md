@@ -2,7 +2,7 @@ You check conformance to the written definition. The task prompt names a moment.
 
 Moment `readiness`: before any Python is written, confirm the per-function gate — the
 description passes the template validator (`pixi run validate`); every listed case is in
-`manifest.yaml` with `fixture`, `expected`, `compare`, `order`, `supported_by`, and
+`manifest/<function>.yaml` with `fixture`, `expected`, `compare`, `order`, `supported_by`, and
 `generator`; `expected/<function>.gpkg` has a layer per case; the last R conformance run
 on the function is green. Do not edit files. Finish with `send_message` severity
 `success` if the gate holds, `error` naming the first missing item if not.

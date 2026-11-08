@@ -41,7 +41,7 @@ test_that("cited remedies keys exist in remedies.json", {
     expect_identical(missing, character(), info = basename(f))
   }
 
-  manifest <- read_conformance_yaml(file.path(conformance_dir(), "manifest.yaml"))
+  manifest <- read_manifest(conformance_dir())
 
   for (case in manifest$cases) {
     if (is.null(case$raises_key)) next

@@ -1,0 +1,383 @@
+# hydroloom conformance cases for add_return_divergence (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # add_return_divergence ------------------------------------------------------
+  # Synthetic cases are node tables with id, fromnode, tonode, and divergence.
+
+  # worked example: at node 102, minor 6 reaches the main path at node 104
+  # (7 into 4) and at node 105 (9 into 5); 4 is the more upstream, so 4 is
+  # marked; at node 106, minor 8 returns at node 105, so 5 is marked
+  - id: add_return_divergence_worked_example
+    function: add_return_divergence
+    fixture: return_divergence.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same values, in
+  # the reversed row order
+  - id: add_return_divergence_worked_example_shuffled
+    function: add_return_divergence
+    fixture: add_return_divergence_worked_example_shuffled.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-4: an input return_divergence of 1 on every row is replaced; the
+  # values of the worked example
+  - id: add_return_divergence_input_replaced
+    function: add_return_divergence
+    fixture: add_return_divergence_input_replaced.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # minor 3 returns at node 5, which 5 and 6 leave: both are marked; minor 6
+  # returns at node 8, so 9 is marked
+  - id: add_return_divergence_return_split
+    function: add_return_divergence
+    fixture: add_return_divergence_return_split.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # minor 3 ends at a terminal: no return, every flowline 0
+  - id: add_return_divergence_minor_terminal
+    function: add_return_divergence
+    fixture: add_return_divergence_minor_terminal.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # one return per split: at node 11, minors 13 and 14 rejoin the main path
+  # at nodes 13 and 14, and only 16, the more upstream, is marked; at node 21,
+  # minors 23 and 24 meet each other at node 23, and only 27, below the
+  # return to the main path at node 24, is marked
+  - id: add_return_divergence_minor_paths
+    function: add_return_divergence
+    fixture: add_return_divergence_minor_paths.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-4: below the split at node 2, minor 3 rejoins the main path's flowlines
+  # at node 5 (6 into 8) and node 6 (7 into 9), on the two branches of the
+  # later split at node 3; neither is upstream of the other, and 8 has the
+  # larger topo_sort (5 to 2), so 8 is marked; the splits at nodes 3 and 4
+  # each return at node 7, so 10 is marked
+  - id: add_return_divergence_return_branches
+    function: add_return_divergence
+    fixture: add_return_divergence_return_branches.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-1, D-4: return_branches with 8 relabeled 10 and 10 relabeled 11; the
+  # candidates 10 and 9 are siblings above 11, and "10" sorts before "9" by
+  # bytes, so 10 has the larger topo_sort and is marked, where number order
+  # would mark 9; 11 is marked as before
+  - id: add_return_divergence_return_branches_byte_order
+    function: add_return_divergence
+    fixture: add_return_divergence_return_branches_byte_order.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-1: 1 and 2 leave node 1, which no flowline reaches; minor 2
+  # returns at node 4, so 5 is marked
+  - id: add_return_divergence_headwater_split
+    function: add_return_divergence
+    fixture: add_return_divergence_headwater_split.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a missing fromnode is no node: 1 (coded 1) and 2 (coded 2) leave no
+  # split, so every flowline is 0. R 1.3.0 read them as one split and marked 5
+  - id: add_return_divergence_fromnode_missing
+    function: add_return_divergence
+    fixture: add_return_divergence_fromnode_missing.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a missing tonode is a terminal: the worked example with no tonode on 9,
+  # which no longer joins 5, so the split at node 106 has no return and only
+  # 4 is marked
+  - id: add_return_divergence_tonode_missing
+    function: add_return_divergence
+    fixture: add_return_divergence_tonode_missing.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-2: divergence missing on 1 and 6 and 9 on 4, none of which leaves
+  # a split, is not read; minor 3 returns at node 5, so 6 is marked
+  - id: add_return_divergence_divergence_off_split
+    function: add_return_divergence
+    fixture: add_return_divergence_divergence_off_split.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, return_divergence typed. R 1.3.0 typed it logical
+  - id: add_return_divergence_zero_rows
+    function: add_return_divergence
+    fixture: add_return_divergence_zero_rows.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: one flowline, a terminal; return_divergence 0
+  - id: add_return_divergence_single_flowline
+    function: add_return_divergence
+    fixture: add_return_divergence_single_flowline.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-1: a flownetwork carrying fromnode and tonode is read through its
+  # nodes; every row takes its flowline's value, the values of the worked
+  # example, and toid is kept. R 1.3.0 recursed until "evaluation nested too
+  # deeply"
+  - id: add_return_divergence_flownetwork
+    function: add_return_divergence
+    fixture: add_return_divergence_flownetwork.gpkg
+    args: {}
+    columns: [id, toid, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-2: a toid table carrying fromnode and tonode is read through its
+  # nodes, the values of the worked example; its toid, which the function
+  # does not read, is kept
+  - id: add_return_divergence_topo_nodes
+    function: add_return_divergence
+    fixture: add_return_divergence_topo_nodes.gpkg
+    args: {}
+    columns: [id, toid, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table carrying NHDPlus Divergence and RtnDiv; 745
+  # of the 746 values equal NHDPlus RtnDiv (8893640, where two minor paths
+  # meet each other, is the one that does not)
+  - id: add_return_divergence_new_hope
+    function: add_return_divergence
+    fixture: new_hope.gpkg
+    args: {}
+    columns: [COMID, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network with six splits, its Coastline flowlines removed; every one
+  # of the 535 values equals NHDPlus rtndiv
+  - id: add_return_divergence_coastal_example
+    function: add_return_divergence
+    fixture: add_return_divergence_coastal_example.gpkg
+    args: {}
+    columns: [COMID, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same network with its 37 Coastline flowlines kept, as an NHDPlusV2
+  # extract gives it: NHDPlus codes them 9 in Divergence and rtndiv; none
+  # leaves a split, so divergence there is not read and they are written
+  # FALSE; the other 535 values equal NHDPlus rtndiv
+  - id: add_return_divergence_coastal_example_coastline
+    function: add_return_divergence
+    fixture: add_return_divergence_coastal_example_coastline.gpkg
+    args: {}
+    columns: [COMID, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an identifier and no topology. R 1.3.0 stopped with the representation
+  # guidance, without a key
+  - id: add_return_divergence_no_topology
+    function: add_return_divergence
+    fixture: add_return_divergence_no_topology.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # a toid table with no node columns
+  - id: add_return_divergence_topo_no_nodes
+    function: add_return_divergence
+    fixture: add_return_divergence_topo_no_nodes.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # a flownetwork with no node columns. R 1.3.0 recursed
+  - id: add_return_divergence_flownetwork_no_nodes
+    function: add_return_divergence
+    fixture: add_return_divergence_flownetwork_no_nodes.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # a node table with no divergence column; R stops with its own text,
+  # Python raises KeyError; no catalog key
+  - id: add_return_divergence_divergence_absent
+    function: add_return_divergence
+    fixture: divergence_no_attribute.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # RULES B-2: the rows of 1 give it two pairs of nodes
+  - id: add_return_divergence_flownetwork_nodes_differ
+    function: add_return_divergence
+    fixture: add_return_divergence_flownetwork_nodes_differ.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: node_id_repeated
+
+  # RULES B-2: the rows of 6 disagree in divergence
+  - id: add_return_divergence_flownetwork_divergence_differs
+    function: add_return_divergence
+    fixture: add_return_divergence_flownetwork_divergence_differs.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flownetwork_attribute_inconsistent
+
+  # RULES B-1: divergence missing on 6, which leaves the split at node 102.
+  # R 1.3.0 stopped with an internal error
+  - id: add_return_divergence_divergence_missing
+    function: add_return_divergence
+    fixture: add_return_divergence_divergence_missing.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_split_unreadable
+
+  # RULES B-2: divergence 9 on 8, which leaves the split at node 106. R 1.3.0
+  # read it as neither the main path nor a minor one
+  - id: add_return_divergence_divergence_value_invalid
+    function: add_return_divergence
+    fixture: add_return_divergence_divergence_value_invalid.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_split_unreadable
+
+  # RULES B-1: the split at node 2 has two main paths and the split at node
+  # 12 none. R 1.3.0 returned values without a stop
+  - id: add_return_divergence_coding_invalid
+    function: add_return_divergence
+    fixture: add_return_divergence_coding_invalid.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_coding_invalid
+
+  # RULES B-2: the main path at node 2 is coded 0 and read as the main path,
+  # warning divergence_zero_main_path naming 2; tolerated coding: the case
+  # asserts the warning and stores no layer
+  - id: add_return_divergence_zero_main
+    function: add_return_divergence
+    fixture: add_return_divergence_zero_main.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: divergence_zero_main_path
+
+  # D-8: 3 returns to node 1, above 1
+  - id: add_return_divergence_cycle
+    function: add_return_divergence
+    fixture: add_return_divergence_cycle.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle

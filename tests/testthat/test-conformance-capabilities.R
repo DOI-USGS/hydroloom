@@ -30,7 +30,7 @@ test_that("hy_capabilities code table equals the manifest requires", {
   skip_if_not_installed("yaml")
 
   dir <- conformance_dir()
-  manifest <- read_conformance_yaml(file.path(dir, "manifest.yaml"))
+  manifest <- read_manifest(dir)
 
   table <- hydroloom:::hy_requires
   checked <- intersect(names(table), names(manifest$functions))

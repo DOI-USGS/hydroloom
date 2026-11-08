@@ -1,0 +1,507 @@
+# hydroloom conformance cases for hy_capabilities (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # hy_capabilities -----------------------------------------------------------
+  # R reads the class hy() stamps, so most cases apply hy() through prepare
+  # (D3-11). The return is a (function, available, via) frame (A-4). Every R
+  # case carries changes_with: A-4 (D3-14), the change that regenerated its
+  # layer from the named logical vector R 1.3.0 returned. order: exact pins code-table
+  # order (A-4). Cases without prepare stay R only: R reads a class, Python
+  # reads columns. Cases passing include_conversions stay R only: Python
+  # capabilities(network) takes no such argument (D3-31). No case raises.
+  # The other 15 cases carry r_only: hy_capabilities.md §Algorithm, since R's
+  # code table lists R's 25 functions and Python's lists its @requires registry
+  # in ascending code-point order of the function value (B-4; REVIEW_11042026
+  # item 2). Each has a case of its own, id ending _python, on the same fixture
+  # and args, supported_by: [python] and generator: [python]; these are not B-5
+  # raises.
+
+  # changes_with: A-4; hy_node, sf, aggregate_id (mainstemid) and length_km;
+  # node, geometry, and aggregate-flowpath rows TRUE
+  - id: hy_capabilities_new_hope_node
+    function: hy_capabilities
+    fixture: new_hope.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_new_hope_node; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_new_hope_node_python
+    function: hy_capabilities
+    fixture: new_hope.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; D-7 pair of hy_capabilities_new_hope_node: rows
+  # permuted; the same code-table frame
+  - id: hy_capabilities_new_hope_node_shuffled
+    function: hy_capabilities
+    fixture: new_hope_shuffled.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_new_hope_node_shuffled; rows in ascending code-point order
+  # of the function value
+  - id: hy_capabilities_new_hope_node_shuffled_python
+    function: hy_capabilities
+    fixture: new_hope_shuffled.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; hy_node via add_toids; make_node_topology FALSE with
+  # no via, since a node table already has its nodes (make_node_topology.md)
+  - id: hy_capabilities_new_hope_node_conversions
+    function: hy_capabilities
+    fixture: new_hope.gpkg
+    prepare: {function: hy, args: {}}
+    args: {include_conversions: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Signature
+
+  # changes_with: A-4; hy_topo that still carries fromnode/tonode; node rows
+  # FALSE (class test)
+  - id: hy_capabilities_new_hope_topo
+    function: hy_capabilities
+    fixture: new_hope.gpkg
+    prepare: {function: hy, args: {add_topo: true}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+
+  # changes_with: A-4; hy_topo, string ids, aggregate_id and length_km, no geometry
+  - id: hy_capabilities_new_hope_3dhp
+    function: hy_capabilities
+    fixture: new_hope_3dhp.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_new_hope_3dhp; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_new_hope_3dhp_python
+    function: hy_capabilities
+    fixture: new_hope_3dhp.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; hy_topo via make_node_topology for the three node rows
+  # other than add_toids
+  - id: hy_capabilities_new_hope_3dhp_conversions
+    function: hy_capabilities
+    fixture: new_hope_3dhp.gpkg
+    prepare: {function: hy, args: {}}
+    args: {include_conversions: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Signature
+
+  # changes_with: A-4; hy_node with divergence and no aggregate_id;
+  # add_return_divergence TRUE, aggregate rows FALSE
+  - id: hy_capabilities_return_divergence
+    function: hy_capabilities
+    fixture: return_divergence.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_return_divergence; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_return_divergence_python
+    function: hy_capabilities
+    fixture: return_divergence.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; worked example; hy_leveled with a divergence column (all
+  # 0, no branching); to_flownetwork, add_pfafstetter, add_streamlevel TRUE
+  - id: hy_capabilities_leveled
+    function: hy_capabilities
+    fixture: capabilities_leveled.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_leveled; rows in ascending code-point order of the function
+  # value
+  - id: hy_capabilities_leveled_python
+    function: hy_capabilities
+    fixture: capabilities_leveled.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; worked example; hy_leveled satisfies the hy_topo via
+  # key; nineteen rows TRUE
+  - id: hy_capabilities_leveled_conversions
+    function: hy_capabilities
+    fixture: capabilities_leveled.gpkg
+    prepare: {function: hy, args: {}}
+    args: {include_conversions: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Signature
+
+  # changes_with: A-4; no hy class; only the two geometry rows TRUE (sf). R only.
+  - id: hy_capabilities_raw_new_hope
+    function: hy_capabilities
+    fixture: new_hope.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Preconditions
+
+  # changes_with: A-4; hydroloom names but no hy class; only geometry rows TRUE
+  # in R. Python would read hy_topo. R only.
+  - id: hy_capabilities_raw_all_terminals
+    function: hy_capabilities
+    fixture: all_terminals.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Preconditions
+
+  # S-6 boundary fixtures and I-11; requires is [any], so each runs here.
+  # changes_with: A-4; single row; hy_topo with node columns and geometry
+  - id: hy_capabilities_single_flowline
+    function: hy_capabilities
+    fixture: single_flowline.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_single_flowline; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_single_flowline_python
+    function: hy_capabilities
+    fixture: single_flowline.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; single row; add_return_divergence reported via
+  # make_node_topology
+  - id: hy_capabilities_single_flowline_conversions
+    function: hy_capabilities
+    fixture: single_flowline.gpkg
+    prepare: {function: hy, args: {}}
+    args: {include_conversions: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Signature
+
+  # changes_with: A-4; five flowlines, no edges; toid values not read
+  - id: hy_capabilities_all_terminals
+    function: hy_capabilities
+    fixture: all_terminals.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_all_terminals; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_all_terminals_python
+    function: hy_capabilities
+    fixture: all_terminals.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; I-11 zero rows; hy_topo without node columns; output has
+  # the code table's 25 rows
+  - id: hy_capabilities_empty_network
+    function: hy_capabilities
+    fixture: empty_network.gpkg
+    prepare: {function: hy, args: {}}
+    args: {include_conversions: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Signature
+
+  # changes_with: A-4; I-11 zero rows without include_conversions, the case
+  # Python runs; hy_topo; every via ""
+  - id: hy_capabilities_empty_network_no_conversions
+    function: hy_capabilities
+    fixture: empty_network.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_empty_network_no_conversions; rows in ascending code-point
+  # order of the function value
+  - id: hy_capabilities_empty_network_no_conversions_python
+    function: hy_capabilities
+    fixture: empty_network.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; missing weight; not read
+  - id: hy_capabilities_missing_weight
+    function: hy_capabilities
+    fixture: missing_weight.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_missing_weight; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_missing_weight_python
+    function: hy_capabilities
+    fixture: missing_weight.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; zero-length geometry; not read beyond the sf class
+  - id: hy_capabilities_zero_length
+    function: hy_capabilities
+    fixture: zero_length.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_zero_length; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_zero_length_python
+    function: hy_capabilities
+    fixture: zero_length.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; the nextgen table on its distinct (id, toid) rows
+  # (D3-210, D3-215): every repeated id in the source table is one of its 3
+  # repeated pairs, which Python raises on at ingest (D3-57), so the distinct
+  # rows have unique id; hy_topo, dendritic; via make_node_topology for
+  # add_divergence, add_return_divergence, subset_network
+  - id: hy_capabilities_sort_network_dups
+    function: hy_capabilities
+    fixture: sort_network_dups_distinct.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_sort_network_dups; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_sort_network_dups_python
+    function: hy_capabilities
+    fixture: sort_network_dups_distinct.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; distinct (id, toid) rows (D3-210, D3-215); the three
+  # via functions become available after make_node_topology
+  - id: hy_capabilities_sort_network_dups_conversions
+    function: hy_capabilities
+    fixture: sort_network_dups_distinct.gpkg
+    prepare: {function: hy, args: {}}
+    args: {include_conversions: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Signature
+
+  # changes_with: A-4; hy_node without a divergence column; add_toids,
+  # add_divergence, subset_network, get_confluences TRUE; add_return_divergence
+  # FALSE (columns gate)
+  - id: hy_capabilities_divergence_no_attribute
+    function: hy_capabilities
+    fixture: divergence_no_attribute.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_divergence_no_attribute; rows in ascending code-point order
+  # of the function value
+  - id: hy_capabilities_divergence_no_attribute_python
+    function: hy_capabilities
+    fixture: divergence_no_attribute.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; hy_node via add_toids for the topo rows;
+  # add_return_divergence and to_flownetwork stay FALSE
+  - id: hy_capabilities_divergence_no_attribute_conversions
+    function: hy_capabilities
+    fixture: divergence_no_attribute.gpkg
+    prepare: {function: hy, args: {}}
+    args: {include_conversions: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Signature
+
+  # changes_with: A-4; hy_node with aggregate_id and length_km;
+  # add_hydro_location_distance, index_hydro_location_distance, get_subpath
+  # TRUE (test_hy_classes.R)
+  - id: hy_capabilities_node_aggregate
+    function: hy_capabilities
+    fixture: capabilities_node_aggregate.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_node_aggregate; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_node_aggregate_python
+    function: hy_capabilities
+    fixture: capabilities_node_aggregate.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; the same hy_node without aggregate_id; get_subpath
+  # FALSE (test_hy_classes.R)
+  - id: hy_capabilities_node_bare
+    function: hy_capabilities
+    fixture: capabilities_node_bare.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_node_bare; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_node_bare_python
+    function: hy_capabilities
+    fixture: capabilities_node_bare.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # changes_with: A-4; S-6: a valid flownetwork (repeated id with distinct
+  # toid, no divergence) read through hy(); hy_flownetwork; sort_network,
+  # add_topo_sort, add_levelpaths, check_hy_graph, get_bridge_flowlines,
+  # navigate_network_dfs, make_index_ids,
+  # make_node_topology TRUE; add_divergence, add_return_divergence,
+  # subset_network via make_node_topology (D3-70, hy_capabilities H-10);
+  # replaces hy_capabilities_duplicated_edge (M6a run 1 unit 2)
+  - id: hy_capabilities_duplicated_id
+    function: hy_capabilities
+    fixture: hy_duplicated_id.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_capabilities.md §Algorithm
+
+  # B-4, REVIEW_11042026 item 2: Python's answer on the same fixture and args as
+  # hy_capabilities_duplicated_id; rows in ascending code-point order of the
+  # function value
+  - id: hy_capabilities_duplicated_id_python
+    function: hy_capabilities
+    fixture: hy_duplicated_id.gpkg
+    prepare: {function: hy, args: {}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]

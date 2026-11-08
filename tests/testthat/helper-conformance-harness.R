@@ -666,7 +666,7 @@ r_conformance_cases <- function() {
   dir <- conformance_dir()
   if (!dir.exists(dir) || !requireNamespace("yaml", quietly = TRUE)) return(list())
 
-  manifest <- read_conformance_yaml(file.path(dir, "manifest.yaml"))
+  manifest <- read_manifest(dir)
 
   cases <- Filter(function(x) "r" %in% unlist(x$generator), manifest$cases)
 

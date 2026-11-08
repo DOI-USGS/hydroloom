@@ -1,0 +1,292 @@
+# hydroloom conformance cases for align_names (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # align_names ---------------------------------------------------------------
+  # Each case passes the fixture as read; align_names renames only. Behavior
+  # that needs registry setup (a registered alias beating a vocabulary alias,
+  # a registered pair to a non-hydroloom name, an uppercase registered alias)
+  # stays in testthat (D3-21).
+
+  # NHDPlusV2 attribute table, aspatial: every alias renamed, mixed case lowered
+  - id: align_names_network
+    function: align_names
+    fixture: network.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: rows permuted; names and values equal align_names_network after sorting
+  - id: align_names_network_shuffled
+    function: align_names
+    fixture: network_shuffled.gpkg
+    args: {}
+    compare: values
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # permanent_identifier rule (step 3): NHDPlusID and Permanent_Identifier
+  # both alias id; Permanent_Identifier keeps its name, with an R message
+  - id: align_names_nhdplushr
+    function: align_names
+    fixture: nhdplushr.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id]
+
+  # 3DHP aliases on string identifiers; id3dhp -> id, toid identity pair
+  - id: align_names_new_hope_3dhp
+    function: align_names
+    fixture: new_hope_3dhp.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id, toid]
+
+  # unmatched column (toNexID) keeps its name; ID lowercases to id
+  - id: align_names_sort_test
+    function: align_names
+    fixture: sort_test.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # missing toid stays missing (no I-5 fill here)
+  - id: align_names_coastal
+    function: align_names
+    fixture: coastal.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # worked example (shared fixture with hy)
+  - id: align_names_worked_example
+    function: align_names
+    fixture: hy_worked_example.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 boundaries; sf input with all-lowercase names: returned as read
+  - id: align_names_single_flowline
+    function: align_names
+    fixture: single_flowline.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: align_names_all_terminals
+    function: align_names
+    fixture: all_terminals.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: align_names_empty_network
+    function: align_names
+    fixture: empty_network.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # ID, ToID, MyCol -> id, toid, MyCol
+  - id: align_names_mixed_case
+    function: align_names
+    fixture: hy_mixed_case_names.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # tie rule (step 5): featureid (later in map order) wins over nhdplusid
+  - id: align_names_duplicate_alias
+    function: align_names
+    fixture: hy_duplicate_alias_tie.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D3-182: the name_alias_duplicate warning from align_names; the tie's
+  # output is compared by align_names_duplicate_alias
+  - id: align_names_duplicate_alias_warns
+    function: align_names
+    fixture: hy_duplicate_alias_tie.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: name_alias_duplicate
+
+  # same table, columns swapped: featureid still wins (column order does not enter)
+  - id: align_names_duplicate_alias_swapped
+    function: align_names
+    fixture: align_names_duplicate_alias_swapped.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # totda beside TotDASqKM (test_align_names.R): totda wins
+  - id: align_names_totda
+    function: align_names
+    fixture: align_names_totda.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # sf New Hope as read in source names with TotDA added (test_align_names.R):
+  # totda wins with a warning; COMID, LENGTHKM, REACHCODE -> id, length_km,
+  # aggregate_id
+  - id: align_names_new_hope_totda
+    function: align_names
+    fixture: align_names_new_hope_totda.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id, total_da_sqkm, TotDASqKM]
+
+  # three aliases of id: stops after two warnings
+  - id: align_names_three_aliases
+    function: align_names
+    fixture: align_names_three_aliases.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: name_alias_ambiguous
+
+  # permanent_identifier with comid: comid -> id, message only
+  - id: align_names_permanent_identifier
+    function: align_names
+    fixture: hy_permanent_identifier_tie.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # permanent_identifier drops although id is not the repeated name; the toid
+  # tie (tocomid, to_permanent_identifier) warns and to_permanent_identifier
+  # wins. Output: permanent_identifier, tocomid, toid; no id column (D3-24)
+  - id: align_names_permanent_identifier_elsewhere
+    function: align_names
+    fixture: align_names_permanent_identifier_elsewhere.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # permanent_identifier with to_permanent_identifier only: id, toid; no
+  # message, no warning
+  - id: align_names_permanent_identifier_pair
+    function: align_names
+    fixture: align_names_permanent_identifier_pair.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # permanent_identifier alone: becomes id
+  - id: align_names_permanent_identifier_alone
+    function: align_names
+    fixture: align_names_permanent_identifier_alone.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: align_names_conflict
+    function: align_names
+    fixture: hy_name_conflict.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: name_alias_conflict
+
+  # tocomid beside toid: the identity pair does not shield toid
+  - id: align_names_conflict_toid
+    function: align_names
+    fixture: align_names_conflict_toid.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: name_alias_conflict
+
+  # second pass over align_names_nhdplushr's names: permanent_identifier beside
+  # id drops before the conflict check (step 3) and the table returns
+  # unchanged; R stopped with name_alias_conflict before M5 run 3 unit 3 (B-3)
+  - id: align_names_permanent_identifier_beside_id
+    function: align_names
+    fixture: align_names_permanent_identifier_beside_id.gpkg
+    args: {}
+    compare: values
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # R-only accidents (Python returns the aligned GeoDataFrame; keep r only).
+  # mainstemid lowercase beside COMID on sf input: sf's rename stops
+  - id: align_names_new_hope_sf_mixed_case
+    function: align_names
+    fixture: new_hope.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: align_names.md §Preconditions
+    raises: error
+    raises_key: sf_mixed_case_names
+
+  # geometry column named Shape on sf input: sf stops after lowercasing
+  - id: align_names_geometry_uppercase
+    function: align_names
+    fixture: align_names_geometry_shape.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: align_names.md §Preconditions
+    raises: error
+    raises_key: sf_geometry_name_case

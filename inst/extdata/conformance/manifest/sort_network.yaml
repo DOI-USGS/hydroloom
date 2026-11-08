@@ -1,0 +1,844 @@
+# hydroloom conformance cases for sort_network (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # sort_network --------------------------------------------------------------
+  # Annotations from the proposed cases (D3-14) are kept as comments:
+  # changes_with names the change that set the layer (ROADMAP §4, M3; all
+  # have landed): D-4 = sibling and outlet order by identifier byte order;
+  # D-8 = SCC cycle check on hy_topo and hy_flownetwork (D3-41), where a
+  # warning or partial result became an error; I-2 = identifier ingest, types
+  # change and values compared as text do not. "R 1.3.0" in a note gives the
+  # outcome before the change. A warning case still compares its layer.
+
+  # changes_with: D-4; S-6; 100, 2, 30, 4, 7; R 1.3.0 gave 7, 2, 100, 4, 30
+  # (reverse input)
+  - id: sort_network_all_terminals
+    function: sort_network
+    fixture: all_terminals.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; terminal_id equals id on every row
+  - id: sort_network_all_terminals_split
+    function: sort_network
+    fixture: all_terminals.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 n = 1
+  - id: sort_network_single_flowline
+    function: sort_network
+    fixture: single_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 n = 1; terminal_id 1
+  - id: sort_network_single_flowline_split
+    function: sort_network
+    fixture: single_flowline.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: the repeated (id, toid) pair raises at ingest in both languages (M6
+  # §4 row, D3-57)
+  - id: sort_network_duplicated_edge
+    function: sort_network
+    fixture: duplicated_edge.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # I-11; shared: zero rows with id and toid typed (D3-46; R 1.3.0 stopped in
+  # the index build, "subscript out of bounds")
+  - id: sort_network_empty_network
+    function: sort_network
+    fixture: empty_network.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11 with split = TRUE: zero rows with terminal_id present and typed
+  # (sort_network H-04)
+  - id: sort_network_empty_network_split
+    function: sort_network
+    fixture: empty_network.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 fixture run through sort_network; weight not read; siblings 1, 2
+  # already in byte order
+  - id: sort_network_missing_weight
+    function: sort_network
+    fixture: missing_weight.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # id and name only; representation guidance
+  - id: sort_network_empty_name
+    function: sort_network
+    fixture: empty_name.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # changes_with: D-4; worked example; 10, 2, 30, 4, 5; R 1.3.0 gave 30, 2,
+  # 10, 4, 5
+  - id: sort_network_siblings
+    function: sort_network
+    fixture: sort_siblings.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; D-7 un-sorted variant; equals sort_network_siblings;
+  # R 1.3.0 gave 2, 10, 30, 4, 5
+  - id: sort_network_siblings_permuted
+    function: sort_network
+    fixture: sort_siblings_permuted.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; D-1 byte order; B, _c, a, b, o; R 1.3.0 gave b, a, B,
+  # _c, o
+  - id: sort_network_siblings_text
+    function: sort_network
+    fixture: sort_siblings_text.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; 1..11 then 12 (outlets 11 < 12); R 1.3.0 gave 12 then
+  # 1..11
+  - id: sort_network_isolated_flowline
+    function: sort_network
+    fixture: isolated_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; terminal_id 11 on ids 1..11, 12 on id 12
+  - id: sort_network_isolated_flowline_split
+    function: sort_network
+    fixture: isolated_flowline.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; node route via add_toids (message); 4, 1, 2, 3, 5, 6,
+  # 7, 8, 10, 11, 9, 12, 13; R 1.3.0 gave 13, 9, 4, 1, 2, 3, 5, 6, 7, 8, 10,
+  # 11, 12
+  - id: sort_network_divergence_attribute
+    function: sort_network
+    fixture: divergence_attribute.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # node route with no divergence column; add_toids (return_dendritic = TRUE)
+  # stops
+  - id: sort_network_divergence_no_attribute
+    function: sort_network
+    fixture: divergence_no_attribute.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_required
+
+  # changes_with: D-4; 2 diverges to 3 (inside) and 9 (outside), so 2 is a
+  # start; 1, 4, 2, 2, 3: "2" sorts before the outlet "3", so the block of 2
+  # lands above 3 (Edge cases); no warning
+  - id: sort_network_divergence_leaves
+    function: sort_network
+    fixture: sort_divergence_leaves.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; terminal_id 3 on id 3, 2 on ids 1, 4, 2 (the diverging
+  # flowline, not the basin outlet)
+  - id: sort_network_divergence_leaves_split
+    function: sort_network
+    fixture: sort_divergence_leaves.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # sort_network H-03; sort_divergence_leaves with 2 relabelled 5: "5" sorts
+  # after the outlet "3", so 3, 1, 4, 5, 5 and the block of 5 lands below 3
+  # (Edge cases, D3-155)
+  - id: sort_network_divergence_leaves_relabelled
+    function: sort_network
+    fixture: sort_divergence_leaves_relabelled.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # terminal_id 3 on id 3, 5 on ids 1, 4, 5
+  - id: sort_network_divergence_leaves_relabelled_split
+    function: sort_network
+    fixture: sort_divergence_leaves_relabelled.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D3-216: 9 diverges to 2 (to the outlet 1) and 3 (to the outlet 4);
+  # outlets naming 9 and 1 give 2, 1, 9, 9: "9" sorts after "1", so 9's walk
+  # comes first and its block lands below 2; 3 and 4 are left out (Edge cases)
+  - id: sort_network_outlets_divergence_branch
+    function: sort_network
+    fixture: sort_outlets_divergence_branch.gpkg
+    args: {outlets: ["9", "1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # node route; 1, 2, 3, 6, 7, 4, 8, 9, 5, 10, as in R 1.3.0 (input order
+  # equals byte order)
+  - id: sort_network_return_divergence
+    function: sort_network
+    fixture: return_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: D-4; repeated id rows; (1,2), (1,3), (2,4), (3,4), (4,0);
+  # R 1.3.0 gave (1,3), (1,2), (2,4), (3,4), (4,0)
+  - id: sort_network_flownetwork_divergence
+    function: sort_network
+    fixture: sort_flownetwork_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; terminal_id 4 on every row
+  - id: sort_network_flownetwork_divergence_split
+    function: sort_network
+    fixture: sort_flownetwork_divergence.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; 1, 2, 3, 4, 6, 7, 8, 9; terminal_id 4 and 9; R 1.3.0
+  # gave 6, 7, 8, 9, 1, 2, 3, 4
+  - id: sort_network_two_networks_split
+    function: sort_network
+    fixture: sort_two_networks.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; argument order not read; 1, 2, 3, 6, 7, 8; terminal_id
+  # 3 and 8; R 1.3.0 gave 6, 7, 8, 1, 2, 3
+  - id: sort_network_two_networks_outlets
+    function: sort_network
+    fixture: sort_two_networks.gpkg
+    args: {split: true, outlets: ["8", "3"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # 2 is inside 3's network and is visited twice; returns 1, 2, 3
+  - id: sort_network_two_networks_nested_outlets
+    function: sort_network
+    fixture: sort_two_networks.gpkg
+    args: {outlets: ["3", "2"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: sort_network_two_networks_nested_outlets_split
+    function: sort_network
+    fixture: sort_two_networks.gpkg
+    args: {split: true, outlets: ["3", "2"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: split_outlets_overlap
+
+  # SP-04 (M5 run 4 unit 4): 9 drains to 1 below three braids; 9's walk comes
+  # first, and 1's walk visits each flowline above 9 once; equals the sort with
+  # no outlets. R stopped with "runaway while loop" until this fix (B-3)
+  - id: sort_network_braids_nested_outlet
+    function: sort_network
+    fixture: sort_braids_nested_outlet.gpkg
+    args: {outlets: ["1", "9"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # H-03 (M5 run 4 unit 4): 5 diverges to 9 and to 3, which bypasses 9 and
+  # rejoins at 2 between 9 and 1; same order as with outlets 1 alone or none
+  - id: sort_network_bypass_nested_outlet
+    function: sort_network
+    fixture: sort_bypass_nested_outlet.gpkg
+    args: {outlets: ["1", "9"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # H-03 (M5 run 4 unit 4): 5 diverges to 9 and to 3, which leaves 1's basin
+  # for the outlet 7; 9's walk and 1's walk both count toward 5, so 5 and 6
+  # return without 3 (step 5); outlets 1 alone returns 9, 2, 1
+  - id: sort_network_branch_leaves_outer_basin
+    function: sort_network
+    fixture: sort_branch_leaves_outer_basin.gpkg
+    args: {outlets: ["1", "9"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # outlet 99 is not an id: raises outlet_not_in_network (D3-154)
+  - id: sort_network_two_networks_unknown_outlet
+    function: sort_network
+    fixture: sort_two_networks.gpkg
+    args: {outlets: ["99"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: outlet_not_in_network
+
+  # changes_with: D-4; node route; two sub-networks of one NHDPlusV2 basin
+  - id: sort_network_network_outlets_split
+    function: sort_network
+    fixture: network.gpkg
+    args: {split: true, outlets: ["11690186", "11689280"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [COMID, toid, terminal_id]
+
+  - id: sort_network_network_nested_outlets_split
+    function: sort_network
+    fixture: network.gpkg
+    args: {split: true, outlets: ["11690196", "11689718"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: split_outlets_overlap
+
+  # stops on the SCC check (D-8); R 1.3.0 stopped in a pair join with other
+  # message text
+  - id: sort_network_reciprocal_pair
+    function: sort_network
+    fixture: reciprocal_pair.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # toid == id stops on the SCC check (D-8); R 1.3.0 caught it in a pair join
+  - id: sort_network_self_loop
+    function: sort_network
+    fixture: self_loop.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: the three-flowline cycle stops (D-8); R 1.3.0 warned and returned
+  # ids 5, 6
+  - id: sort_network_three_cycle
+    function: sort_network
+    fixture: three_cycle.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: no outlet means a cycle, which stops first (D-8, D3-106)
+  - id: sort_network_no_outlet
+    function: sort_network
+    fixture: sort_no_outlet.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: the flownetwork route runs check_hy_graph and stops (D3-41)
+  - id: sort_network_flownetwork_cycle
+    function: sort_network
+    fixture: sort_flownetwork_cycle.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # changes_with: D-8; braced GUID ids, flownetwork with cycles
+  # note: two three-flowline cycles stop the flownetwork sort (D3-41)
+  - id: sort_network_loop2
+    function: sort_network
+    fixture: loop2.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # changes_with: D-4; character ids, flownetwork; all 1425 rows, no warning
+  - id: sort_network_loop
+    function: sort_network
+    fixture: loop.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # toNexID is not a toid alias, so hy() finds no toid
+  - id: sort_network_sort_test
+    function: sort_network
+    fixture: sort_test.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # changes_with: D-4; I-4 foreign outlet value -1 (id 1, last row) and
+  # unmatched toid 24; 104 rows, no warning
+  - id: sort_network_sort_test_hy_names
+    function: sort_network
+    fixture: sort_test_hy_names.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D3-57, D3-210: nextgen wb-/nex- ids, repeated (id, toid) rows differing in
+  # divide_id/poi_id raise id_toid_pair_repeated at ingest in both languages
+  # (M6 §4 row); the shared form with a result is
+  # sort_network_sort_network_dups_distinct
+  - id: sort_network_sort_network_dups
+    function: sort_network
+    fixture: sort_network_dups.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # changes_with: D-4; one terminal; distinct (id, toid) rows (D3-210)
+  - id: sort_network_sort_network_dups_split
+    function: sort_network
+    fixture: sort_network_dups_distinct.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: I-2; D3-06 pairing makes id and toid character; returns 1,
+  # 2; R 1.3.0 warned id_toid_type_mismatch and then failed in a data.table
+  # join
+  - id: sort_network_mixed_types
+    function: sort_network
+    fixture: sort_mixed_types.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; node route (add_toids), sf, 746 rows
+  - id: sort_network_new_hope
+    function: sort_network
+    fixture: new_hope.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid]
+
+  # changes_with: D-4; one terminal
+  - id: sort_network_new_hope_split
+    function: sort_network
+    fixture: new_hope.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid, terminal_id]
+
+  # changes_with: D-4, I-2; flownetwork route, 832 rows; prepare warning
+  # suppressed (D3-23)
+  - id: sort_network_new_hope_flownetwork
+    function: sort_network
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid]
+
+  # changes_with: D-4; nhdplus aliases, node route, 707 rows
+  - id: sort_network_network
+    function: sort_network
+    fixture: network.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid]
+
+  # changes_with: D-4, I-2; 548 rows, 32 terminals; missing tocomid filled by
+  # hy() (I-5)
+  - id: sort_network_coastal_split
+    function: sort_network
+    fixture: coastal.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # sort_network H-06; coastal terminal 5 beside inland terminal 6 below one
+  # divergence (2 -> 3, 4), and a separate network ending inland at 8; each
+  # terminal is an outlet (I-4): terminal_id 5 on 1, 2, 2, 4, 5; 6 on 3, 6;
+  # 8 on 7, 8; prepare warning suppressed (D3-23)
+  - id: sort_network_coastal_inland_split
+    function: sort_network
+    fixture: coastal_inland.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: D-4; string ids, outlet toid "", 2710 rows
+  - id: sort_network_new_hope_3dhp
+    function: sort_network
+    fixture: new_hope_3dhp.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id3dhp, toid]
+
+  # changes_with: D-4, I-2; identifiers beyond 32 bits; node route; 2691 rows
+  - id: sort_network_nhdplushr
+    function: sort_network
+    fixture: nhdplushr.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [NHDPlusID, toid]
+
+  # headwater 1 first, outlet 4 (toid 0) last; test_sort_network.R
+  - id: sort_network_chain
+    function: sort_network
+    fixture: sort_chain.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; a headwater first, outlet 4 (toid 0) last
+  - id: sort_network_branching
+    function: sort_network
+    fixture: sort_branching.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; all 8 rows returned
+  - id: sort_network_joined_chains
+    function: sort_network
+    fixture: sort_joined_chains.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; outlets in the test's order (3, 8); 6 rows,
+  # terminal_id 3, 3, 3, 8, 8, 8; R 1.3.0 gave 8, 8, 8, 3, 3, 3
+  - id: sort_network_two_networks_outlets_listed
+    function: sort_network
+    fixture: sort_two_networks.gpkg
+    args: {split: true, outlets: ["3", "8"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; add_toids (return_dendritic = TRUE) applied first, as
+  # the test does; both outlets have a toid outside the result
+  - id: sort_network_network_add_toids_outlets_split
+    function: sort_network
+    fixture: network.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: true}}
+    args: {split: true, outlets: ["11690186", "11689280"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [COMID, toid, terminal_id]
+
+  # changes_with: D-4, I-2; input in hydroseq order; 2544325 before 2544321;
+  # 32 terminals
+  - id: sort_network_coastal_hydroseq_split
+    function: sort_network
+    fixture: coastal_hydroseq_order.gpkg
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # changes_with: I-2; one outlet, terminal_id 2544457 on every row
+  - id: sort_network_coastal_hydroseq_outlet
+    function: sort_network
+    fixture: coastal_hydroseq_order.gpkg
+    args: {split: true, outlets: ["2544457"]}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # changes_with: D-4; flownetwork route; as many rows as add_toids returns
+  - id: sort_network_network_flownetwork
+    function: sort_network
+    fixture: network.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid]
+
+  # changes_with: D-4; flownetwork route; 8893420 comes before both
+  # non-dendritic paths below it (8893472, 8893424)
+  - id: sort_network_new_hope_ut_flownetwork
+    function: sort_network
+    fixture: new_hope_ut_8894172.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid]
+
+  # changes_with: D-4; I-4 implicit-absence outlets; all 21 rows
+  - id: sort_network_huc12_implicit_outlets
+    function: sort_network
+    fixture: huc12_implicit_outlets.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; hy route; 59149125, 59149129, 59149189 (terminal
+  # 59149189), then 56784393 (its own terminal)
+  - id: sort_network_divergence_outlets_split
+    function: sort_network
+    fixture: sort_divergence_outlets.gpkg
+    prepare: {function: hy}
+    args: {split: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; equals the distinct id, toid rows of
+  # sort_network_sort_network_dups in order
+  - id: sort_network_sort_network_dups_distinct
+    function: sort_network
+    fixture: sort_network_dups_distinct.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Outlet conventions (I-4, test_outlet_conventions.R): one network,
+  # 1 -> 2 -> 3 -> 5 and 4 -> 5, hy() applied first as the test does; the
+  # outlet 5 sorts last under every convention and its toid is kept.
+
+  # numeric reserved value 0
+  - id: sort_network_outlet_numeric_zero
+    function: sort_network
+    fixture: outlet_numeric_zero.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # character reserved value ""
+  - id: sort_network_outlet_character_empty
+    function: sort_network
+    fixture: outlet_character_empty.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # missing toid, filled with 0 by hy() (I-5)
+  - id: sort_network_outlet_na
+    function: sort_network
+    fixture: outlet_na.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # implicit absence: toid 999 names no flowline
+  - id: sort_network_outlet_implicit
+    function: sort_network
+    fixture: outlet_implicit.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # foreign reserved value -1, kept on the outlet row
+  - id: sort_network_outlet_foreign
+    function: sort_network
+    fixture: outlet_foreign.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # two outlets with distinct toid OUT_001, OUT_002, not collapsed
+  - id: sort_network_outlet_unique_ids
+    function: sort_network
+    fixture: outlet_unique_ids.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

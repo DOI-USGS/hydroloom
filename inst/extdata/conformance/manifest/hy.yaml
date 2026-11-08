@@ -1,0 +1,487 @@
+# hydroloom conformance cases for hy (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # hy ------------------------------------------------------------------------
+  # Annotations from the proposed cases (D3-14) are kept as comments:
+  # changes_with i2 = the layer was set by identifier ingest (ROADMAP §4, M3),
+  # which has landed; python_omitted =
+  # uses clean or add_topo, which as_hy omits (A-5).
+
+  # changes_with: i2 (fromnode/tonode double -> integer)
+  # M-18: start_flag, terminal_flag arrive integer 1/0 and are logical
+  # geometry: the one layer that keeps geometry, checking G-14 pass-through
+  # (S-5, D3-79); every other layer stores attributes only
+  - id: hy_new_hope_default
+    function: hy
+    fixture: new_hope.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    geometry: true
+    columns: [id, start_flag, terminal_flag]
+
+  # python_omitted; changes_with: i2
+  # M-18: start_flag, terminal_flag arrive integer 1/0 and are logical
+  - id: hy_new_hope_clean
+    function: hy
+    fixture: new_hope.gpkg
+    args: {clean: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+    columns: [id, start_flag, terminal_flag]
+
+  # python_omitted; changes_with: i2 (toid double -> integer)
+  # M-18: start_flag, terminal_flag arrive integer 1/0 and are logical
+  - id: hy_new_hope_add_topo
+    function: hy
+    fixture: new_hope.gpkg
+    args: {add_topo: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+    columns: [id, toid, start_flag, terminal_flag]
+
+  # python_omitted; changes_with: i2; warns nonunique_id_with_toid, 832 rows
+  # (flownetwork); the case asserts the warning and stores no layer (D3-182)
+  - id: hy_new_hope_add_topo_no_divergence
+    function: hy
+    fixture: new_hope_no_divergence.gpkg
+    args: {add_topo: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+    raises: warning
+    raises_key: nonunique_id_with_toid
+
+  # python_omitted; changes_with: i2; D3-192: the same call as
+  # hy_new_hope_add_topo_no_divergence with its nonunique_id_with_toid warning
+  # suppressed (no raises field); compares the 832 rows, each flowline's
+  # copies together in its input position (hy.md Postconditions)
+  - id: hy_new_hope_add_topo_no_divergence_rows
+    function: hy
+    fixture: new_hope_no_divergence.gpkg
+    args: {add_topo: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+    columns: [id, toid]
+
+  # changes_with: i2 (whole-valued double ids -> integer; NA toid -> 0L)
+  - id: hy_worked_example
+    function: hy
+    fixture: hy_worked_example.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  - id: hy_toid_missing_integer
+    function: hy
+    fixture: hy_toid_missing_integer.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  - id: hy_toid_missing_character
+    function: hy
+    fixture: hy_toid_missing_character.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: i2 (double beyond 32-bit -> character, id and toid together)
+  - id: hy_large_ids
+    function: hy
+    fixture: hy_large_ids.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D3-07: COMID 3.5 on row 3 raises identifier_not_whole naming COMID and row 3
+  - id: hy_identifier_not_whole
+    function: hy
+    fixture: hy_identifier_not_whole.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: identifier_not_whole
+
+  # I2-3: COMID Inf on row 3 raises identifier_not_finite naming COMID and row 3
+  - id: hy_identifier_not_finite
+    function: hy
+    fixture: hy_identifier_not_finite.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: identifier_not_finite
+
+  # RULES B-1 (2026-11-05): TerminalFl 2 on COMID 30 stops with
+  # flag_value_not_binary naming COMID 30; the case asserts the error and
+  # stores no layer (D3-182)
+  - id: hy_flag_value_not_binary
+    function: hy
+    fixture: hy_flag_value_not_binary.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flag_value_not_binary
+
+  # RULES B-1 (2026-11-05): TerminalFl 0, missing, 1 stops with
+  # flag_value_not_binary naming the row with the missing value; a flag is
+  # true or false on every row (step 5)
+  - id: hy_flag_missing
+    function: hy
+    fixture: hy_flag_missing.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flag_value_not_binary
+
+  # changes_with: i2; id and toid become character together and the outlet
+  # toid is "" (I-2); R 1.3.0 stopped with a vctrs cast error in the toid fill
+  # (outlet_fill_type_mismatch)
+  - id: hy_id_integer_toid_character
+    function: hy
+    fixture: hy_id_integer_toid_character.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: hy_mixed_case_names
+    function: hy
+    fixture: hy_mixed_case_names.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: hy_permanent_identifier_tie
+    function: hy
+    fixture: hy_permanent_identifier_tie.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # name_alias_duplicate; the case asserts the warning and stores no layer
+  # (D3-182); featureid winning over nhdplusid is compared by
+  # align_names_duplicate_alias
+  - id: hy_duplicate_alias_tie
+    function: hy
+    fixture: hy_duplicate_alias_tie.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: name_alias_duplicate
+
+  # name_alias_conflict
+  - id: hy_name_conflict
+    function: hy
+    fixture: hy_name_conflict.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: name_alias_conflict
+
+  # changes_with: i2
+  - id: hy_duplicated_id
+    function: hy
+    fixture: hy_duplicated_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # flownetwork_multiple_downmain
+  - id: hy_flownetwork_downmain_conflict
+    function: hy
+    fixture: hy_flownetwork_downmain_conflict.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flownetwork_multiple_downmain
+
+  # flownetwork_multiple_upmain (1 -> 3 and 2 -> 3 both upmain)
+  - id: hy_flownetwork_upmain_conflict
+    function: hy
+    fixture: hy_flownetwork_upmain_conflict.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flownetwork_multiple_upmain
+
+  - id: hy_leveled
+    function: hy
+    fixture: hy_leveled.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # python_omitted; toid outranks nodes; add_topo leaves existing toid
+  - id: hy_toid_and_nodes
+    function: hy
+    fixture: hy_toid_and_nodes.gpkg
+    args: {add_topo: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+
+  # python_omitted; changes_with: i2 (toid double -> integer);
+  # D3-56 (through add_toids): the row with missing tonode keeps its first
+  # position (D-14)
+  - id: hy_add_topo_isolated_first
+    function: hy
+    fixture: hy_add_topo_isolated_first.gpkg
+    args: {add_topo: true}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+
+  # changes_with: i2 (toid double -> integer); test_hydroloom.R: toid 2, 0
+  - id: hy_toid_missing_with_nodes
+    function: hy
+    fixture: hy_toid_missing_with_nodes.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # changes_with: i2 (toid double -> integer); test_outlet_conventions.R:
+  # missing toid of 5 filled with 0 (I-5)
+  - id: hy_outlet_na
+    function: hy
+    fixture: outlet_na.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # changes_with: i2; D-7: sorted on all columns, equals hy_new_hope_default's layer
+  # M-18: start_flag, terminal_flag arrive integer 1/0 and are logical
+  - id: hy_new_hope_shuffled
+    function: hy
+    fixture: new_hope_shuffled.gpkg
+    args: {}
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id, start_flag, terminal_flag]
+
+  - id: hy_single_flowline
+    function: hy
+    fixture: single_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: hy_all_terminals
+    function: hy
+    fixture: all_terminals.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # probed: zero rows, id and toid integer, R class hy_topo
+  - id: hy_empty_network
+    function: hy
+    fixture: empty_network.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # probed: pass-through, da_sqkm NA on row 2 stays NA; R class hy_topo
+  - id: hy_missing_weight
+    function: hy
+    fixture: missing_weight.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # probed: sf, geometry unchanged and renamed geom in R; R class hy_topo
+  - id: hy_zero_length
+    function: hy
+    fixture: zero_length.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # probed: "" name stays ""; no toid, R class plain hy
+  - id: hy_empty_name
+    function: hy
+    fixture: empty_name.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # probed: 548 rows, 32 missing tocomid filled with 0 (I-5); R class hy_topo
+  - id: hy_coastal
+    function: hy
+    fixture: coastal.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # changes_with: i2 (NHDPlusID, FromNode, ToNode double beyond 32 bits ->
+  # character); R message "defaulting to comid rather than
+  # permanent_identifier"; Permanent_Identifier keeps its input name; no toid,
+  # R class hy_node, dendritic FALSE
+  # M-18: StartFlag, TerminalFl arrive double 1/0 and are logical
+  - id: hy_nhdplushr
+    function: hy
+    fixture: nhdplushr.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id, start_flag, terminal_flag]
+
+  # I-2 pair rule (D3-06): fromnode and tonode beyond 32 bits both become
+  # character; the one case comparing that branch of the node pair (hy H-06)
+  - id: hy_large_nodes
+    function: hy
+    fixture: hy_large_nodes.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # probed: id3dhp -> id, character; two outlet toid "" already present; R class hy_topo
+  - id: hy_new_hope_3dhp
+    function: hy
+    fixture: new_hope_3dhp.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id, toid]
+
+  # D3-217, D3-210, S-6: hy raises id_toid_pair_repeated on the 3 repeated
+  # (id, toid) pairs in both languages (M6 §4 row)
+  - id: hy_sort_network_dups_pair_repeated
+    function: hy
+    fixture: sort_network_dups.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # H-05 (M5 run 4 unit 4), S-6: hy raises id_toid_pair_repeated on the
+  # repeated (1, 2) pair in both languages (M6 §4 row, D3-57)
+  - id: hy_duplicated_edge_pair_repeated
+    function: hy
+    fixture: duplicated_edge.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # M5 run 2 unit 2 H-04, B-1: COMID missing on row 2 raises id_missing naming
+  # COMID and row 2 in both languages (M6 §4 row)
+  - id: hy_id_missing
+    function: hy
+    fixture: hy_id_missing.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_missing
+
+  # M5 run 2 unit 2 H-04, B-1: COMID missing on rows 2 and 3, both carrying
+  # toid, raises id_missing naming rows 2, 3 in both languages, ahead of the
+  # repeated-pair check (M6 §4 row)
+  - id: hy_id_missing_two
+    function: hy
+    fixture: hy_id_missing_two.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_missing

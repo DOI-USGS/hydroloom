@@ -1,0 +1,459 @@
+# hydroloom conformance cases for subset_network (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # subset_network ------------------------------------------------------------
+  # Layers are the input rows of the kept flowlines in input row order (D-14).
+  # Layers whose rows include a terminal's toid list columns without it: R
+  # writes an outlet toid as 0L and Python as "" (I-5).
+
+  # worked example: upstream of 5 are 1, 2, 4; the minor path 3 leaves at
+  # node 20 and runs to the sink 9, so 3, 7, 8, 9 are added; 6 starts where 5
+  # ends and 10 is unconnected
+  - id: subset_network_worked_example
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # only_up: 1, 2, 4, 5; the missed diversion 3 is left out
+  - id: subset_network_worked_example_only_up
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: "5", only_up: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example's flowlines in the shuffled input order
+  # 7, 2, 5, 1, 9, 3, 8, 4
+  - id: subset_network_worked_example_shuffled
+    function: subset_network
+    fixture: subset_network_worked_example_shuffled.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a headwater outlet: 1 alone; 2 and 3 start where 1 ends, below it
+  - id: subset_network_headwater
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: "1"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the sink as outlet: up from 9 are 1, 3, 7, 8; 2 starts where 1 ends and
+  # is not upstream of 9, so it is a missed diversion; it runs to the terminal
+  # 6, whose basin 2, 4, 5, 6 is added: 1 to 9
+  - id: subset_network_sink
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: "9"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no divergence column: the worked example's subset
+  - id: subset_network_no_divergence
+    function: subset_network
+    fixture: subset_network_no_divergence.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # outlets 5 and 10: the worked example's subset and 10; 6 stays out
+  - id: subset_network_two_outlets
+    function: subset_network
+    fixture: subset_network_two_outlets.gpkg
+    args: {outlet: ["5", "10"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # outlets 1 and 5, 1 upstream of 5: the subset of 5 alone, 1 to 5, 7, 8, 9;
+  # 3 starts where 1 ends but is 5's missed diversion
+  - id: subset_network_nested_outlets
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: ["1", "5"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # outlets 5 and 7, 7 in the basin 5's missed diversion adds: 1 to 9, the
+  # subset of 5 alone (1 to 5, 7, 8, 9) and of 7 alone (1 to 7)
+  - id: subset_network_nested_outlets_missed_basin
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: ["5", "7"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # divergence not read: both paths leaving node 20 coded 2, a coding
+  # add_toids() refuses, give the plain subset of outlet 4, all five rows
+  - id: subset_network_divergence_not_read
+    function: subset_network
+    fixture: add_toids_divergence_without_main.gpkg
+    args: {outlet: "4"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # 3 -> 7 rejoins at 6, below the outlet 5: 6 is the terminal the walk down
+  # from 3 reaches, so the basin above 6 is added, 6 included
+  - id: subset_network_intersecting
+    function: subset_network
+    fixture: subset_network_intersecting.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # second pass: 12 leaves 8 at node 72 and is added after 8 is
+  - id: subset_network_second_pass
+    function: subset_network
+    fixture: subset_network_second_pass.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a toid table carrying nodes: the worked example's subset, toid as given
+  - id: subset_network_toid
+    function: subset_network
+    fixture: subset_network_toid.gpkg
+    args: {outlet: "5"}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # only_up on the toid table: 1, 2, 4, 5 with toid 2, 5, 5, 6; 5's toid names
+  # 6, outside the subset
+  - id: subset_network_toid_only_up
+    function: subset_network
+    fixture: subset_network_toid.gpkg
+    args: {outlet: "5", only_up: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4, I-5: terminals marked NA, -1, 999 give the subset of
+  # subset_network_toid
+  - id: subset_network_toid_terminals
+    function: subset_network
+    fixture: subset_network_toid_terminals.gpkg
+    args: {outlet: "5"}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a flownetwork carrying nodes: both rows of 1, then 2, 3, 4, 5, 7, 8, 9
+  - id: subset_network_flownetwork
+    function: subset_network
+    fixture: subset_network_flownetwork.gpkg
+    args: {outlet: "5"}
+    columns: [id, fromnode, tonode, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # only_up on the flownetwork: rows (1, 2), (1, 3), (2, 5), (4, 5), (5, 6);
+  # toid as given, naming 3 and 6 outside the subset
+  - id: subset_network_flownetwork_only_up
+    function: subset_network
+    fixture: subset_network_flownetwork.gpkg
+    args: {outlet: "5", only_up: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # geometry passes through: each kept flowline keeps its line
+  - id: subset_network_geometry
+    function: subset_network
+    fixture: subset_network_lines.gpkg
+    args: {outlet: "5"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a flownetwork with geometry: both rows of 1 take the line of its first row
+  - id: subset_network_flownetwork_geometry
+    function: subset_network
+    fixture: subset_network_flownetwork_lines.gpkg
+    args: {outlet: "5"}
+    geometry: true
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # 9 has no tonode and 10 no fromnode: the worked example's subset; 10 is not
+  # taken to start where 9 ends
+  - id: subset_network_missing_node
+    function: subset_network
+    fixture: subset_network_missing_node.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # A-4 via hy_topo: make_node_topology() on a dendritic toid, then outlet 4:
+  # 1, 2, 4 in make_node_topology() row order
+  - id: subset_network_via_make_node_topology
+    function: subset_network
+    fixture: make_node_topology_worked_example.gpkg
+    prepare: {function: make_node_topology}
+    args: {outlet: "4"}
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # A-4 via hy_flownetwork: make_node_topology(add_div = TRUE) on the edge
+  # list, then outlet 4: the minor path 3 -> 5 rejoins at 6, below 4, so all
+  # six flowlines
+  - id: subset_network_via_make_node_topology_add_div
+    function: subset_network
+    fixture: to_flownetwork_edge_list.gpkg
+    prepare: {function: make_node_topology, args: {add_div: true}}
+    args: {outlet: "4"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows and no outlet, zero rows typed
+  - id: subset_network_zero_rows
+    function: subset_network
+    fixture: subset_network_zero_rows.gpkg
+    args: {outlet: []}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no outlet on a network with rows: zero rows
+  - id: subset_network_no_outlet
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: []}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 single-row network carrying toid and nodes: the one row
+  - id: subset_network_single_flowline
+    function: subset_network
+    fixture: single_flowline.gpkg
+    args: {outlet: "1"}
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 all terminals: the outlet alone
+  - id: subset_network_all_terminals
+    function: subset_network
+    fixture: all_terminals.gpkg
+    args: {outlet: "30"}
+    columns: [id, fromnode, tonode]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 missing weight: a missing da_sqkm is carried, not read; all three rows
+  - id: subset_network_missing_weight
+    function: subset_network
+    fixture: missing_weight.gpkg
+    args: {outlet: "3"}
+    columns: [id, fromnode, tonode, da_sqkm]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, the roxygen example outlet: 24 flowlines, no missed
+  # diversion
+  - id: subset_network_new_hope
+    function: subset_network
+    fixture: subset_network_new_hope.gpkg
+    args: {outlet: "8893420"}
+    columns: [id]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network: a minor path above 8894322 rejoins below it, so all 746
+  # flowlines; with only_up, the 305 upstream
+  - id: subset_network_new_hope_intersecting
+    function: subset_network
+    fixture: subset_network_new_hope.gpkg
+    args: {outlet: "8894322"}
+    columns: [id]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: subset_network_new_hope_intersecting_only_up
+    function: subset_network
+    fixture: subset_network_new_hope.gpkg
+    args: {outlet: "8894322", only_up: true}
+    columns: [id]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a toid table without nodes, hy_topo
+  - id: subset_network_topo_no_nodes
+    function: subset_network
+    fixture: make_node_topology_worked_example.gpkg
+    args: {outlet: "4"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # a flownetwork without nodes
+  - id: subset_network_flownetwork_no_nodes
+    function: subset_network
+    fixture: to_flownetwork_edge_list.gpkg
+    args: {outlet: "4"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # S-6: an identifier and no topology, hy
+  - id: subset_network_no_topology
+    function: subset_network
+    fixture: empty_name.gpkg
+    args: {outlet: "1"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # S-6 zero-length line: a toid table without nodes
+  - id: subset_network_zero_length
+    function: subset_network
+    fixture: zero_length.gpkg
+    args: {outlet: "1"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # a node table repeating the row of 1: hy, not hy_node
+  - id: subset_network_repeated_row
+    function: subset_network
+    fixture: subset_network_repeated_row.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # S-6: the repeated 1 -> 2 row stops at ingest (D3-57)
+  - id: subset_network_duplicated_edge
+    function: subset_network
+    fixture: duplicated_edge.gpkg
+    args: {outlet: "2"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # outlet 99 is not an id; names 99
+  - id: subset_network_outlet_not_in_network
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: "99"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: outlet_not_in_network
+
+  # a missing outlet; names NA (R) or None (Python)
+  - id: subset_network_outlet_missing
+    function: subset_network
+    fixture: subset_network_worked_example.gpkg
+    args: {outlet: [null]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: outlet_not_in_network
+
+  # I-11: zero rows with an outlet; names 1
+  - id: subset_network_zero_rows_outlet
+    function: subset_network
+    fixture: subset_network_zero_rows.gpkg
+    args: {outlet: "1"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: outlet_not_in_network
+
+  # D-8: 1 and 2 drain into each other through their nodes
+  - id: subset_network_cycle
+    function: subset_network
+    fixture: subset_network_cycle.gpkg
+    args: {outlet: "3"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle

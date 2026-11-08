@@ -1,0 +1,453 @@
+# hydroloom conformance cases for add_toids (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # add_toids -----------------------------------------------------------------
+  # Annotations from the proposed cases (D3-14) are kept as comments:
+  # changes_with i2 = the layer was set by identifier ingest (ROADMAP §4, M3,
+  # landed): toid takes id's type,
+  # integer outlet 0L; D3-56 / D3-72 / D3-38 (ROADMAP §4, M3, landed): missing
+  # divergence and broken divergence coding raise, a missing tonode is a
+  # terminal in its input position, flownetwork input raises
+  # toid_already_present. Every return_dendritic = FALSE case warns
+  # (return_dendritic_deprecated) and still compares its layer.
+
+  # data.frame route, source names back, 746 rows; the layer keeps COMID and
+  # toid (D3-185); one three-way divergence (node 250031617:
+  # 8893644 main, 8893634 and 8893636 minor)
+  - id: add_toids_new_hope
+    function: add_toids
+    fixture: new_hope.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid]
+
+  # changes_with: i2; hy route, hy names, R class hy_topo
+  - id: add_toids_new_hope_hy
+    function: add_toids
+    fixture: new_hope.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [id, toid]
+
+  # changes_with: i2; 832 rows; id repeats (flownetwork pattern)
+  - id: add_toids_new_hope_not_dendritic
+    function: add_toids
+    fixture: new_hope.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid]
+
+  # changes_with: i2; identifiers beyond 32 bits; id and toid
+  # character, outlet ""; one three-way divergence (node 15000500012351:
+  # 15000500017703 main, 15000500017704 and 15000500073501 minor)
+  - id: add_toids_nhdplushr
+    function: add_toids
+    fixture: nhdplushr.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [NHDPlusID, toid]
+
+  # changes_with: i2; D-9, the source divergence attribute decides; ids 4, 9,
+  # 13 (divergence 2) receive no upstream; 13 rows
+  - id: add_toids_divergence_attribute
+    function: add_toids
+    fixture: divergence_attribute.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; step 7 tie order; 16 rows, (3,4),(3,5),(7,8),(7,13),
+  # (8,9),(8,10) in downstream input order
+  - id: add_toids_divergence_attribute_not_dendritic
+    function: add_toids
+    fixture: divergence_attribute.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  - id: add_toids_divergence_no_attribute
+    function: add_toids
+    fixture: divergence_no_attribute.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_required
+
+  # changes_with: i2; runs without divergence; 16 rows
+  - id: add_toids_divergence_no_attribute_not_dendritic
+    function: add_toids
+    fixture: divergence_no_attribute.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; minor path returning to the main path at nodes 104 and
+  # 105; 10 rows
+  - id: add_toids_return_divergence
+    function: add_toids
+    fixture: return_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; (1,2),(2,4),(3,5),(4,6),(5,6),(6,0); minor path 3 is a
+  # headwater and rejoins at 6
+  - id: add_toids_worked_example
+    function: add_toids
+    fixture: add_toids_worked_example.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; (1,2),(1,3),(2,4),(3,5),(4,6),(5,6),(6,0)
+  - id: add_toids_worked_example_not_dendritic
+    function: add_toids
+    fixture: add_toids_worked_example.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # D3-182: the return_dendritic_deprecated warning; the output is compared
+  # by add_toids_worked_example_not_dendritic
+  - id: add_toids_return_dendritic_deprecated
+    function: add_toids
+    fixture: add_toids_worked_example.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: return_dendritic_deprecated
+
+  # changes_with: i2; D-7 pair of add_toids_worked_example: rows reordered
+  # 5, 3, 6, 1, 4, 2; the same (id, toid) rows in the new input order (D-14)
+  - id: add_toids_worked_example_shuffled
+    function: add_toids
+    fixture: add_toids_worked_example_shuffled.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; D-7 pair of add_toids_worked_example_not_dendritic; 3
+  # precedes 2 in input, so 1 lists (1,3) before (1,2) (step 7 tie rule)
+  - id: add_toids_worked_example_shuffled_not_dendritic
+    function: add_toids
+    fixture: add_toids_worked_example_shuffled.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; step 7 tie rule; (1,3),(1,2),(3,5),(2,4),(4,6),(5,6),(6,0)
+  # because id 3 precedes id 2 in input
+  - id: add_toids_downstream_input_order
+    function: add_toids
+    fixture: add_toids_downstream_swapped.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # D3-56: id 2 divergence missing stops naming it; shared. changes_with: i2
+  - id: add_toids_missing_divergence
+    function: add_toids
+    fixture: add_toids_missing_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_missing
+
+  # D3-56: id 4 divergence missing, not below a split (the only flowline
+  # leaving node 30), stops naming it: any flowline, not only at a split; shared
+  - id: add_toids_missing_divergence_off_split
+    function: add_toids
+    fixture: add_toids_missing_divergence_off_split.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_missing
+
+  # D3-72: split with ids 2 and 3 both coded 1 stops naming both. changes_with: i2
+  - id: add_toids_divergence_without_minor
+    function: add_toids
+    fixture: add_toids_divergence_without_minor.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_coding_invalid
+
+  # D3-72: split with ids 2 and 3 both coded 2 stops naming both. changes_with: i2
+  - id: add_toids_divergence_without_main
+    function: add_toids
+    fixture: add_toids_divergence_without_main.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_coding_invalid
+
+  # D3-174: split at node 20 coded 0 (id 2) and 2 (id 3) warns
+  # divergence_zero_main_path naming id 2; tolerated coding (rule 5): the case
+  # asserts the warning and stores no layer (D3-182)
+  - id: add_toids_divergence_zero_main
+    function: add_toids
+    fixture: add_toids_divergence_zero_main.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: divergence_zero_main_path
+
+  # D3-158: id 3, coded 2, is the only flowline leaving node 20 (main path
+  # clipped away) and is connected to, warning divergence_minor_only_path
+  # naming id 3; tolerated coding (rule 5): the case asserts the warning and
+  # stores no layer (D3-182)
+  - id: add_toids_divergence_minor_only
+    function: add_toids
+    fixture: add_toids_divergence_minor_only.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: divergence_minor_only_path
+
+  # D3-56: id 9 (missing tonode) keeps its first position (D-14);
+  # (9,0),(1,2),(2,0),(3,0); id 3 tonode unmatched. changes_with: i2
+  - id: add_toids_missing_tonode_first
+    function: add_toids
+    fixture: add_toids_missing_tonode_first.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # D3-56: id 2 (missing tonode) is a terminal and stays the target of ids 1
+  # and 3, input order; (1,2),(2,0),(3,2); shared. changes_with: i2
+  - id: add_toids_missing_tonode_target
+    function: add_toids
+    fixture: add_toids_missing_tonode_target.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # D3-56 under return_dendritic = FALSE, the route internal callers use:
+  # id 2 stays the target of ids 1 and 3; (1,2),(2,0),(3,2) (add_toids H-04)
+  - id: add_toids_missing_tonode_target_not_dendritic
+    function: add_toids
+    fixture: add_toids_missing_tonode_target.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # outlet value "" for character id
+  - id: add_toids_character_id
+    function: add_toids
+    fixture: add_toids_character_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: i2; S-6 n = 1 on the node pattern; (1,0)
+  - id: add_toids_single_row
+    function: add_toids
+    fixture: add_toids_single_row.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; S-6 all terminals on the node pattern; every toid 0,
+  # input order
+  - id: add_toids_no_connections
+    function: add_toids
+    fixture: add_toids_no_connections.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; I-11; toid typed with no rows
+  - id: add_toids_zero_rows
+    function: add_toids
+    fixture: add_toids_zero_rows.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # test_add_toids.R migration: hy route with return_dendritic = FALSE (no
+  # deprecation warning on this route); same toid as
+  # add_toids_new_hope_not_dendritic; 832 rows, no missing toid
+  - id: add_toids_new_hope_hy_not_dendritic
+    function: add_toids
+    fixture: new_hope.gpkg
+    prepare: {function: hy}
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [id, toid]
+
+  # test_add_toids.R migration: character COMID; outlet toid "" at the rows
+  # where add_toids_new_hope_hy has 0
+  - id: add_toids_new_hope_character_id
+    function: add_toids
+    fixture: new_hope_character_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [COMID, toid]
+
+  # S-6 single-row fixture carries toid, so the hy_topo stop applies
+  - id: add_toids_single_flowline_has_toid
+    function: add_toids
+    fixture: single_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: toid_already_present
+
+  # S-6 all-terminals fixture; the deprecation warning precedes the stop
+  - id: add_toids_all_terminals_has_toid
+    function: add_toids
+    fixture: all_terminals.gpkg
+    args: {return_dendritic: false}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: toid_already_present
+
+  # id and name only; plain hy, representation guidance
+  - id: add_toids_no_nodes
+    function: add_toids
+    fixture: empty_name.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node
+
+  # repeated id without toid (plain hy, not the node pattern): needs_node
+  # (Edge cases, add_toids H-03)
+  - id: add_toids_repeated_id_no_toid
+    function: add_toids
+    fixture: hy_network_type_node_repeated_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node
+
+  # S-6, D3-57: the repeated (id, toid) pair raises at ingest in both
+  # languages, ahead of the D3-38 flownetwork stop (M6 §4 row)
+  - id: add_toids_duplicated_edge
+    function: add_toids
+    fixture: duplicated_edge.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # S-6, D3-38: a valid flownetwork (repeated id with distinct toid) passes
+  # ingest and stops on its toid (Preconditions)
+  - id: add_toids_duplicated_id_has_toid
+    function: add_toids
+    fixture: hy_duplicated_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: toid_already_present

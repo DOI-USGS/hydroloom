@@ -4,8 +4,8 @@ the branch already checked out.
 
 Read, in this order and nothing more: the description; the SPEC sections for the anchors
 it cites (`dev/plan/SPEC.md`, those anchors only); the exemplar files named in
-`pattern-files.md`; the manifest entries for your cases and the expectation layers for
-them. Do not read `R/`; the permissions deny it and the contract does not need it.
+`pattern-files.md`; the manifest entries for your cases (`inst/extdata/conformance/manifest/<function>.yaml`,
+not the other functions' files) and the expectation layers for them. Do not read `R/`; the permissions deny it and the contract does not need it.
 
 Then write: the kernel if the description names one, with the signature it states;
 otherwise shape the kernel as the exemplar does. The public function through `_route`

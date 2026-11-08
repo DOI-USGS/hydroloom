@@ -1,0 +1,537 @@
+# hydroloom conformance cases for check_hy_graph (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # check_hy_graph ------------------------------------------------------------
+  # Annotations from the proposed cases (D3-14) are kept as comments:
+  # changes_with D-8 = the layer was set by the D-8 change (ROADMAP §4, M3,
+  # landed); the loop_check cases were deleted with it, not regenerated. shared =
+  # Python gives the same value once ported. python_omitted = the R value is
+  # an R-only behavior.
+
+  # shared. ids 5, 6, component 1, reciprocal TRUE; id 7 not
+  # returned.
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_reciprocal_pair
+    function: check_hy_graph
+    fixture: reciprocal_pair.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Worked example: ids 2, 3, 4, component 1, reciprocal FALSE.
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_three_cycle
+    function: check_hy_graph
+    fixture: three_cycle.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. One row, id 3, component 1, reciprocal FALSE.
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_self_loop
+    function: check_hy_graph
+    fixture: self_loop.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Braced GUID ids, flownetwork. 6 rows, two three-flowline cycles;
+  # component 1 = {3C365B59..}, {782C5B65..}, {DB8B740D..}; component 2 =
+  # {4E7E9D38..}, {B3F20B3F..}, {E49CFC31..}; reciprocal FALSE; rows in input
+  # order.
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_loop2
+    function: check_hy_graph
+    fixture: loop2.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. S-6 tie case for component numbering: every row but ids 1 and 2,
+  # in input order; component 1 = {10, 11} reciprocal TRUE, 2 = {9, 12} TRUE, 3 = {20,
+  # 21, 22} FALSE (least identifier as text "10" < "12" < "20").
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_two_cycles_byte_order
+    function: check_hy_graph
+    fixture: two_cycles_byte_order.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. D-7 pair of check_hy_graph_two_cycles_byte_order: the acyclic
+  # rows (1 -> 9, 2 -> 0) move and the cycle rows keep their relative order,
+  # so the layer equals the partner's in order (the layer has no key, so
+  # order stays exact)
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_two_cycles_byte_order_shuffled
+    function: check_hy_graph
+    fixture: two_cycles_byte_order_shuffled.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Repeated id 6 with an edge out of the cycle (6 -> 7): edges
+  # 2->4, 4->5, 5->6, 6->2 in input order, component 1, reciprocal FALSE; the
+  # edge 6->7 not returned.
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_flownetwork_cycle
+    function: check_hy_graph
+    fixture: flownetwork_cycle.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Flownetwork, character ids; TRUE (no strongly connected component
+  # either).
+  - id: check_hy_graph_loop
+    function: check_hy_graph
+    fixture: loop.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Nextgen ids, distinct (id, toid) rows, unique id (D3-210; on the
+  # source table Python lists the 3 repeated pairs, D3-166); TRUE.
+  - id: check_hy_graph_sort_network_dups
+    function: check_hy_graph
+    fixture: sort_network_dups_distinct.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. String ids, 3dhp aliases; TRUE.
+  - id: check_hy_graph_new_hope_3dhp
+    function: check_hy_graph
+    fixture: new_hope_3dhp.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Many terminals with missing tocomid (I-5); TRUE.
+  - id: check_hy_graph_coastal
+    function: check_hy_graph
+    fixture: coastal.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. NHDPlusV2 after add_toids (dendritic); TRUE.
+  - id: check_hy_graph_new_hope
+    function: check_hy_graph
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. S-6 one row; TRUE.
+  - id: check_hy_graph_single_flowline
+    function: check_hy_graph
+    fixture: single_flowline.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. S-6 no connections; TRUE.
+  - id: check_hy_graph_all_terminals
+    function: check_hy_graph
+    fixture: all_terminals.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. The 1 -> 2 row repeated: one row, id 1, toid 2, the
+  # repeated-pair table (D3-166, D3-209). Not a B-5 raise, so R closes under
+  # B-3 and no [python] case is added (P-5 2026-11-04). Goes [r, python]
+  # with the other shared cases when check_hy_graph is in __all__ (A-18).
+  - id: check_hy_graph_duplicated_edge
+    function: check_hy_graph
+    fixture: duplicated_edge.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. TRUE.
+  - id: check_hy_graph_isolated_flowline
+    function: check_hy_graph
+    fixture: isolated_flowline.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. S-6; weight not read; TRUE.
+  - id: check_hy_graph_missing_weight
+    function: check_hy_graph
+    fixture: missing_weight.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. S-6; geometry not read; TRUE.
+  - id: check_hy_graph_zero_length
+    function: check_hy_graph
+    fixture: zero_length.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. I-11 zero rows; TRUE.
+  - id: check_hy_graph_empty_network
+    function: check_hy_graph
+    fixture: empty_network.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. hy_node (no toid); stops with needs_topo in both languages, no
+  # conversion (D3-45, superseding D3-58).
+  - id: check_hy_graph_new_hope_node
+    function: check_hy_graph
+    fixture: new_hope.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # shared. NHDPlusV2 attributes, FromNode/ToNode, no toid; same as
+  # new_hope_node (D3-45).
+  - id: check_hy_graph_network_node
+    function: check_hy_graph
+    fixture: network.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # shared. ID/toNexID is not a vocabulary alias, so no toid and no nodes.
+  - id: check_hy_graph_sort_test_no_toid
+    function: check_hy_graph
+    fixture: sort_test.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # shared. id and name only; stops.
+  - id: check_hy_graph_empty_name_no_toid
+    function: check_hy_graph
+    fixture: empty_name.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # shared. NHDPlusV2 coding is consistent; TRUE.
+  - id: check_hy_graph_new_hope_divergence_check
+    function: check_hy_graph
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids}
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. TRUE after add_toids.
+  - id: check_hy_graph_divergence_attribute_divergence_check
+    function: check_hy_graph
+    fixture: divergence_attribute.gpkg
+    prepare: {function: add_toids}
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Flownetwork: add_toids(return_dendritic = FALSE) keeps one row per
+  # downstream connection, so a flowline above a divergence has two rows at
+  # its fromnode. Each id counts once per fromnode (D3-213); TRUE.
+  - id: check_hy_graph_divergence_attribute_flownetwork_divergence_check
+    function: check_hy_graph
+    fixture: divergence_attribute.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. A divergence problem beside a cycle: with divergence_check the
+  # divergence rows (ids 1 and 4 at node 10) come back alone, the 2 <-> 3
+  # cycle not listed (D3-75, check_hy_graph H-03)
+  - id: check_hy_graph_divergence_and_cycle_divergence_check
+    function: check_hy_graph
+    fixture: check_divergence_and_cycle.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. The same fixture without the divergence check: the cycle rows
+  # 2 and 3, component 1, reciprocal TRUE
+  - id: check_hy_graph_divergence_and_cycle
+    function: check_hy_graph
+    fixture: check_divergence_and_cycle.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. ids 2, 3, divergence_issue "node without exactly one divergence
+  # == 1"; unchanged by D-8.
+  - id: check_hy_graph_divergence_miscoded
+    function: check_hy_graph
+    fixture: divergence_miscoded.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. ids 2, 3, divergence_issue "divergence_fraction does not sum to
+  # 1 at a node".
+  - id: check_hy_graph_divergence_fraction_short
+    function: check_hy_graph
+    fixture: divergence_fraction_short.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. 1 row, id 2 (divergence 1), divergence_issue "divergence
+  # of 1 or 2 where flow does not split"; unchanged by D-8.
+  - id: check_hy_graph_divergence_minor_absent
+    function: check_hy_graph
+    fixture: divergence_minor_absent.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Sum 0.8 is within 0.5; TRUE.
+  - id: check_hy_graph_divergence_fraction_short_tol
+    function: check_hy_graph
+    fixture: divergence_fraction_short.gpkg
+    args:
+      divergence_check: true
+      fraction_tol: 0.5
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. No fromnode or divergence; the stop comes before cycle detection.
+  - id: check_hy_graph_divergence_check_missing_columns
+    function: check_hy_graph
+    fixture: reciprocal_pair.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_check_missing_columns
+
+  # shared. Node table without divergence: the divergence check runs before
+  # the toid requirement, so both languages name `divergence` as absent
+  # (D3-45).
+  - id: check_hy_graph_divergence_no_attribute_divergence_check
+    function: check_hy_graph
+    fixture: divergence_no_attribute.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_check_missing_columns
+
+  # test_check_hy_graph.R migration (M2) --------------------------------------
+
+  # shared. Reciprocal pair 4 <-> 9 between two chains; ids 4 and 9,
+  # component 1, reciprocal TRUE.
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_reciprocal_chains
+    function: check_hy_graph
+    fixture: check_reciprocal_chains.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. divergence_check = FALSE equals the default call
+  # (check_hy_graph_reciprocal_chains).
+  # note: the cycle result carries no row column (D3-54)
+  - id: check_hy_graph_reciprocal_chains_divergence_check_false
+    function: check_hy_graph
+    fixture: check_reciprocal_chains.gpkg
+    args:
+      divergence_check: false
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. One main, one minor path at node 2; TRUE.
+  - id: check_hy_graph_divergence_valid
+    function: check_hy_graph
+    fixture: divergence_valid.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. One main, two minor paths at node 2; TRUE.
+  - id: check_hy_graph_divergence_fan
+    function: check_hy_graph
+    fixture: divergence_fan.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. id 3, divergence_issue "divergence == 0 at a divergence".
+  - id: check_hy_graph_divergence_at_split
+    function: check_hy_graph
+    fixture: divergence_at_split.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. id 4, divergence_issue "... where flow does not split".
+  - id: check_hy_graph_divergence_flagged_no_split
+    function: check_hy_graph
+    fixture: divergence_flagged_no_split.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. id 4, divergence_issue "divergence not in {0, 1, 2}".
+  - id: check_hy_graph_divergence_na
+    function: check_hy_graph
+    fixture: divergence_na.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Fractions 0.6 and 0.4 at node 2; TRUE.
+  - id: check_hy_graph_divergence_fraction_valid
+    function: check_hy_graph
+    fixture: divergence_fraction_valid.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Sum off by 1e-9, within the default fraction_tol; TRUE.
+  - id: check_hy_graph_divergence_fraction_near
+    function: check_hy_graph
+    fixture: divergence_fraction_near.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. fraction_tol 1e-12; ids 2, 3, "does not sum to 1".
+  - id: check_hy_graph_divergence_fraction_near_tight_tol
+    function: check_hy_graph
+    fixture: divergence_fraction_near.gpkg
+    args:
+      divergence_check: true
+      fraction_tol: 1.0e-12
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. ids 2, 3 "does not sum to 1"; id 3 also "divergence_fraction not
+  # in [0, 1]".
+  - id: check_hy_graph_divergence_fraction_over
+    function: check_hy_graph
+    fixture: divergence_fraction_over.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. id 3, divergence_issue "... takes all flow".
+  - id: check_hy_graph_divergence_fraction_all_flow
+    function: check_hy_graph
+    fixture: divergence_fraction_all_flow.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # shared. Missing fromnode is not one node; TRUE.
+  - id: check_hy_graph_divergence_na_fromnode
+    function: check_hy_graph
+    fixture: divergence_na_fromnode.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

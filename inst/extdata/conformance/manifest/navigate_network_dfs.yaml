@@ -1,0 +1,723 @@
+# hydroloom conformance cases for navigate_network_dfs (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # navigate_network_dfs ------------------------------------------------------
+  # Annotations from the proposed cases (D3-14) are kept as comments:
+  # changes_with i2 = the layer was set by identifier ingest (section 4, M3,
+  # landed). The d6 tag (sibling order by identifier byte order, and a toid
+  # outside the network a terminal with no path break; D3-40, D3-76) and the
+  # d8 tag (SCC in check_hy_graph, after which a case raises network_cycle)
+  # were dropped when those changes landed; notes cite the decision instead.
+  # The traversal converter reads starts from args.
+  # Worked example and the sibling tie (D-5, D-6, D-7)
+  # note: worked example; 10 before 9 (D-6), break at outlet 4; [[1,10,4],[9]]
+  - id: navigate_network_dfs_tie_down
+    function: navigate_network_dfs
+    fixture: dfs_tie.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: break at headwater 1 (D3-156); [[4,10,1],[9]]
+  - id: navigate_network_dfs_tie_up
+    function: navigate_network_dfs
+    fixture: dfs_tie.gpkg
+    args: {starts: ["4"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: D-7 against tie_down; [[1,10,4],[9]]
+  - id: navigate_network_dfs_tie_permuted_down
+    function: navigate_network_dfs
+    fixture: dfs_tie_permuted.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: D-7 against tie_up; [[4,10,1],[9]]
+  - id: navigate_network_dfs_tie_permuted_up
+    function: navigate_network_dfs
+    fixture: dfs_tie_permuted.gpkg
+    args: {starts: ["4"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # reset, repeated and visited starts, start order (roxygen tests "total div")
+  # note: 4 before 5 (D-6), split at outlet 10; [[2,3,4,6,8,10],[5,7,9]]
+  - id: navigate_network_dfs_two_outlets_down
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: ["2"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: reset FALSE, start 5 already returned; second element empty, no rows
+  - id: navigate_network_dfs_two_outlets_visited_start
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: ["2", "5"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: [[2,3,4,6,8,10],[5,7,9]], then [[5,7,9]]
+  - id: navigate_network_dfs_two_outlets_reset
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: ["2", "5"], reset: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: [[5,7,9]], then [[2,3,4,6,8,10]] (visited 5 not entered)
+  - id: navigate_network_dfs_two_outlets_start_order
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: ["5", "2"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: repeated start kept once; two elements
+  - id: navigate_network_dfs_two_outlets_duplicate_starts
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: ["2", "2", "5"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: tie-free; [[9,7,5,3,2]], [[10,8,6,4]]
+  - id: navigate_network_dfs_two_outlets_up
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: ["9", "10"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: empty list; zero-row layer
+  - id: navigate_network_dfs_empty_starts
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: []}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 boundary fixtures
+  # note: one-node DFS; [[1]]
+  - id: navigate_network_dfs_single_flowline
+    function: navigate_network_dfs
+    fixture: single_flowline.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: navigate_network_dfs_single_flowline_up
+    function: navigate_network_dfs
+    fixture: single_flowline.gpkg
+    args: {starts: ["1"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: five one-identifier elements in start order
+  - id: navigate_network_dfs_all_terminals
+    function: navigate_network_dfs
+    fixture: all_terminals.gpkg
+    args: {starts: ["30", "4", "100", "2", "7"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: navigate_network_dfs_all_terminals_up
+    function: navigate_network_dfs
+    fixture: all_terminals.gpkg
+    args: {starts: ["30", "4", "100", "2", "7"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: the repeated (id, toid) pair raises at ingest in both languages (M6
+  # §4 row, D3-57)
+  - id: navigate_network_dfs_duplicated_edge
+    function: navigate_network_dfs
+    fixture: duplicated_edge.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # I-11; shared: empty starts on a zero-row network give an empty list, a
+  # traversal layer with no rows (D3-46; R 1.3.0 stopped in make_index_ids)
+  - id: navigate_network_dfs_empty_network
+    function: navigate_network_dfs
+    fixture: empty_network.gpkg
+    args: {starts: []}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-8 and cycles
+  # note: the cycle stops before the walk (D-8); R 1.3.0 gave [[1,2,3,4]]
+  - id: navigate_network_dfs_three_cycle
+    function: navigate_network_dfs
+    fixture: three_cycle.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: the cycle stops before the walk (D-8); R 1.3.0 gave [[6,5]]
+  - id: navigate_network_dfs_three_cycle_up
+    function: navigate_network_dfs
+    fixture: three_cycle.gpkg
+    args: {starts: ["6"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  - id: navigate_network_dfs_reciprocal_pair
+    function: navigate_network_dfs
+    fixture: reciprocal_pair.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  - id: navigate_network_dfs_self_loop
+    function: navigate_network_dfs
+    fixture: self_loop.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: [[12]]
+  - id: navigate_network_dfs_isolated_flowline
+    function: navigate_network_dfs
+    fixture: isolated_flowline.gpkg
+    args: {starts: ["12"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: three confluences, break at each headwater; four paths
+  - id: navigate_network_dfs_isolated_flowline_up
+    function: navigate_network_dfs
+    fixture: isolated_flowline.gpkg
+    args: {starts: ["11"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # New Hope: node route, main directions, dendritic, flownetwork, index ids
+  # note: hy_node via add_toids(return_dendritic = FALSE); 7 paths, 38 ids
+  - id: navigate_network_dfs_new_hope_down
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    args: {starts: ["8893402"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: break at each headwater; 228 paths, 746 ids (roxygen example)
+  - id: navigate_network_dfs_new_hope_up
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    args: {starts: ["8897784"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: hy_node via to_flownetwork; one path, 75 ids
+  - id: navigate_network_dfs_new_hope_upmain
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    args: {starts: ["8897784"], direction: upmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: one path, 60 ids
+  - id: navigate_network_dfs_new_hope_downmain
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    args: {starts: ["8891126"], direction: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: reset FALSE; 7 and 40 paths, 187 ids
+  - id: navigate_network_dfs_new_hope_starts
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    args: {starts: ["8893402", "8891152"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: 7 and 46 paths, 223 ids
+  - id: navigate_network_dfs_new_hope_starts_reset
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    args: {starts: ["8893402", "8891152"], reset: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: hy_topo route; one path, 21 ids
+  - id: navigate_network_dfs_new_hope_dendritic
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids}
+    args: {starts: ["8893402"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: hy_flownetwork with upmain/downmain; equals new_hope_upmain
+  - id: navigate_network_dfs_new_hope_flownetwork_upmain
+    function: navigate_network_dfs
+    fixture: new_hope_flownetwork.gpkg
+    args: {starts: ["8897784"], direction: upmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: equals new_hope_downmain
+  - id: navigate_network_dfs_new_hope_flownetwork_downmain
+    function: navigate_network_dfs
+    fixture: new_hope_flownetwork.gpkg
+    args: {starts: ["8891126"], direction: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: list / IndexIds input with main; equals new_hope_downmain
+  - id: navigate_network_dfs_index_ids_downmain
+    function: navigate_network_dfs
+    fixture: new_hope_flownetwork.gpkg
+    prepare: {function: make_index_ids, args: {mode: to}}
+    args: {starts: ["8891126"], direction: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: equals new_hope_upmain
+  - id: navigate_network_dfs_index_ids_upmain
+    function: navigate_network_dfs
+    fixture: new_hope_flownetwork.gpkg
+    prepare: {function: make_index_ids, args: {mode: from}}
+    args: {starts: ["8897784"], direction: upmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: character identifiers, hy_topo; one path, 74 ids
+  - id: navigate_network_dfs_new_hope_3dhp_down
+    function: navigate_network_dfs
+    fixture: new_hope_3dhp.gpkg
+    args: {starts: ["14PA2"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: equals new_hope_3dhp_down
+  - id: navigate_network_dfs_index_ids_down
+    function: navigate_network_dfs
+    fixture: new_hope_3dhp.gpkg
+    prepare: {function: make_index_ids, args: {mode: to}}
+    args: {starts: ["14PA2"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: whole basin from the outlet; 885 paths, 2708 ids
+  - id: navigate_network_dfs_index_ids_up
+    function: navigate_network_dfs
+    fixture: new_hope_3dhp.gpkg
+    prepare: {function: make_index_ids, args: {mode: from}}
+    args: {starts: ["6S7LY"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Other test-suite networks
+  # note: NHDPlusV2 aliases through to_flownetwork; one path, 26 ids
+  - id: navigate_network_dfs_network_downmain
+    function: navigate_network_dfs
+    fixture: network.gpkg
+    args: {starts: ["11689204"], direction: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: 18 paths, 39 ids
+  - id: navigate_network_dfs_network_up
+    function: navigate_network_dfs
+    fixture: network.gpkg
+    args: {starts: ["11690088"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: every connection kept; [[1,3,4,7,13],[8,10,11,12],[9],[5,6]]
+  - id: navigate_network_dfs_divergence_attribute_down
+    function: navigate_network_dfs
+    fixture: divergence_attribute.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: minor paths end where they rejoin; [[1,2,3,4,5,10],[6,7],[8,9]]
+  - id: navigate_network_dfs_return_divergence_down
+    function: navigate_network_dfs
+    fixture: return_divergence.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: split at headwaters and revisits; [[10,5,4,3,2,1],[7,6],[9,8]]
+  - id: navigate_network_dfs_return_divergence_up
+    function: navigate_network_dfs
+    fixture: return_divergence.gpkg
+    args: {starts: ["10"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: braided flownetwork, no cycle; the outside toid of 31325083 adds no
+  # break; 57 paths, 311 ids
+  - id: navigate_network_dfs_loop_down
+    function: navigate_network_dfs
+    fixture: loop.gpkg
+    args: {starts: ["164411831"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: make_index_ids stops on the two three-flowline cycles (D3-41)
+  - id: navigate_network_dfs_loop2_down
+    function: navigate_network_dfs
+    fixture: loop2.gpkg
+    args: {starts: ["{00266880-5565-4B15-ADC4-4B86EB6A6E46}"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # A divergence with one branch leaving the table (H-01, D3-59, D3-76)
+  # note: 2 divides into 3 and 9 (outside); 9 adds no break; [[1,2,3]]
+  - id: navigate_network_dfs_divergence_leaves_down
+    function: navigate_network_dfs
+    fixture: sort_divergence_leaves.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: rows of 2 swapped; [[1,2,3]], equal to divergence_leaves_down (D-7)
+  - id: navigate_network_dfs_divergence_leaves_permuted_down
+    function: navigate_network_dfs
+    fixture: sort_divergence_leaves_permuted.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: 1 before 4 (D-6), break at headwater 1; [[3,2,1],[4]]
+  - id: navigate_network_dfs_divergence_leaves_up
+    function: navigate_network_dfs
+    fixture: sort_divergence_leaves.gpkg
+    args: {starts: ["3"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Walks ending at coastal and foreign-valued outlets (H-02, I-4, I-5)
+  # note: ends at 2544457, a coastal terminal with missing tocomid;
+  # [[2545561,2545559,2544457]]
+  - id: navigate_network_dfs_coastal_down
+    function: navigate_network_dfs
+    fixture: coastal.gpkg
+    args: {starts: ["2545561"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: ends at id 1, whose toid is the foreign outlet value -1; [[34,2,1]]
+  - id: navigate_network_dfs_sort_test_hy_names_down
+    function: navigate_network_dfs
+    fixture: sort_test_hy_names.gpkg
+    args: {starts: ["34"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: distinct (id, toid) rows (D3-210); one path, 18 ids
+  - id: navigate_network_dfs_sort_network_dups_down
+    function: navigate_network_dfs
+    fixture: sort_network_dups_distinct.gpkg
+    args: {starts: ["wb-269951"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: break at each headwater; distinct (id, toid) rows (D3-210); 31
+  # paths, 80 ids
+  - id: navigate_network_dfs_sort_network_dups_up
+    function: navigate_network_dfs
+    fixture: sort_network_dups_distinct.gpkg
+    args: {starts: ["nex-269810"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: i2; note: identifiers beyond 32 bits (character, I-2); one
+  # path, 49 ids
+  - id: navigate_network_dfs_nhdplushr_downmain
+    function: navigate_network_dfs
+    fixture: nhdplushr.gpkg
+    args: {starts: ["15000500004891"], direction: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Migrated from tests/testthat/test_navigate_network_dfs.R (M2)
+  # note: "super basic"; the minor path ends where it rejoins; [[2,3,4,6,8,9],[5,7]]
+  - id: navigate_network_dfs_rejoin_down
+    function: navigate_network_dfs
+    fixture: dfs_rejoin.gpkg
+    args: {starts: ["2"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: break at headwater 2; [[9,8,6,4,3,2],[7,5]]
+  - id: navigate_network_dfs_rejoin_up
+    function: navigate_network_dfs
+    fixture: dfs_rejoin.gpkg
+    args: {starts: ["9"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: 46 paths, 185 ids
+  - id: navigate_network_dfs_new_hope_down_8891152
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    args: {starts: ["8891152"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: hy_topo route; break at each headwater; 228 paths, 746 ids
+  - id: navigate_network_dfs_new_hope_dendritic_up
+    function: navigate_network_dfs
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids}
+    args: {starts: ["8897784"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: id, toid frame route; equals new_hope_down
+  - id: navigate_network_dfs_new_hope_not_dendritic_down
+    function: navigate_network_dfs
+    fixture: new_hope_toids_not_dendritic.gpkg
+    args: {starts: ["8893402"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: index-id route; equals new_hope_not_dendritic_down
+  - id: navigate_network_dfs_new_hope_not_dendritic_index_ids_down
+    function: navigate_network_dfs
+    fixture: new_hope_toids_not_dendritic.gpkg
+    prepare: {function: make_index_ids, args: {mode: to}}
+    args: {starts: ["8893402"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: id, toid frame route; equals new_hope_up
+  - id: navigate_network_dfs_new_hope_not_dendritic_up
+    function: navigate_network_dfs
+    fixture: new_hope_toids_not_dendritic.gpkg
+    args: {starts: ["8897784"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: index-id route; equals new_hope_not_dendritic_up
+  - id: navigate_network_dfs_new_hope_not_dendritic_index_ids_up
+    function: navigate_network_dfs
+    fixture: new_hope_toids_not_dendritic.gpkg
+    prepare: {function: make_index_ids, args: {mode: from}}
+    args: {starts: ["8897784"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Raised conditions
+  - id: navigate_network_dfs_start_not_in_network
+    function: navigate_network_dfs
+    fixture: dfs_tie.gpkg
+    args: {starts: ["99"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: start_not_in_network
+
+  - id: navigate_network_dfs_missing_start
+    function: navigate_network_dfs
+    fixture: dfs_tie.gpkg
+    args: {starts: [null]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: start_not_in_network
+
+  # note: id and name only; A-10 classes this stop
+  - id: navigate_network_dfs_no_topology
+    function: navigate_network_dfs
+    fixture: empty_name.gpkg
+    args: {starts: ["1"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  - id: navigate_network_dfs_upmain_without_main
+    function: navigate_network_dfs
+    fixture: dfs_two_outlets.gpkg
+    args: {starts: ["9"], direction: upmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: main_path_required
+
+  # note: to_flownetwork warns (node_to_flownetwork_no_main) before the stop
+  - id: navigate_network_dfs_divergence_attribute_downmain
+    function: navigate_network_dfs
+    fixture: divergence_attribute.gpkg
+    args: {starts: ["1"], direction: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: main_path_required
+
+  - id: navigate_network_dfs_index_ids_direction_mismatch
+    function: navigate_network_dfs
+    fixture: new_hope_3dhp.gpkg
+    prepare: {function: make_index_ids, args: {mode: to}}
+    args: {starts: ["6S7LY"], direction: up}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: index_ids_direction_mismatch
+
+  - id: navigate_network_dfs_index_ids_missing_main
+    function: navigate_network_dfs
+    fixture: new_hope_3dhp.gpkg
+    prepare: {function: make_index_ids, args: {mode: to}}
+    args: {starts: ["14PA2"], direction: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: index_ids_missing_main

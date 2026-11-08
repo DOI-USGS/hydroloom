@@ -169,7 +169,7 @@ This repository holds the hydroloom R package at its root and the Python package
 `src/hydroloom/`. Shared artifacts live under `inst/extdata/`: the vocabulary
 (`hy_vocab.json`, `abbreviations.json`), the remedies catalog (`remedies.json`), the
 composed docstrings (`docstrings.json`), and the conformance suite (`conformance/`:
-`manifest.yaml`, `algorithms/`, `fixtures/`, `expected/`). The planning documents are
+`manifest.yaml` with the per-function `manifest/<function>.yaml`, `algorithms/`, `fixtures/`, `expected/`). The planning documents are
 `dev/plan/SPEC.md` (rules, cited by anchor), `ROADMAP.md`, `VERIFICATION.md`, `DESIGN.md`.
 The review record is `dev/milestones/M<n>.md`, one file per milestone.
 

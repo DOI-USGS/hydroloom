@@ -4,7 +4,8 @@ fileMatchPattern: "tests/python/**"
 ---
 # Harness rules (SPEC S-7, D-7, D-13, D-14, A-18; VERIFICATION §2, §4)
 
-- Conformance tests are driven by `inst/extdata/conformance/manifest.yaml`; case ids are
+- Conformance tests are driven by `inst/extdata/conformance/manifest.yaml` (functions) and
+  `manifest/<function>.yaml` (that function's cases; read yours, not the others); case ids are
   pytest ids. The harness only compares; it writes expectations only for a function whose
   manifest entry names Python as co-generator.
 - An expectation about a computed value lives in the manifest, never inline in a test (S-7).

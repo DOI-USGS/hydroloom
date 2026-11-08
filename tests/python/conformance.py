@@ -75,9 +75,21 @@ INT32 = np.iinfo(np.int32)
 
 @functools.cache
 def load_manifest() -> dict[str, Any]:
-    """Read ``manifest.yaml`` (SPEC S-4)."""
+    """Read the manifest (SPEC S-4).
+
+    ``manifest.yaml`` holds ``suite_version`` and ``functions``; the cases come
+    from ``manifest/<function>.yaml``, concatenated in ``functions`` order.
+    """
     with MANIFEST_PATH.open(encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        manifest = yaml.safe_load(f)
+    cases: list[dict[str, Any]] = []
+    for function in manifest["functions"]:
+        path = MANIFEST_PATH.parent / "manifest" / f"{function}.yaml"
+        if path.exists():
+            with path.open(encoding="utf-8") as f:
+                cases.extend(yaml.safe_load(f)["cases"])
+    manifest["cases"] = cases
+    return manifest
 
 
 def _read_data_json(name: str) -> dict[str, Any]:
