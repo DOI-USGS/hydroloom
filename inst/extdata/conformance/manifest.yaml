@@ -8763,6 +8763,20 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # D-1, D-4: return_branches with 8 relabeled 10 and 10 relabeled 11; the
+  # candidates 10 and 9 are siblings above 11, and "10" sorts before "9" by
+  # bytes, so 10 has the larger topo_sort and is marked, where number order
+  # would mark 9; 11 is marked as before
+  - id: add_return_divergence_return_branches_byte_order
+    function: add_return_divergence
+    fixture: add_return_divergence_return_branches_byte_order.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # RULES B-1: 1 and 2 leave node 1, which no flowline reaches; minor 2
   # returns at node 4, so 5 is marked
   - id: add_return_divergence_headwater_split
@@ -8866,6 +8880,20 @@ cases:
   - id: add_return_divergence_coastal_example
     function: add_return_divergence
     fixture: add_return_divergence_coastal_example.gpkg
+    args: {}
+    columns: [COMID, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same network with its 37 Coastline flowlines kept, as an NHDPlusV2
+  # extract gives it: NHDPlus codes them 9 in Divergence and rtndiv; none
+  # leaves a split, so divergence there is not read and they are written
+  # FALSE; the other 535 values equal NHDPlus rtndiv
+  - id: add_return_divergence_coastal_example_coastline
+    function: add_return_divergence
+    fixture: add_return_divergence_coastal_example_coastline.gpkg
     args: {}
     columns: [COMID, return_divergence]
     compare: exact

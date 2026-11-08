@@ -2569,6 +2569,16 @@ fixture(ard(1:10, c(1, 2, 2, 3, 3, 4, 4, 5, 6, 7), c(2, 3, 4, 5, 6, 5, 6, 7, 7, 
   "a minor path that rejoins the main path's flowlines on two branches below a later split: the candidate with the larger topo_sort is the return",
   "D-4")
 
+# add_return_divergence_return_branches with 8 relabeled 10 and 10 relabeled
+# 11: the candidates 10 and 9 sort "10" before "9" by bytes and 9 before 10 by
+# number, so the sibling order of add_topo_sort() decides which is marked.
+fixture(ard(c(1:7, 10, 9, 11), c(1, 2, 2, 3, 3, 4, 4, 5, 6, 7),
+  c(2, 3, 4, 5, 6, 5, 6, 7, 7, 8), c(0, 1, 2, 1, 2, 1, 2, 0, 0, 0)),
+  "add_return_divergence_return_branches_byte_order",
+  "add_return_divergence_return_branches with 8 relabeled 10 and 10 relabeled 11",
+  "candidates on two branches whose ids sort differently by bytes and by number: the one first in identifier byte order has the larger topo_sort and is the return",
+  c("D-1", "D-4"))
+
 # 1 and 2 leave node 1, which no flowline reaches; 2 returns at node 4.
 fixture(ard(1:5, c(1, 1, 2, 3, 4), c(2, 3, 4, 4, 5), c(1, 2, 0, 0, 0)),
   "add_return_divergence_headwater_split",
@@ -2591,7 +2601,7 @@ fixture(ard(1:6, c(1, 2, 2, 3, 4, 5), c(2, 3, 4, 5, 5, 6), c(NA, 1, 2, 9, 0, NA)
 fixture(ard(integer(), integer(), integer(), integer()),
   "add_return_divergence_zero_rows",
   "synthetic",
-  "I-11 zero rows: return_divergence typed integer",
+  "I-11 zero rows: return_divergence typed logical",
   "I-11")
 
 fixture(ard(1, 1, 2, 0),
@@ -2683,6 +2693,15 @@ ce_rd <- ce_rd[ce_rd$FTYPE != "Coastline", c("COMID", "FromNode", "ToNode", "Div
 fixture(ce_rd, "add_return_divergence_coastal_example",
   "inst/extdata/coastal_example.gpkg without its Coastline flowlines, attributes only",
   "an NHDPlusV2 network with six splits and NHDPlus Divergence and rtndiv")
+
+# coastal_example.gpkg with its Coastline flowlines kept, attributes only:
+# NHDPlus codes the 37 Coastline flowlines 9 in Divergence and rtndiv.
+ce_rd_all <- sf::st_drop_geometry(sf::read_sf(file.path("inst", "extdata", "coastal_example.gpkg")))
+ce_rd_all <- ce_rd_all[c("COMID", "FTYPE", "FromNode", "ToNode", "Divergence", "rtndiv")]
+
+fixture(ce_rd_all, "add_return_divergence_coastal_example_coastline",
+  "inst/extdata/coastal_example.gpkg with its Coastline flowlines, attributes only",
+  "an NHDPlusV2 coastal network as extracted: the 37 Coastline flowlines, 9 in NHDPlus Divergence and rtndiv, leave no split and are written 0")
 
 # Outlet conventions (tests/testthat/test_outlet_conventions.R) --------------
 

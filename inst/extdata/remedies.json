@@ -301,7 +301,7 @@
     },
     "divergence_split_unreadable": {
       "kind": "error",
-      "message": "Column divergence has no value, or a value other than 0, 1, or 2, on these flowlines, each one of two or more flowlines leaving one junction: {rows}. add_return_divergence() follows the main path (divergence 1) and the minor paths (divergence 2) below each split to find where the minor paths rejoin. Compute divergence with add_divergence() and call again.",
+      "message": "Where a flowline splits, add_return_divergence() reads divergence on each downstream flowline to tell the main path (divergence other than 2) from the minor paths (divergence 2). On these downstream flowlines at a split, divergence has no value or a value other than 0, 1, or 2: {rows}. Compute divergence with add_divergence() and call again.",
       "placeholders": {
         "rows": "the ids of the flowlines leaving a split whose divergence is missing or not 0, 1, or 2, in input row order"
       },
@@ -311,7 +311,7 @@
       "raised_by": ["add_return_divergence"],
       "languages": ["r", "python"],
       "r_text": [
-        "Column divergence has no value, or a value other than 0, 1, or 2, on these flowlines, each one of two or more flowlines leaving one junction: <rows>. add_return_divergence() follows the main path (divergence 1) and the minor paths (divergence 2) below each split to find where the minor paths rejoin. Compute divergence with add_divergence() and call again."
+        "Where a flowline splits, add_return_divergence() reads divergence on each downstream flowline to tell the main path (divergence other than 2) from the minor paths (divergence 2). On these downstream flowlines at a split, divergence has no value or a value other than 0, 1, or 2: <rows>. Compute divergence with add_divergence() and call again."
       ],
       "python_class": "HydroloomError"
     },

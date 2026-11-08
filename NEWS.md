@@ -282,9 +282,10 @@ Changes to behavior:
   the next rule ran. `new_hope` and `coastal_example` agree with NHDPlus
   `Divergence` on every flowline, as before.
 - `add_return_divergence()` reads a flownetwork that carries `fromnode` and
-  `tonode` through its nodes and keeps its `toid`, where it recursed until
-  "evaluation nested too deeply". A network with no `fromnode` and
-  `tonode` stops with the text `add_divergence()` gives.
+  `tonode` (the node identifiers at the upstream and downstream end of each
+  flowline) through those nodes and keeps its `toid`, where it recursed until
+  "evaluation nested too deeply". A network without `fromnode` and `tonode`
+  stops with a message saying to build them with `make_node_topology()`.
 - `add_return_divergence()` reads `divergence` only on the flowlines that
   leave a split. It stops where one of them has no value or a value other
   than 0, 1, or 2, or where a split has no main path or more than one, and
@@ -293,9 +294,13 @@ Changes to behavior:
   value.
 - `add_return_divergence()` no longer reads flowlines with a missing
   `fromnode` as one split, and no longer warns from `max()` where a minor
-  path ends at two terminals. `return_divergence` is `integer` rather than
-  `double`. `new_hope` agrees with NHDPlus `RtnDiv` on 745 of 746
-  flowlines, as before.
+  path ends at two terminals. `return_divergence` is `logical`, `TRUE` where
+  a minor path returns, rather than `double` 0 and 1; code that compares it
+  to 0 or 1, or to NHDPlus `RtnDiv`, still works, and code that tests
+  `== 1` can test the value directly. `new_hope` agrees with NHDPlus
+  `RtnDiv` on 745 of 746 flowlines, as before: where two minor paths of one
+  split meet before rejoining the main path (8893640), NHDPlus marks that
+  meeting too, and `add_return_divergence()` marks one return per split.
 
 hydroloom 1.3.0
 ==========

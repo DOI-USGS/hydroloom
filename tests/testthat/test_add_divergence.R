@@ -7,7 +7,7 @@ test_that("add_return_diversion", {
 
   expect_equal(sum(x$return_divergence == x$RtnDiv), 745)
 
-  expect_type(x$return_divergence, "integer")
+  expect_type(x$return_divergence, "logical")
 })
 
 test_that("complex split", {

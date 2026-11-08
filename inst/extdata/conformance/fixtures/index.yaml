@@ -618,6 +618,22 @@ fixtures:
   exercises: an NHDPlusV2 network with six splits and NHDPlus Divergence and rtndiv
   rules: []
   bytes: 86016
+- file: add_return_divergence_coastal_example_coastline.gpkg
+  source: inst/extdata/coastal_example.gpkg with its Coastline flowlines, attributes
+    only
+  rows: 572
+  geometry: none
+  columns:
+  - COMID
+  - FTYPE
+  - FromNode
+  - ToNode
+  - Divergence
+  - rtndiv
+  exercises: 'an NHDPlusV2 coastal network as extracted: the 37 Coastline flowlines,
+    9 in NHDPlus Divergence and rtndiv, leave no split and are written 0'
+  rules: []
+  bytes: 94208
 - file: add_return_divergence_coding_invalid.gpkg
   source: synthetic
   rows: 8
@@ -830,6 +846,23 @@ fixtures:
   rules:
   - D-4
   bytes: 73728
+- file: add_return_divergence_return_branches_byte_order.gpkg
+  source: add_return_divergence_return_branches with 8 relabeled 10 and 10 relabeled
+    11
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'candidates on two branches whose ids sort differently by bytes and by
+    number: the one first in identifier byte order has the larger topo_sort and is
+    the return'
+  rules:
+  - D-1
+  - D-4
+  bytes: 73728
 - file: add_return_divergence_return_split.gpkg
   source: synthetic
   rows: 9
@@ -919,7 +952,7 @@ fixtures:
   - fromnode
   - tonode
   - divergence
-  exercises: 'I-11 zero rows: return_divergence typed integer'
+  exercises: 'I-11 zero rows: return_divergence typed logical'
   rules:
   - I-11
   bytes: 73728

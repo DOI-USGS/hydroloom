@@ -556,6 +556,8 @@ add_return_divergence.hy_flownetwork <- function(x, status = TRUE) {
   if (anyDuplicated(flowlines$id)) {
     bad <- unique(flowlines$id[duplicated(flowlines$id)])
 
+    # Text of remedies.json key flownetwork_attribute_inconsistent (A-10), as
+    # to_flownetwork() and add_streamorder() type it; no shared helper yet.
     stop("These flowlines carry more than one value of divergence or ",
       "levelpath across their rows: ",
       paste(unique(flowlines$id[flowlines$id %in% bad]), collapse = ", "),
@@ -636,18 +638,21 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
 
   return <- net$toid[net$id %in% outlets]
 
-  # the one flowline not coded 2 at a split was read as the main path
+  # the one flowline not coded 2 at a split was read as the main path. Text of
+  # remedies.json key divergence_zero_main_path (A-10).
   zero_main <- leaving & x$divergence == 0
 
-  if (any(zero_main))
+  if (any(zero_main)) {
     warning("Where a flowline splits, the main path is coded divergence 1 and ",
       "the minor paths 2. On these rows a downstream flowline at a split is ",
       "coded 0 and was read as the main path: ",
       paste(x$id[zero_main], collapse = ", "),
       ". Recompute divergence with add_divergence() so the main path is coded 1.",
       call. = FALSE)
+  }
 
-  x$return_divergence <- as.integer(x$id %in% return)
+  # a flag (RULES B-4)
+  x$return_divergence <- x$id %in% return
 
   classify_hy(x)
 
@@ -664,12 +669,12 @@ check_return_divergence_coding <- function(net, leaving) {
   unreadable <- leaving & (is.na(div) | !div %in% c(0, 1, 2))
 
   if (any(unreadable)) {
-    stop("Column divergence has no value, or a value other than 0, 1, or 2, ",
-      "on these flowlines, each one of two or more flowlines leaving one ",
-      "junction: ", paste(net$id[unreadable], collapse = ", "), ". ",
-      "add_return_divergence() follows the main path (divergence 1) and the ",
-      "minor paths (divergence 2) below each split to find where the minor ",
-      "paths rejoin. Compute divergence with add_divergence() and call again.",
+    stop("Where a flowline splits, add_return_divergence() reads divergence ",
+      "on each downstream flowline to tell the main path (divergence other ",
+      "than 2) from the minor paths (divergence 2). On these downstream ",
+      "flowlines at a split, divergence has no value or a value other than ",
+      "0, 1, or 2: ", paste(net$id[unreadable], collapse = ", "), ". ",
+      "Compute divergence with add_divergence() and call again.",
       call. = FALSE)
   }
 
