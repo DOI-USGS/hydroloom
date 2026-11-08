@@ -12,7 +12,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph(), which stops here in both languages (D3-45); add_toids() builds toid for it. Where the network has neither, the representation is hy. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column giving each flowline's downstream flowline, then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_topo.\n  Current input is: <type>.\n  Use add_toids() to build toid from fromnode/tonode, or hy(x, add_topo = TRUE).",
@@ -139,6 +139,40 @@
       "languages": ["r", "python"],
       "r_text": [
         "Column <column> has no value on these flowlines: <rows>. add_pathlength() adds up the length of every flowline downstream to the outlet, so a flowline with no length leaves every flowline upstream of it without a path length. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "accumulate_value_missing": {
+      "kind": "error",
+      "message": "Column {column} has no value on these flowlines: {rows}. accumulate_downstream() carries each flowline's value, apportioned by divergence and divergence_fraction where flow splits, into every flowline downstream of it, so a flowline with no value leaves every flowline downstream of it without a total. Give each listed flowline a value in the column, then call again.",
+      "placeholders": {
+        "column": "the first column read with a missing value, in the order var, divergence, divergence_fraction, as the caller named it",
+        "rows": "the ids of the flowlines with no value in that column, each once, in the order of each one's first row in the input"
+      },
+      "condition": "A column accumulate_downstream() reads has no value on one or more flowlines: var on every network, and on a network where flow splits with total = FALSE, divergence and divergence_fraction where present. Each flowline's value reaches every flowline downstream of it, so a missing value would leave all of them without a total. The stop is raised whether or not any flowline lies downstream of the one with no value (RULES B-1, SPEC S-6).",
+      "rows": "the flowlines with no value in the named column, by id",
+      "fix": "Give each listed flowline a value in the column, then call again.",
+      "raised_by": ["accumulate_downstream"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column <column> has no value on these flowlines: <rows>. accumulate_downstream() carries each flowline's value, apportioned by divergence and divergence_fraction where flow splits, into every flowline downstream of it, so a flowline with no value leaves every flowline downstream of it without a total. Give each listed flowline a value in the column, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "accumulate_value_inconsistent": {
+      "kind": "error",
+      "message": "These flowlines carry more than one value of {column} across their rows: {rows}. accumulate_downstream() reads one value per flowline, so every row of one id holds the same value. Correct those rows, then call again.",
+      "placeholders": {
+        "column": "the first column read whose rows disagree within one id, in the order var, divergence, divergence_fraction, as the caller named it",
+        "rows": "the ids of the flowlines whose rows disagree in that column, each once, in the order of each one's first row in the input"
+      },
+      "condition": "On a network that gives a flowline more than one row (a flownetwork, where flow splits), the rows of one flowline hold different values in a column accumulate_downstream() reads. The value describes the flowline, not the connection, so the function cannot tell which to carry downstream (RULES B-1).",
+      "rows": "the flowlines whose rows disagree in the named column, by id",
+      "fix": "Correct those rows so every row of one id holds the same value, then call again.",
+      "raised_by": ["accumulate_downstream"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines carry more than one value of <column> across their rows: <rows>. accumulate_downstream() reads one value per flowline, so every row of one id holds the same value. Correct those rows, then call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -465,7 +499,7 @@
       "condition": "Some flowlines drain back into themselves: following toid downstream from one of them returns to it, so the network has no upstream-to-downstream order.",
       "rows": "the flowlines in each cycle, as check_hy_graph() returns them",
       "fix": "check_hy_graph() to list them, then correct their toid.",
-      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_streamlevel", "add_divergence", "add_return_divergence"],
+      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_streamlevel", "add_divergence", "add_return_divergence", "accumulate_downstream"],
       "languages": ["r", "python"],
       "r_text": [
         "Some flowlines drain back into themselves: following toid downstream returns to the flowline it started from (a cycle). Run check_hy_graph() to list them, then correct their toid."
@@ -937,7 +971,7 @@
       "condition": "get_bridge_flowlines() places a junction point (node) at each end of every flowline: flowlines that drain to the same flowlines end at one junction, and a flowline starts at the junction where the flowlines draining to it end. The flowlines draining to each listed flowline through toid also drain to different other flowlines, so they cannot all end at one junction, and any junction for the listed flowline drops one of its connections or adds one the network does not have. A toid table built from fromnode and tonode never has this; a toid table assembled by hand can.",
       "rows": "the flowlines whose upstream flowlines drain to different sets of flowlines, by id",
       "fix": "Where the canal leaves above the confluence, add a flowline for the stretch of river between them, so the canal and that flowline start where the river flowline above them ends. Where they meet at one point, give every flowline ending there a toid row to every flowline starting there, as to_flownetwork() builds them from fromnode and tonode. Then call again.",
-      "raised_by": ["get_bridge_flowlines"],
+      "raised_by": ["get_bridge_flowlines", "accumulate_downstream"],
       "languages": ["r", "python"],
       "r_text": [
         "get_bridge_flowlines() finds the flowlines that are the only connection between two parts of the network, and it reads the network as junction points (nodes) joined by flowlines. No junction point can start these flowlines without dropping a connection to them or adding one: <rows>. The flowlines draining to each listed flowline also drain to different other flowlines, as where a canal leaves a river just above a confluence, so toid does not say where they meet. Where the canal leaves above the confluence, add a flowline for the stretch of river between them, so the canal and that flowline start where the river flowline above them ends. Where they meet at one point, give every flowline ending there a toid row to every flowline starting there, as to_flownetwork() builds them from fromnode and tonode. Then call again."

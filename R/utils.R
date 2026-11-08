@@ -327,7 +327,7 @@ force_linestring <- function(x) {
 
 add_toids_internal <- function(x, var = NULL, keep = FALSE) {
 
-  if (all(c(id, fromnode, tonode, divergence) %in% names(x)) &&
+  if (all(c(id, fromnode, tonode) %in% names(x)) &&
     !toid %in% names(x)) {
 
     x <- st_drop_geometry(x)

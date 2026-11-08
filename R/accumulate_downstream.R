@@ -128,7 +128,7 @@ accumulate_downstream.hy_flownetwork <- function(x, var, total = FALSE, quiet = 
 #' @export
 accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) {
 
-  if (nrow(x) == 0) return(c())
+  if (nrow(x) == 0) return(numeric())
 
   var <- as.character(var)
 
@@ -136,12 +136,15 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   net <- add_toids_internal(x, c(var, divergence_fraction, required_atts))
 
-  if (length(unique(net$id)) < nrow(net)) {
+  dendritic <- length(unique(net$id)) == nrow(net)
+
+  if (!dendritic) {
 
     required_atts <- c(required_atts, divergence)
     error_context <- "accumulate_downstream for a non-dendritic network"
 
-    if (divergence_fraction %in% names(net)) required_atts <- c(required_atts, divergence_fraction)
+    if (divergence_fraction %in% names(net) && !total)
+      required_atts <- c(required_atts, divergence_fraction)
 
   } else {
 
@@ -150,15 +153,22 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   check_names(net, required_atts, error_context)
 
+  # the columns whose values are read: divergence and divergence_fraction
+  # only where flow splits and is apportioned (total = FALSE)
+  read_atts <- if (dendritic || total) var else setdiff(required_atts, c(id, toid))
+
+  check_accumulate_values(x, read_atts, attr(x, "orig_names"))
+
+  # with total = TRUE, divergence is required but not read (B-2)
+  if (total) required_atts <- c(id, toid, var)
+
   net <- select(net, all_of(as.character(required_atts)))
+
+  net[[var]] <- as.double(net[[var]])
 
   x <- select(st_drop_geometry(x), id)
 
   net[["toid"]] <- replace_na(net[["toid"]], get_outlet_value(net))
-
-  if (any(is.na(net[[var]]))) {
-    warning("NA values found in accumulation variable, accumulation math may fail.")
-  }
 
   # if we got this far without a divergence attribute, it's dendritic so all are 0
   if (!divergence %in% names(net)) net[[divergence]] <- 0
@@ -194,16 +204,11 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
   }
 
   if (total) {
-    # Step 1: identify bridges (Tarjan's, O(V+E))
-    id_lookup <- data.frame(indid = seq_len(nrow(out)), id = out$id)
-    net$id <- id_lookup$indid[match(net$id, id_lookup$id)]
-    net$toid <- id_lookup$indid[match(net$toid, id_lookup$id)]
-    net$toid <- replace_na(net$toid, 0)
+    # Step 1: identify bridges (Tarjan's, O(V+E)), by id, so a stop from
+    # get_bridge_flowlines() names the flowlines by id (B-2).
+    bridge_ids <- get_bridge_flowlines(select(net, all_of(c(id, toid))), quiet = quiet)
 
-    bridge_ids <- get_bridge_flowlines(net, quiet = quiet)
-
-    is_bridge <- rep(FALSE, nrow(out))
-    is_bridge[bridge_ids] <- TRUE
+    is_bridge <- out$id %in% bridge_ids
 
     # Step 2: topological sort already applied above via sort_network().
     # Step 3: accumulate in topological order.
@@ -334,4 +339,63 @@ dfs_upstream_nonbridge <- function(froms, start, is_bridge) {
   }
 
   list(U = U_buf[seq_len(U_n)], B_U = BU_buf[seq_len(BU_n)])
+}
+
+# The column as the caller named it (B-2): the source name hy() read as the
+# hydroloom name, or the hydroloom name where there is none.
+accumulate_column_name <- function(col, orig_names) {
+
+  name <- names(orig_names)[match(col, orig_names)]
+  if (length(name) == 0 || is.na(name)) name <- col
+
+  name
+}
+
+# Every flowline needs a value, and one value, in each column the
+# accumulation reads (B-1, S-6): the first column, in `cols` order, with a
+# missing value stops with accumulate_value_missing; then the first whose
+# rows disagree within one id stops with accumulate_value_inconsistent. Ids
+# are listed each once, in the order of each one's first row in the input.
+check_accumulate_values <- function(x, cols, orig_names) {
+
+  ids <- x$id
+
+  for (col in cols) {
+    missing <- is.na(x[[col]])
+    if (any(missing))
+      stop_accumulate_value_missing(accumulate_column_name(col, orig_names),
+        unique(ids[missing]))
+  }
+
+  for (col in cols) {
+    pairs <- unique(data.frame(id = ids, value = x[[col]]))
+    bad <- unique(pairs$id[duplicated(pairs$id)])
+    if (length(bad))
+      stop_accumulate_value_inconsistent(accumulate_column_name(col, orig_names),
+        unique(ids[ids %in% bad]))
+  }
+
+  invisible(NULL)
+}
+
+# Text of remedies.json key accumulate_value_missing (A-10).
+stop_accumulate_value_missing <- function(column, ids) {
+
+  stop("Column ", column, " has no value on these flowlines: ",
+    paste(ids, collapse = ", "), ". accumulate_downstream() carries each ",
+    "flowline's value, apportioned by divergence and divergence_fraction ",
+    "where flow splits, into every flowline downstream of it, so a flowline ",
+    "with no value leaves every flowline downstream of it without a total. ",
+    "Give each listed flowline a value in the column, then call again.",
+    call. = FALSE)
+}
+
+# Text of remedies.json key accumulate_value_inconsistent (A-10).
+stop_accumulate_value_inconsistent <- function(column, ids) {
+
+  stop("These flowlines carry more than one value of ", column,
+    " across their rows: ", paste(ids, collapse = ", "), ". ",
+    "accumulate_downstream() reads one value per flowline, so every row of ",
+    "one id holds the same value. Correct those rows, then call again.",
+    call. = FALSE)
 }
