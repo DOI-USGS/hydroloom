@@ -74,8 +74,8 @@ a flownetwork with `levelpath` and neither `downmain` nor `dn_levelpath` reports
 A `FALSE` row does not say the call fails: a `hy_topo` that keeps `fromnode`/`tonode`
 reports `add_divergence`, `add_return_divergence`, and `subset_network` unavailable
 though they run through the node downcast (D3-32), a `hy_flownetwork` that carries
-`fromnode`/`tonode` reports `add_divergence` and `subset_network` unavailable though
-they run there natively,
+`fromnode`/`tonode` reports `add_divergence`, `add_return_divergence`, and
+`subset_network` unavailable though they run there natively,
 while its `via`, `make_node_topology`, stops on that input (`node_topology_present`),
 `add_streamlevel` runs on any table that carries `levelpath` and `dn_levelpath`, a
 `hy` table or a node table included, while its row reports those two unavailable,
@@ -342,3 +342,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
 - 2026-11-07, suite 0.1.0, M6b run 2 unit 6 fix round (hydro H-08; RULES B-1, P-2): the Definition sentence on `FALSE` rows also names a flownetwork carrying `levelpath` and `downmain`, from which `add_streamlevel` now takes `dn_levelpath`. No layer changes.
 - 2026-11-07, suite 0.1.0, M6b run 2 unit 7 fix round (style ST-01; A-3, A-4, D3-70; RULES P-2): the `add_streamlevel` row is `algorithms/add_streamlevel.md`'s `requires`, the `hy_topo` and `hy_flownetwork` patterns with `levelpath` and `hy_node: add_toids`, since R and Python run a flownetwork carrying `levelpath` and `downmain` or `dn_levelpath`. The Definition sentence on `FALSE` rows drops the flownetwork and names the `hy` and node tables that carry both columns; the sentence on `TRUE` rows names a flownetwork with `levelpath` alone, which stops (`dn_levelpath_required`). The `hy_flownetwork` Postcondition and the Divergence Edge case name `add_streamlevel` as available only with `levelpath`. No layer changes: no case runs `hy_capabilities` on a flownetwork carrying `levelpath`, and Python's registry row follows in the implementer's fix round.
 - 2026-11-07, suite 0.1.0, M6b run 3 unit 8 (A-4, BACKLOG M6 code-table row, D3-70; RULES B-1, P-2): the `add_divergence` row is `algorithms/add_divergence.md`'s `requires`, unchanged (`hy_node`, via `hy_topo, hy_flownetwork: make_node_topology`). The Definition sentence on `FALSE` rows names `add_divergence` beside `subset_network` on a flownetwork carrying `fromnode`/`tonode`, which it now reads natively. No layer changes.
+- 2026-11-07, suite 0.1.0, M6b run 4 unit 6 (A-4, BACKLOG M6 code-table row, D3-70; RULES B-1, P-2): the `add_return_divergence` row is `algorithms/add_return_divergence.md`'s `requires`, unchanged (`hy_node` with `divergence`, via `hy_topo, hy_flownetwork: make_node_topology`). The Definition sentence on `FALSE` rows names `add_return_divergence` beside `add_divergence` and `subset_network` on a flownetwork carrying `fromnode`/`tonode`, which it now reads natively. No layer changes.

@@ -51,7 +51,7 @@
       "condition": "The function walks the network through the junction points (nodes) where flowlines meet, given as fromnode and tonode, the node at each flowline's upstream and downstream end. The network has neither column, or has no toid and repeats an id, so a flowline has more than one pair of ends. A network with toid gets its nodes from make_node_topology(), with add_div = TRUE where an id repeats, one row per downstream connection; a network with neither toid nor nodes needs them from the source data. A node table that repeats an id usually repeats a flowline's row, and keeping one row per id fixes it.",
       "rows": "all",
       "fix": "make_node_topology(), with add_div = TRUE where an id repeats, then call again; without toid, add fromnode and tonode from the source data; where a node table repeats a flowline's row, keep one row per id.",
-      "raised_by": ["subset_network", "add_divergence"],
+      "raised_by": ["subset_network", "add_divergence", "add_return_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() follows the junction points (nodes) at the upstream and downstream ends of each flowline, fromnode and tonode, and this network (class: <type>) has no such columns, or gives a flowline more than one row without toid. All rows are affected. Build fromnode and tonode from toid with make_node_topology() (add_div = TRUE where an id repeats), or add them from the source data; where a node table repeats a flowline's row, keep one row per id. Then call again."
@@ -67,7 +67,7 @@
       "condition": "The network carries fromnode and tonode, the identifiers of the points at the upstream and downstream ends of each flowline, and repeats an id (a flownetwork, one row per downstream connection). Its connections are read through the nodes, one row per distinct (id, fromnode, tonode), and the rows of one id give more than one such pair. A flowline has one pair of ends, so two pairs have no physical reading (RULES B-2). Rows that repeat an id with the same fromnode and tonode do not stop.",
       "rows": "the rows sharing an id whose fromnode and tonode differ",
       "fix": "Give every row of each flowline the same fromnode and tonode, from the source data, then call again.",
-      "raised_by": ["add_streamorder", "add_divergence"],
+      "raised_by": ["add_streamorder", "add_divergence", "add_return_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "hy_node requires unique id. Each catchment or flowline appears once; non-dendritic topology is encoded through shared node identifiers, not row duplication."
@@ -299,6 +299,22 @@
       ],
       "python_class": "HydroloomError"
     },
+    "divergence_split_unreadable": {
+      "kind": "error",
+      "message": "Column divergence has no value, or a value other than 0, 1, or 2, on these flowlines, each one of two or more flowlines leaving one junction: {rows}. add_return_divergence() follows the main path (divergence 1) and the minor paths (divergence 2) below each split to find where the minor paths rejoin. Compute divergence with add_divergence() and call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines leaving a split whose divergence is missing or not 0, 1, or 2, in input row order"
+      },
+      "condition": "add_return_divergence() reads divergence on each flowline that leaves a split (a junction, fromnode, that two or more flowlines leave) to tell the main path from the minor paths, and one or more of those flowlines has no divergence or a value with no reading (RULES B-1, B-2). A value on a flowline that leaves no split is not read.",
+      "rows": "the flowlines leaving a split with a missing or unreadable divergence, by id",
+      "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence.",
+      "raised_by": ["add_return_divergence"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column divergence has no value, or a value other than 0, 1, or 2, on these flowlines, each one of two or more flowlines leaving one junction: <rows>. add_return_divergence() follows the main path (divergence 1) and the minor paths (divergence 2) below each split to find where the minor paths rejoin. Compute divergence with add_divergence() and call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "divergence_missing": {
       "kind": "error",
       "message": "Column divergence is missing on these rows: {rows}. Keeping only the main path where a flowline splits needs divergence on every flowline: 0 not below a divergence, 1 the main path, 2 a minor path. Compute it with add_divergence() and call again.",
@@ -338,7 +354,8 @@
         "add_topo_sort",
         "hy",
         "add_levelpaths",
-        "add_streamorder"
+        "add_streamorder",
+        "add_return_divergence"
       ],
       "languages": [
         "r",
@@ -358,7 +375,7 @@
       "condition": "add_toids() was asked to keep only the main path at each divergence (return_dendritic), and at one or more splits the one downstream flowline not coded 2 is coded 0, the code for a flowline not below a divergence, where NHDPlus codes the main path 1. The 0 has one reading, the main path, so add_toids() connects to it and warns.",
       "rows": "the downstream flowlines coded 0 at a split, by id",
       "fix": "add_divergence(), given the coastal and inland outlets, to recompute divergence.",
-      "raised_by": ["add_toids"],
+      "raised_by": ["add_toids", "add_return_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "Where a flowline splits, the main path is coded divergence 1 and the minor paths 2. On these rows a downstream flowline at a split is coded 0 and was read as the main path: <rows>. Recompute divergence with add_divergence() so the main path is coded 1."
@@ -403,7 +420,7 @@
       "condition": "Some flowlines drain back into themselves: following toid downstream from one of them returns to it, so the network has no upstream-to-downstream order.",
       "rows": "the flowlines in each cycle, as check_hy_graph() returns them",
       "fix": "check_hy_graph() to list them, then correct their toid.",
-      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_streamlevel", "add_divergence"],
+      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_streamlevel", "add_divergence", "add_return_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "Some flowlines drain back into themselves: following toid downstream returns to the flowline it started from (a cycle). Run check_hy_graph() to list them, then correct their toid."
@@ -746,7 +763,7 @@
       "condition": "In an id/toid table that keeps every downstream connection, a flowline above a divergence has one row per downstream flowline. divergence and levelpath describe the flowline, not the connection, and its rows give it more than one value of one of them, so no one value can be read.",
       "rows": "the flowlines whose rows disagree, by id",
       "fix": "Give every row of each listed id the same divergence and levelpath.",
-      "raised_by": ["to_flownetwork", "add_streamorder"],
+      "raised_by": ["to_flownetwork", "add_streamorder", "add_return_divergence"],
       "languages": ["r", "python"],
       "r_text": [
         "These flowlines carry more than one value of divergence or levelpath across their rows: <rows>. Both describe a flowline, so every row of one id holds the same value. Correct those rows and call again."

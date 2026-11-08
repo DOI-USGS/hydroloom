@@ -297,8 +297,10 @@ test_that("hy_leveled functions error on bare hy and hy_topo", {
 test_that("hy_node functions error on bare hy", {
   h_bare <- hy(data.frame(id = 1:3, x = letters[1:3]))
 
-  # subset_network on a bare hy is case subset_network_no_topology
-  expect_error(add_return_divergence(h_bare), "requires hy_node")
+  # subset_network on a bare hy is case subset_network_no_topology;
+  # add_return_divergence stops with needs_node_topology
+  expect_error(add_return_divergence(h_bare), "follows the junction points",
+    class = "hydroloom_representation_error")
 })
 
 test_that("add_toids.hy_topo guard fires", {

@@ -507,14 +507,70 @@ add_return_divergence.data.frame <- function(x, status = TRUE) {
 #' @name add_return_divergence
 #' @export
 add_return_divergence.hy <- function(x, status = TRUE) {
-  hy_classify_and_redispatch(x, "add_return_divergence", "hy_node",
-    hy_guidance_node, status = status)
+
+  # not hy_classify_and_redispatch(): its guidance text gives way to the
+  # catalog key needs_node_topology (A-10)
+  x <- classify_hy(x)
+
+  if (identical(hy_network_type(x), "hy"))
+    stop_needs_node_topology("add_return_divergence", x)
+
+  add_return_divergence(x, status = status)
 }
 
 #' @name add_return_divergence
 #' @export
 add_return_divergence.hy_topo <- function(x, status = TRUE) {
-  hy_topo_to_node(x, "add_return_divergence", status = status)
+
+  # not hy_topo_to_node(): its guidance text gives way to the catalog key
+  # needs_node_topology (A-10)
+  x <- as_hy_node(x)
+
+  if (!inherits(x, "hy_node"))
+    stop_needs_node_topology("add_return_divergence", x)
+
+  add_return_divergence.hy_node(x, status = status)
+}
+
+#' @export
+#' @noRd
+add_return_divergence.hy_flownetwork <- function(x, status = TRUE) {
+
+  # node columns are read wherever the table carries them (RULES B-1)
+  if (!all(c(fromnode, tonode) %in% names(x)))
+    stop_needs_node_topology("add_return_divergence", x)
+
+  required_atts <- c(id, fromnode, tonode, divergence)
+
+  check_names(x, required_atts, "add_return_divergence")
+
+  # one row per flowline; its rows hold one pair of nodes and one divergence
+  # (RULES B-2)
+  flowlines <- distinct(as.data.frame(st_drop_geometry(x))[required_atts])
+
+  nodes <- distinct(flowlines[c(id, fromnode, tonode)])
+  class(nodes) <- c("hy", class(nodes))
+  # raises node_id_repeated where one id has two pairs of nodes
+  new_hy_node(nodes)
+
+  if (anyDuplicated(flowlines$id)) {
+    bad <- unique(flowlines$id[duplicated(flowlines$id)])
+
+    stop("These flowlines carry more than one value of divergence or ",
+      "levelpath across their rows: ",
+      paste(unique(flowlines$id[flowlines$id %in% bad]), collapse = ", "),
+      ". Both describe a flowline, so every row of one id holds the same ",
+      "value. Correct those rows and call again.", call. = FALSE)
+  }
+
+  class(flowlines) <- c("hy", class(flowlines))
+
+  values <- add_return_divergence.hy_node(new_hy_node(flowlines))$return_divergence
+
+  x$return_divergence <- values[match(x$id, flowlines$id)]
+
+  x
+
 }
 
 #' @name add_return_divergence
@@ -527,11 +583,17 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
 
   net <- select(st_drop_geometry(x), all_of(required_atts))
 
+  # a split is a fromnode two or more flowlines leave; a missing fromnode is
+  # no node
+  fn <- net$fromnode
+  leaving <- !is.na(fn) & (duplicated(fn) | duplicated(fn, fromLast = TRUE))
+
+  check_return_divergence_coding(net, leaving)
+
   # get all the divergence groups
-  all_div <- net |>
+  all_div <- net[leaving, ] |>
     distinct() |>
     group_by(fromnode) |>
-    filter(max(n()) > 1) |>
     group_split()
 
   # get a dendritic network to traverse
@@ -539,7 +601,8 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
     add_topo_sort()
 
   outlets <- lapply(all_div, function(d, g, net) {
-    main <- d$id[d$divergence == 1]
+    # the one flowline not coded 2 is the main path, a 0 included
+    main <- d$id[d$divergence != 2]
     divs <- d$id[d$divergence == 2]
 
     # need to pass main as the first start
@@ -557,8 +620,10 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
       out_net <- net |>
         filter(.data$id %in% out & .data$toid %in% main) |>
         left_join(select(net, all_of(c(id, to_topo_sort = topo_sort))),
-          by = c("toid" = "id")) |>
-        filter(.data$to_topo_sort == max(.data$to_topo_sort))
+          by = c("toid" = "id"))
+
+      # diverted paths that reach no flowline of the main path return nowhere
+      out_net <- filter(out_net, .data$to_topo_sort == max(c(-Inf, .data$to_topo_sort)))
 
       out <- unique(out_net$id)
     }
@@ -571,8 +636,56 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
 
   return <- net$toid[net$id %in% outlets]
 
-  x <- mutate(x, return_divergence = ifelse(id %in% return, 1, 0))
+  # the one flowline not coded 2 at a split was read as the main path
+  zero_main <- leaving & x$divergence == 0
+
+  if (any(zero_main))
+    warning("Where a flowline splits, the main path is coded divergence 1 and ",
+      "the minor paths 2. On these rows a downstream flowline at a split is ",
+      "coded 0 and was read as the main path: ",
+      paste(x$id[zero_main], collapse = ", "),
+      ". Recompute divergence with add_divergence() so the main path is coded 1.",
+      call. = FALSE)
+
+  x$return_divergence <- as.integer(x$id %in% return)
 
   classify_hy(x)
+
+}
+
+# Checks divergence on the flowlines that leave a split, in this order. Text
+# of remedies.json keys divergence_split_unreadable and
+# divergence_coding_invalid (A-10). A value on a flowline that leaves no split
+# is not read (RULES B-2).
+check_return_divergence_coding <- function(net, leaving) {
+
+  div <- net$divergence
+
+  unreadable <- leaving & (is.na(div) | !div %in% c(0, 1, 2))
+
+  if (any(unreadable)) {
+    stop("Column divergence has no value, or a value other than 0, 1, or 2, ",
+      "on these flowlines, each one of two or more flowlines leaving one ",
+      "junction: ", paste(net$id[unreadable], collapse = ", "), ". ",
+      "add_return_divergence() follows the main path (divergence 1) and the ",
+      "minor paths (divergence 2) below each split to find where the minor ",
+      "paths rejoin. Compute divergence with add_divergence() and call again.",
+      call. = FALSE)
+  }
+
+  fn <- as.character(net$fromnode)
+  n_main <- tapply(div[leaving] != 2, fn[leaving], sum)
+  bad <- leaving & fn %in% names(n_main)[n_main != 1]
+
+  if (any(bad)) {
+    stop("Where a flowline splits, exactly one downstream flowline is the main ",
+      "path (divergence other than 2) and the rest are minor paths (divergence ",
+      "2). On these rows the split has no main path or more than one: ",
+      paste(net$id[bad], collapse = ", "),
+      ". Recompute divergence with add_divergence() and call again.",
+      call. = FALSE)
+  }
+
+  invisible(NULL)
 
 }
