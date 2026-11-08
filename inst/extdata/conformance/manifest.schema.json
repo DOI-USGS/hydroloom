@@ -71,13 +71,24 @@
     "literal": {
       "type": ["string", "number", "boolean", "null"]
     },
+    "quantity": {
+      "description": "A value with units (SPEC S-4, G-3): each harness builds it with its own unit library.",
+      "type": "object",
+      "required": ["value", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 }
+      }
+    },
     "args": {
-      "description": "Keyword map of literal values; a fixture path where a second table is needed, never code.",
+      "description": "Keyword map of literal values; a fixture path where a second table is needed; a value with units as {value, unit}; never code.",
       "type": "object",
       "propertyNames": { "pattern": "^[a-z][a-z0-9_.]*$" },
       "additionalProperties": {
         "anyOf": [
           { "$ref": "#/definitions/literal" },
+          { "$ref": "#/definitions/quantity" },
           { "type": "array", "items": { "$ref": "#/definitions/literal" } }
         ]
       }

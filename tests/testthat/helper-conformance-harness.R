@@ -447,13 +447,16 @@ read_fixture <- function(path) {
 
 # Case args (S-4): literal values, a sequence becomes an atomic vector (a
 # null element becomes NA, so `[null]` is a missing value rather than an
-# empty vector), and a string naming a file under fixtures/ is read as a
-# second table.
+# empty vector), a map of `value` and `unit` is a value with units (G-3),
+# and a string naming a file under fixtures/ is read as a second table.
 case_args <- function(args, dir = conformance_dir()) {
 
   if (is.null(args)) return(list())
 
   lapply(args, function(v) {
+    if (is.list(v) && setequal(names(v), c("value", "unit")))
+      return(units::set_units(v$value, v$unit, mode = "standard"))
+
     if (is.list(v)) {
       v[vapply(v, is.null, TRUE)] <- list(NA)
       v <- unlist(v)

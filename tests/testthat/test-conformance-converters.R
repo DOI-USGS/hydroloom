@@ -261,3 +261,19 @@ test_that("case args keep a null start and identifiers as strings", {
   expect_identical(case_args(y$c)$starts, c("15000500004891", "2"))
   expect_identical(case_args(y$d)$starts, c("1", NA))
 })
+
+test_that("a {value, unit} map arg is a value with units (S-4, G-3)", {
+  skip_if_no_conformance()
+  skip_if_not_installed("yaml")
+
+  f <- tempfile(fileext = ".yaml")
+  on.exit(unlink(f))
+  writeLines(c("a: {distance: {value: 2, unit: mi}}", "b: {distance: 2}"), f)
+
+  y <- read_conformance_yaml(f)
+
+  d <- case_args(y$a)$distance
+  expect_s3_class(d, "units")
+  expect_equal(as.numeric(units::set_units(d, "km")), 3.218688)
+  expect_identical(case_args(y$b)$distance, 2L)
+})
