@@ -58,11 +58,11 @@ From: REVIEW_10282026 rule 1; REVIEW_10292026 1f; the M3-close kickoffs; D3-161;
 
 ### P-2. A change leaves nothing false behind
 
-Whatever a change makes wrong is corrected in the same commit: roxygen, a description sentence, a manifest comment, a fixture-index entry, a plan document, a Log cell. Wording that was already stale before the run is one sweep at the end of the run, not an edit per unit. Log cells are filled by the agent by mapping: an applied finding `accept`, a reported row `accept`, a cell settled by a row `see D3-nn`, by a principle its id, a `verify` row `record`; `—` stays only where the review file carries the item. The R package is not restyled by a hook: styler and lintr stay out of pre-commit and CI until the maintainer restyles the package in its own commit, and Python, all new code, is formatted by ruff (2026-11-02).
+Whatever a change makes wrong is corrected in the same commit: roxygen, a description sentence, a manifest comment, a fixture-index entry, a plan document, a Log cell. Wording that was already stale before the run is one sweep at the end of the run, not an edit per unit. Log cells are filled by the agent by mapping: an applied finding `accept`, a reported row `accept`, a cell settled by a row `see D3-nn`, by a principle its id, a `verify` row `record`; `—` stays only where the review file carries the item. The R package is not restyled by a hook: styler and lintr stay out of pre-commit and CI until the maintainer restyles the package in its own commit, and Python, all new code, is formatted by ruff (2026-11-02). A builder call on citation form, where a NEWS bullet or §4 row sits, the anchors a §4 row cites, fixture-index text, or the wording of a step that does not bind is the builder's; its Log cell reads `P-2`, and a citation only the maintainer can supply goes under Citations needed (2026-11-07).
 
 Decided under it: the roxygen run 2 made false was fixed rather than queued; SPEC S-7 and S-4 were edited in the run whose harness change made them wrong; the twenty fixture-index entries and six manifest comments went in one housekeeping commit; a size estimate a harness outgrows is corrected in the plan, not met by cutting the harness (VERIFICATION §2 said a hundred lines; both harnesses were near 660 at M4).
 
-From: REVIEW_10282026 rule 2 (D3-146, D3-159, D3-172), §9; REVIEW_10292026 1a (D3-181, D3-183), 1b (D3-188, D3-195), §4; D3-47; run 5; REVIEW_11012026 items 2 and 5.
+From: REVIEW_10282026 rule 2 (D3-146, D3-159, D3-172), §9; REVIEW_10292026 1a (D3-181, D3-183), 1b (D3-188, D3-195), §4; D3-47; run 5; REVIEW_11012026 items 2 and 5; REVIEW_11072026-M6b-run4 item 2.
 
 ### P-3. The suite tests what the description promises and nothing else
 
