@@ -2591,6 +2591,14 @@ fixture(ard(1:5, c(NA, NA, 3, 4, 5), c(3, 4, 5, 5, 6), c(1, 2, 0, 0, 0)),
   "synthetic",
   "a missing fromnode is no node: 1 and 2 share none, so no split and no return")
 
+# The worked example with no tonode on 9: 9 is a terminal and no longer
+# joins 5, so the split at node 106 has no return; node 102 still returns at
+# node 104, into 4.
+fixture(transform(ard_worked, tonode = replace(tonode, 9, NA_integer_)),
+  "add_return_divergence_tonode_missing",
+  "return_divergence.gpkg without length_km, tonode missing on 9",
+  "a missing tonode is a terminal: 9 connects to nothing below, so only 4 is marked")
+
 # A missing value and a 9 on flowlines that leave no split are not read; 3
 # leaves the split at node 2 and returns at node 5, into 6.
 fixture(ard(1:6, c(1, 2, 2, 3, 4, 5), c(2, 3, 4, 5, 5, 6), c(NA, 1, 2, 9, 0, NA)),

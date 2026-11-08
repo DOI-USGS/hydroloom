@@ -889,6 +889,19 @@ fixtures:
   rules:
   - S-6
   bytes: 73728
+- file: add_return_divergence_tonode_missing.gpkg
+  source: return_divergence.gpkg without length_km, tonode missing on 9
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a missing tonode is a terminal: 9 connects to nothing below, so only
+    4 is marked'
+  rules: []
+  bytes: 73728
 - file: add_return_divergence_topo_no_nodes.gpkg
   source: add_return_divergence_topo_nodes without fromnode and tonode
   rows: 10

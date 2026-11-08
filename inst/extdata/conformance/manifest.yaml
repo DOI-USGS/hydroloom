@@ -8801,6 +8801,19 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # a missing tonode is a terminal: the worked example with no tonode on 9,
+  # which no longer joins 5, so the split at node 106 has no return and only
+  # 4 is marked
+  - id: add_return_divergence_tonode_missing
+    function: add_return_divergence
+    fixture: add_return_divergence_tonode_missing.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # RULES B-2: divergence missing on 1 and 6 and 9 on 4, none of which leaves
   # a split, is not read; minor 3 returns at node 5, so 6 is marked
   - id: add_return_divergence_divergence_off_split
