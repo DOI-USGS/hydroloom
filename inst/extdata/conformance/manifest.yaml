@@ -8748,6 +8748,21 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # D-4: below the split at node 2, minor 3 rejoins the main path's flowlines
+  # at node 5 (6 into 8) and node 6 (7 into 9), on the two branches of the
+  # later split at node 3; neither is upstream of the other, and 8 has the
+  # larger topo_sort (5 to 2), so 8 is marked; the splits at nodes 3 and 4
+  # each return at node 7, so 10 is marked
+  - id: add_return_divergence_return_branches
+    function: add_return_divergence
+    fixture: add_return_divergence_return_branches.gpkg
+    args: {}
+    columns: [id, return_divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # RULES B-1: 1 and 2 leave node 1, which no flowline reaches; minor 2
   # returns at node 4, so 5 is marked
   - id: add_return_divergence_headwater_split

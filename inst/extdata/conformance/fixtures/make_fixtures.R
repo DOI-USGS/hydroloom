@@ -2558,6 +2558,17 @@ fixture(rbind(
   "synthetic",
   "splits with two minor paths: one return per split, the most upstream where the minor paths rejoin the main path at two junctions, and none where two minor paths meet each other")
 
+# Below the split at node 2 the main path splits again at node 3 (4, 5) and
+# the minor path at node 4 (6, 7); 6 rejoins at node 5 (into 8) and 7 at
+# node 6 (into 9), on two branches neither of which is upstream of the
+# other, so topo_sort decides between 8 and 9.
+fixture(ard(1:10, c(1, 2, 2, 3, 3, 4, 4, 5, 6, 7), c(2, 3, 4, 5, 6, 5, 6, 7, 7, 8),
+  c(0, 1, 2, 1, 2, 1, 2, 0, 0, 0)),
+  "add_return_divergence_return_branches",
+  "synthetic",
+  "a minor path that rejoins the main path's flowlines on two branches below a later split: the candidate with the larger topo_sort is the return",
+  "D-4")
+
 # 1 and 2 leave node 1, which no flowline reaches; 2 returns at node 4.
 fixture(ard(1:5, c(1, 1, 2, 3, 4), c(2, 3, 4, 4, 5), c(1, 2, 0, 0, 0)),
   "add_return_divergence_headwater_split",

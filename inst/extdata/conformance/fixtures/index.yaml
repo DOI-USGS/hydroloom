@@ -816,6 +816,20 @@ fixtures:
   exercises: 'an identifier and no topology (representation hy): needs_node_topology'
   rules: []
   bytes: 73728
+- file: add_return_divergence_return_branches.gpkg
+  source: synthetic
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a minor path that rejoins the main path''s flowlines on two branches
+    below a later split: the candidate with the larger topo_sort is the return'
+  rules:
+  - D-4
+  bytes: 73728
 - file: add_return_divergence_return_split.gpkg
   source: synthetic
   rows: 9
