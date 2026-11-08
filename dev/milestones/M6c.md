@@ -7,6 +7,7 @@ Phase-2 attributes and navigation, after M6b: `add_pfafstetter`, `accumulate_dow
 ## Plan
 
 Kickoff: dev/milestones/kickoffs/M6b-run-5.md (units 4 and 5; units 1 to 3 log in M6b.md).
+Kickoff: dev/milestones/kickoffs/M6c-run-1.md (units 1 to 5).
 
 ## Log
 ### add_pfafstetter description, cases, and R change (run 5 unit 4) — 2026-11-07 — suite-v0.1.0
@@ -48,7 +49,7 @@ The manifest holds 22 `add_pfafstetter` cases, all `supported_by: [r, python]` w
 | S silent 2 | verify | description §Signature (returns its `hy` class) | Which of `hy_topo` and `hy_leveled` a `hy` input comes back as; `classify_hy` returns `hy_topo` when only `topo_sort` and `levelpath` are present. | — | record |
 | B-01 | verify | builder call; RULES B-1, B-3 (via line) | Front matter is `pattern: [hy_topo]`, `columns: [topo_sort, levelpath, total_da_sqkm]`, `via: hy_node: add_toids`, not `hy_leveled`, because R runs a `hy_topo` that carries the two columns. | Call taken. | B-1 |
 | B-02 | verify | builder first-pass call; RULES B-1; SPEC I-9 | Flowlines on tributaries that are basins at no level up to `max_level`, and flowlines of networks other than the one draining to the smallest `topo_sort`, kept as missing (212 of 746 on `new_hope`). | Superseded by H-01 (`c77a20f`, `e2b7b2d`); the fill replaces the call and the proposed RULES line is withdrawn. | B-1 |
-| B-03 | verify | builder fix-round call; SPEC I-9 | Codes stay R `double` and Python `float64`, never missing, where I-9 names `integer`/`int32` for a computed integer attribute; a code of ten or more digits exceeds 32 bits. | Call taken and recorded in the description's Changes section. The type is the maintainer's decision; it goes to the review file. | — |
+| B-03 | verify | builder fix-round call; SPEC I-9 | Codes stay R `double` and Python `float64`, never missing, where I-9 names `integer`/`int32` for a computed integer attribute; a code of ten or more digits exceeds 32 bits. | Call taken and recorded in the description's Changes section. The type is the maintainer's decision; it goes to the review file. | B-4 |
 | B-04 | verify | builder call; SPEC D-7 | Tributaries entering one flowline are ordered by their own `topo_sort`, then by `id`; matches R 1.3.0 on `add_levelpaths` output. | Call taken. | D-7 |
 | B-05 | verify | builder call; SPEC A-4 | The 11 `hy_capabilities` R layers are regenerated (`add_pfafstetter` row only) because the corrected A-4 row requires it; Python layers are untouched because the Python registry has no `add_pfafstetter`. | Call taken. | A-4 |
 | B-06 | verify | builder call; RULES P-2 | Citation form, fixture-index text, and the `capabilities_leveled` index text (in `make_fixtures.R` and `index.yaml`). | Call taken. | P-2 |
