@@ -353,3 +353,26 @@ Slips: the builder sent `git add dev/milestones/M6c.md` and `git commit` for `cd
 | B-06 | verify | builder call 6; RULES P-2 | In `navigate_hydro_network.md`, the "no published statement" sentence goes in the `nldi-py` bullet, and the `PlusFlowlineVAA` sentence replaces "Section numbers needed" in the User Guide bullet. | Call taken. | P-2 |
 
 Second review: not required
+
+### pint in the Python harness (run 2 unit 2) — 2026-11-08 — suite-v0.1.0
+
+Diff `1ae12a6`..`49a4821` · commits `c59b57d` (pixi: `pint` in the `dev` feature, `pixi.lock` relocked; pint 0.26.2 in default, py313, and scale, 0.24.4 in py310; adds `pint`, `flexcache`, `flexparser`) `f22b6c8` (harness: `tests/python/conformance.py` builds a `pint.Quantity` from a module-level `UnitRegistry` in place of the stand-in `Quantity`, `_UNITS`, and `DimensionalityError`; `test_navigate_hydro_network.py` follows, and `test_harness.py` gains a converter test) `ea582e3` (rules: P-3 units-cases entry names the Python harness's `pint.Quantity`; SPEC S-4 sentence now says the Python harness builds a `pint.Quantity`, P-2) `49a4821` (fix round: `py-min-versions.yaml` installs `pint`) · Assisted-by `general-task-execution (claude-opus-5.5)` for `c59b57d`, `ea582e3`, and `49a4821`; `hl-implementer (claude-sonnet-5.5)` for `f22b6c8` · effort medium · no reader: no description · builders `general-task-execution` (pixi, rules, workflow), `hl-implementer` (harness)
+Rounds 1 review + 1 fix round, no re-review · verdict REVISE (S-01 blocker, fixed in `49a4821` and not re-reviewed) · reviewer `hl-style-reviewer`, which read `1ae12a6..ea582e3`
+Findings `.kiro/workflow-output/M6c-run-2/unit-2/` (`style.md` S-01 to S-03, `builder.md`, `implementer.md`; not committed; this table is the record)
+
+The Python harness now builds a `{value, unit}` case argument as a `pint.Quantity` from one module-level `UnitRegistry`, which is what the disposition "Quantities in a case" (REVIEW_11082026-M6c-run1) and RULES P-3 decide. `pint` is in the pixi `dev` feature only. No module under `src/hydroloom` imports it, and the `[project]` dependencies are unchanged. The P-3 "Decided under it" entry for the `navigate_hydro_network` units cases now carries the Python clause that unit 1 deferred (unit 1 ST-01), and the SPEC S-4 sentence that described the removed stand-in (an object with `.to()` and `.magnitude`) reads "Python pint, as a `pint.Quantity`". SPEC G-3, DESIGN §2, VERIFICATION, and BACKLOG describe the package or user documentation and stay accurate.
+
+The first `general-task-execution` dispatch stopped on an authentication error after editing `pyproject.toml` and `pixi.lock`. The second checked both edits (`pixi lock --check` reported the lock up to date) and committed them as `c59b57d`.
+
+The `py-min-versions` job installs its test dependencies with pip outside `pixi.lock`, so with `import pint` at the top of the harness it would have failed at collection on every pull request (S-01). `49a4821` adds `pint` to that install line, unpinned like the other test-only packages. The job was not run locally.
+
+Checks: `pixi run test` 3824 passed, 104 skipped; `pixi run lint` clean; cases `navigate_hydro_network_units_km`, `_units_miles`, and `_units_mismatch` pass. A grep of `src/` for `pint` matches only prose in `data/docstrings.json` and `data/remedies.json`. The `49a4821` change is a workflow line and was not run through either command.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | blocker | source VERIFICATION §3 `py-min-versions` | The job pip-installs `pytest hypothesis pyyaml numpydoc` and no `pint`, while `tests/python/conformance.py:26` now imports `pint` at module top, so the job fails at collection (`.github/workflows/py-min-versions.yaml:58`). | Applied in `49a4821`: `pint` added to the pip install line, no version floor. | accept |
+| S-02 | verify | none (lock hygiene) | The relock added `pint`, `flexcache`, and `flexparser` with their environment entries and also rewrote 17 unrelated `pkg:pypi/...` purl lines (`compressed-mapping` and `hash-mapping`); no unrelated package changed version (`pixi.lock`). | Not applied (recorded). | record |
+| S-03 | verify | none | `pint.UnitRegistry()` is built at import of the harness, so every pytest session pays the registry load, about a second, including runs that touch no unit case (`tests/python/conformance.py:42`). | Not applied (recorded). | record |
+| B-01 | verify | builder.md P-3 units-cases entry; RULES P-2 | The SPEC S-4 sentence that described the removed stand-in is corrected in the same commit as the P-3 entry, `ea582e3`; no other plan sentence said the harness lacks a unit library (`dev/plan/SPEC.md:69`). | Call taken. | P-2 |
+
+Second review: not required
