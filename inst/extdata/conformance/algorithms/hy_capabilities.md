@@ -102,7 +102,7 @@ phase-1 entry is its description's `requires` (D3-42); the other entries keep hy
 | `check_hy_graph` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `get_bridge_flowlines` | hy_topo, hy_flownetwork | | hy_node: `to_flownetwork` |
 | `navigate_hydro_network` | hy_topo | | hy_node: `add_toids` |
-| `add_pfafstetter` | hy_leveled | | |
+| `add_pfafstetter` | hy_topo | `topo_sort`, `levelpath`, `total_da_sqkm` | hy_node: `add_toids` |
 | `add_streamlevel` | hy_topo, hy_flownetwork | `levelpath` | hy_node: `add_toids` |
 | `add_divergence` | hy_node | | hy_topo, hy_flownetwork: `make_node_topology` |
 | `add_return_divergence` | hy_node | `divergence` | hy_topo, hy_flownetwork: `make_node_topology` |
@@ -253,16 +253,17 @@ Fixture `fixtures/capabilities_leveled.gpkg`, aspatial, run after `hy()` (case
 | 2 | 3 | 2 | 1 | 3 | 0 |
 | 3 | 0 | 1 | 1 | 3 | 0 |
 
-With `include_conversions = FALSE`, fifteen rows are available: `make_node_topology`,
+With `include_conversions = FALSE`, fourteen rows are available: `make_node_topology`,
 `to_flownetwork`, `sort_network`, `add_topo_sort`, `add_levelpaths`,
 `add_streamorder`, `accumulate_downstream`, `check_hy_graph`, `get_bridge_flowlines`,
-`navigate_hydro_network`, `add_pfafstetter`, `add_streamlevel`, `navigate_network_dfs`,
-`make_index_ids`, `get_confluences`. The other ten are not. Of those ten, `add_divergence`,
+`navigate_hydro_network`, `add_streamlevel`, `navigate_network_dfs`,
+`make_index_ids`, `get_confluences`. The other eleven are not. Of those eleven, `add_divergence`,
 `add_return_divergence`, and `subset_network` have `via = "make_node_topology"`; `add_toids`,
-`add_pathlength` (the table has no `length_km`), and the geometry and aggregate-flowpath rows
-have `via = ""`. The fifteen are rows of
+`add_pathlength` (the table has no `length_km`), `add_pfafstetter` (it has no
+`total_da_sqkm`), and the geometry and aggregate-flowpath rows
+have `via = ""`. The fourteen are rows of
 R's code table; Python reports only the rows its `@requires` registry holds (B-4). With
-`include_conversions = TRUE` (R only) those three become available too, eighteen in all.
+`include_conversions = TRUE` (R only) those three become available too, seventeen in all.
 
 ## Changes
 
@@ -343,3 +344,4 @@ R's code table; Python reports only the rows its `@requires` registry holds (B-4
 - 2026-11-07, suite 0.1.0, M6b run 2 unit 7 fix round (style ST-01; A-3, A-4, D3-70; RULES P-2): the `add_streamlevel` row is `algorithms/add_streamlevel.md`'s `requires`, the `hy_topo` and `hy_flownetwork` patterns with `levelpath` and `hy_node: add_toids`, since R and Python run a flownetwork carrying `levelpath` and `downmain` or `dn_levelpath`. The Definition sentence on `FALSE` rows drops the flownetwork and names the `hy` and node tables that carry both columns; the sentence on `TRUE` rows names a flownetwork with `levelpath` alone, which stops (`dn_levelpath_required`). The `hy_flownetwork` Postcondition and the Divergence Edge case name `add_streamlevel` as available only with `levelpath`. No layer changes: no case runs `hy_capabilities` on a flownetwork carrying `levelpath`, and Python's registry row follows in the implementer's fix round.
 - 2026-11-07, suite 0.1.0, M6b run 3 unit 8 (A-4, BACKLOG M6 code-table row, D3-70; RULES B-1, P-2): the `add_divergence` row is `algorithms/add_divergence.md`'s `requires`, unchanged (`hy_node`, via `hy_topo, hy_flownetwork: make_node_topology`). The Definition sentence on `FALSE` rows names `add_divergence` beside `subset_network` on a flownetwork carrying `fromnode`/`tonode`, which it now reads natively. No layer changes.
 - 2026-11-07, suite 0.1.0, M6b run 4 unit 6 (A-4, BACKLOG M6 code-table row, D3-70; RULES B-1, P-2): the `add_return_divergence` row is `algorithms/add_return_divergence.md`'s `requires`, unchanged (`hy_node` with `divergence`, via `hy_topo, hy_flownetwork: make_node_topology`). The Definition sentence on `FALSE` rows names `add_return_divergence` beside `add_divergence` and `subset_network` on a flownetwork carrying `fromnode`/`tonode`, which it now reads natively. No layer changes.
+- 2026-11-07, suite 0.1.0, M6b run 5 unit 4 (A-4, BACKLOG M6 code-table row, D3-33, D3-70, hy_capabilities H-08; RULES P-2): the `add_pfafstetter` row is `algorithms/add_pfafstetter.md`'s `requires`, the `hy_topo` pattern with `topo_sort`, `levelpath`, and `total_da_sqkm` and `hy_node: add_toids`, in place of 1.3.0's `hy_leveled` with no columns. The Worked example's table has no `total_da_sqkm`, so fourteen rows are available, and seventeen with `include_conversions = TRUE`. Eleven R layers change in the `add_pfafstetter` row only: `available` on the leveled, `new_hope` topo, and three conversions cases, `via` on the node-table cases. No binding section changes.

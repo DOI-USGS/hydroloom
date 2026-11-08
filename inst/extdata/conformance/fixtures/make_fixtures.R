@@ -666,7 +666,7 @@ fixture(data.frame(
   levelpath = 1L, levelpath_outlet_id = 3L, divergence = 0L),
   "capabilities_leveled",
   "synthetic; hy_capabilities worked example",
-  "hy_leveled with a divergence column (all 0, no branching): to_flownetwork, add_pfafstetter, add_streamlevel available")
+  "hy_leveled with a divergence column (all 0, no branching): to_flownetwork and add_streamlevel available; add_pfafstetter not, with no total_da_sqkm")
 
 fixture(data.frame(id = c(1, 2), fromnode = c(10, 11), tonode = c(11, 12),
   aggregate_id = c("A", "A"), length_km = c(1, 1)),

@@ -119,5 +119,10 @@ functions:
   add_return_divergence:
     requires: algorithms/add_return_divergence.md#requires
     returns: frame
+  # One row per input row, in input row order (D-14); a node table comes back
+  # without the toid its conversion builds.
+  add_pfafstetter:
+    requires: algorithms/add_pfafstetter.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

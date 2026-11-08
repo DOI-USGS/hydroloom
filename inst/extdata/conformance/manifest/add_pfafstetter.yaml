@@ -1,0 +1,242 @@
+# hydroloom conformance cases for add_pfafstetter (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # add_pfafstetter ----------------------------------------------------------
+  # worked example: the main river 1 to 7 split at 11, 31, 41, 51; 21 and 13
+  # coded only at level 2 (32, 22); 11 and 31 are not tributaries of the
+  # interbasins they enter
+  - id: add_pfafstetter_worked_example
+    function: add_pfafstetter
+    fixture: add_pfafstetter_worked_example.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_level 1: one column; 13 and 21, basins at no level, have no code
+  - id: add_pfafstetter_worked_example_level_1
+    function: add_pfafstetter
+    fixture: add_pfafstetter_worked_example.gpkg
+    args: {max_level: 1}
+    columns: [id, pf_level_1]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same codes, rows
+  # in the new input order
+  - id: add_pfafstetter_worked_example_shuffled
+    function: add_pfafstetter
+    fixture: add_pfafstetter_worked_example_shuffled.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-1, D-16: 9 and 10 tie for the fourth largest tributary; "10", first in
+  # byte order, is basin 6, and 9 is 52 inside interbasin 5
+  - id: add_pfafstetter_area_tie
+    function: add_pfafstetter
+    fixture: add_pfafstetter_area_tie.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: the area tie with its rows reversed; the same codes
+  - id: add_pfafstetter_area_tie_shuffled
+    function: add_pfafstetter
+    fixture: add_pfafstetter_area_tie_shuffled.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: 9 and 10 both enter flowline 2; 9, the smaller topo_sort, is basin
+  # 2 and 10 basin 4; interbasin 3 holds no flowline
+  - id: add_pfafstetter_confluence_tie
+    function: add_pfafstetter
+    fixture: add_pfafstetter_confluence_tie.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: the confluence tie with its rows reversed; the same codes
+  - id: add_pfafstetter_confluence_tie_shuffled
+    function: add_pfafstetter
+    fixture: add_pfafstetter_confluence_tie_shuffled.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1: 31, basin 2 at level 1, enters flowline 6 at the top of interbasin
+  # 19; at level 3 the four small tributaries 51 to 54 are 192, 194, 196,
+  # 198, and 6 is 199
+  - id: add_pfafstetter_ancestor_tributary
+    function: add_pfafstetter
+    fixture: add_pfafstetter_ancestor_tributary.gpkg
+    args: {max_level: 3}
+    columns: [id, pf_level_1, pf_level_2, pf_level_3]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-4: a main river with no tributary, 1 and 11 on every flowline; the
+  # input pf_level_1 of 9 replaced
+  - id: add_pfafstetter_no_tributary
+    function: add_pfafstetter
+    fixture: add_pfafstetter_no_tributary.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 single-row network, leveled first: 1, 11
+  - id: add_pfafstetter_single_flowline
+    function: add_pfafstetter
+    fixture: single_flowline.gpkg
+    prepare: {function: add_levelpaths, args: {name_attribute: name, weight_attribute: total_da_sqkm}}
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 all terminals, leveled first: the flowline with topo_sort 1 is 1, 11;
+  # the four others, each its own network, have no code
+  - id: add_pfafstetter_all_terminals
+    function: add_pfafstetter
+    fixture: all_terminals.gpkg
+    prepare: {function: add_levelpaths, args: {name_attribute: name, weight_attribute: total_da_sqkm}}
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, the code columns typed
+  - id: add_pfafstetter_zero_rows
+    function: add_pfafstetter
+    fixture: add_pfafstetter_zero_rows.gpkg
+    args: {max_level: 2}
+    columns: [id, pf_level_1, pf_level_2]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network: a node table in NHDPlus names (Hydroseq, LevelPathI,
+  # TotDASqKM) through add_toids(); 212 of 746 flowlines have no code
+  - id: add_pfafstetter_new_hope
+    function: add_pfafstetter
+    fixture: new_hope.gpkg
+    args: {max_level: 4}
+    columns: [COMID, pf_level_1, pf_level_2, pf_level_3, pf_level_4]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: New Hope with its rows permuted; the same codes, rows in the new
+  # input order
+  - id: add_pfafstetter_new_hope_shuffled
+    function: add_pfafstetter
+    fixture: new_hope_shuffled.gpkg
+    args: {max_level: 4}
+    columns: [COMID, pf_level_1, pf_level_2, pf_level_3, pf_level_4]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6, B-1: total_da_sqkm missing on 3; names 3
+  - id: add_pfafstetter_missing_area
+    function: add_pfafstetter
+    fixture: add_pfafstetter_missing_area.gpkg
+    args: {max_level: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: pfafstetter_value_missing
+
+  # a leveled table with no total_da_sqkm
+  - id: add_pfafstetter_no_drainage_area
+    function: add_pfafstetter
+    fixture: hy_leveled.gpkg
+    args: {max_level: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: drainage_area_required
+
+  # an edge list with no topo_sort or levelpath
+  - id: add_pfafstetter_needs_leveled
+    function: add_pfafstetter
+    fixture: is_dendritic_chain.gpkg
+    args: {max_level: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_leveled
+
+  # a node table with no topo_sort or levelpath
+  - id: add_pfafstetter_needs_leveled_node
+    function: add_pfafstetter
+    fixture: capabilities_node_bare.gpkg
+    args: {max_level: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_leveled
+
+  # a flownetwork (id repeated with toid)
+  - id: add_pfafstetter_needs_leveled_flownetwork
+    function: add_pfafstetter
+    fixture: hy_duplicated_id.gpkg
+    args: {max_level: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_leveled
+
+  # B-1: max_level 0
+  - id: add_pfafstetter_max_level_zero
+    function: add_pfafstetter
+    fixture: add_pfafstetter_worked_example.gpkg
+    args: {max_level: 0}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: max_level_invalid

@@ -604,6 +604,156 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: add_pfafstetter_ancestor_tributary.gpkg
+  source: synthetic
+  rows: 22
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'a level-1 basin (31) entering the top flowline of a level-2 interbasin
+    (19): at level 3 it is not a tributary of interbasin 19, so the four small tributaries
+    51 to 54 all become basins'
+  rules: []
+  bytes: 73728
+- file: add_pfafstetter_area_tie.gpkg
+  source: synthetic
+  rows: 11
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'a tie for the fourth largest tributary (9 and 10, drainage area 5):
+    identifier byte order picks 10'
+  rules:
+  - D-1
+  - D-16
+  bytes: 73728
+- file: add_pfafstetter_area_tie_shuffled.gpkg
+  source: add_pfafstetter_area_tie with its rows reversed
+  rows: 11
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'the drainage-area tie in another row order: the same codes'
+  rules:
+  - D-1
+  - D-7
+  bytes: 73728
+- file: add_pfafstetter_confluence_tie.gpkg
+  source: synthetic
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: two tributaries entering one main-river flowline, ordered by their own
+    topo_sort (9 before 10), not by identifier byte order
+  rules:
+  - D-7
+  bytes: 73728
+- file: add_pfafstetter_confluence_tie_shuffled.gpkg
+  source: add_pfafstetter_confluence_tie with its rows reversed
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'the confluence tie in another row order: the same codes'
+  rules:
+  - D-7
+  bytes: 73728
+- file: add_pfafstetter_missing_area.gpkg
+  source: synthetic
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'S-6 missing value in total_da_sqkm (flowline 3): raises naming flowline
+    3'
+  rules:
+  - S-6
+  bytes: 73728
+- file: add_pfafstetter_no_tributary.gpkg
+  source: synthetic
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  - pf_level_1
+  exercises: 'a main river with no tributary: codes 1, 11; an input pf_level_1 of
+    9 replaced'
+  rules: []
+  bytes: 73728
+- file: add_pfafstetter_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/add_pfafstetter.md
+  rows: 14
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: a main river split at its four largest tributaries; a fifth, smaller
+    tributary (21) and a tributary of a tributary (13) coded only at level 2; tributaries
+    already coded as basins (11, 31) are not tributaries of the interbasin they enter
+  rules: []
+  bytes: 73728
+- file: add_pfafstetter_worked_example_shuffled.gpkg
+  source: add_pfafstetter_worked_example with its rows reversed
+  rows: 14
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'the same network in another row order: the same codes, rows in the new
+    input order'
+  rules:
+  - D-7
+  - D-14
+  bytes: 73728
+- file: add_pfafstetter_zero_rows.gpkg
+  source: synthetic
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - total_da_sqkm
+  exercises: 'I-11 zero rows: the code columns present and typed'
+  rules:
+  - I-11
+  bytes: 73728
 - file: add_return_divergence_coastal_example.gpkg
   source: inst/extdata/coastal_example.gpkg without its Coastline flowlines, attributes
     only
@@ -1906,8 +2056,8 @@ fixtures:
   - levelpath
   - levelpath_outlet_id
   - divergence
-  exercises: 'hy_leveled with a divergence column (all 0, no branching): to_flownetwork,
-    add_pfafstetter, add_streamlevel available'
+  exercises: 'hy_leveled with a divergence column (all 0, no branching): to_flownetwork
+    and add_streamlevel available; add_pfafstetter not, with no total_da_sqkm'
   rules: []
   bytes: 73728
 - file: capabilities_node_aggregate.gpkg

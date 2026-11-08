@@ -150,7 +150,8 @@ cases:
     generator: [python]
 
   # changes_with: A-4; worked example; hy_leveled with a divergence column (all
-  # 0, no branching); to_flownetwork, add_pfafstetter, add_streamlevel TRUE
+  # 0, no branching); to_flownetwork and add_streamlevel TRUE; add_pfafstetter
+  # FALSE, since the table has no total_da_sqkm
   - id: hy_capabilities_leveled
     function: hy_capabilities
     fixture: capabilities_leveled.gpkg
@@ -174,7 +175,7 @@ cases:
     generator: [python]
 
   # changes_with: A-4; worked example; hy_leveled satisfies the hy_topo via
-  # key; nineteen rows TRUE
+  # key; seventeen rows TRUE
   - id: hy_capabilities_leveled_conversions
     function: hy_capabilities
     fixture: capabilities_leveled.gpkg

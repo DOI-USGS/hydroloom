@@ -330,6 +330,10 @@ Changes to behavior:
   where it recursed until "evaluation nested too deeply". It replaces an
   input `pf_level_<k>` column it computes, where it gave it a `.x`/`.y`
   suffix.
+- `hy_capabilities()` reports `add_pfafstetter()` available on a `hy_topo`
+  with `topo_sort`, `levelpath`, and `total_da_sqkm`, and through
+  `add_toids()` on a node table, where it reported it available on any
+  `hy_leveled`, with or without a drainage area, and on no `hy_topo`.
 
 hydroloom 1.3.0
 ==========
