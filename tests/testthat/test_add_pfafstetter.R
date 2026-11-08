@@ -26,7 +26,9 @@ test_that("get_pfaf", {
 
   pfaf <- add_pfafstetter(fl, max_level = 4)
 
-  expect_equal(sum(!is.na(c(pfaf$pf_level_1, pfaf$pf_level_4))), 4496)
+  # 4504 since a tributary already a basin at a coarser level no longer takes a
+  # finer interbasin's tributary slot (RULES B-1): four more flowlines coded
+  expect_equal(sum(!is.na(c(pfaf$pf_level_1, pfaf$pf_level_4))), 4504)
 
   expect_equal(pfaf$pf_level_3[pfaf$id == 15000500061836], 611)
 

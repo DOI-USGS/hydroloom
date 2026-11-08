@@ -142,6 +142,51 @@
       ],
       "python_class": "HydroloomError"
     },
+    "max_level_invalid": {
+      "kind": "error",
+      "message": "max_level must be one whole number of at least 1: add_pfafstetter() adds one column of Pfafstetter codes per level, from pf_level_1 to the level max_level gives. Pass max_level = 1 or more, then call again.",
+      "placeholders": {},
+      "condition": "max_level is not one whole number of at least 1. add_pfafstetter() adds the columns pf_level_1 to pf_level_N for max_level N, so it needs N to be 1 or more (RULES B-1). In R, a numeric of length one that is missing, below 1, or fractional stops; in Python, anything other than an int of at least 1, a bool included.",
+      "rows": "none",
+      "fix": "Pass max_level = 1 or more, then call again.",
+      "raised_by": ["add_pfafstetter"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "max_level must be one whole number of at least 1: add_pfafstetter() adds one column of Pfafstetter codes per level, from pf_level_1 to the level max_level gives. Pass max_level = 1 or more, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "drainage_area_required": {
+      "kind": "error",
+      "message": "add_pfafstetter() needs total_da_sqkm, the total drainage area at the outlet of each flowline, and the network has none. It splits each main river at its four largest tributaries by total drainage area. Add total_da_sqkm (NHDPlus TotDASqKM), or compute it with accumulate_downstream() from each flowline's own drainage area, then call again.",
+      "placeholders": {},
+      "condition": "The network has no total_da_sqkm column. add_pfafstetter() splits each main river (level path) at the four tributaries with the largest total drainage area, read at each tributary's outlet flowline, so it needs total_da_sqkm.",
+      "rows": "all",
+      "fix": "Add total_da_sqkm (NHDPlus TotDASqKM), or compute it with accumulate_downstream() from each flowline's own drainage area, then call again.",
+      "raised_by": ["add_pfafstetter"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "add_pfafstetter() needs total_da_sqkm, the total drainage area at the outlet of each flowline, and the network has none. It splits each main river at its four largest tributaries by total drainage area. Add total_da_sqkm (NHDPlus TotDASqKM), or compute it with accumulate_downstream() from each flowline's own drainage area, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "pfafstetter_value_missing": {
+      "kind": "error",
+      "message": "Column {column} has no value on these flowlines: {rows}. add_pfafstetter() follows each main river by topo_sort and levelpath and splits it at its four largest tributaries by total_da_sqkm, so every flowline needs all three. Give each listed flowline a value, then call again.",
+      "placeholders": {
+        "column": "the first of topo_sort, levelpath, and total_da_sqkm, in that order, with a missing value, as the caller named it",
+        "rows": "the ids of the flowlines with no value in that column, each once, in the order of each one's first row in the input"
+      },
+      "condition": "The topo_sort, levelpath, or total_da_sqkm column is present, but one or more flowlines have no value in it. add_pfafstetter() orders each main river by topo_sort, groups its flowlines by levelpath, and chooses the tributaries that split it by total_da_sqkm, so it reads all three on every flowline. The stop is raised whether or not the value would be read (RULES B-1, SPEC S-6).",
+      "rows": "the flowlines with no value in the column, by id",
+      "fix": "Give each listed flowline a value in the column, then call again.",
+      "raised_by": ["add_pfafstetter"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column <column> has no value on these flowlines: <rows>. add_pfafstetter() follows each main river by topo_sort and levelpath and splits it at its four largest tributaries by total_da_sqkm, so every flowline needs all three. Give each listed flowline a value, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "stream_order_divergence_required": {
       "kind": "error",
       "message": "The network has flowlines with more than one downstream flowline and no divergence column. add_streamorder() tells the main channel from a minor channel (divergence 2) below a divergence (a place where a river splits) by reading divergence. A minor channel keeps the order of the flowline above it and does not raise the order where it rejoins the main channel. Compute divergence with add_divergence() and call again.",
@@ -703,7 +748,7 @@
       "condition": "The function follows each flowline's levelpath, the identifier of the main river it lies on, and the network has no levelpath column. Where the network also has no toid or fromnode/tonode, it has no downstream connections; add_toids() builds them first.",
       "rows": "all",
       "fix": "add_levelpaths(), after add_toids() where the network has no toid, then call again.",
-      "raised_by": ["to_flownetwork", "add_streamlevel"],
+      "raised_by": ["to_flownetwork", "add_streamlevel", "add_pfafstetter"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_leveled.\n  Current input is: <type>.\n  Use add_levelpaths() to add levelpath attributes.",

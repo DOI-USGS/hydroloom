@@ -305,6 +305,31 @@ Changes to behavior:
   paths of one split meet each other before rejoining the main path, and the
   second of two junctions where minor paths rejoin it. `new_hope` now agrees
   with NHDPlus `RtnDiv` on all 746 flowlines, where it agreed on 745.
+- `add_pfafstetter()` never makes a tributary that is a basin at a coarser
+  level a tributary of a finer interbasin. A basin entering the top flowline
+  of an interbasin took one of its four tributary slots, so a smaller
+  tributary went uncoded or a flowline took the wrong interbasin digit; on
+  `new_hope` with `max_level = 4`, 14 level-4 codes change.
+- `add_pfafstetter()` splits a unit at exactly four tributaries, breaking a
+  tie in drainage area by the identifier compared as text. It took every
+  tributary tied with the fourth largest and coded the four most
+  downstream, so a larger one upstream could go uncoded. Tributaries that
+  enter one flowline are numbered by their own `topo_sort`, where they
+  followed input row order.
+- `add_pfafstetter()` returns every level from 1 to `max_level`, with digit
+  1 at each finer level of a unit that has no tributary to split it, where
+  it stopped with internal errors on a network whose main river has no
+  tributary, on one flowline, and on zero rows, and returned a second level
+  for `max_level = 1`. It stops when `max_level` is not a whole number of
+  at least 1, when `total_da_sqkm` is absent, and on a missing value in
+  `topo_sort`, `levelpath`, or `total_da_sqkm`, naming the flowlines by
+  `id`. Error text comes from the shared remedies catalog.
+- `add_pfafstetter()` converts a node table that carries `topo_sort` and
+  `levelpath` with `add_toids()` and returns it without `toid`, where it
+  stopped, and stops on a flownetwork with advice to call `add_levelpaths()`,
+  where it recursed until "evaluation nested too deeply". It replaces an
+  input `pf_level_<k>` column it computes, where it gave it a `.x`/`.y`
+  suffix.
 
 hydroloom 1.3.0
 ==========

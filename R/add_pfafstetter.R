@@ -94,29 +94,65 @@ add_pfafstetter.hy <- function(x, max_level = 2, status = FALSE) {
 #' @export
 add_pfafstetter.hy_topo <- function(x, max_level = 2, status = FALSE) {
 
-  if (all(required_atts_pfafsetter %in% names(x)))
+  if (all(c(topo_sort, levelpath) %in% names(x)))
     return(add_pfafstetter.hy_leveled(x, max_level, status))
 
   hy_dispatch_error("add_pfafstetter", "hy_leveled", x,
     "Use add_levelpaths() to add levelpath attributes.")
 }
 
+# A node table carrying topo_sort and levelpath gets toid from add_toids()
+# (RULES B-3, via add_toids).
 #' @name add_pfafstetter
 #' @export
 add_pfafstetter.hy_node <- function(x, max_level = 2, status = FALSE) {
 
-  if (all(required_atts_pfafsetter %in% names(x)))
-    return(add_pfafstetter.hy_leveled(x, max_level, status))
+  if (all(c(topo_sort, levelpath) %in% names(x))) {
+    pfaf <- hy_node_to_topo(x, "add_pfafstetter", max_level = max_level,
+      status = status)
+
+    # the codes join back on the node table; toid is not returned (RULES B-2)
+    pf_names <- paste0("pf_level_", seq_len(max_level))
+    for (n in intersect(names(x), pf_names)) x[[n]] <- NULL
+
+    return(classify_hy(left_join(x, st_drop_geometry(pfaf)[c(id, pf_names)],
+      by = id)))
+  }
 
   hy_dispatch_error("add_pfafstetter", "hy_leveled", x,
     "Use add_toids() then add_levelpaths() to enrich the network.")
+}
+
+# Pfafstetter codes follow one downstream flowline from each flowline, so a
+# flownetwork stops with the representation guidance (needs_leveled);
+# add_levelpaths() returns its dendritic part.
+#' @export
+#' @noRd
+add_pfafstetter.hy_flownetwork <- function(x, max_level = 2, status = FALSE) {
+  hy_dispatch_error("add_pfafstetter", "hy_leveled", x,
+    "Use add_levelpaths() to add levelpath attributes.")
 }
 
 #' @name add_pfafstetter
 #' @export
 add_pfafstetter.hy_leveled <- function(x, max_level = 2, status = FALSE) {
 
-  check_names(x, required_atts_pfafsetter, "add_pfafstetter")
+  check_max_level(max_level)
+
+  check_drainage_area_required(x)
+
+  check_pfaf_value_missing(x)
+
+  pf_names <- paste0("pf_level_", seq_len(max_level))
+
+  # an input code column the call computes is replaced (RULES B-4)
+  for (n in intersect(names(x), pf_names)) x[[n]] <- NULL
+
+  # zero rows: the code columns typed, no rows (I-11)
+  if (nrow(x) == 0) {
+    for (n in pf_names) x[[n]] <- numeric()
+    return(classify_hy(x))
+  }
 
   mainstem_levelpath <- unique(x$levelpath[x$topo_sort == min(x$topo_sort)])
 
@@ -127,19 +163,79 @@ add_pfafstetter.hy_leveled <- function(x, max_level = 2, status = FALSE) {
       all_of(required_atts_pfafsetter)),
     mainstem, max_level, status = status)) |>
 
-      cleanup_pfaf(), by = id)
+      cleanup_pfaf(max_level), by = id)
 
   classify_hy(x)
 }
 
+# max_level is a whole number of at least 1 (RULES B-1); text of remedies.json
+# key max_level_invalid (A-10).
+check_max_level <- function(max_level) {
+
+  if (length(max_level) == 1 && is.numeric(max_level) && is.finite(max_level) &&
+    max_level >= 1 && max_level == round(max_level)) return(invisible(NULL))
+
+  stop("max_level must be one whole number of at least 1: add_pfafstetter() ",
+    "adds one column of Pfafstetter codes per level, from pf_level_1 to the ",
+    "level max_level gives. Pass max_level = 1 or more, then call again.",
+    call. = FALSE)
+}
+
+# The column name the caller gave a hydroloom name, or the hydroloom name.
+caller_column <- function(x, name) {
+
+  orig_names <- attr(x, "orig_names")
+  column <- names(orig_names)[match(name, orig_names)]
+  if (length(column) == 0 || is.na(column)) column <- name
+
+  column
+}
+
+# Text of remedies.json key drainage_area_required (A-10): the four largest
+# tributaries of each main river are chosen by total_da_sqkm.
+check_drainage_area_required <- function(x) {
+
+  if (total_da_sqkm %in% names(x)) return(invisible(NULL))
+
+  stop("add_pfafstetter() needs total_da_sqkm, the total drainage area at ",
+    "the outlet of each flowline, and the network has none. It splits each ",
+    "main river at its four largest tributaries by total drainage area. Add ",
+    "total_da_sqkm (NHDPlus TotDASqKM), or compute it with ",
+    "accumulate_downstream() from each flowline's own drainage area, then ",
+    "call again.",
+    call. = FALSE)
+}
+
+# Text of remedies.json key pfafstetter_value_missing (A-10): every flowline
+# needs topo_sort, levelpath, and total_da_sqkm, listed by id in input row
+# order (B-1, S-6), the column as the caller gave it (B-2).
+check_pfaf_value_missing <- function(x) {
+
+  for (name in c(topo_sort, levelpath, total_da_sqkm)) {
+
+    missing <- is.na(x[[name]])
+    if (!any(missing)) next
+
+    stop("Column ", caller_column(x, name), " has no value on these ",
+      "flowlines: ", paste(unique(x$id[missing]), collapse = ", "), ". ",
+      "add_pfafstetter() follows each main river by topo_sort and levelpath ",
+      "and splits it at its four largest tributaries by total_da_sqkm, so ",
+      "every flowline needs all three. Give each listed flowline a value, ",
+      "then call again.",
+      call. = FALSE)
+  }
+
+  invisible(NULL)
+}
+
 #' @noRd
-get_pfaf_9 <- function(x, mainstem, max_level, pre_pfaf = 0, assigned = NA, status = FALSE) {
+get_pfaf_9 <- function(x, mainstem, max_level, pre_pfaf = 0, excluded = NULL, status = FALSE) {
 
   if (!levelpath_outlet_id %in% names(x)) {
     x <- add_levelpath_outlet_ids(x)
   }
 
-  if ((pre_pfaf / 10^(max_level - 1)) > 1) return()
+  if ((pre_pfaf / 10^(max_level - 1)) >= 1) return()
 
   if (status && ((pre_pfaf - 1111) %% 1000) == 0) {
     message(paste("On level:", pre_pfaf - 1111))
@@ -148,22 +244,21 @@ get_pfaf_9 <- function(x, mainstem, max_level, pre_pfaf = 0, assigned = NA, stat
   trib_outlets <- x[x$toid %in% mainstem$id &
     x$levelpath != mainstem$levelpath[1], ]
 
-  # Exclude those that have already been defined as drainage basin outlets
-  if (inherits(assigned, "data.frame")) {
-    trib_outlets <- trib_outlets[!trib_outlets$id %in%
-      assigned$members[(assigned$pfaf %% 2) == 0], ]
-  }
+  # Exclude those already drainage basins at any coarser level: a
+  # tributary's outlet belongs to the basin it heads (RULES B-1).
+  trib_outlets <- trib_outlets[!trib_outlets$id %in% excluded, ]
 
-  if (length(mainstem$id) == 1 && nrow(trib_outlets) == 0) {
-    return()
-  }
-
-  # Get the top 4 tributaries (or less) by total drainage area and arrange along the mainstem
-  area_filter <- (if (nrow(trib_outlets) >= 4) 4 else nrow(trib_outlets))
-  area_filter <- sort(trib_outlets$total_da_sqkm, decreasing = TRUE)[area_filter]
-  t4_tribs <- trib_outlets[trib_outlets$total_da_sqkm >= area_filter, ]
+  # The four largest tributaries (or fewer) by total drainage area, ties by
+  # identifier byte order (D-1, RULES B-3), then arranged along the mainstem
+  # downstream first; tributaries entering one flowline in ascending
+  # topo_sort, then identifier byte order (D-7).
+  t4_tribs <- trib_outlets[order(-trib_outlets$total_da_sqkm,
+    as.character(trib_outlets$id), method = "radix"), ]
+  t4_tribs <- t4_tribs[seq_len(min(4, nrow(t4_tribs))), ]
   t4_tribs <- left_join(t4_tribs, select(x, "id", ms_ts = "topo_sort"),
-    by = c("toid" = "id")) |> arrange(.data$ms_ts)
+    by = c("toid" = "id"))
+  t4_tribs <- t4_tribs[order(t4_tribs$ms_ts, t4_tribs$topo_sort,
+    as.character(t4_tribs$id), method = "radix"), ]
 
   ms_inter <- lapply(seq_len(5), function(x, ms, ts) {
     if (x > (length(ts) + 1)) return(data.frame(id = ms$id[NA_integer_]))
@@ -194,52 +289,57 @@ get_pfaf_9 <- function(x, mainstem, max_level, pre_pfaf = 0, assigned = NA, stat
     return(out)
   }
 
+  excluded <- c(excluded, out[[1]]$members[(out[[1]]$pfaf %% 2) == 0])
+
   c(out, unlist(lapply(c(1:9), apply_fun,
-    p9 = out[[1]], x = x, max_level = max_level, status = status),
+    p9 = out[[1]], x = x, max_level = max_level, excluded = excluded,
+    status = status),
   recursive = FALSE))
 }
 
-apply_fun <- function(p, p9, x, max_level, status) {
+apply_fun <- function(p, p9, x, max_level, excluded, status) {
   p_sub <- p9[p9$p_id == p, ]
   ms_ids <- p_sub$members
   pre_pfaf <- unique(p_sub$pfaf)
   mainstem <- x[x$id %in% ms_ids, ]
 
   if (length(pre_pfaf) > 0) {
-    get_pfaf_9(x, mainstem, max_level, pre_pfaf = pre_pfaf, assigned = p9, status = status)
+    get_pfaf_9(x, mainstem, max_level, pre_pfaf = pre_pfaf, excluded = excluded,
+      status = status)
   } else {
     NULL
   }
 }
 
 #' @noRd
-cleanup_pfaf <- function(pfaf) {
+cleanup_pfaf <- function(pfaf, max_level) {
   # Add level number
   pfaf$level <- ceiling(log10(pfaf$pfaf + 0.01))
-  pfaf <- select(pfaf, -"p_id", id = "members")
+  pfaf <- distinct(select(pfaf, id = "members", "level", "pfaf"))
 
-  pfaf$uid <- seq_len(nrow(pfaf))
+  if (anyDuplicated(pfaf[c("id", "level")]))
+    stop("internal error: a flowline has two Pfafstetter codes at one level")
 
-  # Deduplicate problem tributaries
-  remove <- do.call(c, lapply(seq_along(unique(pfaf$level)), function(l, pfaf) {
-    check <- pfaf[pfaf$level == l, ]
-    check <- group_by(check, .data$id)
-    check <- filter(check, n() > 1 & .data$pfaf < max(.data$pfaf))$uid
-  }, pfaf = pfaf))
-
-  pfaf <- pivot_wider(select(pfaf[!pfaf$uid %in% remove, ], -"uid"),
-    id_cols = "id", names_from = "level",
+  pfaf <- pivot_wider(pfaf, id_cols = "id", names_from = "level",
     names_prefix = "pf_level_", values_from = "pfaf")
 
-  # replace NAs with known values.
-  for (i in 3:ncol(pfaf)) {
-    pfaf[, i][is.na(pfaf[, i, drop = TRUE]) & !is.na(pfaf[, (i - 1), drop = TRUE]), ] <-
-      1 + (pfaf[, (i - 1)][is.na(pfaf[, i, drop = TRUE]) & !is.na(pfaf[, (i - 1), drop = TRUE]), ] * 10)
-  }
+  # every level from 1 to max_level, in order, even where no unit splits
+  pf_names <- paste0("pf_level_", seq_len(max_level))
+  for (n in setdiff(pf_names, names(pfaf))) pfaf[[n]] <- NA_real_
+  pfaf <- pfaf[c("id", pf_names)]
 
-  for (i in (ncol(pfaf) - 1):2) {
-    pfaf[, i][is.na(pfaf[, i, drop = TRUE]), ] <-
-      floor(pfaf[, (i + 1)][is.na(pfaf[, i, drop = TRUE]), ] / 10)
+  # A unit not split further carries 1 at each finer level; a flowline
+  # coded first at a finer level takes the coarser codes as its prefixes.
+  if (max_level > 1) {
+    for (i in 2:max_level) {
+      fill <- is.na(pfaf[[pf_names[i]]]) & !is.na(pfaf[[pf_names[i - 1]]])
+      pfaf[[pf_names[i]]][fill] <- 1 + pfaf[[pf_names[i - 1]]][fill] * 10
+    }
+
+    for (i in (max_level - 1):1) {
+      fill <- is.na(pfaf[[pf_names[i]]])
+      pfaf[[pf_names[i]]][fill] <- floor(pfaf[[pf_names[i + 1]]][fill] / 10)
+    }
   }
 
   pfaf
