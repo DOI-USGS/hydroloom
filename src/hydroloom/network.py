@@ -26,7 +26,14 @@ from hydroloom._hy import (
     _true,
     requires,
 )
-from hydroloom._kernels import accumulate, csr, divergence, sequential, walk
+from hydroloom._kernels import (
+    accumulate,
+    csr,
+    divergence,
+    return_divergence,
+    sequential,
+    walk,
+)
 from hydroloom.errors import (
     HydroloomError,
     HydroloomWarning,
@@ -2369,5 +2376,137 @@ def add_divergence(
         # node downcast of Preconditions (D3-32); called outside _route as
         # subset_network does, since the registry needs NODE only.
         out = _add_divergence_impl(df, **kw)
+
+    return _hy_reverse(out, names)
+
+
+def _add_return_divergence_impl(net: pd.DataFrame) -> pd.DataFrame:
+    """Mark the flowlines below each return junction (add_return_divergence.md).
+
+    Rows come back in input order (D-14), every row of a flowline carrying the
+    flowline's value. A ``toid`` is carried unchanged and not read; an input
+    ``return_divergence`` is replaced (B-4).
+    """
+    # Preconditions, in check order: the column, then the rows of a flowline.
+    if "divergence" not in net.columns:
+        raise KeyError("divergence")
+    if len(net) == 0:
+        empty = pd.Series([], index=net.index, dtype=bool)
+
+        return _put_column(net, "return_divergence", empty)
+
+    codes, uniques = pd.factorize(net["id"])
+    codes = codes.astype(np.int64)
+    k = len(uniques)
+    ends = pd.DataFrame(
+        {"u": codes, "f": net["fromnode"], "t": net["tonode"]}
+    ).drop_duplicates()
+    if ends["u"].duplicated().any():
+        raise RepresentationError(msg("node_id_repeated"))
+    div = _flowline_divergence(net, codes, uniques)
+
+    # Step 2: the flowlines' ends as node codes, -1 where missing (K-4).
+    _, first = np.unique(codes, return_index=True)
+    lines = net.iloc[first]
+    ids = uniques.to_numpy(dtype=object)
+    start = lines["fromnode"].to_numpy(dtype=object)
+    finish = lines["tonode"].to_numpy(dtype=object)
+    node_codes, nodes = pd.factorize(np.concatenate([start, finish]))
+    fromnode = node_codes[:k].astype(np.int64)
+    tonode = node_codes[k:].astype(np.int64)
+
+    # A split is a fromnode two or more flowlines carry; a missing one is none.
+    held = fromnode >= 0
+    leaving = np.bincount(fromnode[held], minlength=max(len(nodes), 1))
+    split = held & (leaving[np.maximum(fromnode, 0)] >= 2)
+
+    # Divergence is read on the flowlines that leave a split, and only there.
+    unreadable = split & ~np.isin(div, [0, 1, 2])
+    if unreadable.any():
+        raise HydroloomError(
+            msg("divergence_split_unreadable", rows=_join(ids[unreadable].tolist()))
+        )
+    minor = split & (div == 2)
+    mains = np.bincount(fromnode[split & ~minor], minlength=max(len(nodes), 1))
+    invalid = split & (mains[np.maximum(fromnode, 0)] != 1)
+    if invalid.any():
+        raise HydroloomError(
+            msg("divergence_coding_invalid", rows=_join(ids[invalid].tolist()))
+        )
+
+    # Step 3: the sort stops on a cycle; every connection is kept.
+    frame = pd.DataFrame({"id": ids, "fromnode": start, "tonode": finish})
+    edges = _add_toids_impl(frame, return_dendritic=False)
+    pairs = pd.DataFrame(edges[["id", "toid"]])
+    ordered = _add_topo_sort_impl(pairs, outlets=None).drop_duplicates("id")
+    at = pd.Index(ordered["id"]).get_indexer(ids)
+    topo = ordered["topo_sort"].to_numpy(dtype=np.int64)[at]
+    zero = split & (div == 0)
+    if zero.any():
+        warnings.warn(
+            msg("divergence_zero_main_path", rows=_join(ids[zero].tolist())),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+
+    # Steps 4 and 5: one return junction per split; each row takes the value
+    # of its flowline.
+    marked = return_divergence.return_flags(fromnode, tonode, minor, topo)
+
+    return _put_column(
+        net,
+        "return_divergence",
+        pd.Series(marked[codes], index=net.index, dtype=bool),
+    )
+
+
+@requires(
+    Representation.NODE,
+    columns=["divergence"],
+    via={
+        Representation.TOPO: "make_node_topology",
+        Representation.FLOWNETWORK: "make_node_topology",
+    },
+)
+@doc("add_return_divergence")
+def add_return_divergence(network: pd.DataFrame) -> pd.DataFrame:
+    """Add return divergence.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_return_divergence
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3, 4, 5, 6],
+    ...         "fromnode": [10, 20, 20, 30, 40, 50],
+    ...         "tonode": [20, 30, 40, 50, 50, 60],
+    ...         "divergence": [0, 1, 2, 0, 0, 0],
+    ...     }
+    ... )
+    >>> add_return_divergence(net)["return_divergence"].tolist()
+    [False, False, False, False, False, True]
+    """
+    df, names = _as_hy(network)
+    current = _classify(df)
+    nodes = {"fromnode", "tonode"} <= set(df.columns)
+    if current is Representation.HY or not nodes:
+        raise RepresentationError(
+            msg(
+                "needs_node_topology",
+                function="add_return_divergence",
+                current=current.value,
+            )
+        )
+
+    out: pd.DataFrame
+    if current is Representation.NODE:
+        native = {Representation.NODE: _add_return_divergence_impl}
+        out = _route(df, add_return_divergence, native)
+    else:
+        # A toid table or flownetwork carrying nodes is read through them, the
+        # node downcast of Preconditions (D3-32); called outside _route as
+        # add_divergence does, since the registry needs NODE only.
+        out = _add_return_divergence_impl(df)
 
     return _hy_reverse(out, names)

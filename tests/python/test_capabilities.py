@@ -206,12 +206,13 @@ def test_flownetwork_answer(table):
         expected.add("add_streamlevel")
 
     assert available & patterned == expected & set(_REGISTRY)
-    # subset_network and add_divergence reach a flownetwork through
-    # make_node_topology (their code-table rows, hy_capabilities.md); every
-    # other row has no via.
+    # subset_network, add_divergence and add_return_divergence reach a
+    # flownetwork through make_node_topology (their code-table rows,
+    # hy_capabilities.md); every other row has no via.
     via = dict(zip(out["function"], out["via"], strict=True))
     assert via.pop("subset_network") == "make_node_topology"
     assert via.pop("add_divergence") == "make_node_topology"
+    assert via.pop("add_return_divergence") == "make_node_topology"
     assert all(v == "" for v in via.values())
 
 
