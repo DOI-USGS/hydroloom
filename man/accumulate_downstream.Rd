@@ -32,17 +32,20 @@ source names hydroloom knows.}
 \item{total}{logical if TRUE, accumulation will use "total" apportionment
 if FALSE, divergence or dendritic apportionment will apply ( see details).}
 
-\item{quiet}{logical quiet messages?}
+\item{quiet}{logical if TRUE, no message or progress bar is shown.}
 }
 \value{
-vector of the same length as \code{nrow(x)} containing values of \code{var} accumulated downstream
+values of \code{var} accumulated downstream, one per row of the
+network, in row order. In R, a double vector with one element per row.
+In Python, a float64 Series with the input's index.
 }
 \description{
 given a variable, accumulate according to network topology.
-See details for required attributes and additional information.
+See details for additional information.
 }
 \details{
-Required attributes: \code{id} and \code{toid} or \code{fromnode}, \code{tonode}, and \code{divergence}
+Required attributes: \code{id} and \code{toid}, or \code{id}, \code{fromnode}, and \code{tonode};
+\code{divergence} where flow splits.
 
 Conditionally: \code{divergence_fraction}
 (if divergence apportioned routing is desired).
@@ -75,8 +78,8 @@ When flow splits at a diversion, the duplicated part is tracked until it
 recombines with the non-duplicated part. In this tracking, both nested
 diversions and diversions that have two or more flow splits in one place
 are supported. For this algorithm to work, it is critical that the supplied
-data be a directed acyclic graph and have a complete divergence attribute
-where 0 indicates no diversion, 1 indicates the main catchment downstream
+data be a directed acyclic graph and, where flow splits, have a divergence
+attribute where 0 indicates no diversion, 1 indicates the main catchment downstream
 of a diversion and 2 indicates a secondary (one or more) downstream of a
 diversion.
 }
@@ -106,7 +109,7 @@ y$div_totdasqkm <- accumulate_downstream(y, "AreaSqKM")
 # notice that diversions don't reset -- they carry a fraction of area
 plot(y['div_totdasqkm'], lwd = y$div_totdasqkm / 20)
 
-# total not implemented yet, but will be soon
+# total upstream routing
 z <- x |>
   dplyr::select(COMID, FromNode, ToNode, Divergence, AreaSqKM, TotDASqKM)
 

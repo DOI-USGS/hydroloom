@@ -1,15 +1,16 @@
 #' Accumulate Variable Downstream
 #' @description given a variable, accumulate according to network topology.
-#' See details for required attributes and additional information.
+#' See details for additional information.
 #'
 #' @inheritParams hy
 #' @param var variable to accumulate.
 #' @param total logical if TRUE, accumulation will use "total" apportionment
 #' if FALSE, divergence or dendritic apportionment will apply ( see details).
-#' @param quiet logical quiet messages?
+#' @param quiet logical if TRUE, no message or progress bar is shown.
 #' @details
 #'
-#' Required attributes: `id` and `toid` or `fromnode`, `tonode`, and `divergence`
+#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`;
+#' `divergence` where flow splits.
 #'
 #' Conditionally: `divergence_fraction`
 #' (if divergence apportioned routing is desired).
@@ -42,13 +43,15 @@
 #' recombines with the non-duplicated part. In this tracking, both nested
 #' diversions and diversions that have two or more flow splits in one place
 #' are supported. For this algorithm to work, it is critical that the supplied
-#' data be a directed acyclic graph and have a complete divergence attribute
-#' where 0 indicates no diversion, 1 indicates the main catchment downstream
+#' data be a directed acyclic graph and, where flow splits, have a divergence
+#' attribute where 0 indicates no diversion, 1 indicates the main catchment downstream
 #' of a diversion and 2 indicates a secondary (one or more) downstream of a
 #' diversion.
 #'
 #' @name accumulate_downstream
-#' @returns vector of the same length as `nrow(x)` containing values of `var` accumulated downstream
+#' @returns values of `var` accumulated downstream, one per row of the
+#' network, in row order. In R, a double vector with one element per row.
+#' In Python, a float64 Series with the input's index.
 #' @export
 #' @examples
 #' x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
@@ -76,7 +79,7 @@
 #' # notice that diversions don't reset -- they carry a fraction of area
 #' plot(y['div_totdasqkm'], lwd = y$div_totdasqkm / 20)
 #'
-#' # total not implemented yet, but will be soon
+#' # total upstream routing
 #' z <- x |>
 #'   dplyr::select(COMID, FromNode, ToNode, Divergence, AreaSqKM, TotDASqKM)
 #'
