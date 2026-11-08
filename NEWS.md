@@ -358,6 +358,32 @@ Changes to behavior:
   stopped asking for `toid`.
 - `hy_capabilities()` reports `accumulate_downstream()` available on a
   flownetwork, which it runs.
+- `navigate_hydro_network()` returns each identifier once, in input row
+  order and in the type of `id`, where the order followed the walk and a
+  start shorter than the distance came back as given. It stops on a start
+  that is not an `id` in the network, where it returned an empty vector, on
+  more than one start or mode, where it raised an internal error, and on a
+  missing value in a column the mode reads, naming the column and the
+  flowlines by `id`. Error text comes from the shared remedies catalog.
+- `navigate_hydro_network()` takes `distance` as km: a bare number warns
+  (class `hydroloom_units_assumed_warning`), and a units object is
+  converted to km without a warning. A `distance` that is not one number
+  of 0 or more stops.
+- `navigate_hydro_network()` with mode `DD` follows every flowline that
+  leaves its level path, where a walk that reached one level path at two
+  places missed the flowlines between them (one more flowline below
+  11689316 in the package test network). With a distance, `DM` and `DD`
+  go on below a flowline only where its downstream end lies within the
+  distance, and a flowline whose upstream end lies at the distance is
+  included in `DD` as in `DM`.
+- `navigate_hydro_network()` with mode `UT` and a distance adds no
+  flowline through a minor connection, where it added flowlines beyond the
+  distance and measured the distance again from each.
+- `navigate_hydro_network()` stops with the `add_levelpaths()` guidance on
+  a flownetwork, where it recursed until R stopped; it runs on any table
+  with one row per `id`, `topo_sort`, and `levelpath`, and names the
+  other columns a mode needs when they are absent. Called with `mode`
+  alone, it lists the columns the mode reads again.
 
 hydroloom 1.3.0
 ==========

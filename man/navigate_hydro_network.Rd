@@ -6,6 +6,7 @@
 \alias{navigate_hydro_network.hy}
 \alias{navigate_hydro_network.hy_topo}
 \alias{navigate_hydro_network.hy_node}
+\alias{navigate_hydro_network.hy_flownetwork}
 \alias{navigate_hydro_network.hy_leveled}
 \title{Navigate Hydro Network}
 \usage{
@@ -18,6 +19,8 @@ navigate_hydro_network(x, start, mode, distance = NULL)
 \method{navigate_hydro_network}{hy_topo}(x, start, mode, distance = NULL)
 
 \method{navigate_hydro_network}{hy_node}(x, start, mode, distance = NULL)
+
+\method{navigate_hydro_network}{hy_flownetwork}(x, start, mode, distance = NULL)
 
 \method{navigate_hydro_network}{hy_leveled}(x, start, mode, distance = NULL)
 }
@@ -41,23 +44,32 @@ c(upmain, downmain, up, down).
 }}
 
 \item{distance}{numeric distance in km to limit navigation. The first
-catchment that exceeds the provided distance is included.}
+catchment that exceeds the provided distance is included. A number without
+units is taken as km with a warning; a value with units is converted to km.
+In R, a value with units is a units object, as
+\code{units::set_units(10, "mi")}. In Python, a value with units is an object
+with \code{.to()} and \code{.magnitude}, such as a pint Quantity.}
 }
 \value{
-vector of identifiers found along navigation
+vector of identifiers found along navigation, each once, in input
+row order.
 }
 \description{
 Navigates a network of connected catchments using NHDPlus style
 network attributes.
 }
 \details{
-if only \code{mode} is supplied, require network attributes are displayed.
+In R, if only \code{mode} is supplied, the network attributes the mode
+requires are displayed.
 
 NOTE: for "Upstream with tributaries" navigation, if a tributary emanates from
 a diversion and is the minor path downstream of that diversion, it will be
 included. This can have a very large impact when a diversion between two
 large river systems. To strictly follow the dendritic network, set the
-"dn_minor_topo_sort" attribute to all 0 in x.
+"dn_minor_topo_sort" attribute to all 0 in x. With a distance, no such
+tributary is added, since the distance is measured along \code{pathlength_km},
+which follows the main path. In Python, UT navigation requires
+\code{dn_minor_topo_sort}.
 }
 \examples{
 

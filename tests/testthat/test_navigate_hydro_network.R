@@ -137,7 +137,10 @@ test_that("get_UT returns diverted paths.", {
 test_that("get_DD works with two divergences", {
   result <- navigate_hydro_network(x, 11689316, "DD")
   expect_true(all(c(11689294, 11690224, 11689268, 11689758, 11689276) %in% result))
-  expect_equal(length(result), 43)
+  # 11689282 lies below a flowline whose level path the walk reached at two
+  # places; it was missed before every exit was followed (RULES B-1).
+  expect_true(11689282 %in% result)
+  expect_equal(length(result), 44)
 })
 
 test_that("get_DD works", {
@@ -174,4 +177,28 @@ test_that("get_DM works if missing the outlet", {
   expect_equal(length(result), 34)
 
   expect_error(navigate_hydro_network(x_borked, NA, "DM"), "Must provide a value for start.")
+})
+
+test_that("distance with units does not warn; a bare number does (SPEC G-3)", {
+  expect_warning(navigate_hydro_network(x, 11688810, "DD", distance = 2),
+    class = "hydroloom_units_assumed_warning")
+  expect_no_warning(navigate_hydro_network(x, 11688810, "DD",
+    distance = units::set_units(2, "km")))
+  expect_no_warning(navigate_hydro_network(x, 11688810, "DD",
+    distance = units::set_units(2000, "m")))
+})
+
+test_that("a bare distance warns once per call through the data.frame route", {
+  n <- 0
+  withCallingHandlers(navigate_hydro_network(x, 11688810, "DM", distance = 2),
+    hydroloom_units_assumed_warning = function(w) {
+      n <<- n + 1
+      invokeRestart("muffleWarning")
+    })
+  expect_equal(n, 1)
+})
+
+test_that("mode alone lists the attributes the mode reads", {
+  expect_error(navigate_hydro_network(mode = "DD"),
+    "DD requires id, levelpath, dn_levelpath, topo_sort, dn_topo_sort, dn_minor_topo_sort")
 })

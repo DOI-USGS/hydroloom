@@ -72,7 +72,7 @@
         "python_class": {
           "type": ["string", "null"],
           "enum": ["HydroloomError", "RepresentationError", "CRSError", "KeyError",
-            "TypeError", "ValueError", "HydroloomWarning", "FutureWarning", null]
+            "TypeError", "ValueError", "HydroloomWarning", "UnitsAssumedWarning", "FutureWarning", null]
         }
       },
       "allOf": [
@@ -85,7 +85,7 @@
           "then": {
             "not": { "required": ["r_class"] },
             "properties": {
-              "python_class": { "enum": ["HydroloomWarning", "FutureWarning", null] }
+              "python_class": { "enum": ["HydroloomWarning", "UnitsAssumedWarning", "FutureWarning", null] }
             }
           },
           "else": {

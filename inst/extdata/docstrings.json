@@ -1617,78 +1617,91 @@
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "start": "character or numeric to match identifier attribute. The starting catchment is included.",
       "mode": "character chosen from c(UM, DM, UT, DD) or equivalently c(upmain, downmain, up, down).\n\n1. UM / upmain: upstream mainstem\n2. DM / downmain: downstream mainstem\n3. UT / up: upstream with tributaries\n4. DD / down: downstream with diversions",
-      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included."
+      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included. A number without units is taken as km with a warning; a value with units is converted to km. In R, a value with units is a units object, as `units::set_units(10, \"mi\")`. In Python, a value with units is an object with `.to()` and `.magnitude`, such as a pint Quantity."
     },
     "description": "Navigates a network of connected catchments using NHDPlus style network attributes.",
-    "details": "if only `mode` is supplied, require network attributes are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x.",
+    "details": "In R, if only `mode` is supplied, the network attributes the mode requires are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x. With a distance, no such tributary is added, since the distance is measured along `pathlength_km`, which follows the main path. In Python, UT navigation requires `dn_minor_topo_sort`.",
     "sections": {},
     "title": "Navigate Hydro Network",
-    "value": "vector of identifiers found along navigation"
+    "value": "vector of identifiers found along navigation, each once, in input row order."
   },
   "navigate_hydro_network.data.frame": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "start": "character or numeric to match identifier attribute. The starting catchment is included.",
       "mode": "character chosen from c(UM, DM, UT, DD) or equivalently c(upmain, downmain, up, down).\n\n1. UM / upmain: upstream mainstem\n2. DM / downmain: downstream mainstem\n3. UT / up: upstream with tributaries\n4. DD / down: downstream with diversions",
-      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included."
+      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included. A number without units is taken as km with a warning; a value with units is converted to km. In R, a value with units is a units object, as `units::set_units(10, \"mi\")`. In Python, a value with units is an object with `.to()` and `.magnitude`, such as a pint Quantity."
     },
     "description": "Navigates a network of connected catchments using NHDPlus style network attributes.",
-    "details": "if only `mode` is supplied, require network attributes are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x.",
+    "details": "In R, if only `mode` is supplied, the network attributes the mode requires are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x. With a distance, no such tributary is added, since the distance is measured along `pathlength_km`, which follows the main path. In Python, UT navigation requires `dn_minor_topo_sort`.",
     "sections": {},
     "title": "Navigate Hydro Network",
-    "value": "vector of identifiers found along navigation"
+    "value": "vector of identifiers found along navigation, each once, in input row order."
   },
   "navigate_hydro_network.hy": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "start": "character or numeric to match identifier attribute. The starting catchment is included.",
       "mode": "character chosen from c(UM, DM, UT, DD) or equivalently c(upmain, downmain, up, down).\n\n1. UM / upmain: upstream mainstem\n2. DM / downmain: downstream mainstem\n3. UT / up: upstream with tributaries\n4. DD / down: downstream with diversions",
-      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included."
+      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included. A number without units is taken as km with a warning; a value with units is converted to km. In R, a value with units is a units object, as `units::set_units(10, \"mi\")`. In Python, a value with units is an object with `.to()` and `.magnitude`, such as a pint Quantity."
     },
     "description": "Navigates a network of connected catchments using NHDPlus style network attributes.",
-    "details": "if only `mode` is supplied, require network attributes are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x.",
+    "details": "In R, if only `mode` is supplied, the network attributes the mode requires are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x. With a distance, no such tributary is added, since the distance is measured along `pathlength_km`, which follows the main path. In Python, UT navigation requires `dn_minor_topo_sort`.",
     "sections": {},
     "title": "Navigate Hydro Network",
-    "value": "vector of identifiers found along navigation"
+    "value": "vector of identifiers found along navigation, each once, in input row order."
+  },
+  "navigate_hydro_network.hy_flownetwork": {
+    "arguments": {
+      "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
+      "start": "character or numeric to match identifier attribute. The starting catchment is included.",
+      "mode": "character chosen from c(UM, DM, UT, DD) or equivalently c(upmain, downmain, up, down).\n\n1. UM / upmain: upstream mainstem\n2. DM / downmain: downstream mainstem\n3. UT / up: upstream with tributaries\n4. DD / down: downstream with diversions",
+      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included. A number without units is taken as km with a warning; a value with units is converted to km. In R, a value with units is a units object, as `units::set_units(10, \"mi\")`. In Python, a value with units is an object with `.to()` and `.magnitude`, such as a pint Quantity."
+    },
+    "description": "Navigates a network of connected catchments using NHDPlus style network attributes.",
+    "details": "In R, if only `mode` is supplied, the network attributes the mode requires are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x. With a distance, no such tributary is added, since the distance is measured along `pathlength_km`, which follows the main path. In Python, UT navigation requires `dn_minor_topo_sort`.",
+    "sections": {},
+    "title": "Navigate Hydro Network",
+    "value": "vector of identifiers found along navigation, each once, in input row order."
   },
   "navigate_hydro_network.hy_leveled": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "start": "character or numeric to match identifier attribute. The starting catchment is included.",
       "mode": "character chosen from c(UM, DM, UT, DD) or equivalently c(upmain, downmain, up, down).\n\n1. UM / upmain: upstream mainstem\n2. DM / downmain: downstream mainstem\n3. UT / up: upstream with tributaries\n4. DD / down: downstream with diversions",
-      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included."
+      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included. A number without units is taken as km with a warning; a value with units is converted to km. In R, a value with units is a units object, as `units::set_units(10, \"mi\")`. In Python, a value with units is an object with `.to()` and `.magnitude`, such as a pint Quantity."
     },
     "description": "Navigates a network of connected catchments using NHDPlus style network attributes.",
-    "details": "if only `mode` is supplied, require network attributes are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x.",
+    "details": "In R, if only `mode` is supplied, the network attributes the mode requires are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x. With a distance, no such tributary is added, since the distance is measured along `pathlength_km`, which follows the main path. In Python, UT navigation requires `dn_minor_topo_sort`.",
     "sections": {},
     "title": "Navigate Hydro Network",
-    "value": "vector of identifiers found along navigation"
+    "value": "vector of identifiers found along navigation, each once, in input row order."
   },
   "navigate_hydro_network.hy_node": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "start": "character or numeric to match identifier attribute. The starting catchment is included.",
       "mode": "character chosen from c(UM, DM, UT, DD) or equivalently c(upmain, downmain, up, down).\n\n1. UM / upmain: upstream mainstem\n2. DM / downmain: downstream mainstem\n3. UT / up: upstream with tributaries\n4. DD / down: downstream with diversions",
-      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included."
+      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included. A number without units is taken as km with a warning; a value with units is converted to km. In R, a value with units is a units object, as `units::set_units(10, \"mi\")`. In Python, a value with units is an object with `.to()` and `.magnitude`, such as a pint Quantity."
     },
     "description": "Navigates a network of connected catchments using NHDPlus style network attributes.",
-    "details": "if only `mode` is supplied, require network attributes are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x.",
+    "details": "In R, if only `mode` is supplied, the network attributes the mode requires are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x. With a distance, no such tributary is added, since the distance is measured along `pathlength_km`, which follows the main path. In Python, UT navigation requires `dn_minor_topo_sort`.",
     "sections": {},
     "title": "Navigate Hydro Network",
-    "value": "vector of identifiers found along navigation"
+    "value": "vector of identifiers found along navigation, each once, in input row order."
   },
   "navigate_hydro_network.hy_topo": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
       "start": "character or numeric to match identifier attribute. The starting catchment is included.",
       "mode": "character chosen from c(UM, DM, UT, DD) or equivalently c(upmain, downmain, up, down).\n\n1. UM / upmain: upstream mainstem\n2. DM / downmain: downstream mainstem\n3. UT / up: upstream with tributaries\n4. DD / down: downstream with diversions",
-      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included."
+      "distance": "numeric distance in km to limit navigation. The first catchment that exceeds the provided distance is included. A number without units is taken as km with a warning; a value with units is converted to km. In R, a value with units is a units object, as `units::set_units(10, \"mi\")`. In Python, a value with units is an object with `.to()` and `.magnitude`, such as a pint Quantity."
     },
     "description": "Navigates a network of connected catchments using NHDPlus style network attributes.",
-    "details": "if only `mode` is supplied, require network attributes are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x.",
+    "details": "In R, if only `mode` is supplied, the network attributes the mode requires are displayed.\n\nNOTE: for \"Upstream with tributaries\" navigation, if a tributary emanates from a diversion and is the minor path downstream of that diversion, it will be included. This can have a very large impact when a diversion between two large river systems. To strictly follow the dendritic network, set the \"dn_minor_topo_sort\" attribute to all 0 in x. With a distance, no such tributary is added, since the distance is measured along `pathlength_km`, which follows the main path. In Python, UT navigation requires `dn_minor_topo_sort`.",
     "sections": {},
     "title": "Navigate Hydro Network",
-    "value": "vector of identifiers found along navigation"
+    "value": "vector of identifiers found along navigation, each once, in input row order."
   },
   "navigate_network_dfs": {
     "arguments": {

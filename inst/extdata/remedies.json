@@ -720,12 +720,120 @@
       "condition": "A start is missing or is not an id in the network.",
       "rows": "the starts not found",
       "fix": "Pass values of id as starts.",
-      "raised_by": ["navigate_network_dfs"],
+      "raised_by": ["navigate_network_dfs", "navigate_hydro_network"],
       "languages": ["r", "python"],
       "r_text": [
-        "all starts must be in x"
+        "all starts must be in x",
+        "Must provide a value for start."
       ],
       "python_class": "HydroloomError"
+    },
+    "start_not_single": {
+      "kind": "error",
+      "message": "start must be one identifier, a value of id: navigate_hydro_network() walks the network from one flowline. Pass one value of id as start, calling once for each start.",
+      "placeholders": {},
+      "condition": "start holds no value or more than one; navigate_hydro_network() walks the network from one flowline.",
+      "rows": "none",
+      "fix": "Pass one value of id as start, calling once for each start.",
+      "raised_by": ["navigate_hydro_network"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "start must be one identifier, a value of id: navigate_hydro_network() walks the network from one flowline. Pass one value of id as start, calling once for each start."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "navigation_mode_invalid": {
+      "kind": "error",
+      "message": "must choose mode input from: 'UM', 'DM', 'UT', 'DD' (or 'upmain', 'downmain', 'up', 'down')",
+      "message_python": "mode must be one of UT (upstream with tributaries), UM (upstream main), DM (downstream main), or DD (downstream with diversions), or the same as 'up', 'upmain', 'downmain', 'down'. Pass one of them, then call again.",
+      "placeholders": {},
+      "condition": "mode is missing, holds more than one value, or is not one of the four navigation modes or their long names.",
+      "rows": "none",
+      "fix": "Pass one of 'UT', 'UM', 'DM', 'DD', or 'up', 'upmain', 'downmain', 'down'.",
+      "raised_by": ["navigate_hydro_network"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "must choose mode input from: 'UM', 'DM', 'UT', 'DD' (or 'upmain', 'downmain', 'up', 'down')"
+      ],
+      "python_class": "HydroloomError"
+    },
+    "distance_invalid": {
+      "kind": "error",
+      "message": "distance must be one number, 0 or more: the river distance in km to navigate from the start. Pass one distance, or none for no limit, then call again.",
+      "placeholders": {},
+      "condition": "distance is not one number of 0 or more, after any unit conversion to km: it is missing, negative, not a number, or more than one value.",
+      "rows": "none",
+      "fix": "Pass one distance, or none for no limit, then call again.",
+      "raised_by": ["navigate_hydro_network"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "distance must be one number, 0 or more: the river distance in km to navigate from the start. Pass one distance, or none for no limit, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "distance_units_assumed": {
+      "kind": "warning",
+      "message": "distance has no units and is taken as km, the unit of pathlength_km and length_km. Give distance with units, as units::set_units(10, \"mi\"), to convert it and not warn.",
+      "message_python": "distance has no units and is taken as km, the unit of pathlength_km and length_km. Give distance as a quantity with units, an object with .to() and .magnitude such as a pint Quantity, to convert it and not warn.",
+      "placeholders": {},
+      "condition": "distance is compared against pathlength_km and length_km, which are in km (SPEC G-3); a bare number is taken as km, and a number meant in another unit gives a wrong walk without this warning.",
+      "rows": "none",
+      "fix": "Give distance with units, then call again.",
+      "raised_by": ["navigate_hydro_network"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "distance has no units and is taken as km, the unit of pathlength_km and length_km. Give distance with units, as units::set_units(10, \"mi\"), to convert it and not warn."
+      ],
+      "python_class": "UnitsAssumedWarning"
+    },
+    "navigation_columns_required": {
+      "kind": "error",
+      "message": "navigate_hydro_network() mode {mode} reads {columns}, and the network has no {missing}. topo_sort and levelpath come from add_levelpaths() and pathlength_km from add_pathlength(); dn_topo_sort, dn_levelpath, and dn_minor_topo_sort are read as given, as NHDPlus DnHydroseq, DnLevelPat, and DnMinorHyd. Add the missing columns, then call again.",
+      "placeholders": {
+        "mode": "the navigation mode, as UT, UM, DM, or DD",
+        "columns": "the columns the mode reads beyond id, by hydroloom name, comma separated",
+        "missing": "those of them the network lacks, comma separated"
+      },
+      "condition": "The network has topo_sort and levelpath but lacks another column the mode reads: dn_topo_sort for UT, DM, and DD, dn_levelpath for DM and DD, dn_minor_topo_sort for DD (and, in Python, UT), and pathlength_km and length_km with a distance.",
+      "rows": "all",
+      "fix": "Add the missing columns, then call again.",
+      "raised_by": ["navigate_hydro_network"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "navigate_hydro_network() mode <mode> reads <columns>, and the network has no <missing>. topo_sort and levelpath come from add_levelpaths() and pathlength_km from add_pathlength(); dn_topo_sort, dn_levelpath, and dn_minor_topo_sort are read as given, as NHDPlus DnHydroseq, DnLevelPat, and DnMinorHyd. Add the missing columns, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "navigation_value_missing": {
+      "kind": "error",
+      "message": "Column {column} has no value on these flowlines: {rows}. navigate_hydro_network() reads that column on every flowline to decide which flowlines the walk reaches, so a missing value would leave the result wrong. Give each listed flowline a value in the column, then call again.",
+      "placeholders": {
+        "column": "the first column the mode reads with a missing value, in the order levelpath, dn_levelpath, topo_sort, dn_topo_sort, dn_minor_topo_sort, pathlength_km, length_km, as the caller named it",
+        "rows": "the ids of the flowlines with no value in that column, each once, in input row order"
+      },
+      "condition": "A column the mode reads has no value on one or more flowlines. The stop is raised whether or not the walk would reach those flowlines (RULES B-1, SPEC S-6).",
+      "rows": "the flowlines with no value in the named column, by id",
+      "fix": "Give each listed flowline a value in the column, then call again.",
+      "raised_by": ["navigate_hydro_network"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column <column> has no value on these flowlines: <rows>. navigate_hydro_network() reads that column on every flowline to decide which flowlines the walk reaches, so a missing value would leave the result wrong. Give each listed flowline a value in the column, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "ut_dn_minor_topo_sort_missing": {
+      "kind": "warning",
+      "message": "dn_minor_topo_sort will be a required attribute for UT navigation in a future release.",
+      "placeholders": {},
+      "condition": "UT navigation without dn_minor_topo_sort follows main connections only and adds no flowline whose minor path enters the walk. R warns for a release; Python raises navigation_columns_required (RULES B-5).",
+      "rows": "all",
+      "fix": "Add dn_minor_topo_sort, all 0 to follow main connections only, then call again.",
+      "raised_by": ["navigate_hydro_network"],
+      "languages": ["r"],
+      "r_text": [
+        "dn_minor_topo_sort will be a required attribute for UT navigation in a future release."
+      ],
+      "python_class": null
     },
     "direction_invalid": {
       "kind": "error",
@@ -782,7 +890,7 @@
       "condition": "The function follows each flowline's levelpath, the identifier of the main river it lies on, and the network has no levelpath column. Where the network also has no toid or fromnode/tonode, it has no downstream connections; add_toids() builds them first.",
       "rows": "all",
       "fix": "add_levelpaths(), after add_toids() where the network has no toid, then call again.",
-      "raised_by": ["to_flownetwork", "add_streamlevel", "add_pfafstetter"],
+      "raised_by": ["to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_hydro_network"],
       "languages": ["r", "python"],
       "r_text": [
         "<fn>() requires hy_leveled.\n  Current input is: <type>.\n  Use add_levelpaths() to add levelpath attributes.",

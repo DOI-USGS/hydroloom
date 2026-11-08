@@ -45,16 +45,25 @@ get_start_row <- function(x, id) {
 #' }
 #'
 #' @param distance numeric distance in km to limit navigation. The first
-#' catchment that exceeds the provided distance is included.
-#' @details if only `mode` is supplied, require network attributes are displayed.
+#' catchment that exceeds the provided distance is included. A number without
+#' units is taken as km with a warning; a value with units is converted to km.
+#' In R, a value with units is a units object, as
+#' `units::set_units(10, "mi")`. In Python, a value with units is an object
+#' with `.to()` and `.magnitude`, such as a pint Quantity.
+#' @details In R, if only `mode` is supplied, the network attributes the mode
+#' requires are displayed.
 #'
 #' NOTE: for "Upstream with tributaries" navigation, if a tributary emanates from
 #' a diversion and is the minor path downstream of that diversion, it will be
 #' included. This can have a very large impact when a diversion between two
 #' large river systems. To strictly follow the dendritic network, set the
-#' "dn_minor_topo_sort" attribute to all 0 in x.
+#' "dn_minor_topo_sort" attribute to all 0 in x. With a distance, no such
+#' tributary is added, since the distance is measured along `pathlength_km`,
+#' which follows the main path. In Python, UT navigation requires
+#' `dn_minor_topo_sort`.
 #'
-#' @returns vector of identifiers found along navigation
+#' @returns vector of identifiers found along navigation, each once, in input
+#' row order.
 #' @name navigate_hydro_network
 #' @export
 #' @examples
@@ -87,19 +96,18 @@ get_start_row <- function(x, id) {
 #' plot_fun(x, start, ut)
 #'
 navigate_hydro_network <- function(x, start, mode, distance = NULL) {
-  if (!missing(mode)) mode <- resolve_nav_mode(mode)
+  if (!missing(mode) && length(mode) == 1) mode <- resolve_nav_mode(mode)
 
-  if (missing(mode) || !mode %in% c("UM", "DM", "UT", "DD")) {
+  # remedies.json key navigation_mode_invalid (A-10)
+  if (missing(mode) || length(mode) != 1 || !mode %in% c("UM", "DM", "UT", "DD")) {
     stop("must choose mode input from: 'UM', 'DM', 'UT', 'DD' (or 'upmain', 'downmain', 'up', 'down')")
   }
 
-  if (is.na(start)) stop("Must provide a value for start.")
-
-  required_atts <- required_atts_navigate(mode, distance)
-
   if (missing(x)) {
-    check_names(c(), required_atts, mode)
+    check_names(c(), required_atts_navigate(mode, distance), mode)
   }
+
+  check_navigation_start(start)
 
   UseMethod("navigate_hydro_network")
 }
@@ -114,11 +122,9 @@ navigate_hydro_network.data.frame <- function(x, start, mode, distance = NULL) {
 #' @export
 navigate_hydro_network.hy <- function(x, start, mode, distance = NULL) {
 
-  mode <- resolve_nav_mode(mode)
-  required_atts <- required_atts_navigate(mode, distance)
-
-  if (all(required_atts %in% names(x)) &&
-    (!id %in% names(x) || !any(duplicated(x$id))))
+  # The walk reads attributes, not toid or fromnode/tonode, so any table with
+  # one row per id and the pattern columns runs (A-4: hy_topo, hy_node, hy).
+  if (all(c(id, levelpath, topo_sort) %in% names(x)) && !any(duplicated(x$id)))
     return(navigate_hydro_network.hy_leveled(x, start, mode, distance))
 
   hy_classify_and_redispatch(x, "navigate_hydro_network", "hy_leveled",
@@ -129,10 +135,7 @@ navigate_hydro_network.hy <- function(x, start, mode, distance = NULL) {
 #' @export
 navigate_hydro_network.hy_topo <- function(x, start, mode, distance = NULL) {
 
-  mode <- resolve_nav_mode(mode)
-  required_atts <- required_atts_navigate(mode, distance)
-
-  if (all(required_atts %in% names(x)))
+  if (all(c(levelpath, topo_sort) %in% names(x)))
     return(navigate_hydro_network.hy_leveled(x, start, mode, distance))
 
   hy_dispatch_error("navigate_hydro_network", "hy_leveled", x,
@@ -143,24 +146,30 @@ navigate_hydro_network.hy_topo <- function(x, start, mode, distance = NULL) {
 #' @export
 navigate_hydro_network.hy_node <- function(x, start, mode, distance = NULL) {
 
-  mode <- resolve_nav_mode(mode)
-  required_atts <- required_atts_navigate(mode, distance)
-
-  if (all(required_atts %in% names(x)))
+  if (all(c(levelpath, topo_sort) %in% names(x)))
     return(navigate_hydro_network.hy_leveled(x, start, mode, distance))
 
   hy_dispatch_error("navigate_hydro_network", "hy_leveled", x,
     "Use add_toids() then add_levelpaths() to enrich the network.")
 }
 
+# The walk reads one row per flowline, and add_levelpaths() returns the
+# dendritic part of a flownetwork (RULES B-3: an evaluation-depth error).
+#' @name navigate_hydro_network
+#' @export
+navigate_hydro_network.hy_flownetwork <- function(x, start, mode, distance = NULL) {
+
+  hy_dispatch_error("navigate_hydro_network", "hy_leveled", x,
+    "Use add_levelpaths() to add levelpath attributes.")
+}
+
 #' @name navigate_hydro_network
 #' @export
 navigate_hydro_network.hy_leveled <- function(x, start, mode, distance = NULL) {
   mode <- resolve_nav_mode(mode)
+  distance <- navigation_distance(distance)
 
   required_atts <- required_atts_navigate(mode, distance)
-
-  check_names(x, required_atts, mode)
 
   fun <- switch(mode,
     "UT" = get_UT,
@@ -174,13 +183,117 @@ navigate_hydro_network.hy_leveled <- function(x, start, mode, distance = NULL) {
       required_atts <- c(required_atts, dn_minor_topo_sort)
     } else {
       # TODO: for a future release, remove this and add dn_minor_topo_sort to required at top of this file
+      # remedies.json key ut_dn_minor_topo_sort_missing (A-10)
       warning(dn_minor_topo_sort, " will be a required attribute for UT navigation in a future release.")
     }
   }
 
-  fun(select(st_drop_geometry(x), all_of(required_atts)),
-    start, distance)
+  check_navigation_columns(x, required_atts, mode)
 
+  check_navigation_values(x, required_atts, attr(x, "orig_names"))
+
+  # remedies.json key start_not_in_network (A-10; RULES B-1)
+  if (!start %in% x$id) stop("all starts must be in x", call. = FALSE)
+
+  found <- fun(select(st_drop_geometry(x), all_of(required_atts)),
+    start, if (is.null(distance)) NULL else as.numeric(distance))
+
+  # Each identifier once, in input row order and the type of id (SPEC D-14,
+  # I-1; RULES B-4).
+  x$id[x$id %in% found]
+
+}
+
+# start is one identifier with a value (RULES B-1); remedies.json keys
+# start_not_single and start_not_in_network, whose second r_text this is
+# (A-10).
+check_navigation_start <- function(start) {
+
+  if (length(start) != 1)
+    stop("start must be one identifier, a value of id: navigate_hydro_network() ",
+      "walks the network from one flowline. Pass one value of id as start, ",
+      "calling once for each start.", call. = FALSE)
+
+  if (is.na(start)) stop("Must provide a value for start.")
+}
+
+# distance in km (SPEC G-3). NULL is no limit. A value with units is converted
+# to km with no warning; a dimension mismatch is the units package's own
+# error. A bare number is taken as km with the classed warning
+# distance_units_assumed, raised in the one method body a call reaches, so
+# it warns once (RULES B-2). One number, 0 or more, or distance_invalid
+# (RULES B-1).
+navigation_distance <- function(distance) {
+
+  if (is.null(distance)) return(NULL)
+
+  if (!inherits(distance, "units")) {
+    check_navigation_distance(distance)
+
+    warning(warningCondition(paste0("distance has no units and is taken as km, ",
+      "the unit of pathlength_km and length_km. Give distance with units, as ",
+      "units::set_units(10, \"mi\"), to convert it and not warn."),
+      class = "hydroloom_units_assumed_warning", call = NULL))
+
+    return(units::set_units(as.numeric(distance), "km", mode = "standard"))
+  }
+
+  distance <- units::set_units(distance, "km", mode = "standard")
+
+  check_navigation_distance(as.numeric(distance))
+
+  distance
+}
+
+# Text of remedies.json key distance_invalid (A-10).
+check_navigation_distance <- function(distance) {
+
+  if (!is.numeric(distance) || length(distance) != 1 || is.na(distance) || distance < 0)
+    stop("distance must be one number, 0 or more: the river distance in km to ",
+      "navigate from the start. Pass one distance, or none for no limit, then ",
+      "call again.", call. = FALSE)
+}
+
+# Text of remedies.json key navigation_columns_required (A-10): the columns
+# the mode reads beyond id, by hydroloom name.
+check_navigation_columns <- function(x, required_atts, mode) {
+
+  reads <- setdiff(required_atts, id)
+  missing <- setdiff(reads, names(x))
+
+  if (length(missing))
+    stop("navigate_hydro_network() mode ", mode, " reads ",
+      paste(reads, collapse = ", "), ", and the network has no ",
+      paste(missing, collapse = ", "), ". topo_sort and levelpath come from ",
+      "add_levelpaths() and pathlength_km from add_pathlength(); dn_topo_sort, ",
+      "dn_levelpath, and dn_minor_topo_sort are read as given, as NHDPlus ",
+      "DnHydroseq, DnLevelPat, and DnMinorHyd. Add the missing columns, then ",
+      "call again.", call. = FALSE)
+}
+
+# The columns the walk reads, in the order the missing-value check takes them
+# (navigate_hydro_network.md Preconditions).
+navigation_check_order <- c(levelpath, dn_levelpath, topo_sort, dn_topo_sort,
+  dn_minor_topo_sort, pathlength_km, length_km)
+
+# Text of remedies.json key navigation_value_missing (A-10): every flowline
+# needs a value in every column the mode reads, listed by id in input row
+# order (RULES B-1, B-2; SPEC S-6), the column as the caller gave it.
+check_navigation_values <- function(x, required_atts, orig_names) {
+
+  for (col in intersect(navigation_check_order, required_atts)) {
+    miss <- is.na(x[[col]])
+    if (!any(miss)) next
+
+    column <- names(orig_names)[match(col, orig_names)]
+    if (length(column) == 0 || is.na(column)) column <- col
+
+    stop("Column ", column, " has no value on these flowlines: ",
+      paste(unique(x$id[miss]), collapse = ", "), ". navigate_hydro_network() ",
+      "reads that column on every flowline to decide which flowlines the walk ",
+      "reaches, so a missing value would leave the result wrong. Give each ",
+      "listed flowline a value in the column, then call again.", call. = FALSE)
+  }
 }
 
 get_UT <- function(x, id, distance) {
@@ -203,7 +316,10 @@ get_UT <- function(x, id, distance) {
     all <- filter(x, .data$pathlength_km <= stop_pathlength_km)$id
   }
 
-  if (dn_minor_topo_sort %in% names(x)) {
+  # A distance is measured along pathlength_km, which follows main
+  # connections, so a distance-limited walk adds no flowline through a minor
+  # connection (navigate_hydro_network.md Definition).
+  if (is.null(distance) && dn_minor_topo_sort %in% names(x)) {
     incoming_div <- filter(x, !id %in% all &
       dn_minor_topo_sort %in% x$topo_sort[x$id %in% all])
 
@@ -279,7 +395,8 @@ get_DM <- function(x, id, distance = NULL) {
     }
   }
 
-  main_ds <- private_get_DM(x, id)
+  main_ds <- private_get_DM(x, id,
+    if (is.null(distance)) NULL else start_row$pathlength_km + start_row$length_km - distance)
 
   if (!is.null(distance)) {
 
@@ -292,7 +409,7 @@ get_DM <- function(x, id, distance = NULL) {
   main_ds$id
 }
 
-private_get_DM <- function(x, id) {
+private_get_DM <- function(x, id, stop_pathlength_km = NULL) {
 
   main <- ds_main <- x[x$id %in% id, ]
 
@@ -302,7 +419,13 @@ private_get_DM <- function(x, id) {
         topo_sort <= main$topo_sort)
   }
 
-  ds_hs <- ds_main |>
+  # With a distance, the walk goes on below a flowline only where its
+  # downstream end lies within the distance, as in DD.
+  exits <- ds_main
+  if (!is.null(stop_pathlength_km))
+    exits <- filter(ds_main, .data$pathlength_km >= stop_pathlength_km)
+
+  ds_hs <- exits |>
     filter(!dn_levelpath %in% main$levelpath) |>
     select(dn_topo_sort)
 
@@ -319,7 +442,7 @@ private_get_DM <- function(x, id) {
 
       return(bind_rows(
         select(ds_main, id, topo_sort),
-        private_get_DM(x, id = ds_id$id)
+        private_get_DM(x, id = ds_id$id, stop_pathlength_km)
       ))
     }
   }
@@ -361,8 +484,17 @@ private_get_DD <- function(x, id, stop_pathlength_km = 0) {
         .data$topo_sort <= main$topo_sort)
   }
 
-  ds_hs <- c(filter(ds_main, !.data$dn_levelpath %in% main$levelpath)$dn_topo_sort,
-    filter(ds_main, !.data$dn_minor_topo_sort == 0)$dn_minor_topo_sort)
+  # Each flowline that leaves its level path is an exit, so a walk that
+  # reaches two level paths at once follows both downstream (RULES B-1).
+  # With a distance, the walk goes on below a flowline only where its
+  # downstream end lies within the distance (navigate_hydro_network.md
+  # Definition).
+  exits <- ds_main
+  if ("pathlength_km" %in% names(ds_main))
+    exits <- filter(ds_main, .data$pathlength_km >= stop_pathlength_km)
+
+  ds_hs <- c(filter(exits, .data$dn_levelpath != .data$levelpath)$dn_topo_sort,
+    filter(exits, !.data$dn_minor_topo_sort == 0)$dn_minor_topo_sort)
 
   ds_lpid <- filter(x, .data$topo_sort %in% ds_hs)$levelpath
 
@@ -381,11 +513,6 @@ private_get_DD <- function(x, id, stop_pathlength_km = 0) {
         filter(.data$topo_sort <= .data$max_topo_sort)
       ds_id <- ds_id$id
     }
-
-    # This allows this algorithm to work for short distances
-    # in a reasonable time in large systems.
-    if ("pathlength_km" %in% names(ds_main) &&
-      all(ds_main$pathlength_km <= stop_pathlength_km)) return(ds_main$id)
 
     c(ds_main$id, private_get_DD(x, ds_id, stop_pathlength_km))
   } else {
