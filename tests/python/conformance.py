@@ -181,13 +181,62 @@ def read_fixture(fixture: str) -> pd.DataFrame:
 
 
 def case_args(case: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a case's ``args``, each fixture path read as its table (S-4)."""
+    """Return a case's ``args``, each fixture path read as its table (S-4).
+
+    A ``{value, unit}`` map becomes a quantity with ``.to()`` and ``.magnitude``
+    (S-4, G-3).
+    """
     args = dict(case.get("args") or {})
     for name, value in args.items():
         if isinstance(value, str) and value.endswith(".gpkg"):
             args[name] = read_fixture(value)
+        elif isinstance(value, Mapping) and set(value) == {"value", "unit"}:
+            args[name] = Quantity(value["value"], value["unit"])
 
     return args
+
+
+# Units for the quantity stand-in: unit -> (dimension, factor to the base unit).
+_UNITS = {
+    "km": ("length", 1.0),
+    "m": ("length", 0.001),
+    "mi": ("length", 1.609344),
+    "ft": ("length", 0.0003048),
+    "kg": ("mass", 1.0),
+    "g": ("mass", 0.001),
+}
+
+
+class DimensionalityError(TypeError):
+    """The unit library's error for a conversion between dimensions (G-3)."""
+
+
+class Quantity:
+    """A number with a unit, with the ``.to()`` and ``.magnitude`` hydroloom reads.
+
+    The pixi ``dev`` environment holds no unit library, and hydroloom imports
+    none (G-3), so the harness builds the quantity a ``{value, unit}`` case
+    argument names. A dimension mismatch raises ``DimensionalityError``, as a
+    unit library's conversion does.
+    """
+
+    def __init__(self, magnitude: float, unit: str) -> None:
+        if unit not in _UNITS:
+            raise KeyError(unit)
+        self.magnitude = magnitude
+        self.unit = unit
+
+    def to(self, unit: str) -> Quantity:
+        """Return the quantity in ``unit``."""
+        dimension, factor = _UNITS[self.unit]
+        target_dimension, target_factor = _UNITS[unit]
+        if dimension != target_dimension:
+            raise DimensionalityError(
+                f"cannot convert from {self.unit} ({dimension}) to "
+                f"{unit} ({target_dimension})"
+            )
+
+        return Quantity(self.magnitude * factor / target_factor, unit)
 
 
 def write_layer(layer: pd.DataFrame, path: Path, name: str) -> None:

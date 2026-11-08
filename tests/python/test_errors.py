@@ -14,6 +14,7 @@ from hydroloom.errors import (
     HydroloomError,
     HydroloomWarning,
     RepresentationError,
+    UnitsAssumedWarning,
     msg,
 )
 
@@ -69,13 +70,17 @@ def test_missing_placeholder_raises_with_key_and_name():
 
 
 def test_class_hierarchy():
-    """Three error classes, each a ValueError; one warning class (A-10, A-11)."""
+    """Three error classes, each a ValueError; two warning classes (A-10, A-11)."""
     assert issubclass(HydroloomError, ValueError)
     for cls in (RepresentationError, CRSError):
         assert issubclass(cls, HydroloomError)
         assert issubclass(cls, ValueError)
     assert issubclass(HydroloomWarning, Warning)
     assert not issubclass(HydroloomWarning, HydroloomError)
+    # G-3: one package warning class on every call (A-11), so a filter on
+    # HydroloomWarning also catches the units warning.
+    assert issubclass(UnitsAssumedWarning, HydroloomWarning)
+    assert not issubclass(UnitsAssumedWarning, HydroloomError)
 
     defined = {
         name
@@ -89,6 +94,7 @@ def test_class_hierarchy():
         "RepresentationError",
         "CRSError",
         "HydroloomWarning",
+        "UnitsAssumedWarning",
     }
 
 

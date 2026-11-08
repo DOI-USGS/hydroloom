@@ -38,6 +38,7 @@ from hydroloom.errors import (
     HydroloomError,
     HydroloomWarning,
     RepresentationError,
+    UnitsAssumedWarning,
     _stack_level,
     msg,
 )
@@ -730,6 +731,271 @@ def navigate_network_dfs(
         raise HydroloomError(msg("main_path_required", direction=direction))
 
     return _navigate_dfs_index(index, starts, direction=direction, reset=reset)
+
+
+# The long mode names are the same four modes (navigate_hydro_network.md
+# Signature), not the graph walks of navigate_network_dfs (RULES B-4).
+_NAV_MODES = {
+    "UT": "UT",
+    "UM": "UM",
+    "DM": "DM",
+    "DD": "DD",
+    "up": "UT",
+    "upmain": "UM",
+    "downmain": "DM",
+    "down": "DD",
+}
+
+# The columns each mode reads beyond id (Preconditions), and the order the
+# missing-value check takes them.
+_NAV_READS = {
+    "UM": ("levelpath", "topo_sort"),
+    "UT": ("levelpath", "topo_sort", "dn_topo_sort", "dn_minor_topo_sort"),
+    "DM": ("levelpath", "dn_levelpath", "topo_sort", "dn_topo_sort"),
+    "DD": (
+        "levelpath",
+        "dn_levelpath",
+        "topo_sort",
+        "dn_topo_sort",
+        "dn_minor_topo_sort",
+    ),
+}
+_NAV_DISTANCE_READS = ("pathlength_km", "length_km")
+_NAV_ORDER = (
+    "levelpath",
+    "dn_levelpath",
+    "topo_sort",
+    "dn_topo_sort",
+    "dn_minor_topo_sort",
+    *_NAV_DISTANCE_READS,
+)
+# The id-typed columns; the others are numbers.
+_NAV_TEXT = ("levelpath", "dn_levelpath")
+
+
+def _nav_mode(mode: Any) -> str:
+    # The long names resolve to the four modes before anything is read.
+    if not isinstance(mode, str) or mode not in _NAV_MODES:
+        raise HydroloomError(msg("navigation_mode_invalid"))
+
+    return _NAV_MODES[mode]
+
+
+def _nav_start(start: Any) -> str | None:
+    # One start, as text; None where it cannot be an id (a missing start is
+    # found to be no id of the network later).
+    scalar = start is None or isinstance(
+        start, str | int | float | np.integer | np.floating | np.bool_
+    )
+    values = [start] if scalar else list(start)
+    if len(values) != 1:
+        raise HydroloomError(msg("start_not_single"))
+
+    return _start_values(values)[0]
+
+
+def _nav_distance(distance: Any) -> float:
+    """Return ``distance`` in km, NaN for none (navigate_hydro_network.md, G-3).
+
+    A value with ``.to()`` and ``.magnitude`` is converted with no warning and
+    the unit library's own error stands for a dimension other than length. A
+    bare number is taken as km and warns once.
+    """
+    if distance is None:
+        return float("nan")
+
+    has_units = hasattr(distance, "to") and hasattr(distance, "magnitude")
+    value = distance.to("km").magnitude if has_units else distance
+    number = np.asarray(value)
+    if number.size != 1 or number.dtype.kind not in "iuf":
+        raise HydroloomError(msg("distance_invalid"))
+    km = float(number.reshape(-1)[0])
+    if np.isnan(km) or km < 0:
+        raise HydroloomError(msg("distance_invalid"))
+    if not has_units:
+        warnings.warn(
+            msg("distance_units_assumed"),
+            UnitsAssumedWarning,
+            stacklevel=_stack_level(),
+        )
+
+    return km
+
+
+def _nav_match(
+    unique: NDArray[np.float64], first: NDArray[np.int64], query: NDArray[np.float64]
+) -> NDArray[np.int64]:
+    # The position of the flowline whose topo_sort equals each query, the first
+    # where it repeats (not checked), -1 where none does (K-4).
+    at = np.searchsorted(unique, query)
+    clipped = np.minimum(at, len(unique) - 1)
+    hit = (at < len(unique)) & (unique[clipped] == query)
+    found: NDArray[np.int64] = np.where(hit, first[clipped], -1).astype(np.int64)
+
+    return found
+
+
+def _navigate_hydro_impl(
+    net: pd.DataFrame,
+    *,
+    start: str | None,
+    mode: str,
+    distance: float,
+    names: Mapping[Any, str],
+) -> pd.Index:
+    """Read the attribute arrays and call the kernel (navigate_hydro_network.md 3).
+
+    The columns of the mode are checked for presence, then for missing values
+    in the order the mode reads them, then the start among ``id``.
+    """
+    limited = not np.isnan(distance)
+    reads = [
+        c
+        for c in _NAV_ORDER
+        if c in _NAV_READS[mode] or (limited and c in _NAV_DISTANCE_READS)
+    ]
+    absent = [c for c in reads if c not in net.columns]
+    if absent:
+        raise HydroloomError(
+            msg(
+                "navigation_columns_required",
+                mode=mode,
+                columns=_join(reads),
+                missing=_join(absent),
+            )
+        )
+
+    given = {hy: column for column, hy in names.items()}
+    numbers: dict[str, NDArray[np.float64]] = {}
+    for column in reads:
+        if column in _NAV_TEXT:
+            missing = net[column].isna().to_numpy(dtype=bool)
+        else:
+            numbers[column] = _numbers(net[column])
+            missing = np.isnan(numbers[column])
+        if missing.any():
+            raise HydroloomError(
+                msg(
+                    "navigation_value_missing",
+                    column=given.get(column, column),
+                    rows=_join(_first_rows(net, missing)),
+                )
+            )
+
+    ids = pd.Index(net["id"].to_numpy(dtype=object), dtype=object)
+    position = int(ids.get_indexer([start])[0])
+    if position < 0:
+        raise HydroloomError(msg("start_not_in_network"))
+
+    n = len(net)
+    codes, uniques = pd.factorize(net["levelpath"].to_numpy(dtype=object))
+    topo_sort = numbers["topo_sort"]
+    unique, first = np.unique(topo_sort, return_index=True)
+    first = first.astype(np.int64)
+
+    def down(column: str) -> NDArray[np.int64]:
+        if column not in numbers:
+            return np.full(n, -1, dtype=np.int64)
+
+        return _nav_match(unique, first, numbers[column])
+
+    dn_levelpath = np.full(n, -1, dtype=np.int64)
+    if "dn_levelpath" in reads:
+        found = pd.Index(uniques, dtype=object).get_indexer(
+            net["dn_levelpath"].to_numpy(dtype=object)
+        )
+        dn_levelpath = found.astype(np.int64)
+
+    nothing = np.full(n, np.nan, dtype=np.float64)
+    visit = sequential.navigate_hydro(
+        codes.astype(np.int64),
+        topo_sort,
+        down("dn_topo_sort"),
+        dn_levelpath,
+        down("dn_minor_topo_sort"),
+        numbers.get("pathlength_km", nothing),
+        numbers.get("length_km", nothing),
+        position,
+        mode,
+        distance,
+    )
+
+    return pd.Index(ids.to_numpy(dtype=object)[visit], dtype=object, name="id")
+
+
+@requires(
+    Representation.TOPO,
+    Representation.NODE,
+    Representation.HY,
+    columns=["topo_sort", "levelpath"],
+)
+@doc("navigate_hydro_network")
+def navigate_hydro_network(
+    network: pd.DataFrame,
+    start: str | int | Iterable[str | int | float | None] | None,
+    *,
+    mode: str,
+    distance: Any = None,
+) -> pd.Index:
+    """Navigate a network by its NHDPlus attributes.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import navigate_hydro_network
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3, 4],
+    ...         "topo_sort": [1, 2, 3, 4],
+    ...         "levelpath": [1, 1, 1, 4],
+    ...         "dn_topo_sort": [0, 1, 2, 2],
+    ...         "dn_levelpath": [0, 1, 1, 1],
+    ...         "dn_minor_topo_sort": [0, 0, 0, 0],
+    ...     }
+    ... )
+    >>> navigate_hydro_network(net, 2, mode="UT").tolist()
+    ['2', '3', '4']
+    >>> navigate_hydro_network(net, 4, mode="down").tolist()
+    ['1', '2', '4']
+    """
+    # The mode and the start are read before the table (Algorithm step 2).
+    resolved = _nav_mode(mode)
+    one = _nav_start(start)
+
+    df, names = _as_hy(network)
+    current = _classify(df)
+    # The walk reads one row per flowline: a flownetwork or a repeated id, or
+    # no topo_sort or levelpath, stops with the representation guidance.
+    if (
+        current is Representation.FLOWNETWORK
+        or not df["id"].is_unique
+        or not {"topo_sort", "levelpath"} <= set(df.columns)
+    ):
+        raise RepresentationError(
+            msg(
+                "needs_leveled",
+                function="navigate_hydro_network",
+                current=current.value,
+            )
+        )
+
+    km = _nav_distance(distance)
+    native = {
+        Representation.TOPO: _navigate_hydro_impl,
+        Representation.NODE: _navigate_hydro_impl,
+        Representation.HY: _navigate_hydro_impl,
+    }
+    out: pd.Index = _route(
+        df,
+        navigate_hydro_network,
+        native,
+        start=one,
+        mode=resolved,
+        distance=km,
+        names=names,
+    )
+
+    return out
 
 
 # The divergence_issue labels, in check order (check_hy_graph.md Definition).

@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["dfs_paths", "find_bridges", "level_paths", "pfafstetter"]
+__all__ = ["dfs_paths", "find_bridges", "level_paths", "navigate_hydro", "pfafstetter"]
 
 # The most tributaries that split a unit (add_pfafstetter.md Algorithm step 6).
 _SPLIT = 4
@@ -421,3 +421,193 @@ def pfafstetter(
             queue.append(j)
 
     return codes
+
+
+def navigate_hydro(
+    levelpath: NDArray[np.int64],
+    topo_sort: NDArray[np.float64],
+    dn: NDArray[np.int64],
+    dn_levelpath: NDArray[np.int64],
+    dn_minor: NDArray[np.int64],
+    pathlength: NDArray[np.float64],
+    length: NDArray[np.float64],
+    start: int,
+    mode: str,
+    distance: float,
+) -> NDArray[np.int64]:
+    """Return the positions an attribute-guided walk reaches from ``start``.
+
+    navigate_hydro_network.md Signature and Algorithm steps 4 to 9. Level
+    paths are walked as ranges sorted on (``levelpath``, ``topo_sort``); no
+    step chooses among equals, so no tie rank is passed. A comparison of
+    ``topo_sort`` is at or above going upstream and at or below going
+    downstream, and a distance boundary is inclusive. ``UM`` is the start's
+    level path above the start. ``UT`` adds, until nothing grows, each level
+    path whose outlet drains by its main connection into a position reached
+    (whole), and each position not yet reached whose minor connection enters
+    a position reached, with its level path above it; with a distance it adds
+    single positions through either connection while ``pathlength`` is at or
+    below the stop. ``DM`` is the start's level path at and below the start,
+    then the level path of each main exit from the first position it can
+    leave by, and ``DD`` also follows each minor connection the same way.
+
+    An array the mode does not read may hold anything of length n.
+
+    Parameters
+    ----------
+    levelpath : NDArray[np.int64]
+        Length n, the dense code of each position's level path.
+    topo_sort : NDArray[np.float64]
+        Length n; only the comparisons at or above and at or below are read.
+    dn : NDArray[np.int64]
+        Length n, the position whose ``topo_sort`` is the row's downstream
+        ``topo_sort``, or -1 for none (K-4). Unread for ``UM``.
+    dn_levelpath : NDArray[np.int64]
+        Length n, the level path code of the downstream flowline, or -1 where
+        it is no level path of the table. Read for ``DM`` and ``DD``.
+    dn_minor : NDArray[np.int64]
+        Length n, the position of the minor downstream flowline, or -1 for
+        none. Read for ``UT`` and ``DD``.
+    pathlength, length : NDArray[np.float64]
+        Length n, in the unit ``distance`` is in. Read only with a distance.
+    start : int
+        The start's position.
+    mode : str
+        ``"UT"``, ``"UM"``, ``"DM"``, or ``"DD"``.
+    distance : float
+        The distance, or NaN for none (K-4: 0 is a distance).
+
+    Returns
+    -------
+    visit : NDArray[np.int64]
+        The positions reached, each once, ascending.
+    """
+    if mode not in ("UT", "UM", "DM", "DD"):
+        raise ValueError(f"unknown navigation mode {mode!r}")
+
+    lp = np.asarray(levelpath, dtype=np.int64)
+    ts = np.asarray(topo_sort, dtype=np.float64)
+    pl = np.asarray(pathlength, dtype=np.float64)
+    ln = np.asarray(length, dtype=np.float64)
+    n = len(lp)
+    s = int(start)
+    limited = not bool(np.isnan(distance))
+
+    # A distance shorter than the start's own length ends inside the start.
+    if limited and distance < ln[s]:
+        return np.asarray([s], dtype=np.int64)
+
+    # Level-path ranges: positions sorted on (levelpath, topo_sort).
+    order = np.lexsort((ts, lp)).astype(np.int64)
+    sorted_lp = lp[order]
+    sorted_ts = ts[order]
+
+    def span(e: int) -> tuple[int, int]:
+        lo = int(np.searchsorted(sorted_lp, lp[e], side="left"))
+        hi = int(np.searchsorted(sorted_lp, lp[e], side="right"))
+
+        return lo, hi
+
+    def whole(e: int) -> NDArray[np.int64]:
+        lo, hi = span(e)
+        members: NDArray[np.int64] = order[lo:hi]
+
+        return members
+
+    def above(e: int) -> NDArray[np.int64]:
+        # A(e): the level path of e with topo_sort at or above e's.
+        lo, hi = span(e)
+        k = lo + int(np.searchsorted(sorted_ts[lo:hi], ts[e], side="left"))
+        members: NDArray[np.int64] = order[k:hi]
+
+        return members
+
+    def reverse(target: NDArray[np.int64]) -> tuple[list[int], list[int]]:
+        # The positions pointing at each position, in CSR form as lists.
+        has = np.flatnonzero(target >= 0)
+        by = has[np.argsort(target[has], kind="stable")]
+        counts = np.bincount(target[has], minlength=n)
+        ptr: list[int] = np.concatenate(([0], np.cumsum(counts))).tolist()
+        sources: list[int] = by.tolist()
+
+        return ptr, sources
+
+    inside = np.zeros(n, dtype=bool)
+
+    if mode == "UM":
+        inside[above(s)] = True
+        if limited:
+            inside &= pl <= pl[s] + distance
+    elif mode == "UT":
+        main_ptr, main_by = reverse(np.asarray(dn, dtype=np.int64))
+        minor_ptr, minor_by = reverse(np.asarray(dn_minor, dtype=np.int64))
+        stack: list[int] = []
+        if limited:
+            # Single positions through either connection, never past the stop.
+            upstream_stop = pl[s] + distance
+            inside[s] = True
+            stack.append(s)
+            while stack:
+                u = stack.pop()
+                for g in main_by[main_ptr[u] : main_ptr[u + 1]]:
+                    if not inside[g] and pl[g] <= upstream_stop:
+                        inside[g] = True
+                        stack.append(g)
+                for g in minor_by[minor_ptr[u] : minor_ptr[u + 1]]:
+                    if not inside[g] and pl[g] <= upstream_stop:
+                        inside[g] = True
+                        stack.append(g)
+        else:
+            lp_of: list[int] = lp.tolist()
+
+            def grow(members: NDArray[np.int64]) -> None:
+                fresh = members[~inside[members]]
+                inside[fresh] = True
+                stack.extend(fresh.tolist())
+
+            grow(above(s))
+            while stack:
+                u = stack.pop()
+                for g in main_by[main_ptr[u] : main_ptr[u + 1]]:
+                    # A tributary level path enters whole, by its outlet.
+                    if not inside[g] and lp_of[g] != lp_of[u]:
+                        grow(whole(g))
+                for g in minor_by[minor_ptr[u] : minor_ptr[u + 1]]:
+                    if not inside[g]:
+                        grow(above(g))
+    else:
+        dn_of: list[int] = np.asarray(dn, dtype=np.int64).tolist()
+        dn_lp_of: list[int] = np.asarray(dn_levelpath, dtype=np.int64).tolist()
+        minor_of: list[int] = np.asarray(dn_minor, dtype=np.int64).tolist()
+        lp_of = lp.tolist()
+        pl_of: list[float] = pl.tolist()
+        stop: float = float(pl[s] + ln[s] - distance) if limited else -np.inf
+
+        # B(e) is a prefix of e's level path range, so the prefix already
+        # reached, by range start, says which positions are new.
+        reached: dict[int, int] = {}
+        entries = [s]
+        while entries:
+            e = entries.pop()
+            lo, hi = span(e)
+            k = lo + int(np.searchsorted(sorted_ts[lo:hi], ts[e], side="right"))
+            done = reached.get(lo, lo)
+            if k <= done:
+                continue
+            reached[lo] = k
+            for p in order[done:k].tolist():
+                inside[p] = True
+                # With a distance the walk goes on only from positions whose
+                # downstream end is at or above the stop.
+                if limited and pl_of[p] < stop:
+                    continue
+                if dn_lp_of[p] != lp_of[p] and dn_of[p] != -1:
+                    entries.append(dn_of[p])
+                if mode == "DD" and minor_of[p] != -1:
+                    entries.append(minor_of[p])
+        if limited:
+            inside &= pl + ln >= stop
+
+    visit: NDArray[np.int64] = np.flatnonzero(inside).astype(np.int64)
+
+    return visit

@@ -36,6 +36,10 @@ class HydroloomWarning(UserWarning):
     """
 
 
+class UnitsAssumedWarning(HydroloomWarning):
+    """A bare number is compared against a column in that column's unit (G-3)."""
+
+
 def _stack_level() -> int:
     """Return the ``stacklevel`` of the first frame outside hydroloom (A-11).
 

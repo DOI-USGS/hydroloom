@@ -255,8 +255,9 @@ def test_leveled_satisfies_topo():
     a, b = capabilities(leveled), capabilities(topo)
     # A function that reads levelpath answers differently: the leveled table
     # has the column and the topo table does not.
+    reads_levelpath = {"add_streamlevel", "navigate_hydro_network"}
     rows = [
-        f for f in b["function"] if "hy_topo" in _needs(f) and f != "add_streamlevel"
+        f for f in b["function"] if "hy_topo" in _needs(f) and f not in reads_levelpath
     ]
 
     assert rows
