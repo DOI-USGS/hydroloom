@@ -28,13 +28,14 @@ renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
 source names hydroloom knows.}
 
 \item{max_level}{integer number of levels to attempt to calculate.
-If the network doesn't have resolution to support the desired level,
-unexpected behavior may occur.}
+Where a unit has no tributary to split it, its flowlines carry digit 1
+at each finer level.}
 
 \item{status}{boolean if status updates should be printed.}
 }
 \value{
-data.frame with added pfafstetter column
+data.frame with added Pfafstetter code columns, \code{pf_level_1} to
+\verb{pf_level_<max_level>}
 }
 \description{
 Determines Pfafstetter codes for a dendritic network.
@@ -85,7 +86,12 @@ if (require(hydrogeofetch)) {
 
     pfaf <- add_pfafstetter(x, max_level = 4)
 
-    hr_catchment <- dplyr::left_join(hr_data$NHDPlusCatchment,
+    hr_catchment <- hr_data$NHDPlusCatchment
+
+    # hy() reads NHDPlusHR ids as character
+    hr_catchment$FEATUREID <- as.character(hr_catchment$FEATUREID)
+
+    hr_catchment <- dplyr::left_join(hr_catchment,
       sf::st_drop_geometry(pfaf), by = c("FEATUREID" = "id"))
 
     colors <- data.frame(pf_level_4 = unique(hr_catchment$pf_level_4),

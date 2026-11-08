@@ -7,14 +7,15 @@ required_atts_pfafsetter <- c(id, toid, total_da_sqkm, topo_sort, levelpath)
 #' \link{add_levelpaths}.
 #' @inheritParams hy
 #' @param max_level integer number of levels to attempt to calculate.
-#' If the network doesn't have resolution to support the desired level,
-#' unexpected behavior may occur.
+#' Where a unit has no tributary to split it, its flowlines carry digit 1
+#' at each finer level.
 #' @param status boolean if status updates should be printed.
 #' @details
 #'
 #' Required attributes: `id`, `toid`, `total_da_sqkm`, `topo_sort`, `levelpath`
 #'
-#' @returns data.frame with added pfafstetter column
+#' @returns data.frame with added Pfafstetter code columns, `pf_level_1` to
+#' `pf_level_<max_level>`
 #' @name add_pfafstetter
 #' @export
 #' @examples
@@ -57,7 +58,12 @@ required_atts_pfafsetter <- c(id, toid, total_da_sqkm, topo_sort, levelpath)
 #'
 #'     pfaf <- add_pfafstetter(x, max_level = 4)
 #'
-#'     hr_catchment <- dplyr::left_join(hr_data$NHDPlusCatchment,
+#'     hr_catchment <- hr_data$NHDPlusCatchment
+#'
+#'     # hy() reads NHDPlusHR ids as character
+#'     hr_catchment$FEATUREID <- as.character(hr_catchment$FEATUREID)
+#'
+#'     hr_catchment <- dplyr::left_join(hr_catchment,
 #'       sf::st_drop_geometry(pfaf), by = c("FEATUREID" = "id"))
 #'
 #'     colors <- data.frame(pf_level_4 = unique(hr_catchment$pf_level_4),
