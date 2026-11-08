@@ -343,11 +343,14 @@ Changes to behavior:
   `hy_leveled`, with or without a drainage area, and on no `hy_topo`.
 - `accumulate_downstream()` stops on a missing value in `var`, listing the
   flowlines by `id`, where it warned and returned missing totals; on a
-  network where flow splits it stops the same way on a missing
-  `divergence`, and on a missing `divergence_fraction` with
-  `total = FALSE`. It stops when the rows of one flowline disagree in a
+  network where flow splits, with `total = FALSE`, it stops the same way on
+  a missing `divergence` or `divergence_fraction`, which total routing does
+  not read. It stops when the rows of one flowline disagree in a
   column it reads, where it returned more values than input rows. Error
   text comes from the shared remedies catalog.
+- `accumulate_downstream(total = TRUE)` runs on a network where flow splits
+  and the table has no `divergence` column, edge list or node table, where
+  it stopped asking for a column total routing does not read.
 - `accumulate_downstream(total = TRUE)` lists by `id` the flowlines whose
   junction points cannot be placed, where it gave their positions in a
   sorted working table.

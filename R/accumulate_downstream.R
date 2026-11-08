@@ -9,7 +9,7 @@
 #' @param quiet logical if TRUE, no message or progress bar is shown.
 #' @details
 #'
-#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`; `divergence` where flow splits.
+#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`; `divergence` where flow splits and `total` is `FALSE`.
 #'
 #' Conditionally: `divergence_fraction`
 #' (if divergence apportioned routing is desired).
@@ -42,7 +42,8 @@
 #' recombines with the non-duplicated part. In this tracking, both nested
 #' diversions and diversions that have two or more flow splits in one place
 #' are supported. For this algorithm to work, it is critical that the supplied
-#' data be a directed acyclic graph and, where flow splits, have a divergence
+#' data be a directed acyclic graph. Where flow splits and `total` is `FALSE`,
+#' the data must have a divergence
 #' attribute where 0 indicates no diversion, 1 indicates the main catchment downstream
 #' of a diversion and 2 indicates a secondary (one or more) downstream of a
 #' diversion.
@@ -140,12 +141,14 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   dendritic <- length(unique(net$id)) == nrow(net)
 
-  if (!dendritic) {
+  # divergence and divergence_fraction are read only where flow splits and
+  # is apportioned (total = FALSE); total routing needs neither (B-2, B-3)
+  if (!dendritic && !total) {
 
     required_atts <- c(required_atts, divergence)
     error_context <- "accumulate_downstream for a non-dendritic network"
 
-    if (divergence_fraction %in% names(net) && !total) {
+    if (divergence_fraction %in% names(net)) {
       required_atts <- c(required_atts, divergence_fraction)
     }
 
@@ -162,9 +165,6 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   check_accumulate_values(x, read_atts, attr(x, "orig_names"))
 
-  # with total = TRUE, divergence is required but not read (B-2)
-  if (total) required_atts <- c(id, toid, var)
-
   net <- select(net, all_of(as.character(required_atts)))
 
   net[[var]] <- as.double(net[[var]])
@@ -173,7 +173,8 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   net[["toid"]] <- replace_na(net[["toid"]], get_outlet_value(net))
 
-  # if we got this far without a divergence attribute, it's dendritic so all are 0
+  # without a divergence attribute here the network is dendritic or total
+  # routing is asked for, which reads none, so all are 0
   if (!divergence %in% names(net)) net[[divergence]] <- 0
 
   # if no divergence fraction or total is true, we can set 1 for divergence = 1 and 0 for 2

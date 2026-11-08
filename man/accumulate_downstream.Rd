@@ -44,7 +44,7 @@ given a variable, accumulate according to network topology.
 See details for additional information.
 }
 \details{
-Required attributes: \code{id} and \code{toid}, or \code{id}, \code{fromnode}, and \code{tonode}; \code{divergence} where flow splits.
+Required attributes: \code{id} and \code{toid}, or \code{id}, \code{fromnode}, and \code{tonode}; \code{divergence} where flow splits and \code{total} is \code{FALSE}.
 
 Conditionally: \code{divergence_fraction}
 (if divergence apportioned routing is desired).
@@ -77,7 +77,8 @@ When flow splits at a diversion, the duplicated part is tracked until it
 recombines with the non-duplicated part. In this tracking, both nested
 diversions and diversions that have two or more flow splits in one place
 are supported. For this algorithm to work, it is critical that the supplied
-data be a directed acyclic graph and, where flow splits, have a divergence
+data be a directed acyclic graph. Where flow splits and \code{total} is \code{FALSE},
+the data must have a divergence
 attribute where 0 indicates no diversion, 1 indicates the main catchment downstream
 of a diversion and 2 indicates a secondary (one or more) downstream of a
 diversion.

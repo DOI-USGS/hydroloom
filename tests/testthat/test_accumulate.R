@@ -67,6 +67,25 @@ test_that("accumulate_downstream returns double, also on zero rows", {
   expect_equal(suppressMessages(accumulate_downstream(n, "a")), c(1, 1, 3))
 })
 
+test_that("total = TRUE does not require a divergence column", {
+
+  # a flownetwork: 1 splits to 2 and 3, which rejoin at 4
+  f <- data.frame(id = c(1, 1, 2, 3, 4), toid = c(2, 3, 4, 4, 0), a = 1)
+
+  expect_equal(accumulate_downstream(f, "a", total = TRUE), c(1, 1, 2, 2, 4))
+
+  expect_error(accumulate_downstream(f, "a", quiet = TRUE),
+    "requires id, toid, a, divergence hydroloom attributes")
+
+  # a node table with the same split, converted with add_toids()
+  n <- data.frame(id = 1:4, fromnode = c(1, 2, 2, 4), tonode = c(2, 4, 4, 5), a = 1)
+
+  expect_equal(accumulate_downstream(n, "a", total = TRUE), c(1, 2, 2, 4))
+
+  expect_error(accumulate_downstream(n, "a", quiet = TRUE),
+    "requires id, toid, a, divergence hydroloom attributes")
+})
+
 test_that("divergences with total", {
   x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
 
