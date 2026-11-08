@@ -8,6 +8,7 @@ Kickoff: dev/milestones/kickoffs/M6b-run-1.md.
 Kickoff: dev/milestones/kickoffs/M6b-run-2.md.
 Kickoff: dev/milestones/kickoffs/M6b-run-3.md.
 Kickoff: dev/milestones/kickoffs/M6b-run-4.md.
+Kickoff: dev/milestones/kickoffs/M6b-run-5.md (units 1 to 3; units 4 and 5 log in M6c.md).
 
 ## Log
 
