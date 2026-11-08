@@ -24,7 +24,7 @@ Return: one row per input row, in input row order, every input column carried, w
 
 | column | type | when |
 | --- | --- | --- |
-| `pf_level_1` to `pf_level_<max_level>`, one per level k | code: the level-k Pfafstetter code, a whole number of k digits, each 1 to 9; R `double`, Python `float64`; missing (R `NA`, Python `NaN`) on a flowline that has no code (Postconditions) | always, every level from 1 to `max_level`, in level order |
+| `pf_level_1` to `pf_level_<max_level>`, one per level k | code: the level-k Pfafstetter code, a whole number of k digits, each 1 to 9; R `double`, Python `float64`, never missing (SPEC I-9; Postconditions) | always, every level from 1 to `max_level`, in level order |
 
 An input column with one of these names is replaced by the computed one; an input `pf_level_<k>` for k greater than `max_level` is carried unchanged. The columns are not vocabulary terms, so the `data.frame` route returns them under these names and every other column under the input's name (`hy_reverse`). Column position is not contract (D-14): R appends the code columns after every input column, the geometry included; Python keeps the input columns in input order, a replaced column in its place, and appends the others in level order. An `hy` input returns its `hy` class in R, as `classify_hy` stamps the result; a `data.frame` input returns with no hydroloom class; Python returns no class and no attribute. A node table is converted to read `toid` (Preconditions), and the `toid` column the conversion builds is not returned (RULES B-2).
 
@@ -40,22 +40,23 @@ Named kernel (K-6, Pfafstetter, DESIGN §4). Its signature binds both languages,
 - `area` `NDArray[np.float64]`, length n: each flowline's `total_da_sqkm`. No value is missing (Preconditions).
 - `id_rank` `NDArray[np.int64]`, length n: the 0-based rank of each flowline's `id` in ascending identifier byte order (D-1), all distinct.
 - `max_level` `int`: the number of levels, at least 1.
-- `codes` `NDArray[np.int64]`, shape (n, `max_level`): `codes[i, k − 1]` is the level-k code of position i, or the sentinel where it has none.
+- `codes` `NDArray[np.int64]`, shape (n, `max_level`): `codes[i, k − 1]` is the level-k code of position i. Every position has a code at every level.
 
-Tie rules of the kernel, binding (Algorithm steps 5 to 9 state the walk in full):
+Tie rules of the kernel, binding (Algorithm steps 5 to 10 state the walk and its fills in full):
 
 - The tributaries chosen to split a unit are its four largest by `area`, descending; among equal areas, the smallest `id_rank` first. Areas are compared exactly, with no tolerance.
-- The chosen tributaries are numbered upstream by the `topo_sort` of the main-river flowline each one enters, ascending; where two or more enter one flowline, by their own `topo_sort`, ascending, then by `id_rank`, ascending. Each key makes the order independent of range order and input row order (D-7).
-- The level-1 main river is the level path of the position with the smallest `topo_sort`. A tie there needs a `topo_sort` that is not the one `add_levelpaths()` returns and is not bound (Edge cases).
+- The chosen tributaries are numbered upstream by the `topo_sort` of the main-river flowline each one enters, ascending; where two or more enter one flowline, by their own `topo_sort`, ascending, then by `id_rank`, ascending. Each key makes the order independent of range order and input row order (D-7). Tributaries entering one flowline join at one confluence, so this order carries no upstream meaning; it is a convention, and the interbasin between them holds no flowline.
+- Each terminal outlet, a position with no downstream position, starts a level-1 unit, and its level path is that unit's main river. The basins are coded independently, so the same codes appear in each.
+- A position the walk does not code takes, at every level, the codes of the first coded position downstream of it. A tributary not chosen at a confluence where chosen tributaries also enter therefore takes the codes of the main-river flowline they all enter, which lies in the interbasin at and below that confluence (digit 2i − 1 for the lowest chosen tributary tᵢ entering it).
 
-Sentinel (K-4): CSR has none; a headwater has an empty range. In `codes`, no code is −1 in Python and 0 in R; no Pfafstetter code is 0 or negative, and the caller turns the sentinel into a missing value above the boundary (K-5). R passes `double` and the R kernel casts; positions are 0-based at the kernel boundary and 1-based inside the R kernel (K-10). The R body today recurses over units with `get_pfaf_9`, holding each unit's flowlines by `id`, and fills the finer and coarser levels in `cleanup_pfaf`; it takes the kernel's shape when the kernel is extracted (K-10).
+Sentinel (K-4): CSR has none; a headwater has an empty range. During the walk, a position not yet coded holds −1 in Python and 0 in R; no Pfafstetter code is 0 or negative. Every position drains to a terminal outlet, so the fill (Algorithm step 10) leaves no sentinel in `codes`. R passes `double` and the R kernel casts; positions are 0-based at the kernel boundary and 1-based inside the R kernel (K-10). The R body today recurses over units with `get_pfaf_9`, holding each unit's flowlines by `id`, and fills the finer and coarser levels in `cleanup_pfaf`, then fills the flowlines the walk does not reach, and assigns each flowline to its terminal's basin, with `fill_downstream`; it takes the kernel's shape when the kernel is extracted (K-10).
 
 ## Preconditions
 
 The input goes through `hy()` (R) or `as_hy` (Python), which raise their own conditions (`id_missing`, `id_toid_pair_repeated`, the identifier and flag checks; Python `no_id_column` on a table with no `id`, where R warns and continues, RULES B-5). The function reads `id`, `toid`, `topo_sort`, `levelpath`, and `total_da_sqkm` (NHDPlus `Hydroseq`, `LevelPathI`, and `TotDASqKM` are aliases); `levelpath_outlet_id` is not read, and the level path outlets are found from `levelpath` and `topo_sort` (Algorithm step 4). `topo_sort` and `levelpath` must be the pair `add_levelpaths()` returns: `topo_sort` increases upstream, and `levelpath` is the `topo_sort` of the level path's outlet. Neither is checked (Edge cases). What runs:
 
 - `hy_topo` and `hy_leveled` (`id` unique with `toid`) carrying `topo_sort` and `levelpath`: read as they stand.
-- `hy_node` (`fromnode`/`tonode`, no `toid`) carrying `topo_sort` and `levelpath`: converted with `add_toids()` (default `return_dendritic = TRUE`), then read as a `hy_topo` (RULES B-3, the code table gives `via: add_toids`). R prints the `hy_node_to_topo()` message first (no key; A-12, Python prints nothing). The conversion raises what `add_toids` raises: without `divergence`, `divergence_required`; with `divergence` missing on some rows, `divergence_missing`; with a divergence that has no main path or more than one, `divergence_coding_invalid`.
+- `hy_node` (`fromnode`/`tonode`, no `toid`) carrying `topo_sort` and `levelpath`: converted with `add_toids()` (default `return_dendritic = TRUE`), then read as a `hy_topo` (RULES B-3, the code table gives `via: add_toids`). A minor path below a divergence loses its upstream connection in the conversion and is read as a tributary where it rejoins (Definition). R prints the `hy_node_to_topo()` message first (no key; A-12, Python prints nothing). The conversion raises what `add_toids` raises: without `divergence`, `divergence_required`; with `divergence` missing on some rows, `divergence_missing`; with a divergence that has no main path or more than one, `divergence_coding_invalid`.
 
 What is raised, each in both languages; which comes first on an input with two of these problems does not bind:
 
@@ -72,9 +73,9 @@ Roxygen: determines Pfafstetter codes for a dendritic network. Topo_sort and lev
 
 The Pfafstetter system codes a drainage basin by splitting it into nine units along its main river: the drainage basins of the four tributaries with the largest drainage area, numbered 2, 4, 6, and 8 from the mouth upstream, and the five interbasins of the main river between and around them, numbered 1, 3, 5, 7, and 9, with 1 at the mouth and 9 at the head (Verdin and Verdin 1999, after Pfafstetter 1989). Each unit is split the same way along its own main river, so each level adds one digit, and the code of a unit begins with the code of the unit that contains it. An even final digit marks a tributary basin and an odd one an interbasin, so the codes tell upstream from downstream without the network.
 
-The function codes flowlines rather than areas. The main river of the whole network is the level path of its outlet, the flowline with the smallest `topo_sort`; the main river of a tributary basin is the level path of the tributary; the main river of an interbasin is its stretch of the main river it lies on. A tributary of a unit is a flowline that enters its main river from another level path, and its drainage area is the `total_da_sqkm` of that flowline, the tributary's outlet. A level-k code is given to the flowlines of each level-k unit's main river and to every flowline of a tributary's level path when that tributary is a basin at level k; a flowline coded first at a finer level takes the codes of the units that contain it at the coarser levels. A unit with no tributary is not split: its flowlines carry digit 1 at each finer level, as interbasin 1 of a unit with nothing else in it. A tributary already a basin at a coarser level is not a tributary of a finer unit, though it enters that unit's main river: its outlet belongs to the basin it heads.
+The function codes flowlines rather than areas. Each terminal outlet, a flowline with no downstream flowline in the table, heads a basin coded on its own: the basin's main river is the outlet's level path, so every outlet has codes 1, 11, and so on, and the same codes appear in each basin. A code is relative to its terminal and names a unit only together with it. The main river of a tributary basin is the level path of the tributary; the main river of an interbasin is its stretch of the main river it lies on. A tributary of a unit is a flowline that enters its main river from another level path, and its drainage area is the `total_da_sqkm` of that flowline, the tributary's outlet. A minor path below a divergence that a node table's conversion with `add_toids()` cuts from its upstream flowline is such a tributary where it rejoins, ranked by its `total_da_sqkm` as given, however the fabric shared drainage area across the split; like the drainage area, its rank is comparable only within the fabric that produced it. A level-k code is given to the flowlines of each level-k unit's main river and to every flowline of a tributary's level path when that tributary is a basin at level k; a flowline coded first at a finer level takes the codes of the units that contain it at the coarser levels. A unit with no tributary is not split: its flowlines carry digit 1 at each finer level, as interbasin 1 of a unit with nothing else in it. A tributary already a basin at a coarser level is not a tributary of a finer unit, though it enters that unit's main river: its outlet belongs to the basin it heads.
 
-Two things follow from coding flowlines. A flowline on a tributary that is a basin at no level up to `max_level` has no code at any level, where the areal Pfafstetter system would give it the code of the interbasin it drains to; on New Hope with `max_level = 4`, 212 of 746 flowlines have none. Only the network that drains to the flowline with the smallest `topo_sort` is coded; a flowline of another network, one with a terminal outlet of its own, has no code. Where a unit has fewer than four tributaries, the interbasin above the last of them takes the next odd digit (3, 5, or 7) and the larger digits are unused; where two tributaries enter one flowline, the interbasin between them holds no flowline. No source in hand states either rule for the flowline form (Citations needed in the unit's review file).
+A flowline on a tributary that is a basin at no level up to `max_level` is reached by no unit's main river. It takes, at every level, the codes of the first coded flowline downstream of it, which lies on the main river of the interbasin it drains to, as the areal Pfafstetter system gives the land of a small tributary the code of the interbasin that holds it (SPEC I-9, RULES B-1). Every flowline therefore has a code at every level, and its level-k code does not depend on `max_level`. A tributary not chosen at a confluence where a chosen tributary also enters takes the code of the flowline they enter, the interbasin at and below the confluence. Where a unit has fewer than four tributaries, the interbasin above the last of them takes the next odd digit (3, 5, or 7) and the larger digits are unused; where two tributaries enter one flowline, the interbasin between them holds no flowline. No source in hand states either rule for the flowline form (Citations needed in the unit's review file).
 
 ## Algorithm
 
@@ -82,7 +83,7 @@ Two things follow from coding flowlines. A flowline on a tributary that is a bas
 2. Checks: `max_level`, then the `total_da_sqkm` column, then missing values in `topo_sort`, `levelpath`, and `total_da_sqkm`, in that column order (Preconditions). Input columns `pf_level_1` to `pf_level_<max_level>` are dropped.
 3. Zero rows: return the input with the code columns added, typed, no rows (I-11).
 4. Above the boundary: dense positions, the upstream CSR (K-2; the R body today joins on `toid` instead), `outlet` (for each `levelpath` value, the position of its smallest `topo_sort`), and the byte-order rank of each `id` (D-1; R the decimal string of an `integer` `id`, so `"10"` precedes `"9"`).
-5. Kernel, below the boundary (K-1, K-5): `pfafstetter` (Signature). A unit is a code c (0 before level 1) and a main river M(c), a set of positions on one level path. The level-1 unit is c = 0 with M the positions whose `outlet` is the outlet of the start, the position with the smallest `topo_sort`. The excluded set E starts empty.
+5. Kernel, below the boundary (K-1, K-5): `pfafstetter` (Signature). A unit is a code c (0 before level 1) and a main river M(c), a set of positions on one level path. Each terminal outlet o, a position with no downstream position, starts a level-1 unit c = 0 of its own, with M the positions whose `outlet` is o; steps 6 to 9 run for each such unit, and E, the excluded set, starts empty for each.
 6. Tributaries of a unit at level k = (digits of c) + 1: the positions j outside E with a downstream position d(j) in M(c) and `outlet[j] != outlet[d(j)]`, so each j is the outlet of its level path. Choose the four with the largest `area`, smallest `id_rank` first among equal areas, or all of them where there are fewer. Number the chosen t₁ to t_m (m ≤ 4) by (`topo_sort[d(t)]`, `topo_sort[t]`, `id_rank[t]`), ascending. Let bᵢ = `topo_sort[d(tᵢ)]`.
 7. Children of the unit, each a unit of level k with code 10c + digit:
    - digit 2i, for i = 1 to m: M is the positions whose `outlet` is tᵢ, the tributary's level path;
@@ -91,36 +92,39 @@ Two things follow from coding flowlines. A flowline on a tributary that is a bas
 
    A child with no position is not a unit and no flowline carries its code. Each position of a child's M takes the child's code at level k. For the children of this unit, E gains the positions of the basins (digits 2, 4, 6, 8).
 8. Recurse: each child is split by steps 6 and 7 while its level is below `max_level`, except the child of a unit with m = 0, which is not split: its positions take digit 1 at each finer level up to `max_level`, so 10c + 1, then 100c + 11, and so on.
-9. Fill, after the walk: a position first coded at level k (a member of a basin child) takes ⌊code / 10ʲ⌋ at level k − j, for j = 1 to k − 1. A position coded at no level has the sentinel at every level.
-10. Above the boundary: the sentinel becomes R `NA` or Python `NaN`; the codes are R `double`, Python `float64`, joined to the input rows by position, in input row order.
+9. Fill the coarser levels, after the walk: a position first coded at level k (a member of a basin child) takes ⌊code / 10ʲ⌋ at level k − j, for j = 1 to k − 1. A position the walk codes now has a code at every level.
+10. Fill from downstream: a position with no code takes, at every level, the codes of its downstream position, taken after that position is filled, so the codes of the first coded position downstream. In ascending `topo_sort`, downstream before upstream, one pass fills every position, since every position drains to a terminal outlet, coded in step 5. An unchosen tributary at a confluence that chosen tributaries share takes the codes of the main-river flowline they enter (Signature tie rules).
+11. Above the boundary: the codes are R `double`, Python `float64`, joined to the input rows by position, in input row order.
 
-Binding: the tie rules of step 6 (D-1, D-7), the children of step 7, the exclusion of step 7, the unsplit unit of step 8, and the fill of step 9. Step order does not bind beyond what the Preconditions state; the walk may run depth-first, as R recurses, or level by level. Nothing depends on randomness or scheduling. In R, `status = TRUE` prints a message at some unit codes; it changes nothing returned.
+Binding: the tie rules of step 6 (D-1, D-7), one level-1 unit per terminal outlet (step 5), the children of step 7, the exclusion of step 7, the unsplit unit of step 8, and the fills of steps 9 and 10. Step order does not bind beyond what the Preconditions state; the walk may run depth-first, as R recurses, or level by level, and the basins in any order. Nothing depends on randomness or scheduling. In R, `status = TRUE` prints a message at some unit codes; it changes nothing returned.
 
 ## Postconditions
 
 - One row per input row, in input row order (D-14); every input column is carried unchanged, apart from a replaced `pf_level_<k>`, and a `hy_node` input is returned without a `toid` column.
 - The columns `pf_level_1` to `pf_level_<max_level>` are present, R `double`, Python `float64`.
-- A flowline has a code at every level from 1 to `max_level` or at none.
+- A flowline has a code at every level from 1 to `max_level` (SPEC I-9).
 - A level-k code is a whole number of k digits, each 1 to 9, and `pf_level_<k − 1>` equals ⌊`pf_level_<k>` / 10⌋.
-- The flowline with the smallest `topo_sort` has codes 1, 11, 111, and so on.
-- A flowline whose path downstream, following `toid`, does not reach the flowline with the smallest `topo_sort` has no code.
+- Every terminal outlet, a flowline whose `toid` is no `id` in the table (I-4), has codes 1, 11, 111, and so on; a flowline's codes are those of the basin of the terminal its path downstream, following `toid`, reaches.
+- A flowline on no unit's main river and no chosen tributary's level path has the codes of the first flowline downstream of it that is on one.
 - For a code c at level k − 1 split at level k, the outlets of the level paths coded 10c + 2, 10c + 4, 10c + 6, and 10c + 8, where present, are in that order upstream along the main river of c, and no other tributary of that main river, one that is not a basin at a coarser level, has a larger `total_da_sqkm` than the smallest of them.
 - D-7: for a row-permuted input, the codes of every flowline are equal.
 - Zero-row input returns zero rows, with the code columns present and typed (I-11).
 
 ## Complexity
 
-O(n · L + n log n) time and O(n · L + m) space for n flowlines, m connections, and L = `max_level`: each level codes each flowline at most once, the tributary choice and ordering are sorts over the tributaries of each unit, and the codes are an n by L array.
+O(n · L + n log n) time and O(n · L + m) space for n flowlines, m connections, and L = `max_level`: each level codes each flowline at most once, the tributary choice and ordering are sorts over the tributaries of each unit, the fill from downstream copies each uncoded flowline's L codes once, and the codes are an n by L array.
 
 ## Edge cases
 
 - One flowline: codes 1 and 11 at `max_level = 2` (`add_pfafstetter_single_flowline`, S-6, through `add_levelpaths`).
-- No connections (all terminals): the flowline with the smallest `topo_sort` has 1 and 11; the four others, each its own network, have none (`add_pfafstetter_all_terminals`, S-6).
-- A main river with no tributary: one unit, 1 and then 11 on every flowline (`add_pfafstetter_no_tributary`); an input `pf_level_1` is replaced.
+- No connections (all terminals): every flowline is its own basin, codes 1 and 11 (`add_pfafstetter_all_terminals`, S-6).
+- Two networks, each with its terminal outlet: each basin coded on its own, so 1 and 11 are both 1, 11, and 4 and 14 both 2, 21 (`add_pfafstetter_two_basins`).
+- A main river with no tributary: one unit, 1 and then 11 on every flowline (`add_pfafstetter_no_tributary`); an input `pf_level_1` is replaced, and an input `pf_level_3` with `max_level = 2` is carried unchanged.
+- A divergence on a node table: the minor path 5, cut from its upstream flowline by `add_toids()`, enters 2 as a tributary, ranked by its `total_da_sqkm` as given (16) among the four that split the main river, basin 4, ahead of the smaller 10; the result has no `toid` column (`add_pfafstetter_divergence`, whose layer holds every returned column).
 - A tie for the fourth largest tributary: the `id` first in byte order is the basin, `"10"` over `"9"`, whatever the row order (`add_pfafstetter_area_tie`, `_shuffled`; D-1, D-7).
 - Two tributaries entering one flowline: numbered by their own `topo_sort`, 9 (`topo_sort` 4) before 10 (5), though `"10"` comes first in byte order; the interbasin between them holds no flowline (`add_pfafstetter_confluence_tie`, `_shuffled`; D-7).
 - A tributary already a basin at a coarser level entering the top flowline of a finer interbasin: not a tributary of it (`add_pfafstetter_ancestor_tributary`).
-- `max_level = 1`: one column; flowlines on tributaries that are not basins at level 1 have no code (`add_pfafstetter_worked_example_level_1`).
+- `max_level = 1`: one column; 13 and 21, on tributaries that are not basins at level 1, take the codes of the flowlines they enter, 2 from 11 and 3 from 3, the codes they have at level 1 with `max_level = 2` (`add_pfafstetter_worked_example_level_1`).
 - Missing drainage area: stop naming the flowline (`add_pfafstetter_missing_area`, `pfafstetter_value_missing`, S-6). No `total_da_sqkm` column: stop (`add_pfafstetter_no_drainage_area`, `drainage_area_required`).
 - No `levelpath`: stop with `needs_leveled` on an edge list, a node table, and a flownetwork (`add_pfafstetter_needs_leveled`, `_node`, `_flownetwork`).
 - `max_level = 0`: stop (`add_pfafstetter_max_level_zero`, `max_level_invalid`).
@@ -130,7 +134,7 @@ O(n · L + n log n) time and O(n · L + m) space for n flowlines, m connections,
 - Zero-length line: geometry is not read; carried through.
 - Empty name: names are not read.
 - Zero rows: zero rows, typed (`add_pfafstetter_zero_rows`, I-11).
-- A real network: New Hope as read, a node table in NHDPlus names (`Hydroseq`, `LevelPathI`, `TotDASqKM`), converted with `add_toids()`, `max_level = 4`; 212 of its 746 flowlines have no code (`add_pfafstetter_new_hope`, and `_shuffled` for D-7).
+- A real network: New Hope as read, a node table in NHDPlus names (`Hydroseq`, `LevelPathI`, `TotDASqKM`), converted with `add_toids()`, `max_level = 4`; every one of its 746 flowlines has a code at every level, 212 of them by the fill from downstream (`add_pfafstetter_new_hope`, and `_shuffled` for D-7).
 
 ## Remedies
 
@@ -139,10 +143,10 @@ O(n · L + n log n) time and O(n · L + m) space for n flowlines, m connections,
 | no `topo_sort` or `levelpath`, a `hy` table, or a flownetwork | The function follows each flowline's levelpath, the identifier of the main river it lies on, and the network has no levelpath, or is not one downstream flowline per flowline. | all | add_levelpaths(), after add_toids() where the network has no toid, then call again. | `needs_leveled` |
 | `max_level` not a whole number of at least 1 | The function adds one code column per level, so the number of levels must be 1 or more. | none | Pass max_level = 1 or more, then call again. | `max_level_invalid` |
 | no `total_da_sqkm` column | Each main river is split at its four largest tributaries by total drainage area, and the network has no total drainage area. | all | Add total_da_sqkm, or compute it with accumulate_downstream(), then call again. | `drainage_area_required` |
-| missing value in `topo_sort`, `levelpath`, or `total_da_sqkm` | The column has no value on one or more flowlines; every flowline needs all three. | the flowlines with no value, by id | Give each listed flowline a value, then call again. | `pfafstetter_value_missing` |
+| missing value in `topo_sort`, `levelpath`, or `total_da_sqkm` | The named column, the first of `topo_sort`, `levelpath`, and `total_da_sqkm` with a missing value, has no value on the flowlines listed by `id`; every flowline needs a value in all three columns. | the flowlines with no value in the named column, by id | Give each listed flowline a value in the named column, then call again. | `pfafstetter_value_missing` |
 | repeated (`id`, `toid`) pair | Two or more rows give one flowline the same downstream flowline. | the rows that repeat an (id, toid) pair, by id | Drop the repeated rows, keeping the one that is correct, before as_hy(). | `id_toid_pair_repeated` |
 
-`max_level_invalid`, `drainage_area_required`, and `pfafstetter_value_missing` were drafted in M6b run 5 unit 4 and wait for the M6 read of `remedies.json` (RULES P-4); `raised_by` lists only `add_pfafstetter`. `weight_missing` was not reused, since its text speaks of the weight that decides a confluence in `add_levelpaths()`. `needs_leveled` gains `add_pfafstetter` in `raised_by`, its text reused; for the read, its R text says "requires hy_leveled", where a `hy_topo` with `topo_sort` and `levelpath` runs, and its fix does not say that a flownetwork goes through `add_levelpaths()`. The `hy_node` conversion's stops belong to `add_toids`.
+`max_level_invalid`, `drainage_area_required`, and `pfafstetter_value_missing` were drafted in M6b run 5 unit 4 and wait for the M6 read of `remedies.json` (RULES P-4); `pfafstetter_value_missing` was redrafted in the fix round (hydro H-05) to name the column and list the flowlines by `id` in its first sentence; `raised_by` lists only `add_pfafstetter`. `weight_missing` was not reused, since its text speaks of the weight that decides a confluence in `add_levelpaths()`. `needs_leveled` gains `add_pfafstetter` in `raised_by`, its text reused; for the read, its R text says "requires hy_leveled", where a `hy_topo` with `topo_sort` and `levelpath` runs, and its fix does not say that a flownetwork goes through `add_levelpaths()`. The `hy_node` conversion's stops belong to `add_toids`.
 
 ## References
 
@@ -181,7 +185,7 @@ Fixture `fixtures/add_pfafstetter_worked_example.gpkg`, aspatial, INTEGER `id`, 
 | `pf_level_1` | 1 | 1 | 3 | 3 | 5 | 7 | 9 | 2 | 2 | 2 | 3 | 4 | 6 | 8 |
 | `pf_level_2` | 11 | 11 | 31 | 33 | 51 | 71 | 91 | 21 | 23 | 22 | 32 | 41 | 61 | 81 |
 
-With `max_level = 1` (`add_pfafstetter_worked_example_level_1`), 13 and 21 have no code: neither is a basin at level 1.
+With `max_level = 1` (`add_pfafstetter_worked_example_level_1`), 13 and 21, basins at no level, take the codes of the flowlines they enter: 13 is 2, from 11, and 21 is 3, from 3.
 
 ## Changes
 
@@ -196,4 +200,5 @@ With `max_level = 1` (`add_pfafstetter_worked_example_level_1`), 13 and 21 have 
   - RULES B-3 (a code table with `via: add_toids` converts a node table): a node table with `topo_sort` and `levelpath` is converted with `add_toids()`, the codes joined back without `toid`, where R 1.3.0 stopped.
   - RULES B-4: an input `pf_level_<k>` column the call computes is replaced, where R 1.3.0 returned `.x`/`.y` columns.
   - A-4, BACKLOG M6 code-table row (D3-33, D3-70; hy_capabilities H-08): the `hy_capabilities()` row reads `hy_topo` with `topo_sort`, `levelpath`, and `total_da_sqkm`, via `hy_node: add_toids`, where R 1.3.0 listed `hy_leveled` with no columns and reported the function available without a drainage area.
-  - Captured, not changed: flowlines on tributaries that are basins at no level up to `max_level`, and flowlines of networks other than the one draining to the smallest `topo_sort`, have no code, though SPEC I-9 has a computed integer attribute never missing on a returned row (an item for the unit's review file); codes are R `double`.
+  - SPEC I-9, RULES B-1 (fix round, hydro H-01, H-02): every flowline has a code at every level. A flowline on a tributary that is a basin at no level up to `max_level` takes the codes of the first coded flowline downstream, and each terminal outlet's basin is coded on its own. R 1.3.0 left both without a code, 212 of 746 New Hope flowlines at `max_level = 4`, and coded only the network draining to the smallest `topo_sort`.
+  - Codes are R `double` and Python `float64`, never missing; I-9 names a 32-bit integer, which a code of ten or more digits exceeds (an item for the unit's review file).
