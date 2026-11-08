@@ -42,8 +42,8 @@
 #' recombines with the non-duplicated part. In this tracking, both nested
 #' diversions and diversions that have two or more flow splits in one place
 #' are supported. For this algorithm to work, it is critical that the supplied
-#' data be a directed acyclic graph. Where flow splits and `total` is `FALSE`,
-#' the data must have a divergence
+#' data be a directed acyclic graph. Where flow splits, dendritic and
+#' divergence apportioned routing need a divergence
 #' attribute where 0 indicates no diversion, 1 indicates the main catchment downstream
 #' of a diversion and 2 indicates a secondary (one or more) downstream of a
 #' diversion.
