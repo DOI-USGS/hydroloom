@@ -759,7 +759,7 @@
     },
     "distance_invalid": {
       "kind": "error",
-      "message": "distance must be one number, 0 or more: the river distance in km to navigate from the start. Pass one distance, or none for no limit, then call again.",
+      "message": "distance must be one number, 0 or more: the distance in km, along pathlength_km, to navigate from the start. Pass one distance, or none for no limit, then call again.",
       "placeholders": {},
       "condition": "distance is not one number of 0 or more, after any unit conversion to km: it is missing, negative, not a number, or more than one value.",
       "rows": "none",
@@ -767,7 +767,7 @@
       "raised_by": ["navigate_hydro_network"],
       "languages": ["r", "python"],
       "r_text": [
-        "distance must be one number, 0 or more: the river distance in km to navigate from the start. Pass one distance, or none for no limit, then call again."
+        "distance must be one number, 0 or more: the distance in km, along pathlength_km, to navigate from the start. Pass one distance, or none for no limit, then call again."
       ],
       "python_class": "HydroloomError"
     },

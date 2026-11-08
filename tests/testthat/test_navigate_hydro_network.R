@@ -60,19 +60,19 @@ test_that("get_DM works upstream of diversion", {
 })
 
 test_that("get_DM with distance 0 returns 1 comid", {
-  result <- navigate_hydro_network(x, 11688810, "DM", distance = 0)
+  result <- navigate_hydro_network(x, 11688810, "DM", distance = units::set_units(0, "km"))
   expect_equal(length(result), 1)
 })
 
 test_that("get_DM with distance 2 returns specific COMIDs", {
-  result <- navigate_hydro_network(x, 11688810, "DM", distance = 2)
+  result <- navigate_hydro_network(x, 11688810, "DM", distance = units::set_units(2, "km"))
   expect_equal(length(result), 3)
   expect_true(all(c(11688810, 11688826, 11688884) %in% result))
 
 })
 
 test_that("get_DM with distance big returns specific same as no distance", {
-  result <- navigate_hydro_network(x, 11688810, "DM", distance = 999)
+  result <- navigate_hydro_network(x, 11688810, "DM", distance = units::set_units(999, "km"))
   result2 <- navigate_hydro_network(x, 11688810, "DM")
   expect_equal(result, result2)
 })
@@ -95,12 +95,12 @@ test_that("get_UM works long", {
 })
 
 test_that("get_UM returns 1 for distance 0", {
-  result <- navigate_hydro_network(x, 11690570, "UM", distance = 0)
+  result <- navigate_hydro_network(x, 11690570, "UM", distance = units::set_units(0, "km"))
   expect_equal(length(result), 1)
 })
 
 test_that("get_UM returns a certain length for given distance", {
-  result <- navigate_hydro_network(x, 11690570, "UM", distance = 10)
+  result <- navigate_hydro_network(x, 11690570, "UM", distance = units::set_units(10, "km"))
   expect_equal(length(result), 12)
 })
 
@@ -117,15 +117,18 @@ test_that("get_UT works", {
 })
 
 test_that("get_UT works with distance", {
-  result <- navigate_hydro_network(x, 11689276, "UT", distance = 0)
+  result <- navigate_hydro_network(x, 11689276, "UT", distance = units::set_units(0, "km"))
   expect_equal(result, 11689276)
-  result <- navigate_hydro_network(x, 11689276, "UT", distance = 3)
-  expect_equal(length(result), 6)
+  # The stop is the start's pathlength_km plus distance, and minor
+  # connections are followed within it, as the NLDI does; R 1.3.0 subtracted
+  # the start's length_km and gave 6 here and 3 below.
+  result <- navigate_hydro_network(x, 11689276, "UT", distance = units::set_units(3, "km"))
+  expect_equal(length(result), 13)
 })
 
 test_that("get_UT works with distance specific", {
-  result <- navigate_hydro_network(x, 11687180, "UT", distance = 2)
-  expect_equal(length(result), 3)
+  result <- navigate_hydro_network(x, 11687180, "UT", distance = units::set_units(2, "km"))
+  expect_equal(length(result), 4)
 })
 
 test_that("get_UT returns diverted paths.", {
@@ -158,15 +161,15 @@ test_that("get_DD works upstream of diversion", {
 })
 
 test_that("get_DD with distance 0.2 returns 3", {
-  result <- navigate_hydro_network(x, 11688810, "DD", distance = 0.5)
+  result <- navigate_hydro_network(x, 11688810, "DD", distance = units::set_units(0.5, "km"))
   expect_equal(length(result), 3)
 
-  result <- navigate_hydro_network(x, 11688810, "DD", distance = 0.1)
+  result <- navigate_hydro_network(x, 11688810, "DD", distance = units::set_units(0.1, "km"))
   expect_equal(length(result), 1)
 })
 
 test_that("get_DD with distance 2 returns 4 specific", {
-  result <- navigate_hydro_network(x, 11688810, "DD", distance = 2)
+  result <- navigate_hydro_network(x, 11688810, "DD", distance = units::set_units(2, "km"))
   expect_equal(length(result), 4)
   expect_true(all(c(11688810, 11688826, 11688828, 11688884) %in% result))
 })

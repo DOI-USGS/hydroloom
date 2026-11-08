@@ -363,7 +363,7 @@ Changes to behavior:
   start shorter than the distance came back as given. It stops on a start
   that is not an `id` in the network, where it returned an empty vector, on
   more than one start or mode, where it raised an internal error, and on a
-  missing value in a column the mode reads, naming the column and the
+  missing value in a column the mode reads, listing the column and the
   flowlines by `id`. Error text comes from the shared remedies catalog.
 - `navigate_hydro_network()` takes `distance` as km: a bare number warns
   (class `hydroloom_units_assumed_warning`), and a units object is
@@ -376,12 +376,16 @@ Changes to behavior:
   go on below a flowline only where its downstream end lies within the
   distance, and a flowline whose upstream end lies at the distance is
   included in `DD` as in `DM`.
-- `navigate_hydro_network()` with mode `UT` and a distance adds no
-  flowline through a minor connection, where it added flowlines beyond the
-  distance and measured the distance again from each.
+- `navigate_hydro_network()` with mode `UM` or `UT` and a distance
+  measures from the start's downstream end, as the NLDI does, so the
+  flowline the distance ends in is included, as documented; it subtracted
+  the start's length from the distance. With mode `UT` and a distance, it
+  follows minor connections within the distance and goes no farther than
+  the distance, where it added through a minor connection only flowlines
+  beyond the distance and measured the distance again from each.
 - `navigate_hydro_network()` stops with the `add_levelpaths()` guidance on
   a flownetwork, where it recursed until R stopped; it runs on any table
-  with one row per `id`, `topo_sort`, and `levelpath`, and names the
+  with one row per `id`, `topo_sort`, and `levelpath`, and lists the
   other columns a mode needs when they are absent. `hy_capabilities()`
   reports it available on such a table, a node table included, and not on
   one without `levelpath`. Called with `mode` alone, it lists the columns

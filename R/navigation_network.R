@@ -57,10 +57,8 @@ get_start_row <- function(x, id) {
 #' a diversion and is the minor path downstream of that diversion, it will be
 #' included. This can have a very large impact when a diversion between two
 #' large river systems. To strictly follow the dendritic network, set the
-#' "dn_minor_topo_sort" attribute to all 0 in x. With a distance, no such
-#' tributary is added, since the distance is measured along `pathlength_km`,
-#' which follows the main path. In Python, UT navigation requires
-#' `dn_minor_topo_sort`.
+#' "dn_minor_topo_sort" attribute to all 0 in x. In Python, UT navigation
+#' requires `dn_minor_topo_sort`.
 #'
 #' @returns vector of identifiers found along navigation, each once, in input
 #' row order.
@@ -249,9 +247,9 @@ navigation_distance <- function(distance) {
 check_navigation_distance <- function(distance) {
 
   if (!is.numeric(distance) || length(distance) != 1 || is.na(distance) || distance < 0)
-    stop("distance must be one number, 0 or more: the river distance in km to ",
-      "navigate from the start. Pass one distance, or none for no limit, then ",
-      "call again.", call. = FALSE)
+    stop("distance must be one number, 0 or more: the distance in km, along ",
+      "pathlength_km, to navigate from the start. Pass one distance, or none ",
+      "for no limit, then call again.", call. = FALSE)
 }
 
 # Text of remedies.json key navigation_columns_required (A-10): the columns
@@ -302,24 +300,14 @@ get_UT <- function(x, id, distance) {
 
   if (!is.null(distance)) {
     if (distance < start_row$length_km) return(id)
+
+    return(get_UT_distance(x, id,
+      start_row$pathlength_km + distance))
   }
 
   all <- private_get_UT(x, id)
 
-  if (!is.null(distance)) {
-    stop_pathlength_km <- start_row$pathlength_km -
-      start_row$length_km +
-      distance
-
-    x <- filter(x, .data$id %in% all)
-
-    all <- filter(x, .data$pathlength_km <= stop_pathlength_km)$id
-  }
-
-  # A distance is measured along pathlength_km, which follows main
-  # connections, so a distance-limited walk adds no flowline through a minor
-  # connection (navigate_hydro_network.md Definition).
-  if (is.null(distance) && dn_minor_topo_sort %in% names(x)) {
+  if (dn_minor_topo_sort %in% names(x)) {
     incoming_div <- filter(x, !id %in% all &
       dn_minor_topo_sort %in% x$topo_sort[x$id %in% all])
 
@@ -330,6 +318,36 @@ get_UT <- function(x, id, distance) {
 
   all
 
+}
+
+# With a distance, UT walks up the main and minor connections from the start
+# and reaches a flowline only where its pathlength_km is at or below the stop,
+# the start's pathlength_km plus distance, and the flowline it drains to is
+# reached, as the NLDI does (navigate_hydro_network.md Definition).
+get_UT_distance <- function(x, id, stop_pathlength_km) {
+
+  near <- filter(x, .data$pathlength_km <= stop_pathlength_km)
+
+  minor <- if (dn_minor_topo_sort %in% names(near)) {
+    near$dn_minor_topo_sort
+  } else {
+    rep(0, nrow(near))
+  }
+
+  found <- id
+
+  repeat {
+    ts <- x$topo_sort[x$id %in% found]
+
+    add <- near$id[!near$id %in% found &
+      (near$dn_topo_sort %in% ts | (minor != 0 & minor %in% ts))]
+
+    if (length(add) == 0) break
+
+    found <- c(found, add)
+  }
+
+  found
 }
 
 private_get_UT <- function(x, id) {
@@ -376,7 +394,10 @@ get_UM <- function(x, id, distance = NULL) {
       }
     }
 
-    stop_pathlength_km <- main$pathlength_km - main$length_km + distance
+    # A flowline is reached when its downstream end lies within distance of
+    # the start's downstream end, so the first flowline the distance ends in
+    # is included (navigate_hydro_network.md Definition; the NLDI rule).
+    stop_pathlength_km <- main$pathlength_km + distance
 
     main_us <- filter(main_us, .data$pathlength_km <= stop_pathlength_km)
 
