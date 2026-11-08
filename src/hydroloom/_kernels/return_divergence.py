@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-from hydroloom._kernels import csr
+from hydroloom._kernels.divergence import _flowlines_at, _node_count
 
 __all__ = ["return_flags"]
 
@@ -61,14 +61,9 @@ def return_flags(
 
     first = np.asarray(fromnode, dtype=np.int64)
     last = np.asarray(tonode, dtype=np.int64)
-    m = max(int(np.max(first)), int(np.max(last))) + 1
+    m = _node_count(first, last)
 
-    # Flowlines starting at each node, in position order (D-3); a missing
-    # node (-1) joins none.
-    held = np.flatnonzero(first >= 0).astype(np.int64)
-    pointer, members, _ = csr.from_edges(
-        first[held], held, m, np.zeros(n, dtype=np.int64)
-    )
+    pointer, members = _flowlines_at(first, m)
     ptr: list[int] = pointer.tolist()
     starting: list[int] = members.tolist()
     ends: list[int] = last.tolist()
