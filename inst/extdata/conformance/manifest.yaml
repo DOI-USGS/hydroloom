@@ -129,5 +129,11 @@ functions:
   accumulate_downstream:
     requires: algorithms/accumulate_downstream.md#requires
     returns: frame
+  # The identifiers the walk reaches, each once, in input row order (D-14),
+  # stored as one TEXT id column, the get_bridge_flowlines shape (RULES B-4).
+  navigate_hydro_network:
+    requires: algorithms/navigate_hydro_network.md#requires
+    returns: frame
+    key: [id]
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

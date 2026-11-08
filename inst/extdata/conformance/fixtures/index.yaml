@@ -3861,6 +3861,208 @@ fixtures:
   rules:
   - S-6
   bytes: 73728
+- file: navigate_hydro_network_attributes_only.gpkg
+  source: navigate_hydro_network_worked_example without toid
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'a table with the navigation attributes and no toid or fromnode/tonode:
+    the plain hy representation runs'
+  rules: []
+  bytes: 73728
+- file: navigate_hydro_network_flownetwork.gpkg
+  source: navigate_hydro_network_worked_example with a second row for 5, toid 9
+  rows: 14
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'a flownetwork carrying the navigation attributes: raises needs_leveled'
+  rules:
+  - I-6
+  bytes: 73728
+- file: navigate_hydro_network_missing_dn_topo_sort.gpkg
+  source: navigate_hydro_network_worked_example with no dn_topo_sort on 9
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'S-6 a missing dn_topo_sort on a flowline the DM walk from 5 does not
+    reach: raises naming 9'
+  rules:
+  - S-6
+  bytes: 73728
+- file: navigate_hydro_network_missing_pathlength.gpkg
+  source: navigate_hydro_network_worked_example with no pathlength_km on 15
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'S-6 a missing pathlength_km: read only with a distance, where it raises
+    naming 15'
+  rules:
+  - S-6
+  bytes: 73728
+- file: navigate_hydro_network_no_levelpath.gpkg
+  source: navigate_hydro_network_worked_example with id, toid, topo_sort, and length_km
+    only
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - length_km
+  exercises: 'no levelpath: raises needs_leveled'
+  rules: []
+  bytes: 73728
+- file: navigate_hydro_network_no_minor.gpkg
+  source: navigate_hydro_network_worked_example without dn_minor_topo_sort
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - length_km
+  - pathlength_km
+  exercises: 'no dn_minor_topo_sort: UT follows main connections only in R, with a
+    warning; Python and DD stop'
+  rules: []
+  bytes: 73728
+- file: navigate_hydro_network_node.gpkg
+  source: navigate_hydro_network_worked_example with fromnode, tonode, and divergence
+    in place of toid
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a node table carrying the navigation attributes: read as it stands,
+    no conversion'
+  rules: []
+  bytes: 73728
+- file: navigate_hydro_network_single_flowline.gpkg
+  source: synthetic
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'S-6 single-row network: every mode returns the one flowline'
+  rules:
+  - S-6
+  bytes: 73728
+- file: navigate_hydro_network_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/navigate_hydro_network.md
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'two networks: a main river with a tributary, a minor path that rejoins
+    it, and a second network whose minor path joins the first; every mode, with and
+    without distance'
+  rules:
+  - D-6
+  - D-14
+  - G-3
+  bytes: 73728
+- file: navigate_hydro_network_worked_example_shuffled.gpkg
+  source: navigate_hydro_network_worked_example with its rows reversed
+  rows: 13
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'the same network in another row order: the same identifiers, in the
+    new input order'
+  rules:
+  - D-7
+  - D-14
+  bytes: 73728
+- file: navigate_hydro_network_zero_rows.gpkg
+  source: synthetic
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - toid
+  - topo_sort
+  - levelpath
+  - dn_topo_sort
+  - dn_levelpath
+  - dn_minor_topo_sort
+  - length_km
+  - pathlength_km
+  exercises: 'I-11 zero rows: no start is in the network, so every start raises'
+  rules:
+  - I-11
+  bytes: 73728
 - file: network.gpkg
   source: tests/testthat/data/network.rds
   rows: 707

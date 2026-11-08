@@ -1,0 +1,612 @@
+# hydroloom conformance cases for navigate_hydro_network (SPEC S-4); one file
+# per function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The layer is one TEXT id column, the identifiers
+# the walk reaches in input row order (algorithms/navigate_hydro_network.md
+# Signature). A bare distance warns (G-3); layer cases do not assert it.
+cases:
+  # navigate_hydro_network ----------------------------------------------------
+
+  # UM from 3: the main river from 3 up to its headwater
+  - id: navigate_hydro_network_um
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: UM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # UM from the headwater 5: 5 alone
+  - id: navigate_hydro_network_um_headwater
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: UM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # UT from 3: 3 to 5 and the tributary 7, 8
+  - id: navigate_hydro_network_ut
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # UT from 2: 14 joins 2; 12 reaches 14 through its minor connection, so
+  # 12 and 15 above it are upstream; 13 below 12 is not
+  - id: navigate_hydro_network_ut_minor
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "2", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # UT from the outlet 1: all of the first network, 12 and 15, not 13
+  - id: navigate_hydro_network_ut_outlet
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "1", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # DM from 7: level path 8, then level path 1 from 3
+  - id: navigate_hydro_network_dm
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "7", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # DM from 15: 12 divides; DM follows its main path to 13 and leaves the
+  # minor path 14
+  - id: navigate_hydro_network_dm_divergence
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "15", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # DD from 5: 5 divides; both 4 and the minor path 9, 10, which rejoins at
+  # 1
+  - id: navigate_hydro_network_dd
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DD}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # DD from 15: down the minor path 14 into the other network, to 2 and 1
+  - id: navigate_hydro_network_dd_minor
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "15", mode: DD}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # downmain is DM: 3, 2, 1
+  - id: navigate_hydro_network_long_mode
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: downmain}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # upstream stop 3 - 1.5 + 3.5 = 5: 4 (pathlength 4.5), not 5 (5.5)
+  - id: navigate_hydro_network_um_distance
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: UM, distance: 3.5}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the UM stop with UT: 4 and the tributary 8 (4.5), not 5 or 7 (5.5)
+  - id: navigate_hydro_network_ut_distance
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: UT, distance: 3.5}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # with a distance UT adds nothing through a minor connection: no 12 or
+  # 15, however far
+  - id: navigate_hydro_network_ut_distance_no_minor
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "1", mode: UT, distance: 100}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # stop 0 - 1 + 2 = 1: 1, 2, and 10 (pathlength 0, 1, 1)
+  - id: navigate_hydro_network_ut_distance_short
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "1", mode: UT, distance: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the distance ends inside 4: upstream ends at or above 7.5 - 2.5 = 5; 4
+  # (5.5), not 3 (4.5)
+  - id: navigate_hydro_network_dm_distance_inside
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: 2.5}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the distance ends inside the start (length 2): 5 alone
+  - id: navigate_hydro_network_dm_distance_start
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # distance 0: the start alone
+  - id: navigate_hydro_network_dm_distance_zero
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: 0}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # DD with 3 km: stop 4.5; 3's upstream end is 4.5 and is reached; the
+  # minor path 9, 10 lies past it
+  - id: navigate_hydro_network_dd_distance
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DD, distance: 3}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # stop 4.5 is 8's downstream end: the walk goes on, and 3, whose upstream
+  # end is 4.5, is reached
+  - id: navigate_hydro_network_dd_distance_boundary
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "8", mode: DD, distance: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same boundary in DM: 3 and 8
+  - id: navigate_hydro_network_dm_distance_boundary
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "8", mode: DM, distance: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # pathlength_km read as given: across the minor connection 14 is measured
+  # to 1, not 13, so 14, 2, and 1 are within 2 km of 15
+  - id: navigate_hydro_network_dd_distance_other_network
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "15", mode: DD, distance: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example reversed; UT from 1 returns the same
+  # identifiers in reversed order
+  - id: navigate_hydro_network_worked_example_shuffled
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example_shuffled.gpkg
+    args: {start: "1", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a node table read as it stands: the edge-list answer
+  - id: navigate_hydro_network_node_ut
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_node.gpkg
+    args: {start: "1", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a node table, DD from 5
+  - id: navigate_hydro_network_node_dd
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_node.gpkg
+    args: {start: "5", mode: DD}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a plain hy table, no toid or fromnode/tonode: DM from 7
+  - id: navigate_hydro_network_attributes_only
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_attributes_only.gpkg
+    args: {start: "7", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: pathlength_km is read only with a distance; UM from 3 returns
+  - id: navigate_hydro_network_missing_pathlength_not_read
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_missing_pathlength.gpkg
+    args: {start: "3", mode: UM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 one flowline: UT returns it
+  - id: navigate_hydro_network_single_flowline_ut
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_single_flowline.gpkg
+    args: {start: "1", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 one flowline: DD returns it
+  - id: navigate_hydro_network_single_flowline_dd
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_single_flowline.gpkg
+    args: {start: "1", mode: DD}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-3: a bare distance, taken as km (the warning is the next case's): 2
+  # miles in km
+  - id: navigate_hydro_network_units_bare
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: 3.218688}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-3: the same distance with units, km
+  - id: navigate_hydro_network_units_km
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: {value: 3.218688, unit: km}}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-3: the same distance in miles; equal to the bare and km calls
+  - id: navigate_hydro_network_units_miles
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: {value: 2, unit: mi}}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table in NHDPlus names, the roxygen example start
+  - id: navigate_hydro_network_new_hope_ut
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8894356", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, UM
+  - id: navigate_hydro_network_new_hope_um
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8894356", mode: UM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, DM
+  - id: navigate_hydro_network_new_hope_dm
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8891126", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, DD
+  - id: navigate_hydro_network_new_hope_dd
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8891126", mode: DD}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, UT with 10 km
+  - id: navigate_hydro_network_new_hope_ut_distance
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8894356", mode: UT, distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, UM with 10 km
+  - id: navigate_hydro_network_new_hope_um_distance
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8894356", mode: UM, distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, DM with 10 km
+  - id: navigate_hydro_network_new_hope_dm_distance
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8891126", mode: DM, distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, DD with 10 km
+  - id: navigate_hydro_network_new_hope_dd_distance
+    function: navigate_hydro_network
+    fixture: new_hope.gpkg
+    args: {start: "8891126", mode: DD, distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: New Hope permuted; the same identifiers as new_hope_dd in
+  # the permuted row order
+  - id: navigate_hydro_network_new_hope_shuffled_dd
+    function: navigate_hydro_network
+    fixture: new_hope_shuffled.gpkg
+    args: {start: "8891126", mode: DD}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # R only by design: UT without dn_minor_topo_sort walks main connections,
+  # with a warning; Python raises (RULES B-5)
+  - id: navigate_hydro_network_no_minor_ut
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_no_minor.gpkg
+    args: {start: "1", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: navigate_hydro_network.md §Preconditions
+
+  # R only by design: the warning (RULES B-5)
+  - id: navigate_hydro_network_no_minor_ut_warns
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_no_minor.gpkg
+    args: {start: "1", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: navigate_hydro_network.md §Preconditions
+    raises: warning
+    raises_key: ut_dn_minor_topo_sort_missing
+
+  # Python only by design: UT reads dn_minor_topo_sort (RULES B-5)
+  - id: navigate_hydro_network_no_minor_ut_python
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_no_minor.gpkg
+    args: {start: "1", mode: UT}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: navigation_columns_required
+
+  # G-3: only the bare call warns
+  - id: navigate_hydro_network_units_bare_warns
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: 3.218688}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: distance_units_assumed
+
+  # G-3: a distance in a unit of mass is the unit library's own error; no
+  # catalog key
+  - id: navigate_hydro_network_units_mismatch
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "5", mode: DM, distance: {value: 2, unit: kg}}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # DD reads dn_minor_topo_sort
+  - id: navigate_hydro_network_no_minor_dd
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_no_minor.gpkg
+    args: {start: "5", mode: DD}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: navigation_columns_required
+
+  # no levelpath: the representation guidance
+  - id: navigate_hydro_network_no_levelpath
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_no_levelpath.gpkg
+    args: {start: "3", mode: UM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_leveled
+
+  # I-6: a flownetwork (two rows for 5) stops, whatever it carries
+  - id: navigate_hydro_network_flownetwork
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_flownetwork.gpkg
+    args: {start: "5", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_leveled
+
+  # S-6, B-1: dn_topo_sort missing on 9, which DM from 5 does not reach;
+  # names 9
+  - id: navigate_hydro_network_missing_dn_topo_sort
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_missing_dn_topo_sort.gpkg
+    args: {start: "5", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: navigation_value_missing
+
+  # S-6, B-1: pathlength_km missing on 15, read with a distance; names 15
+  - id: navigate_hydro_network_missing_pathlength
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_missing_pathlength.gpkg
+    args: {start: "3", mode: UM, distance: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: navigation_value_missing
+
+  # I-11, B-1: no start is in a zero-row network
+  - id: navigate_hydro_network_zero_rows
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_zero_rows.gpkg
+    args: {start: "1", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: start_not_in_network
+
+  # B-1: 99 is no id
+  - id: navigate_hydro_network_start_not_in_network
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "99", mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: start_not_in_network
+
+  # a missing start
+  - id: navigate_hydro_network_start_missing
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: [null], mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: start_not_in_network
+
+  # one start per call
+  - id: navigate_hydro_network_two_starts
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: ["3", "5"], mode: DM}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: start_not_single
+
+  # XX is no mode
+  - id: navigate_hydro_network_mode_invalid
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: XX}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: navigation_mode_invalid
+
+  # B-1: a negative distance
+  - id: navigate_hydro_network_distance_negative
+    function: navigate_hydro_network
+    fixture: navigate_hydro_network_worked_example.gpkg
+    args: {start: "3", mode: DM, distance: -1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_invalid

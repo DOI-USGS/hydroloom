@@ -36,3 +36,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_return_divergence` | `add_return_divergence` | r, python | 31 | 0 | 0 |
 | `add_pfafstetter` | `add_pfafstetter` | r, python | 22 | 0 | 0 |
 | `accumulate_downstream` | `accumulate_downstream` | r, python | 30 | 0 | 0 |
+| `navigate_hydro_network` | `navigate_hydro_network` | r, python | 56 | 2 | 1 |
