@@ -356,6 +356,8 @@ Changes to behavior:
   `total = TRUE` or on a network of headwaters, and `NULL` on zero rows. A
   node table with no `divergence` is converted with `add_toids()`, where it
   stopped asking for `toid`.
+- `hy_capabilities()` reports `accumulate_downstream()` available on a
+  flownetwork, which it runs.
 
 hydroloom 1.3.0
 ==========
