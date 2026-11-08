@@ -98,13 +98,17 @@ named_vector_frame <- function(x) {
 
 # A bare unnamed length-one logical (check_hy_graph's TRUE on a clean network)
 # is written as the scalar value layer, so one `returns: frame` covers both
-# outcomes (D3-53). Any other unnamed atomic vector is a vector of
-# identifiers (get_bridge_flowlines), written as one id column in vector
-# order.
+# outcomes (D3-53). An unnamed double vector is one value per input row
+# (accumulate_downstream), written as one value column in vector order. Any
+# other unnamed atomic vector is a vector of identifiers
+# (get_bridge_flowlines), written as one id column in vector order.
 frame_to_layer <- function(x) {
 
   if (is.atomic(x) && is.null(names(x)) && is.logical(x) && length(x) == 1)
     return(scalar_to_layer(x))
+
+  if (is.double(x) && is.null(names(x)) && is.null(dim(x)))
+    return(list2DF(list(value = as.vector(x))))
 
   if (is.atomic(x) && is.null(names(x))) x <- list2DF(list(id = as.vector(x)))
 

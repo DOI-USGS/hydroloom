@@ -10,6 +10,19 @@ round_trip <- function(layer) {
   read_layer(f, "case")
 }
 
+test_that("a double vector is a value layer in vector order", {
+  skip_if_no_conformance()
+
+  layer <- frame_to_layer(c(3, 1.5, 0.25))
+
+  expect_identical(names(layer), "value")
+  expect_identical(compare_layers(layer, round_trip(layer)), character())
+  expect_identical(round_trip(layer)$value, c(3, 1.5, 0.25))
+
+  expect_identical(nrow(round_trip(frame_to_layer(numeric()))), 0L)
+  expect_identical(names(frame_to_layer(c(10L, 20L))), "id")
+})
+
 test_that("frame layer round trips with types", {
   skip_if_no_conformance()
 
