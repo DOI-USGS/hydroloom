@@ -69,7 +69,8 @@ fixtures:
   - id
   - toid
   - da_sqkm
-  exercises: 'a flownetwork with no divergence column: raises'
+  exercises: 'a flownetwork with no divergence column: raises with total = FALSE;
+    total routing gives 1, 1, 3, 5, 4, 16'
   rules: []
   bytes: 73728
 - file: accumulate_downstream_flownetwork_shuffled.gpkg
@@ -124,7 +125,8 @@ fixtures:
   - toid
   - divergence
   - da_sqkm
-  exercises: 'S-6 missing divergence on a flownetwork: raises naming flowline 3'
+  exercises: 'S-6 missing divergence on a flownetwork: raises naming flowline 3
+    with total = FALSE; not read with total = TRUE'
   rules:
   - S-6
   bytes: 73728
@@ -167,6 +169,35 @@ fixtures:
   exercises: 'a node table with no divergence column and no split: converted with
     add_toids(); totals 1, 2, 6'
   rules: []
+  bytes: 73728
+- file: accumulate_downstream_node_split_no_divergence.gpkg
+  source: accumulate_downstream_divergence without its divergence column
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - da_sqkm
+  exercises: 'a node table with a split and no divergence column: converted with add_toids(),
+    then raises with total = FALSE; total routing gives 1, 3, 5, 4, 16'
+  rules: []
+  bytes: 73728
+- file: accumulate_downstream_split_outlet.gpkg
+  source: synthetic
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  exercises: 'a node table with a split whose minor path 3 ends at an outlet of its
+    own and never rejoins: total routing counts 1 at both outlets, dendritic routing
+    keeps the sum of da_sqkm'
+  rules:
+  - I-6
   bytes: 73728
 - file: accumulate_downstream_three_way_split.gpkg
   source: synthetic; tests/testthat/test_accumulate.R "part closed test"

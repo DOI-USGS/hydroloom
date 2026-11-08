@@ -82,6 +82,28 @@ fixture(data.frame(
   "synthetic; tests/testthat/test_accumulate.R \"part closed test\"",
   "one flowline split three ways, two minor paths rejoining before the main path: total routing counts 1 once at 7 and at 8")
 
+# A split whose minor path never rejoins, as a node table: 1 drains to node
+# 2, where flow splits into 2 (main) and 3 (minor), which ends at node 4, an
+# outlet, as a canal leaving the basin; 2 continues as 4 to the outlet at
+# node 5. Dendritic: 1, 3, 4, 11 (outlets 3 and 4 sum to 15); total: 1, 3,
+# 5, 11 (outlets sum to 16, 1 counted at both).
+fixture(data.frame(
+  id = 1:4,
+  fromnode = c(1L, 2L, 2L, 3L),
+  tonode = c(2L, 3L, 4L, 5L),
+  divergence = c(0L, 1L, 2L, 0L),
+  da_sqkm = c(1, 2, 4, 8)),
+  "accumulate_downstream_split_outlet",
+  "synthetic",
+  "a node table with a split whose minor path 3 ends at an outlet of its own and never rejoins: total routing counts 1 at both outlets, dendritic routing keeps the sum of da_sqkm",
+  "I-6")
+
+# The split of accumulate_downstream_divergence with no divergence column.
+fixture(acc_div[, c("id", "fromnode", "tonode", "da_sqkm")],
+  "accumulate_downstream_node_split_no_divergence",
+  "accumulate_downstream_divergence without its divergence column",
+  "a node table with a split and no divergence column: converted with add_toids(), then raises with total = FALSE; total routing gives 1, 3, 5, 4, 16")
+
 # A node table with no divergence column and no split: converted with
 # add_toids(), 1 and 2 join at 3.
 fixture(data.frame(id = 1:3, fromnode = c(1L, 2L, 3L), tonode = c(3L, 3L, 4L),
@@ -105,7 +127,7 @@ fixture(cbind(acc_div, divergence_fraction = c(1, 0.75, NA, 1, 1)),
 fixture(transform(acc_fn, divergence = c(0L, 0L, 1L, NA, 0L, 0L)),
   "accumulate_downstream_missing_divergence",
   "accumulate_downstream_flownetwork with no divergence on 3",
-  "S-6 missing divergence on a flownetwork: raises naming flowline 3",
+  "S-6 missing divergence on a flownetwork: raises naming flowline 3 with total = FALSE; not read with total = TRUE",
   "S-6")
 
 fixture(transform(acc_fn, da_sqkm = c(1, 5, 2, 4, 1, 8)),
@@ -116,7 +138,7 @@ fixture(transform(acc_fn, da_sqkm = c(1, 5, 2, 4, 1, 8)),
 fixture(acc_fn[, c("id", "toid", "da_sqkm")],
   "accumulate_downstream_flownetwork_no_divergence",
   "accumulate_downstream_flownetwork without its divergence column",
-  "a flownetwork with no divergence column: raises")
+  "a flownetwork with no divergence column: raises with total = FALSE; total routing gives 1, 1, 3, 5, 4, 16")
 
 # 10 and 20 drain to 30, and 20 also to 40: no junction point can start 30
 # (get_bridge_flowlines.md), so total routing stops naming 30.

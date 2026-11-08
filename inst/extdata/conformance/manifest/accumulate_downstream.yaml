@@ -153,12 +153,59 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # P-3 (hydro H-02): minor 3 leaves to an outlet of its own and never
+  # rejoins; dendritic routing, 1, 3, 4, 11: the outlets 3 and 4 sum to 15,
+  # the sum of da_sqkm
+  - id: accumulate_downstream_split_outlet
+    function: accumulate_downstream
+    fixture: accumulate_downstream_split_outlet.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # total routing on the same network, 1, 3, 5, 11: 1 is counted at both
+  # outlets, which sum to 16
+  - id: accumulate_downstream_split_outlet_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_split_outlet.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # B-3: a node table with no divergence and no split, converted with
   # add_toids(); 1, 2, 6
   - id: accumulate_downstream_node_no_divergence
     function: accumulate_downstream
     fixture: accumulate_downstream_node_no_divergence.gpkg
     args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # P-3 (hydro H-03): a node table with a split and no divergence, converted
+  # with add_toids(), then the missing-divergence stop with total = FALSE: R
+  # its own text, Python KeyError (RULES B-2); no catalog key
+  - id: accumulate_downstream_node_split_no_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_node_split_no_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # B-3 (hydro H-05): total routing reads no divergence, so the same node
+  # table runs; 1, 3, 5, 4, 16
+  - id: accumulate_downstream_node_split_no_divergence_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_node_split_no_divergence.gpkg
+    args: {var: da_sqkm, total: true}
     compare: exact
     order: exact
     supported_by: [r, python]
@@ -265,6 +312,17 @@ cases:
     raises: error
     raises_key: accumulate_value_missing
 
+  # B-2 (hydro H-04): with total = TRUE divergence is not read, so the
+  # missing value on 3 does not stop; 1, 1, 3, 5, 4, 16
+  - id: accumulate_downstream_missing_divergence_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_missing_divergence.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # B-1: the two rows of 1 disagree in da_sqkm; names 1
   - id: accumulate_downstream_inconsistent
     function: accumulate_downstream
@@ -324,6 +382,17 @@ cases:
     supported_by: [r, python]
     generator: [r]
     raises: error
+
+  # B-3 (hydro H-05): total routing needs no divergence column;
+  # 1, 1, 3, 5, 4, 16
+  - id: accumulate_downstream_flownetwork_no_divergence_total
+    function: accumulate_downstream
+    fixture: accumulate_downstream_flownetwork_no_divergence.gpkg
+    args: {var: da_sqkm, total: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
 
   # var names no column: R stops with its own text, Python raises KeyError
   # (RULES B-2); no catalog key
