@@ -9,7 +9,13 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["downstream_sum", "stream_level", "stream_order"]
+__all__ = [
+    "downstream_sum",
+    "stream_level",
+    "stream_order",
+    "upstream_sum",
+    "upstream_total",
+]
 
 
 def downstream_sum(
@@ -48,6 +54,121 @@ def downstream_sum(
         below = downstream[node]
         if below >= 0:
             total[node] = total[below] + weights[below]
+
+    return np.asarray(total, dtype=np.float64)
+
+
+def upstream_sum(
+    indptr: NDArray[np.int64],
+    indices: NDArray[np.int64],
+    value: NDArray[np.float64],
+    factor: NDArray[np.float64],
+    order: NDArray[np.int64],
+) -> NDArray[np.float64]:
+    """Accumulate each position's value and a fraction of its upstream totals.
+
+    Visiting positions in ``order``, a position with no upstream neighbor
+    keeps its ``value``. Any other takes ``value[i] + factor[i] * s``, where
+    ``s`` adds the totals of its upstream neighbors in CSR order, starting
+    from 0.0 (D-12).
+
+    Parameters
+    ----------
+    indptr, indices : NDArray[np.int64]
+        The upstream CSR: the neighbors that drain into position i are
+        ``indices[indptr[i]:indptr[i + 1]]``, each once.
+    value : NDArray[np.float64]
+        Length n, the value of each position.
+    factor : NDArray[np.float64]
+        Length n, the share of its upstream totals each position takes.
+    order : NDArray[np.int64]
+        Every position once, each after all its upstream neighbors.
+
+    Returns
+    -------
+    NDArray[np.float64]
+        Length n, the accumulated value of each position.
+    """
+    start = np.asarray(indptr, dtype=np.int64).tolist()
+    upstream = np.asarray(indices, dtype=np.int64).tolist()
+    own = np.asarray(value, dtype=np.float64).tolist()
+    share = np.asarray(factor, dtype=np.float64).tolist()
+    total = list(own)
+
+    for node in np.asarray(order, dtype=np.int64).tolist():
+        above = upstream[start[node] : start[node + 1]]
+        if not above:
+            continue
+
+        carried = 0.0
+        for u in above:
+            carried += total[u]
+        total[node] = own[node] + share[node] * carried
+
+    return np.asarray(total, dtype=np.float64)
+
+
+def upstream_total(
+    indptr: NDArray[np.int64],
+    indices: NDArray[np.int64],
+    value: NDArray[np.float64],
+    bridge: NDArray[np.int64],
+    order: NDArray[np.int64],
+) -> NDArray[np.float64]:
+    """Sum each position's value and every position upstream of it, once each.
+
+    Visiting positions in ``order``, a position with no upstream neighbor
+    keeps its ``value``. If every upstream neighbor is a bridge, it takes
+    ``value[i]`` plus their totals. Otherwise it walks upstream through the
+    neighbors that are not bridges, stopping at each bridge reached, and takes
+    the values of the position and of every non-bridge reached, plus the total
+    of every bridge reached, each counted once. The walk visits neighbors in
+    CSR order, so the order of the additions is fixed (D-12).
+
+    Parameters
+    ----------
+    indptr, indices : NDArray[np.int64]
+        The upstream CSR: the neighbors that drain into position i are
+        ``indices[indptr[i]:indptr[i + 1]]``, each once.
+    value : NDArray[np.float64]
+        Length n, the value of each position.
+    bridge : NDArray[np.int64]
+        Length n, 1 where the position is a bridge and 0 elsewhere.
+    order : NDArray[np.int64]
+        Every position once, each after all its upstream neighbors.
+
+    Returns
+    -------
+    NDArray[np.float64]
+        Length n, the total of each position.
+    """
+    start = np.asarray(indptr, dtype=np.int64).tolist()
+    upstream = np.asarray(indices, dtype=np.int64).tolist()
+    own = np.asarray(value, dtype=np.float64).tolist()
+    is_bridge = np.asarray(bridge, dtype=np.int64).tolist()
+    total = list(own)
+
+    for node in np.asarray(order, dtype=np.int64).tolist():
+        above = upstream[start[node] : start[node + 1]]
+        if not above:
+            continue
+
+        plain = own[node]
+        carried = 0.0
+        seen = {node}
+        stack = [node]
+        while stack:
+            here = stack.pop()
+            for u in upstream[start[here] : start[here + 1]]:
+                if u in seen:
+                    continue
+                seen.add(u)
+                if is_bridge[u]:
+                    carried += total[u]
+                else:
+                    plain += own[u]
+                    stack.append(u)
+        total[node] = plain + carried
 
     return np.asarray(total, dtype=np.float64)
 

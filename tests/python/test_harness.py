@@ -21,6 +21,7 @@ from conformance import (
     layer_to_frame,
     layer_to_graph,
     layer_to_scalar,
+    layer_to_series,
     layer_to_traversal,
     load_manifest,
     load_remedies,
@@ -31,6 +32,7 @@ from conformance import (
     read_layer,
     remedy_pattern,
     scalar_to_layer,
+    series_to_layer,
     skip_reason,
     traversal_to_layer,
     write_layer,
@@ -438,6 +440,52 @@ def test_id_vector_order_change_fails():
 
     with pytest.raises(AssertionError, match="'id'"):
         assert_layer_equal(frame_to_layer(reversed_ids), layer, **_compare_args(case))
+
+
+def test_series_is_one_value_column_in_row_order():
+    """A per-row Series is the one-column ``value`` layer, index and name dropped."""
+    series = pd.Series([3.0, 1.0, 2.0], index=[7, 5, 6], name="da_sqkm")
+    layer = frame_to_layer(series)
+
+    assert layer.columns.tolist() == ["value"]
+    assert layer["value"].dtype == np.float64
+    assert layer["value"].tolist() == [3.0, 1.0, 2.0]
+    assert layer.index.tolist() == [0, 1, 2]
+
+
+def test_empty_series_is_an_empty_value_column():
+    """A zero-row Series keeps its ``value`` column and float64 type."""
+    layer = series_to_layer(pd.Series([], dtype=np.float64))
+
+    assert layer.columns.tolist() == ["value"]
+    assert layer["value"].dtype == np.float64
+    assert len(layer) == 0
+
+
+def test_series_layer_round_trip():
+    """A stored ``value`` layer reads as a Series and writes back equal."""
+    case = _case("accumulate_downstream_worked_example")
+    layer = read_expected(case)
+    series = layer_to_series(layer)
+
+    assert series.tolist() == layer["value"].tolist()
+    assert_layer_equal(series_to_layer(series), layer, **_compare_args(case))
+
+
+def test_series_layer_rejects_other_columns():
+    """A layer with a column besides ``value`` is not a Series layer."""
+    with pytest.raises(AssertionError, match="value"):
+        layer_to_series(pd.DataFrame({"id": ["a"], "value": [1.0]}))
+
+
+def test_series_order_change_fails():
+    """A Series out of input row order fails an ``order: exact`` layer (D-14)."""
+    case = _case("accumulate_downstream_worked_example")
+    layer = read_expected(case)
+    series = layer_to_series(layer).iloc[::-1]
+
+    with pytest.raises(AssertionError, match="'value'"):
+        assert_layer_equal(series_to_layer(series), layer, **_compare_args(case))
 
 
 def test_graph_pair_has_mode_column():

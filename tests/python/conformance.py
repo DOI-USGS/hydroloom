@@ -219,10 +219,14 @@ def frame_to_layer(
 
     ``True`` becomes a scalar layer (D3-53); an id vector (a ``pd.Index`` named
     ``id``, RULES B-4) becomes a one-column ``id`` frame, as the R harness writes it
-    (get_bridge_flowlines.md Signature).
+    (get_bridge_flowlines.md Signature); a per-row ``pd.Series`` of numbers becomes
+    the one-column ``value`` frame in row order, as the R harness writes an unnamed
+    double vector (accumulate_downstream.md Signature).
     """
     if isinstance(result, bool | np.bool_):
         return scalar_to_layer(bool(result))
+    if isinstance(result, pd.Series):
+        return series_to_layer(result)
     if isinstance(result, pd.Index):
         ids = pd.Series(result.to_numpy(dtype=object), dtype=object)
         return pd.DataFrame({"id": ids})
@@ -246,6 +250,25 @@ def frame_to_layer(
 def layer_to_frame(layer: pd.DataFrame) -> pd.DataFrame:
     """Return a frame layer as the frame it stores."""
     return layer
+
+
+def series_to_layer(series: pd.Series) -> pd.DataFrame:
+    """Convert a per-row Series to its one-column ``value`` layer, in row order.
+
+    The Series' index and name are not stored (S-7; accumulate_downstream.md
+    Signature).
+    """
+    return pd.DataFrame({"value": series.to_numpy()})
+
+
+def layer_to_series(layer: pd.DataFrame) -> pd.Series:
+    """Return the Series a ``value`` layer stores, on a fresh index."""
+    if list(layer.columns) != ["value"]:
+        raise AssertionError(
+            f"series layer must be one column 'value', got {list(layer.columns)}"
+        )
+
+    return layer["value"].reset_index(drop=True)
 
 
 def _graph_part(graph: Any) -> pd.DataFrame:

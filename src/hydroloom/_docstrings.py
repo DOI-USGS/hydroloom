@@ -68,10 +68,6 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"\Acrs\. ", ""),
     (r"\Adata\.frame or list\. ", ""),
     (r"\Adata\.frame\. ", ""),
-    (
-        r"\Avector of the same length as `nrow\(x\)` containing ",
-        "one value per row of `network`, containing ",
-    ),
     (r"\Avector ", "sequence "),
     # Spatial classes.
     (

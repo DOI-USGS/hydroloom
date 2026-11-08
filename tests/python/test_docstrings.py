@@ -21,12 +21,12 @@ from hydroloom._docstrings import (
 # these; the table and these counts are reviewed together (VERIFICATION 6).
 EXPECTED_FIRES = {
     r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 15,
-    r" In R,[^\n]*?[.?!](?=\s|\Z)": 153,
+    r" In R,[^\n]*?[.?!](?=\s|\Z)": 159,
     r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
-    r"logical if TRUE": 37,
+    r"logical if TRUE": 43,
     r"logical if `TRUE`": 6,
     r"\Alogical\. ": 7,
-    r"\Alogical ": 20,
+    r"\Alogical ": 14,
     r"\Aboolean ": 23,
     r"\Acharacter or numeric ": 6,
     r"\Acharacter or factor vector, or NULL\. ": 3,
@@ -40,7 +40,6 @@ EXPECTED_FIRES = {
     r"\Acrs\. ": 3,
     r"\Adata\.frame or list\. ": 1,
     r"\Adata\.frame\. ": 141,
-    r"\Avector of the same length as `nrow\(x\)` containing ": 6,
     r"\Avector ": 35,
     r"sfc_POINT simple feature geometry list of length `nrow\(indexes\)`": 1,
     r"sf sf data\.frame": 1,
@@ -63,7 +62,7 @@ EXPECTED_FIRES = {
     r"`hy` object": 2,
     r"\bhy object": 12,
     r"an `hy`": 1,
-    r"required attributes": 11,
+    r"required attributes": 5,
     r"requires attributes": 1,
     r"\(character\)": 1,
     r"\(character:": 1,
@@ -93,7 +92,7 @@ EXPECTED_FIRES = {
     r"`hy_capabilities\(\)`": 5,
     r"`is\.hy\(\)`": 1,
     r"\bhydroloom_name_definitions\b": 1,
-    r"(?i)\b(s)ee details\b(?! for required)": 24,
+    r"(?i)\b(s)ee details\b(?! for required)": 30,
 }
 
 

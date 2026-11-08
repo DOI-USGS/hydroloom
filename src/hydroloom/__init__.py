@@ -14,6 +14,7 @@ from hydroloom._hy import (
     representation,
 )
 from hydroloom.network import (
+    accumulate_downstream,
     add_divergence,
     add_levelpaths,
     add_pathlength,
@@ -36,6 +37,7 @@ from hydroloom.network import (
 __version__ = _version("hydroloom")
 
 __all__ = [
+    "accumulate_downstream",
     "add_divergence",
     "add_levelpaths",
     "add_pathlength",

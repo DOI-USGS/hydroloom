@@ -41,6 +41,7 @@ COLUMNS = (
 
 # hy_capabilities.md Postconditions: the rows available on a flownetwork.
 FLOWNETWORK_AVAILABLE = {
+    "accumulate_downstream",
     "add_levelpaths",
     "add_streamorder",
     "sort_network",

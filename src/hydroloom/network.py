@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Literal, cast
 
 import geopandas as gpd  # type: ignore[import-untyped]
@@ -1878,6 +1878,142 @@ def add_pathlength(network: pd.DataFrame) -> pd.DataFrame:
     out: pd.DataFrame = _route(df, add_pathlength, native, length_label=label)
 
     return _hy_reverse(out, names)
+
+
+def _node_to_edges(net: pd.DataFrame) -> pd.DataFrame:
+    # The node route of accumulate_downstream: add_toids keeping every
+    # downstream connection, with no message (A-3, A-12).
+    return _add_toids_impl(net, return_dendritic=False)
+
+
+def _accumulate_downstream_impl(
+    net: pd.DataFrame,
+    *,
+    var: str,
+    labels: Mapping[str, str],
+    total: bool,
+) -> pd.Series:
+    """Accumulate ``var`` per flowline (accumulate_downstream.md steps 2 to 6).
+
+    Returns the value of each flowline, indexed by ``id`` in first-row order.
+    The caller joins it to the input rows (step 7). A missing value or a
+    disagreement stops the call before the sort, so before a cycle (S-6).
+    """
+    n = len(net)
+    if n == 0:
+        return pd.Series([], index=pd.Index([], dtype=object), dtype=np.float64)
+
+    # Step 3: the route, and the columns it reads.
+    splits = not net["id"].is_unique
+    if splits and "divergence" not in net.columns:
+        raise KeyError("divergence")
+    read = [var]
+    if splits and not total:
+        read.append("divergence")
+        if "divergence_fraction" in net.columns:
+            read.append("divergence_fraction")
+    values = {
+        column: _numbers_or_stop(
+            net, column, key="accumulate_value_missing", label=labels[column]
+        )
+        for column in read
+    }
+
+    codes, uniques = pd.factorize(net["id"])
+    k = len(uniques)
+    if splits:
+        for column in read:
+            distinct = pd.Series(values[column]).groupby(codes).nunique()
+            bad = (distinct > 1).to_numpy()
+            if bad.any():
+                rows = _join(uniques[bad].tolist())
+                raise HydroloomError(
+                    msg(
+                        "accumulate_value_inconsistent",
+                        column=labels[column],
+                        rows=rows,
+                    )
+                )
+
+    # One row per flowline from here, the first of its rows.
+    first = np.unique(codes, return_index=True)[1]
+    value = values[var][first]
+    factor = np.ones(k, dtype=np.float64)
+    if splits and not total:
+        if "divergence_fraction" in values:
+            factor = values["divergence_fraction"][first]
+        else:
+            factor = np.where(values["divergence"][first] == 2, 0.0, 1.0)
+
+    # Step 4: the sort stops on a cycle; the index lists who drains to whom.
+    pair = pd.DataFrame(net[["id", "toid"]])
+    ordered = _sort_network_impl(pair, split=False, outlets=None)
+    order = pd.unique(uniques.get_indexer(ordered["id"])).astype(np.int64)
+    up = cast(IndexIds, _make_index_ids_impl(pair, mode="from"))
+
+    # Steps 5 and 6. On the dendritic route every flowline is a bridge, so
+    # total routing is the apportioned sum there.
+    result: NDArray[np.float64]
+    if total and splits:
+        bridge = np.zeros(k, dtype=np.int64)
+        bridge[uniques.get_indexer(_get_bridge_flowlines_impl(pair))] = 1
+        result = accumulate.upstream_total(up.indptr, up.indices, value, bridge, order)
+    else:
+        result = accumulate.upstream_sum(up.indptr, up.indices, value, factor, order)
+
+    return pd.Series(result, index=pd.Index(uniques, dtype=object), dtype=np.float64)
+
+
+@requires(
+    Representation.TOPO,
+    Representation.FLOWNETWORK,
+    convert={Representation.NODE: _node_to_edges},
+    via={Representation.NODE: "add_toids"},
+)
+@doc("accumulate_downstream")
+def accumulate_downstream(
+    network: pd.DataFrame, var: str, *, total: bool = False
+) -> pd.Series:
+    """Accumulate a variable downstream.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import accumulate_downstream
+    >>> net = pd.DataFrame(
+    ...     {"id": [1, 2, 3, 4], "toid": [3, 3, 4, 0], "da_sqkm": [1.0, 2.0, 3.0, 4.0]}
+    ... )
+    >>> accumulate_downstream(net, "da_sqkm").tolist()
+    [1.0, 2.0, 6.0, 10.0]
+    """
+    # A column the caller's table does not have, before name alignment.
+    if var not in network.columns:
+        raise KeyError(var)
+
+    df, names = _as_hy(network)
+    hy_var = names.get(var, var)
+
+    def caller(term: str) -> str:
+        # The stops give a column as the caller named it.
+        return next((k for k, v in names.items() if v == term), term)
+
+    labels = {
+        hy_var: var,
+        "divergence": caller("divergence"),
+        "divergence_fraction": caller("divergence_fraction"),
+    }
+    native = {
+        Representation.TOPO: _accumulate_downstream_impl,
+        Representation.FLOWNETWORK: _accumulate_downstream_impl,
+    }
+    totals: pd.Series = _route(
+        df, accumulate_downstream, native, var=hy_var, labels=labels, total=bool(total)
+    )
+
+    # Step 7: each input row takes the value of its flowline.
+    values = totals.reindex(pd.Index(df["id"], dtype=object)).to_numpy(dtype=np.float64)
+
+    return pd.Series(values, index=network.index, name=var, dtype=np.float64)
 
 
 def _stream_connections(
