@@ -22,6 +22,7 @@ from hydroloom._hy import (
     _join,
     _missing,
     _not_flag,
+    _repeated_ids,
     _route,
     _true,
     requires,
@@ -58,6 +59,56 @@ def _main(
     return flags
 
 
+def _caller(names: Mapping[Any, str] | None, term: str) -> str:
+    # The column as the caller named it, from the rename map of `_as_hy`; the
+    # hydroloom name where the column was not renamed.
+    return str(next((k for k, v in (names or {}).items() if v == term), term))
+
+
+def _needs_leveled(
+    function: str, df: pd.DataFrame, reads: Sequence[str]
+) -> RepresentationError:
+    # The stop of a function that reads levelpath (and topo_sort) with one row
+    # per id: needs_leveled where a column it reads is absent, else
+    # needs_one_row_per_id (a flownetwork, or an id absent or repeated).
+    missing = [c for c in reads if c not in df.columns]
+    if not missing:
+        return RepresentationError(msg("needs_one_row_per_id", function=function))
+
+    return RepresentationError(
+        msg(
+            "needs_leveled",
+            function=function,
+            columns=_join(list(reads)),
+            missing=_join(missing),
+        )
+    )
+
+
+def _node_stop(function: str, df: pd.DataFrame, nodes: bool) -> RepresentationError:
+    # The stop of a function that reads fromnode and tonode: node_rows_repeated
+    # where the table has them, no toid, and an id on more than one row;
+    # needs_node_topology otherwise.
+    if nodes and "toid" not in df.columns:
+        return RepresentationError(
+            msg("node_rows_repeated", function=function, rows=_join(_repeated_ids(df)))
+        )
+
+    return RepresentationError(msg("needs_node_topology", function=function))
+
+
+def _on_cycle(
+    source: NDArray[np.int64], target: NDArray[np.int64], n: int
+) -> NDArray[np.bool_]:
+    # Whether each edge, source[i] to target[i] over n nodes, lies on a cycle: its
+    # ends are in one strongly connected component, a self-loop included (D-8).
+    indptr, indices, _ = csr.from_edges(source, target, n, np.zeros(n, dtype=np.int64))
+    labels = walk.strong_components(indptr, indices)
+    on: NDArray[np.bool_] = labels[source] == labels[target]
+
+    return on
+
+
 def _make_index_ids_impl(
     net: pd.DataFrame, *, mode: str
 ) -> IndexIds | tuple[IndexIds, IndexIds]:
@@ -77,7 +128,10 @@ def _make_index_ids_impl(
 
     to = _from_edges(uniques, source, target, "to", _main(net, "downmain", keep))
     if walk.has_cycle(to.indptr, to.indices):
-        raise HydroloomError(msg("network_cycle"))
+        # The flowlines on a cycle, each once, in first-row order (codes are
+        # first-appearance positions).
+        rows = uniques[np.unique(source[_on_cycle(source, target, len(uniques))])]
+        raise HydroloomError(msg("network_cycle", rows=_join(rows.tolist())))
     if mode == "to":
         return to
 
@@ -137,7 +191,7 @@ def _eligible(net: pd.DataFrame) -> NDArray[np.bool_]:
     (D-9).
     """
     if "divergence" not in net.columns:
-        raise HydroloomError(msg("divergence_required"))
+        raise HydroloomError(msg("divergence_required", function="add_toids"))
 
     ids = net["id"]
     divergence = pd.to_numeric(net["divergence"]).to_numpy(
@@ -146,7 +200,11 @@ def _eligible(net: pd.DataFrame) -> NDArray[np.bool_]:
     missing = np.isnan(divergence)
     if missing.any():
         raise HydroloomError(
-            msg("divergence_missing", rows=_join(ids[missing].tolist()))
+            msg(
+                "divergence_missing",
+                function="add_toids",
+                rows=_join(ids[missing].tolist()),
+            )
         )
 
     fromnode = net["fromnode"]
@@ -257,8 +315,7 @@ def add_toids(network: pd.DataFrame, *, return_dendritic: bool = True) -> pd.Dat
 
     df, names = _as_hy(network)
     if "toid" in df.columns:
-        current = _classify(df).value
-        raise RepresentationError(msg("toid_already_present", current=current))
+        raise RepresentationError(msg("toid_already_present"))
 
     native = {Representation.NODE: _add_toids_impl}
     out: pd.DataFrame = _route(df, add_toids, native, return_dendritic=return_dendritic)
@@ -291,11 +348,14 @@ def _flownetwork_frame(
     return pd.DataFrame(data)
 
 
-def _to_flownetwork_impl(net: pd.DataFrame) -> pd.DataFrame:
+def _to_flownetwork_impl(
+    net: pd.DataFrame, labels: Mapping[Any, str] | None = None
+) -> pd.DataFrame:
     """Set upmain and downmain on an id/toid edge list (to_flownetwork.md steps 4 to 8).
 
     Rows stay in input order (D-14). Ids named in a stop follow their first
-    row, the input order of the upstream flowline.
+    row, the input order of the upstream flowline. ``labels`` is the rename map
+    of `_as_hy`, for the column a stop gives as the caller named it.
     """
     if "divergence" not in net.columns:
         raise HydroloomError(msg("flownetwork_divergence_required"))
@@ -313,12 +373,17 @@ def _to_flownetwork_impl(net: pd.DataFrame) -> pd.DataFrame:
     k = len(uniques)
     values = pd.DataFrame({"code": codes, "d": divergence, "l": levelpath})
     distinct = values.groupby("code", sort=True)[["d", "l"]].nunique(dropna=False)
-    inconsistent = (distinct > 1).any(axis=1).to_numpy()
-    if inconsistent.any():
-        rows = uniques[distinct.index.to_numpy()[inconsistent]].tolist()
-        raise HydroloomError(
-            msg("flownetwork_attribute_inconsistent", rows=_join(rows))
-        )
+    for key, column in (("d", "divergence"), ("l", "levelpath")):
+        differ = (distinct[key] > 1).to_numpy()
+        if differ.any():
+            rows = uniques[distinct.index.to_numpy()[differ]].tolist()
+            raise HydroloomError(
+                msg(
+                    "flownetwork_attribute_inconsistent",
+                    column=_caller(labels, column),
+                    rows=_join(rows),
+                )
+            )
     _, first = np.unique(codes, return_index=True)
     id_divergence = divergence[first]
     id_levelpath = levelpath[first]
@@ -369,7 +434,9 @@ def _to_flownetwork_impl(net: pd.DataFrame) -> pd.DataFrame:
     return _flownetwork_frame(ids, toids, (upmain, downmain))
 
 
-def _to_flownetwork_node(net: pd.DataFrame) -> pd.DataFrame:
+def _to_flownetwork_node(
+    net: pd.DataFrame, labels: Mapping[Any, str] | None = None
+) -> pd.DataFrame:
     """Convert a node table keeping every connection (to_flownetwork.md step 2)."""
     if not {"divergence", "levelpath"} <= set(net.columns):
         warnings.warn(
@@ -384,20 +451,19 @@ def _to_flownetwork_node(net: pd.DataFrame) -> pd.DataFrame:
     columns = ["id", "fromnode", "tonode", "divergence", "levelpath"]
     edges = _add_toids_impl(pd.DataFrame(net[columns]), return_dendritic=False)
 
-    return _to_flownetwork_impl(edges)
+    return _to_flownetwork_impl(edges, labels)
 
 
-def _to_flownetwork_topo(net: pd.DataFrame) -> pd.DataFrame:
+def _to_flownetwork_topo(
+    net: pd.DataFrame, labels: Mapping[Any, str] | None = None
+) -> pd.DataFrame:
     """Read a unique-id toid table (to_flownetwork.md step 3)."""
     if "levelpath" not in net.columns:
-        current = _classify(net).value
-        raise RepresentationError(
-            msg("needs_leveled", function="to_flownetwork", current=current)
-        )
+        raise _needs_leveled("to_flownetwork", net, ("levelpath",))
     # Before any check of the edge list, so a call that stops has warned.
     warnings.warn(msg("toid_dendritic"), HydroloomWarning, stacklevel=_stack_level())
 
-    return _to_flownetwork_impl(net)
+    return _to_flownetwork_impl(net, labels)
 
 
 @requires(
@@ -433,21 +499,19 @@ def to_flownetwork(network: pd.DataFrame) -> pd.DataFrame:
     >>> out["downmain"].tolist()
     [True, False, True, True, True, True, True]
     """
-    df, _ = _as_hy(network)
+    df, names = _as_hy(network)
     if isinstance(df, gpd.GeoDataFrame):
         df = pd.DataFrame(df.drop(columns=df.geometry.name))
     current = _classify(df)
     if current is Representation.HY:
-        raise RepresentationError(
-            msg("needs_leveled", function="to_flownetwork", current=current.value)
-        )
+        raise _needs_leveled("to_flownetwork", df, ("levelpath",))
 
     native = {
         Representation.TOPO: _to_flownetwork_topo,
         Representation.NODE: _to_flownetwork_node,
         Representation.FLOWNETWORK: _to_flownetwork_impl,
     }
-    out: pd.DataFrame = _route(df, to_flownetwork, native)
+    out: pd.DataFrame = _route(df, to_flownetwork, native, labels=names)
 
     return out
 
@@ -519,7 +583,20 @@ def _sort_network_impl(net: pd.DataFrame, *, split: bool, outlets: Any) -> pd.Da
 
     # Step 9: the start of the walk that visited each flowline.
     if len(np.unique(visits)) < len(visits):
-        raise HydroloomError(msg("split_outlets_overlap"))
+        # The starts another start's walk visited lie upstream of that start,
+        # named once in the order given (first-row order when none was given).
+        inside = np.isin(visits, starts) & (starts[walks] != visits)
+        flagged = np.zeros(len(uniques), dtype=bool)
+        flagged[visits[inside]] = True
+        if outlets is None:
+            named = uniques[flagged].tolist()
+        else:
+            named = [
+                v for v, f in zip(values, found, strict=True) if f >= 0 and flagged[f]
+            ]
+        raise HydroloomError(
+            msg("split_outlets_overlap", outlets=_join(list(dict.fromkeys(named))))
+        )
     start_of = np.full(len(uniques), -1, dtype=np.int64)
     start_of[visits] = starts[walks]
     ids = uniques.to_numpy(dtype=object)[start_of[codes[order]]]
@@ -614,6 +691,14 @@ def add_topo_sort(
 _DIRECTIONS = ("down", "up", "downmain", "upmain")
 
 
+def _start_items(starts: Any) -> list[Any]:
+    # The starts as given, one scalar being one start.
+    if isinstance(starts, str | int | float | np.integer | np.floating):
+        return [starts]
+
+    return list(starts)
+
+
 def _start_values(starts: Any) -> list[str | None]:
     """Return each start as text, ``None`` where it cannot be an id.
 
@@ -621,10 +706,8 @@ def _start_values(starts: Any) -> list[str | None]:
     step 3, I-1), so a whole number matches its decimal string; a missing,
     fractional, or non-finite value matches nothing.
     """
-    if isinstance(starts, str | int | float | np.integer | np.floating):
-        starts = [starts]
     out: list[str | None] = []
-    for value in starts:
+    for value in _start_items(starts):
         if _missing(value) or isinstance(value, bool | np.bool_):
             out.append(None)
         elif isinstance(value, str):
@@ -644,10 +727,19 @@ def _navigate_dfs_index(
 ) -> list[list[pd.Index]]:
     """Walk an index whose direction and main flags are checked (steps 3 to 7)."""
     uniques = pd.Index(index.uniques.astype(str), dtype=object)
-    values = _start_values(starts)
+    items = _start_items(starts)
+    values = _start_values(items)
     found = uniques.get_indexer(pd.Index(values, dtype=object))
     if (found < 0).any():
-        raise HydroloomError(msg("start_not_in_network"))
+        # Each start not found once, in the order given; a missing one as written.
+        named = [
+            str(item) if value is None else value
+            for item, value, at in zip(items, values, found, strict=True)
+            if at < 0
+        ]
+        raise HydroloomError(
+            msg("start_not_in_network", starts=_join(list(dict.fromkeys(named))))
+        )
     # Unique starts in first-appearance order (step 3).
     unique = np.asarray(list(dict.fromkeys(found.tolist())), dtype=np.int64)
 
@@ -781,17 +873,18 @@ def _nav_mode(mode: Any) -> str:
     return _NAV_MODES[mode]
 
 
-def _nav_start(start: Any) -> str | None:
-    # One start, as text; None where it cannot be an id (a missing start is
-    # found to be no id of the network later).
+def _nav_start(start: Any) -> tuple[str | None, str]:
+    # One start, as text, None where it cannot be an id (a missing start is
+    # found to be no id of the network later), and as written for the stop.
     scalar = start is None or isinstance(
         start, str | int | float | np.integer | np.floating | np.bool_
     )
     values = [start] if scalar else list(start)
     if len(values) != 1:
         raise HydroloomError(msg("start_not_single"))
+    one = _start_values(values)[0]
 
-    return _start_values(values)[0]
+    return one, str(values[0]) if one is None else one
 
 
 def _nav_distance(distance: Any) -> float:
@@ -839,6 +932,7 @@ def _navigate_hydro_impl(
     net: pd.DataFrame,
     *,
     start: str | None,
+    shown: str,
     mode: str,
     distance: float,
     names: Mapping[Any, str],
@@ -855,17 +949,17 @@ def _navigate_hydro_impl(
         if c in _NAV_READS[mode] or (limited and c in _NAV_DISTANCE_READS)
     ]
     absent = [c for c in reads if c not in net.columns]
+    given = {hy: column for column, hy in names.items()}
     if absent:
         raise HydroloomError(
             msg(
                 "navigation_columns_required",
                 mode=mode,
-                columns=_join(reads),
+                columns=_join([given.get(c, c) for c in reads]),
                 missing=_join(absent),
             )
         )
 
-    given = {hy: column for column, hy in names.items()}
     numbers: dict[str, NDArray[np.float64]] = {}
     for column in reads:
         if column not in _NAV_TEXT:
@@ -889,7 +983,7 @@ def _navigate_hydro_impl(
     ids = pd.Index(net["id"].to_numpy(dtype=object), dtype=object)
     position = int(ids.get_indexer([start])[0])
     if position < 0:
-        raise HydroloomError(msg("start_not_in_network"))
+        raise HydroloomError(msg("start_not_in_network", starts=shown))
 
     n = len(net)
     codes, uniques = pd.factorize(net["levelpath"].to_numpy(dtype=object))
@@ -964,24 +1058,19 @@ def navigate_hydro_network(
     """
     # The mode and the start are read before the table (Algorithm step 2).
     resolved = _nav_mode(mode)
-    one = _nav_start(start)
+    one, shown = _nav_start(start)
 
     df, names = _as_hy(network)
     current = _classify(df)
     # The walk reads one row per flowline: a flownetwork or a repeated id, or
     # no topo_sort or levelpath, stops with the representation guidance.
+    reads = ("topo_sort", "levelpath")
     if (
         current is Representation.FLOWNETWORK
         or not df["id"].is_unique
-        or not {"topo_sort", "levelpath"} <= set(df.columns)
+        or not set(reads) <= set(df.columns)
     ):
-        raise RepresentationError(
-            msg(
-                "needs_leveled",
-                function="navigate_hydro_network",
-                current=current.value,
-            )
-        )
+        raise _needs_leveled("navigate_hydro_network", df, reads)
 
     km = _nav_distance(distance)
     native = {
@@ -994,6 +1083,7 @@ def navigate_hydro_network(
         navigate_hydro_network,
         native,
         start=one,
+        shown=shown,
         mode=resolved,
         distance=km,
         names=names,
@@ -1335,7 +1425,7 @@ def _add_div_nodes(
 
 
 def _junctions(
-    net: pd.DataFrame, *, key: str
+    net: pd.DataFrame, *, key: str, function: str | None = None
 ) -> tuple[NDArray[np.intp], pd.Index, NDArray[np.int64], NDArray[np.int64]]:
     """Give each flowline of an edge list its junction numbers, from id and toid.
 
@@ -1345,7 +1435,7 @@ def _junctions(
     Returns the dense position of each row's flowline, the flowlines in
     first-row order, and each flowline's fromnode and tonode, numbered from 1.
     ``key`` is the remedies key of the stop where no junction can start a
-    flowline.
+    flowline; ``function`` fills its placeholder of that name, where it has one.
     """
     codes, uniques = pd.factorize(net["id"])
     k = len(uniques)
@@ -1381,7 +1471,8 @@ def _junctions(
     bad = reached & (low != high)
     if bad.any():
         rows = uniques[bad].tolist()
-        raise HydroloomError(msg(key, rows=_join(rows)))
+        fields = {} if function is None else {"function": function}
+        raise HydroloomError(msg(key, rows=_join(rows), **fields))
     fromnode = np.where(reached, low, 0)
     head = walk_order[~reached[walk_order]]
     fromnode[head] = count + 1 + np.arange(len(head), dtype=np.int64)
@@ -1389,7 +1480,9 @@ def _junctions(
     return codes, uniques, fromnode, tonode
 
 
-def _nondendritic_nodes(net: pd.DataFrame, *, add: bool) -> pd.DataFrame:
+def _nondendritic_nodes(
+    net: pd.DataFrame, *, add: bool, labels: Mapping[Any, str] | None = None
+) -> pd.DataFrame:
     """Give each point of an edge list that keeps every connection a number (step 6)."""
     codes, uniques, fromnode, tonode = _junctions(
         net, key="node_topology_unrepresentable"
@@ -1411,8 +1504,19 @@ def _nondendritic_nodes(net: pd.DataFrame, *, add: bool) -> pd.DataFrame:
     attrs = pd.DataFrame(net.drop(columns=drop)).drop_duplicates()
     differ = attrs["id"].duplicated(keep=False).to_numpy()
     if differ.any():
-        rows = pd.unique(attrs.loc[differ, "id"]).tolist()
-        raise HydroloomError(msg("node_topology_rows_differ", rows=_join(rows)))
+        # The first column, other than id, whose rows disagree within an id;
+        # the flowlines in output row order, as the caller named the column.
+        for column in attrs.columns.drop("id"):
+            distinct = attrs.groupby("id", sort=False)[column].nunique(dropna=False)
+            if (distinct > 1).any():
+                rows = distinct.index[(distinct > 1).to_numpy()].tolist()
+                raise HydroloomError(
+                    msg(
+                        "node_topology_rows_differ",
+                        column=_caller(labels, str(column)),
+                        rows=_join(rows),
+                    )
+                )
     attrs = attrs.reset_index(drop=True)
     out = _with_nodes(attrs, nodes["fromnode"], nodes["tonode"])
     if geometry is None:
@@ -1425,11 +1529,15 @@ def _nondendritic_nodes(net: pd.DataFrame, *, add: bool) -> pd.DataFrame:
 
 
 def _make_node_topology_impl(
-    net: pd.DataFrame, *, add_div: Any, add: bool
+    net: pd.DataFrame,
+    *,
+    add_div: Any,
+    add: bool,
+    labels: Mapping[Any, str] | None = None,
 ) -> pd.DataFrame:
     """Choose the route (Algorithm step 3)."""
     if add_div is True:
-        return _nondendritic_nodes(net, add=add)
+        return _nondendritic_nodes(net, add=add, labels=labels)
     if not net["id"].is_unique:
         raise HydroloomError(msg("add_div_true_required"))
 
@@ -1467,7 +1575,7 @@ def make_node_topology(
     if current is Representation.NODE or (
         current is not Representation.HY and {"fromnode", "tonode"} & set(df.columns)
     ):
-        raise RepresentationError(msg("node_topology_present", current=current.value))
+        raise RepresentationError(msg("node_topology_present"))
     if not add and isinstance(df, gpd.GeoDataFrame):
         df = pd.DataFrame(df.drop(columns=df.geometry.name))
 
@@ -1475,19 +1583,25 @@ def make_node_topology(
         Representation.TOPO: _make_node_topology_impl,
         Representation.FLOWNETWORK: _make_node_topology_impl,
     }
-    out: pd.DataFrame = _route(df, make_node_topology, native, add_div=add_div, add=add)
+    out: pd.DataFrame = _route(
+        df, make_node_topology, native, add_div=add_div, add=add, labels=names
+    )
 
     return _hy_reverse(out, names)
 
 
-def _get_bridge_flowlines_impl(net: pd.DataFrame) -> pd.Index:
+def _get_bridge_flowlines_impl(
+    net: pd.DataFrame, function: str = "get_bridge_flowlines"
+) -> pd.Index:
     """Return the bridge flowlines of an id/toid table (get_bridge_flowlines.md).
 
     Junctions come from id and toid alone (Algorithm step 2); each flowline is
     one undirected edge between its start and end junction (step 4).
+    ``function`` is the function called, for the stop on junctions that cannot
+    be built.
     """
     _, uniques, fromnode, tonode = _junctions(
-        net, key="bridge_junctions_unrepresentable"
+        net, key="bridge_junctions_unrepresentable", function=function
     )
     k = len(uniques)
     if k == 0:
@@ -1700,9 +1814,7 @@ def subset_network(
         # _route would raise needs_node here.
         out = _subset_network_impl(df, outlet=outlet, only_up=only_up)
     else:
-        raise RepresentationError(
-            msg("needs_node_topology", function="subset_network", current=current.value)
-        )
+        raise _node_stop("subset_network", df, nodes)
 
     return _hy_reverse(out, names)
 
@@ -1833,7 +1945,7 @@ def _add_levelpaths_impl(
     """
     # Step 3: divergence first, then the weights.
     if not net["id"].is_unique and "divergence" not in net.columns:
-        raise HydroloomError(msg("divergence_required"))
+        raise HydroloomError(msg("divergence_required", function="add_levelpaths"))
     weight = _numbers_or_stop(net, weight_col, key="weight_missing", label=weight_label)
     if len(net) == 0:
         return _zero_row_levelpaths(net)
@@ -2059,14 +2171,11 @@ def add_pfafstetter(network: pd.DataFrame, *, max_level: int = 2) -> pd.DataFram
     current = _classify(df)
     # A hy table and a flownetwork have no single downstream flowline to
     # follow; a table without the pair add_levelpaths returns has no river.
-    if (
-        current in (Representation.HY, Representation.FLOWNETWORK)
-        or "topo_sort" not in df.columns
-        or "levelpath" not in df.columns
-    ):
-        raise RepresentationError(
-            msg("needs_leveled", function="add_pfafstetter", current=current.value)
-        )
+    reads = ("topo_sort", "levelpath")
+    if current in (Representation.HY, Representation.FLOWNETWORK) or not set(
+        reads
+    ) <= set(df.columns):
+        raise _needs_leveled("add_pfafstetter", df, reads)
 
     # The stops give a column as the caller named it.
     labels = {
@@ -2225,7 +2334,11 @@ def _accumulate_downstream_impl(
     result: NDArray[np.float64]
     if total and splits:
         bridge = np.zeros(k, dtype=np.int64)
-        bridge[uniques.get_indexer(_get_bridge_flowlines_impl(pair))] = 1
+        bridge[
+            uniques.get_indexer(
+                _get_bridge_flowlines_impl(pair, "accumulate_downstream")
+            )
+        ] = 1
         result = accumulate.upstream_total(up.indptr, up.indices, value, bridge, order)
     else:
         result = accumulate.upstream_sum(up.indptr, up.indices, value, factor, order)
@@ -2285,6 +2398,16 @@ def accumulate_downstream(
     return pd.Series(values, index=network.index, name=var, dtype=np.float64)
 
 
+def _check_one_pair(ends: pd.DataFrame, uniques: pd.Index) -> None:
+    # A flowline has one pair of ends: stop naming the flowlines whose rows
+    # give more than one, each once, in first-row order. ``ends`` holds the
+    # distinct (u, from, to) rows in input order, u a position in ``uniques``.
+    several = ends["u"].duplicated(keep=False).to_numpy()
+    if several.any():
+        rows = uniques[pd.unique(ends["u"].to_numpy()[several])].tolist()
+        raise RepresentationError(msg("node_id_repeated", rows=_join(rows)))
+
+
 def _stream_connections(
     net: pd.DataFrame, codes: NDArray[np.int64], uniques: pd.Index
 ) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.object_]]:
@@ -2304,8 +2427,7 @@ def _stream_connections(
             {"u": codes, "from": net["fromnode"], "to": net["tonode"]}
         ).drop_duplicates()
         # A flowline has one pair of ends (add_streamorder.md Preconditions).
-        if nodes["u"].duplicated().any():
-            raise RepresentationError(msg("node_id_repeated"))
+        _check_one_pair(nodes, uniques)
         up = nodes.loc[nodes["to"].notna(), ["u", "to"]]
         down = nodes.loc[nodes["from"].notna(), ["u", "from"]]
         pairs = up.merge(down, left_on="to", right_on="from", suffixes=("_up", "_down"))
@@ -2328,7 +2450,10 @@ def _stream_connections(
 
 
 def _flowline_divergence(
-    net: pd.DataFrame, codes: NDArray[np.int64], uniques: pd.Index
+    net: pd.DataFrame,
+    codes: NDArray[np.int64],
+    uniques: pd.Index,
+    labels: Mapping[Any, str] | None = None,
 ) -> NDArray[np.float64]:
     # One value per flowline; a flowline whose rows disagree stops the call
     # (a missing value is one of the values).
@@ -2342,7 +2467,11 @@ def _flowline_divergence(
     if (distinct > 1).any():
         rows = uniques[distinct > 1].tolist()
         raise HydroloomError(
-            msg("flownetwork_attribute_inconsistent", rows=_join(rows))
+            msg(
+                "flownetwork_attribute_inconsistent",
+                column=_caller(labels, "divergence"),
+                rows=_join(rows),
+            )
         )
     _, first = np.unique(codes, return_index=True)
     flowline: NDArray[np.float64] = value[first]
@@ -2400,7 +2529,9 @@ def _check_stream_divergence(
         raise HydroloomError(msg("divergence_coding_invalid", rows=_join(rows)))
 
 
-def _add_streamorder_impl(net: pd.DataFrame) -> pd.DataFrame:
+def _add_streamorder_impl(
+    net: pd.DataFrame, labels: Mapping[Any, str] | None = None
+) -> pd.DataFrame:
     """Add stream_order and stream_calculator (add_streamorder.md Algorithm).
 
     Rows come back in input order (D-14), every row of a flowline carrying the
@@ -2426,7 +2557,7 @@ def _add_streamorder_impl(net: pd.DataFrame) -> pd.DataFrame:
     if "divergence" in net.columns or (degree >= 2).any():
         if "divergence" not in net.columns:
             raise HydroloomError(msg("stream_order_divergence_required"))
-        divergence = _flowline_divergence(net, codes, uniques)
+        divergence = _flowline_divergence(net, codes, uniques, labels)
         _check_stream_divergence(divergence, uniques, source, target, label, degree)
 
     # Step 3: the sort stops on a cycle; a flowline with no connection is an
@@ -2485,7 +2616,7 @@ def add_streamorder(network: pd.DataFrame) -> pd.DataFrame:
         Representation.NODE: _add_streamorder_impl,
         Representation.FLOWNETWORK: _add_streamorder_impl,
     }
-    out: pd.DataFrame = _route(df, add_streamorder, native)
+    out: pd.DataFrame = _route(df, add_streamorder, native, labels=names)
 
     return _hy_reverse(out, names)
 
@@ -2616,13 +2747,20 @@ def _add_streamlevel_impl(
                     "coastal_flag_inconsistent",
                     column=coastal_label,
                     levelpaths=_join(uniques[mixed].tolist()),
+                    rows=_join(_first_rows(net, read & mixed[codes])),
                 )
             )
         start = np.where(some_true, 1, 4).astype(np.int64)
 
-    # Step 4: the sort stops on a cycle; reversed, each level path follows the
-    # level path it drains to.
+    # Step 4: a cycle among level paths stops the call; otherwise the sort runs
+    # on the level paths and, reversed, each follows the level path it drains to.
     names = uniques.to_numpy(dtype=object)
+    drains = np.flatnonzero(down >= 0)
+    around = drains[_on_cycle(drains, down[drains], k)]
+    if around.size:
+        raise HydroloomError(
+            msg("levelpath_cycle", levelpaths=_join(names[np.sort(around)].tolist()))
+        )
     toids = np.full(k, "", dtype=object)
     toids[down >= 0] = names[down[down >= 0]]
     edges = pd.DataFrame({"id": names, "toid": toids})
@@ -2684,8 +2822,7 @@ def add_streamlevel(
     # its representation; any other needs toid or downmain to give dn_levelpath.
     has_dn = "dn_levelpath" in columns
     if "levelpath" not in columns or (kind is Representation.HY and not has_dn):
-        text = msg("needs_leveled", function="add_streamlevel", current=kind.value)
-        raise RepresentationError(text)
+        raise _needs_leveled("add_streamlevel", df, ("levelpath",))
     column = None if coastal is None else names.get(coastal, coastal)
     native = {
         Representation.TOPO: _add_streamlevel_impl,
@@ -2724,13 +2861,18 @@ def _outlet_ids(outlets: Any) -> list[str]:
 
 
 def _flowline_rows(
-    net: pd.DataFrame, name_col: str, type_col: str
+    net: pd.DataFrame,
+    name_col: str,
+    type_col: str,
+    labels: Mapping[Any, str] | None = None,
 ) -> tuple[NDArray[np.int64], pd.Index, NDArray[np.int64]]:
     """Return each row's flowline, the flowlines, and the first row of each.
 
     A flowline has one pair of ends and one name and type across its rows
     (add_divergence.md Preconditions); a flowline with rows that differ stops
-    the call. Flowlines are in the order of their first rows.
+    the call. Flowlines are in the order of their first rows. ``labels`` is
+    the rename map of `_as_hy`, for the columns a stop gives as the caller
+    named them.
     """
     codes, uniques = pd.factorize(net["id"])
     codes = codes.astype(np.int64)
@@ -2738,8 +2880,7 @@ def _flowline_rows(
     ends = pd.DataFrame(
         {"u": codes, "f": net["fromnode"], "t": net["tonode"]}
     ).drop_duplicates()
-    if ends["u"].duplicated().any():
-        raise RepresentationError(msg("node_id_repeated"))
+    _check_one_pair(ends, uniques)
 
     attributes = pd.DataFrame(
         {"u": codes, "n": net[name_col], "t": net[type_col]}
@@ -2747,7 +2888,19 @@ def _flowline_rows(
     differ = attributes["u"].duplicated(keep=False).to_numpy()
     if differ.any():
         rows = uniques[np.unique(attributes["u"].to_numpy()[differ])].tolist()
-        raise HydroloomError(msg("divergence_attribute_inconsistent", rows=_join(rows)))
+        columns = _join(
+            [
+                _caller(labels, c)
+                for c in dict.fromkeys((name_col, type_col))
+                if pd.DataFrame({"u": codes, "x": net[c]})
+                .drop_duplicates()["u"]
+                .duplicated()
+                .any()
+            ]
+        )
+        raise HydroloomError(
+            msg("divergence_attribute_inconsistent", columns=columns, rows=_join(rows))
+        )
 
     _, first = np.unique(codes, return_index=True)
 
@@ -2762,6 +2915,7 @@ def _add_divergence_impl(
     coastal_outlet_ids: Any,
     inland_outlet_ids: Any,
     major_types: Any,
+    labels: Mapping[Any, str] | None = None,
 ) -> pd.DataFrame:
     """Code each flowline 0, 1, or 2 by its place at a split (add_divergence.md).
 
@@ -2769,7 +2923,7 @@ def _add_divergence_impl(
     flowline's value. A ``toid`` on a table with one row per flowline is
     dropped; an input ``divergence`` is replaced (B-4).
     """
-    codes, uniques, first = _flowline_rows(net, name_col, type_col)
+    codes, uniques, first = _flowline_rows(net, name_col, type_col, labels)
     if "toid" in net.columns and _classify(net) is not Representation.FLOWNETWORK:
         net = net.drop(columns="toid")
     if len(net) == 0:
@@ -2828,7 +2982,10 @@ def _add_divergence_impl(
         fromnode[joined], tonode[joined], m, np.zeros(m, dtype=np.int64)
     )
     if walk.has_cycle(indptr, indices):
-        raise HydroloomError(msg("network_cycle"))
+        # The flowlines whose ends lie on a cycle of nodes, in first-row order.
+        around = _on_cycle(fromnode[joined], tonode[joined], m)
+        rows = ids[np.flatnonzero(joined)[around]]
+        raise HydroloomError(msg("network_cycle", rows=_join(rows.tolist())))
 
     # Steps 3 to 6.
     coastal = divergence.coastal_reach(fromnode, tonode, terminal & in_coastal)
@@ -2890,9 +3047,7 @@ def add_divergence(
     current = _classify(df)
     nodes = {"fromnode", "tonode"} <= set(df.columns)
     if current is Representation.HY or not nodes:
-        raise RepresentationError(
-            msg("needs_node_topology", function="add_divergence", current=current.value)
-        )
+        raise _node_stop("add_divergence", df, nodes)
 
     # The attributes align as the table does (Signature).
     name_col = names.get(name_attr, name_attr)
@@ -2908,6 +3063,7 @@ def add_divergence(
         "coastal_outlet_ids": coastal_outlet_ids,
         "inland_outlet_ids": inland_outlet_ids,
         "major_types": major_types,
+        "labels": names,
     }
     out: pd.DataFrame
     if current is Representation.NODE:
@@ -2923,7 +3079,9 @@ def add_divergence(
     return _hy_reverse(out, names)
 
 
-def _add_return_divergence_impl(net: pd.DataFrame) -> pd.DataFrame:
+def _add_return_divergence_impl(
+    net: pd.DataFrame, labels: Mapping[Any, str] | None = None
+) -> pd.DataFrame:
     """Mark the flowlines below each return junction (add_return_divergence.md).
 
     Rows come back in input order (D-14), every row of a flowline carrying the
@@ -2944,9 +3102,8 @@ def _add_return_divergence_impl(net: pd.DataFrame) -> pd.DataFrame:
     ends = pd.DataFrame(
         {"u": codes, "f": net["fromnode"], "t": net["tonode"]}
     ).drop_duplicates()
-    if ends["u"].duplicated().any():
-        raise RepresentationError(msg("node_id_repeated"))
-    div = _flowline_divergence(net, codes, uniques)
+    _check_one_pair(ends, uniques)
+    div = _flowline_divergence(net, codes, uniques, labels)
 
     # Step 2: the flowlines' ends as node codes, -1 where missing (K-4).
     _, first = np.unique(codes, return_index=True)
@@ -3033,22 +3190,16 @@ def add_return_divergence(network: pd.DataFrame) -> pd.DataFrame:
     current = _classify(df)
     nodes = {"fromnode", "tonode"} <= set(df.columns)
     if current is Representation.HY or not nodes:
-        raise RepresentationError(
-            msg(
-                "needs_node_topology",
-                function="add_return_divergence",
-                current=current.value,
-            )
-        )
+        raise _node_stop("add_return_divergence", df, nodes)
 
     out: pd.DataFrame
     if current is Representation.NODE:
         native = {Representation.NODE: _add_return_divergence_impl}
-        out = _route(df, add_return_divergence, native)
+        out = _route(df, add_return_divergence, native, labels=names)
     else:
         # A toid table or flownetwork carrying nodes is read through them, the
         # node downcast of Preconditions (D3-32); called outside _route as
         # add_divergence does, since the registry needs NODE only.
-        out = _add_return_divergence_impl(df)
+        out = _add_return_divergence_impl(df, names)
 
     return _hy_reverse(out, names)

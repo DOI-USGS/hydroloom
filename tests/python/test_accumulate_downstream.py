@@ -208,7 +208,7 @@ def test_cycle_raises_network_cycle():
     with pytest.raises(HydroloomError) as info:
         accumulate_downstream(net, "da_sqkm")
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="2, 3")
 
 
 def _missing_text(column, rows):
@@ -352,7 +352,9 @@ def test_unrepresentable_junctions_stop_total_routing():
             "da_sqkm": [1.0, 2.0, 2.0, 4.0, 8.0],
         }
     )
-    text = msg("bridge_junctions_unrepresentable", rows="3")
+    text = msg(
+        "bridge_junctions_unrepresentable", function="accumulate_downstream", rows="3"
+    )
 
     with pytest.raises(HydroloomError) as info:
         accumulate_downstream(net, "da_sqkm", total=True)

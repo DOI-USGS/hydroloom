@@ -219,7 +219,7 @@ def test_repeated_id_with_nodes_and_no_toid_needs_node_topology():
         _call(net)
 
     assert str(info.value) == msg(
-        "needs_node_topology", function="add_divergence", current="hy"
+        "node_rows_repeated", function="add_divergence", rows="1"
     )
 
 
@@ -279,7 +279,7 @@ def test_flownetwork_nodes_differ_stops_with_node_id_repeated():
     with pytest.raises(RepresentationError) as info:
         _call(net)
 
-    assert str(info.value) == msg("node_id_repeated")
+    assert str(info.value) == msg("node_id_repeated", rows="1")
 
 
 def test_flownetwork_attribute_inconsistent_lists_ids_once_in_first_row_order():
@@ -294,7 +294,9 @@ def test_flownetwork_attribute_inconsistent_lists_ids_once_in_first_row_order():
     with pytest.raises(HydroloomError) as info:
         _call(net)
 
-    assert str(info.value) == msg("divergence_attribute_inconsistent", rows="4, 1")
+    assert str(info.value) == msg(
+        "divergence_attribute_inconsistent", columns="name, type", rows="4, 1"
+    )
 
 
 def test_flownetwork_missing_value_counts_as_a_value():
@@ -306,7 +308,9 @@ def test_flownetwork_missing_value_counts_as_a_value():
     with pytest.raises(HydroloomError) as info:
         _call(net)
 
-    assert str(info.value) == msg("divergence_attribute_inconsistent", rows="1")
+    assert str(info.value) == msg(
+        "divergence_attribute_inconsistent", columns="name", rows="1"
+    )
 
 
 def test_nodes_are_checked_before_attributes():
@@ -318,7 +322,7 @@ def test_nodes_are_checked_before_attributes():
     with pytest.raises(RepresentationError) as info:
         _call(net)
 
-    assert str(info.value) == msg("node_id_repeated")
+    assert str(info.value) == msg("node_id_repeated", rows="1")
 
 
 def test_columns_are_checked_before_flownetwork_stops():
@@ -403,7 +407,7 @@ def test_cycle_through_the_nodes_stops():
     with pytest.raises(HydroloomError) as info:
         _call(net, coastal_outlet_ids=["3"], inland_outlet_ids=[])
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="1, 2")
 
 
 def test_a_flowline_that_ends_where_it_starts_is_a_cycle():
@@ -420,7 +424,7 @@ def test_a_flowline_that_ends_where_it_starts_is_a_cycle():
     with pytest.raises(HydroloomError) as info:
         _call(net, coastal_outlet_ids=["2"], inland_outlet_ids=[])
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="1")
 
 
 def test_outlet_that_is_not_a_terminal_is_not_read():

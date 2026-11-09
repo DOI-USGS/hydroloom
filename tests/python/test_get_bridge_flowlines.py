@@ -180,7 +180,7 @@ def test_unrepresentable_names_3():
     """
     case = CASES["get_bridge_flowlines_unrepresentable"]
     network = read_fixture(case["fixture"])
-    text = msg(case["raises_key"], rows="3")
+    text = msg(case["raises_key"], function="get_bridge_flowlines", rows="3")
 
     with pytest.raises(HydroloomError) as info:
         get_bridge_flowlines(network)
@@ -197,7 +197,11 @@ def test_unrepresentable_names_in_first_row_order():
         }
     )
     named = _unrepresentable(net)
-    text = msg("bridge_junctions_unrepresentable", rows=", ".join(named))
+    text = msg(
+        "bridge_junctions_unrepresentable",
+        function="get_bridge_flowlines",
+        rows=", ".join(named),
+    )
 
     with pytest.raises(HydroloomError) as info:
         get_bridge_flowlines(net)

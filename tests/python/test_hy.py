@@ -495,7 +495,7 @@ def test_route_raises_with_the_function_and_pattern(routed):
     """A pattern with no body raises the guidance text (A-3, A-10)."""
     df = as_hy(pd.DataFrame({"id": [1]}))
 
-    with pytest.raises(RepresentationError, match=r"_routed\(\).*representation hy\)"):
+    with pytest.raises(RepresentationError, match=r"^_routed\(\) needs toid"):
         routed(df)
 
 

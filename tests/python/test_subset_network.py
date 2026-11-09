@@ -78,7 +78,7 @@ def test_cycle_stop_on_node_table():
         subset_network(read_fixture(case["fixture"]), **case_args(case))
 
     assert not isinstance(info.value, RepresentationError)
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="1, 2")
 
 
 # The representation each needs_node_topology stop names (manifest comments).
@@ -87,15 +87,25 @@ CURRENT = [
     ("subset_network_zero_length", "hy_topo"),
     ("subset_network_flownetwork_no_nodes", "hy_flownetwork"),
     ("subset_network_no_topology", "hy"),
-    ("subset_network_repeated_row", "hy"),
 ]
 
 
 @pytest.mark.parametrize(("case_id", "current"), CURRENT, ids=[c for c, _ in CURRENT])
 def test_needs_node_topology_names_representation(case_id, current):
-    """A table without nodes, or repeating a node row, stops (Preconditions)."""
+    """A table without nodes stops (Preconditions)."""
     case = CASES[case_id]
-    text = msg("needs_node_topology", function="subset_network", current=current)
+    text = msg("needs_node_topology", function="subset_network")
+
+    with pytest.raises(RepresentationError) as info:
+        subset_network(read_fixture(case["fixture"]), **case_args(case))
+
+    assert str(info.value) == text
+
+
+def test_repeated_node_row_stops_listing_the_id():
+    """A node table repeating the row of 1 stops with node_rows_repeated."""
+    case = CASES["subset_network_repeated_row"]
+    text = msg("node_rows_repeated", function="subset_network", rows="1")
 
     with pytest.raises(RepresentationError) as info:
         subset_network(read_fixture(case["fixture"]), **case_args(case))

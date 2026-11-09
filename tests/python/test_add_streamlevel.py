@@ -107,7 +107,12 @@ def _tributary(**extra):
 def test_no_levelpath_needs_leveled():
     """A table with no levelpath raises the representation guidance."""
     net = pd.DataFrame({"id": [1, 2], "toid": [2, 0]})
-    text = msg("needs_leveled", function="add_streamlevel", current="hy_topo")
+    text = msg(
+        "needs_leveled",
+        function="add_streamlevel",
+        columns="levelpath",
+        missing="levelpath",
+    )
 
     with pytest.raises(RepresentationError, match=re.escape(text)):
         add_streamlevel(net)
@@ -116,7 +121,7 @@ def test_no_levelpath_needs_leveled():
 def test_levelpath_without_topology_needs_leveled():
     """A table with levelpath and neither dn_levelpath nor toid has no downstream."""
     net = pd.DataFrame({"id": [1, 2], "levelpath": [1, 2]})
-    text = msg("needs_leveled", function="add_streamlevel", current="hy")
+    text = msg("needs_one_row_per_id", function="add_streamlevel")
 
     with pytest.raises(RepresentationError, match=re.escape(text)):
         add_streamlevel(net)
@@ -278,11 +283,11 @@ def test_cycle_among_level_paths():
     with pytest.raises(HydroloomError) as info:
         add_streamlevel(net)
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("levelpath_cycle", levelpaths="20, 30")
 
 
 def test_coastal_disagreement_is_checked_before_network_cycle():
-    """The coastal flag stop comes before the sort that raises network_cycle."""
+    """The coastal flag stop comes before the check that raises levelpath_cycle."""
     net = pd.DataFrame(
         {
             "id": ["1", "2", "3", "4", "5"],
@@ -296,13 +301,13 @@ def test_coastal_disagreement_is_checked_before_network_cycle():
     with pytest.raises(HydroloomError) as info:
         add_streamlevel(net)
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("levelpath_cycle", levelpaths="20, 30")
 
     with pytest.raises(HydroloomError) as info:
         add_streamlevel(net, coastal="coastal")
 
     assert str(info.value) == msg(
-        "coastal_flag_inconsistent", column="coastal", levelpaths="40"
+        "coastal_flag_inconsistent", column="coastal", levelpaths="40", rows="4, 5"
     )
 
 
@@ -540,7 +545,7 @@ def test_self_terminal_rows_that_disagree_stop():
         add_streamlevel(net, coastal="coastal")
 
     assert str(info.value) == msg(
-        "coastal_flag_inconsistent", column="coastal", levelpaths="10"
+        "coastal_flag_inconsistent", column="coastal", levelpaths="10", rows="1, 2"
     )
 
 
@@ -560,7 +565,10 @@ def test_coastal_terminal_rows_that_disagree_stop_in_first_row_order():
         add_streamlevel(net, coastal="coastal")
 
     assert str(info.value) == msg(
-        "coastal_flag_inconsistent", column="coastal", levelpaths="20, 10"
+        "coastal_flag_inconsistent",
+        column="coastal",
+        levelpaths="20, 10",
+        rows="1, 2, 3, 4",
     )
 
 
@@ -714,16 +722,20 @@ def _reference(net, coastal=False):
     """Return {levelpath: stream level} by recursion on the Definition.
 
     With ``coastal``, a terminal level path whose rows read disagree raises
-    ``ValueError`` carrying the level paths, in the order of their first rows.
+    ``ValueError`` carrying the level paths, in the order of their first rows,
+    and the ids of the flowlines read on them, in the order of their first rows.
     """
     paths = set(net["levelpath"])
     down, terminal_rows, flags = {}, {}, {}
-    for lp, dn, flag in zip(
-        net["levelpath"], net["dn_levelpath"], net["coastal"], strict=True
+    terminal_ids, all_ids = {}, {}
+    for id_, lp, dn, flag in zip(
+        net["id"], net["levelpath"], net["dn_levelpath"], net["coastal"], strict=True
     ):
         flags.setdefault(lp, []).append(bool(flag))
+        all_ids.setdefault(lp, []).append(id_)
         if dn is None or dn not in paths:
             terminal_rows.setdefault(lp, []).append(bool(flag))
+            terminal_ids.setdefault(lp, []).append(id_)
         elif dn != lp:
             down[lp] = dn
     memo = {}
@@ -738,7 +750,9 @@ def _reference(net, coastal=False):
             if lp not in down and len(set(read_by(lp))) > 1
         ]
         if mixed:
-            raise ValueError(mixed)
+            read = {id_ for lp in mixed for id_ in terminal_ids.get(lp) or all_ids[lp]}
+            rows = [i for i in dict.fromkeys(net["id"]) if i in read]
+            raise ValueError(mixed, rows)
 
     def level(lp):
         if lp not in memo:
@@ -815,6 +829,7 @@ def test_coastal_matches_the_reference(net):
             "coastal_flag_inconsistent",
             column="coastal",
             levelpaths=", ".join(err.args[0]),
+            rows=", ".join(err.args[1]),
         )
 
         return
@@ -871,6 +886,7 @@ def test_permutation(net, rng):
                 "coastal_flag_inconsistent",
                 column="coastal",
                 levelpaths=", ".join(expected.value.args[0]),
+                rows=", ".join(expected.value.args[1]),
             )
             listed.append(set(expected.value.args[0]))
 

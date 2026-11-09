@@ -279,3 +279,22 @@ def test_add_toids_postconditions(table, dendritic, rng):
     again = _add(shuffled.reset_index(drop=True), dendritic)
     assert sorted(zip(again["id"], again["toid"], strict=True)) == sorted(want)
     assert list(pd.unique(again["id"])) == shuffled["id"].tolist()
+
+
+def test_repeated_id_without_toid_lists_the_ids():
+    """Nodes, no toid, and an id on two rows stop with node_rows_repeated."""
+    net = pd.DataFrame(
+        {
+            "id": [1, 2, 1, 3, 2],
+            "fromnode": [10, 20, 10, 30, 20],
+            "tonode": [20, 30, 20, 40, 30],
+            "divergence": [0, 0, 0, 0, 0],
+        }
+    )
+
+    with pytest.raises(RepresentationError) as info:
+        add_toids(net)
+
+    assert str(info.value) == msg(
+        "node_rows_repeated", function="add_toids", rows="1, 2"
+    )

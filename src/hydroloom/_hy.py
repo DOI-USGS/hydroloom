@@ -95,6 +95,14 @@ def _join(values: Sequence[Any]) -> str:
     return ", ".join(str(v) for v in values)
 
 
+def _repeated_ids(df: pd.DataFrame) -> list[Any]:
+    # The ids on more than one row, each once, in the order of its first row.
+    ids = df["id"]
+    twice = set(ids[ids.duplicated()])
+
+    return [v for v in pd.unique(ids) if v in twice]
+
+
 def _align(
     columns: Sequence[Any], forced: Mapping[str, Any], *, warn: bool = True
 ) -> dict[Any, str]:
@@ -442,10 +450,21 @@ def _as_hy(
 
         main = {"upmain", "downmain"} <= set(attrs.columns)
         if main and not attrs["id"].is_unique:
-            if attrs.loc[_true(attrs["downmain"]), "id"].duplicated().any():
-                raise HydroloomError(msg("flownetwork_multiple_downmain"))
-            if attrs.loc[_true(attrs["upmain"]), "toid"].duplicated().any():
-                raise HydroloomError(msg("flownetwork_multiple_upmain"))
+            # Each value once, in the order of its first row in the input.
+            down = attrs.loc[_true(attrs["downmain"]), "id"]
+            if down.duplicated().any():
+                twice = set(down[down.duplicated()])
+                rows = [v for v in pd.unique(attrs["id"]) if v in twice]
+                raise HydroloomError(
+                    msg("flownetwork_multiple_downmain", rows=_join(rows))
+                )
+            up = attrs.loc[_true(attrs["upmain"]), "toid"]
+            if up.duplicated().any():
+                twice = set(up[up.duplicated()])
+                rows = [v for v in pd.unique(attrs["toid"]) if v in twice]
+                raise HydroloomError(
+                    msg("flownetwork_multiple_upmain", rows=_join(rows))
+                )
 
     if geometry is None:
         return attrs, names
@@ -562,8 +581,33 @@ def _route(
     if entry.key is None and label not in native:
         label = Representation.HY
     if entry.key is not None and (label not in entry.needs or label not in native):
-        text = msg(entry.key, function=fn.__name__, current=current.value)
-        raise RepresentationError(text)
+        columns = set(df.columns)
+        if (
+            label is Representation.FLOWNETWORK
+            and Representation.TOPO in entry.needs
+            and Representation.FLOWNETWORK not in entry.needs
+        ):
+            # One downstream flowline per flowline: a flownetwork gives some
+            # flowlines more than one toid.
+            rows = _join(_repeated_ids(df))
+            raise RepresentationError(
+                msg("needs_one_toid", function=fn.__name__, rows=rows)
+            )
+        if (
+            entry.key == "needs_node"
+            and label is Representation.HY
+            and {"fromnode", "tonode"} <= columns
+            and "toid" not in columns
+        ):
+            # Nodes without toid, and an id on more than one row.
+            raise RepresentationError(
+                msg(
+                    "node_rows_repeated",
+                    function=fn.__name__,
+                    rows=_join(_repeated_ids(df)),
+                )
+            )
+        raise RepresentationError(msg(entry.key, function=fn.__name__))
 
     return native[label](df, **kw)
 

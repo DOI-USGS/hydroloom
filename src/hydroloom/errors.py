@@ -98,8 +98,8 @@ def msg(key: str, /, **fields: Any) -> str:
 
     Examples
     --------
-    >>> msg("start_not_in_network")[:31]
-    'Every start must be an id in th'
+    >>> msg("start_not_in_network", starts="a, b")[:38]
+    'These starts are not ids in the networ'
     """
     catalog = _remedies()
     if key not in catalog:

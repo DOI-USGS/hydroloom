@@ -192,7 +192,7 @@ def test_toid_without_nodes_names_the_representation():
 def test_repeated_id_with_nodes_and_no_toid_needs_node_topology():
     """A node table whose id repeats, with no toid, is hy (A-2)."""
     net = pd.concat([_worked(), _worked().iloc[[0]]], ignore_index=True)
-    text = msg("needs_node_topology", function="add_return_divergence", current="hy")
+    text = msg("node_rows_repeated", function="add_return_divergence", rows="1")
 
     with pytest.raises(RepresentationError) as info:
         add_return_divergence(net)
@@ -299,7 +299,7 @@ def test_cycle_through_the_nodes_stops():
     with pytest.raises(HydroloomError) as info:
         add_return_divergence(net)
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="1, 2")
 
 
 def test_a_flowline_that_ends_where_it_starts_is_a_cycle():
@@ -316,7 +316,7 @@ def test_a_flowline_that_ends_where_it_starts_is_a_cycle():
     with pytest.raises(HydroloomError) as info:
         add_return_divergence(net)
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="1")
 
 
 def _hydroloom_warnings(record):
@@ -397,7 +397,7 @@ def test_flownetwork_nodes_differ_stops_with_node_id_repeated():
     with pytest.raises(RepresentationError) as info:
         add_return_divergence(net)
 
-    assert str(info.value) == msg("node_id_repeated")
+    assert str(info.value) == msg("node_id_repeated", rows="1")
 
 
 def test_flownetwork_divergence_inconsistent_lists_ids_once_in_first_row_order():
@@ -411,12 +411,16 @@ def test_flownetwork_divergence_inconsistent_lists_ids_once_in_first_row_order()
     with pytest.raises(HydroloomError) as info:
         add_return_divergence(net)
 
-    assert str(info.value) == msg("flownetwork_attribute_inconsistent", rows="1, 6")
+    assert str(info.value) == msg(
+        "flownetwork_attribute_inconsistent", column="divergence", rows="1, 6"
+    )
 
     with pytest.raises(HydroloomError) as info:
         add_return_divergence(backwards)
 
-    assert str(info.value) == msg("flownetwork_attribute_inconsistent", rows="6, 1")
+    assert str(info.value) == msg(
+        "flownetwork_attribute_inconsistent", column="divergence", rows="6, 1"
+    )
 
 
 def test_nodes_are_checked_before_divergence_rows():
@@ -428,7 +432,7 @@ def test_nodes_are_checked_before_divergence_rows():
     with pytest.raises(RepresentationError) as info:
         add_return_divergence(net)
 
-    assert str(info.value) == msg("node_id_repeated")
+    assert str(info.value) == msg("node_id_repeated", rows="1")
 
 
 def test_column_is_checked_before_flownetwork_stops():

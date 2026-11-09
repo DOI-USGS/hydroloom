@@ -39,6 +39,17 @@ def _rows_differ(net):
     return pd.unique(attrs.loc[attrs["id"].duplicated(keep=False), "id"]).tolist()
 
 
+def _differing_column(net):
+    """Return the first column other than id whose rows disagree within an id."""
+    drop = [c for c in ("toid", "upmain", "downmain", "geometry") if c in net.columns]
+    attrs = pd.DataFrame(net.drop(columns=drop)).drop_duplicates()
+    for column in attrs.columns.drop("id"):
+        if attrs.groupby("id")[column].nunique(dropna=False).gt(1).any():
+            return column
+
+    return None
+
+
 def _unrepresentable(net):
     """Flowlines whose upstream flowlines drain to different sets (Preconditions).
 
@@ -70,9 +81,11 @@ def test_stop_names_flowlines(case_id, rows):
     """Each naming stop's full text names the Edge cases flowlines (Preconditions)."""
     case = CASES[case_id]
     network = read_fixture(case["fixture"])
+    column = None
     if rows is None:
         rows = ", ".join(str(i) for i in _rows_differ(network))
-    text = msg(case["raises_key"], rows=rows)
+        column = _differing_column(network)
+    text = msg(case["raises_key"], rows=rows, column=column)
 
     with pytest.raises(HydroloomError) as info:
         make_node_topology(network, **case_args(case))
@@ -90,7 +103,7 @@ def test_rows_differ_names_in_output_row_order():
         }
     )
     named = _rows_differ(net)
-    text = msg("node_topology_rows_differ", rows=", ".join(named))
+    text = msg("node_topology_rows_differ", column="value", rows=", ".join(named))
 
     with pytest.raises(HydroloomError) as info:
         make_node_topology(net, add_div=True)

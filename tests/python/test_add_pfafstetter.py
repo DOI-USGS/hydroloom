@@ -260,7 +260,12 @@ def test_max_level_accepts_a_numpy_integer():
 @pytest.mark.parametrize("drop", ["topo_sort", "levelpath"])
 def test_needs_leveled_without_the_pair(drop):
     """A table without topo_sort or levelpath stops with the guidance."""
-    text = msg("needs_leveled", function="add_pfafstetter", current="hy_topo")
+    text = msg(
+        "needs_leveled",
+        function="add_pfafstetter",
+        columns="topo_sort, levelpath",
+        missing=drop,
+    )
 
     with pytest.raises(RepresentationError) as info:
         add_pfafstetter(_leveled().drop(columns=drop))
@@ -269,22 +274,19 @@ def test_needs_leveled_without_the_pair(drop):
 
 
 def test_needs_leveled_hy_and_flownetwork():
-    """A table with no toid, and a flownetwork, stop whatever columns they carry."""
+    """A table with no toid, and a flownetwork, that carry both columns stop."""
     bare = _leveled().drop(columns="toid")
     flow = _leveled()
     flow = pd.concat([flow, flow.iloc[[3]].assign(toid="1")], ignore_index=True)
+    text = msg("needs_one_row_per_id", function="add_pfafstetter")
 
     with pytest.raises(RepresentationError) as info:
         add_pfafstetter(bare)
-    assert str(info.value) == msg(
-        "needs_leveled", function="add_pfafstetter", current="hy"
-    )
+    assert str(info.value) == text
 
     with pytest.raises(RepresentationError) as info:
         add_pfafstetter(flow)
-    assert str(info.value) == msg(
-        "needs_leveled", function="add_pfafstetter", current="hy_flownetwork"
-    )
+    assert str(info.value) == text
 
 
 def test_needs_leveled_node_without_the_pair():
@@ -295,7 +297,10 @@ def test_needs_leveled_node_without_the_pair():
         add_pfafstetter(node)
 
     assert str(info.value) == msg(
-        "needs_leveled", function="add_pfafstetter", current="hy_node"
+        "needs_leveled",
+        function="add_pfafstetter",
+        columns="topo_sort, levelpath",
+        missing="topo_sort, levelpath",
     )
 
 

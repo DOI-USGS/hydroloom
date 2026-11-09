@@ -264,7 +264,7 @@ def test_flownetwork_without_divergence():
     with pytest.raises(HydroloomError) as info:
         add_levelpaths(net, "name", "weight")
 
-    assert str(info.value) == msg("divergence_required")
+    assert str(info.value) == msg("divergence_required", function="add_levelpaths")
 
 
 @pytest.mark.parametrize("divergence", [[0, 2, 2, 0], [0, 0, 1, 0]])
@@ -332,7 +332,7 @@ def test_node_table_without_divergence():
     with pytest.raises(HydroloomError) as info:
         add_levelpaths(net, "name", "weight")
 
-    assert str(info.value) == msg("divergence_required")
+    assert str(info.value) == msg("divergence_required", function="add_toids")
 
 
 # Interface -----------------------------------------------------------------

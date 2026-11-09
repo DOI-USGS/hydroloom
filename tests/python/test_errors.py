@@ -46,10 +46,12 @@ def test_every_key_formats_with_its_placeholders(key):
 
 def test_message_python_preferred():
     """The Python text wins over the shared text where an entry has both."""
-    entry = CATALOG["start_not_in_network"]
+    entry = CATALOG["toid_already_present"]
 
-    assert msg("start_not_in_network") == entry["message_python"]
-    assert msg("network_cycle") == CATALOG["network_cycle"]["message"]
+    assert msg("toid_already_present") == entry["message_python"]
+    assert msg("network_cycle", rows="1") == CATALOG["network_cycle"][
+        "message_python"
+    ].format(rows="1")
 
 
 def test_unknown_key_raises_with_key():
@@ -63,9 +65,9 @@ def test_unknown_key_raises_with_key():
 def test_missing_placeholder_raises_with_key_and_name():
     """A missing placeholder names the key and the placeholder (B-2)."""
     with pytest.raises(KeyError, match=r"needs_topo\.") as info:
-        msg("needs_topo", function="sort_network")
+        msg("needs_topo")
 
-    assert "current" in str(info.value)
+    assert "function" in str(info.value)
     assert not isinstance(info.value, HydroloomError)
 
 

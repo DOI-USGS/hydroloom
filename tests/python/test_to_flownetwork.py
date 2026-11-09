@@ -149,7 +149,12 @@ def test_no_warn_dendritic():
 
 def test_hy_needs_leveled():
     """A table with no topology raises the leveled guidance (Preconditions)."""
-    text = msg("needs_leveled", function="to_flownetwork", current="hy")
+    text = msg(
+        "needs_leveled",
+        function="to_flownetwork",
+        columns="levelpath",
+        missing="levelpath",
+    )
 
     with pytest.raises(RepresentationError, match=re.escape(text)):
         to_flownetwork(pd.DataFrame({"id": [1, 2], "divergence": [0, 0]}))
@@ -158,7 +163,12 @@ def test_hy_needs_leveled():
 def test_topo_without_levelpath_needs_leveled():
     """hy_topo without levelpath raises before any warning (Preconditions)."""
     net = pd.DataFrame({"id": [1, 2], "toid": [2, 0], "divergence": [0, 0]})
-    text = msg("needs_leveled", function="to_flownetwork", current="hy_topo")
+    text = msg(
+        "needs_leveled",
+        function="to_flownetwork",
+        columns="levelpath",
+        missing="levelpath",
+    )
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -246,19 +256,21 @@ def test_zero_rows_topo_route_typed():
 
 # The flowlines each naming stop names (to_flownetwork.md §Edge cases).
 NAMED = [
-    ("to_flownetwork_levelpath_missing", "3"),
-    ("to_flownetwork_divergence_missing", "3"),
-    ("to_flownetwork_two_main_paths", "2, 3"),
-    ("to_flownetwork_two_upmain", "4, 5"),
-    ("to_flownetwork_attribute_inconsistent", "1"),
+    ("to_flownetwork_levelpath_missing", "3", None),
+    ("to_flownetwork_divergence_missing", "3", None),
+    ("to_flownetwork_two_main_paths", "2, 3", None),
+    ("to_flownetwork_two_upmain", "4, 5", None),
+    ("to_flownetwork_attribute_inconsistent", "1", "levelpath"),
 ]
 
 
-@pytest.mark.parametrize(("case_id", "rows"), NAMED, ids=[c for c, _ in NAMED])
-def test_stop_names_flowlines(case_id, rows):
+@pytest.mark.parametrize(
+    ("case_id", "rows", "column"), NAMED, ids=[c for c, _, _ in NAMED]
+)
+def test_stop_names_flowlines(case_id, rows, column):
     """Each naming stop's full text names the Edge cases flowlines (Preconditions)."""
     case = CASES[case_id]
-    text = msg(case["raises_key"], rows=rows)
+    text = msg(case["raises_key"], rows=rows, column=column)
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", HydroloomWarning)
@@ -274,11 +286,11 @@ def test_stop_names_flowlines_in_row_order():
         {
             "id": ["5", "5", "2", "2"],
             "toid": ["2", "9", "", "8"],
-            "divergence": [0, 0, 0, 1],
-            "levelpath": [1, 2, 1, 1],
+            "divergence": [0, 0, 0, 0],
+            "levelpath": [1, 2, 1, 2],
         }
     )
-    text = msg("flownetwork_attribute_inconsistent", rows="5, 2")
+    text = msg("flownetwork_attribute_inconsistent", column="levelpath", rows="5, 2")
 
     with pytest.raises(HydroloomError) as info:
         to_flownetwork(net)

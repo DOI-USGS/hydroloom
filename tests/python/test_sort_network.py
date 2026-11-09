@@ -156,7 +156,9 @@ def test_cycle_stops_before_outlet_check():
     """The cycle check runs before the outlets check (Algorithm steps 2, 3)."""
     table = pd.DataFrame({"id": [1, 2, 3], "toid": [2, 1, 0]})
 
-    with pytest.raises(HydroloomError, match=re.escape(msg("network_cycle"))):
+    with pytest.raises(
+        HydroloomError, match=re.escape(msg("network_cycle", rows="1, 2"))
+    ):
         sort_network(table, outlets=["99"])
 
 

@@ -589,7 +589,7 @@ def test_assert_raises_checks_key():
     """A case's error must carry its remedies text."""
     key = "needs_topo"
     entry = load_remedies()[key]
-    text = entry["message_python"].format(function="f", current="hy")
+    text = entry.get("message_python", entry["message"]).format(function="f")
     case = {"raises": "error", "raises_key": key}
 
     def good():

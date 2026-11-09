@@ -154,7 +154,7 @@ def test_node_pattern_raises_representation_error():
     """No conversion is registered: a node table raises (needs_topo)."""
     table = pd.DataFrame({"id": [1, 2], "fromnode": [1, 2], "tonode": [2, 3]})
 
-    with pytest.raises(RepresentationError, match=r"representation hy_node"):
+    with pytest.raises(RepresentationError, match=r"^make_index_ids\(\) needs toid"):
         make_index_ids(table)
 
 

@@ -209,7 +209,9 @@ def test_inconsistent_divergence_lists_flowlines_once():
     with pytest.raises(HydroloomError) as info:
         add_streamorder(net)
 
-    assert str(info.value) == msg("flownetwork_attribute_inconsistent", rows="9, 7")
+    assert str(info.value) == msg(
+        "flownetwork_attribute_inconsistent", column="divergence", rows="9, 7"
+    )
 
 
 def test_missing_value_counts_as_a_different_value():
@@ -221,7 +223,9 @@ def test_missing_value_counts_as_a_different_value():
     with pytest.raises(HydroloomError) as info:
         add_streamorder(net)
 
-    assert str(info.value) == msg("flownetwork_attribute_inconsistent", rows="1")
+    assert str(info.value) == msg(
+        "flownetwork_attribute_inconsistent", column="divergence", rows="1"
+    )
 
 
 def test_value_invalid_lists_flowlines_once_in_first_row_order():
@@ -373,7 +377,7 @@ def test_cycle_raises_network_cycle():
     with pytest.raises(HydroloomError) as info:
         add_streamorder(net)
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="2, 3")
 
 
 def test_cycle_comes_after_the_divergence_checks():

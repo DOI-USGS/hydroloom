@@ -230,7 +230,7 @@ def test_zero_rows_stop():
     with pytest.raises(HydroloomError) as info:
         navigate_hydro_network(net, "1", mode="DM")
 
-    assert str(info.value) == msg("start_not_in_network")
+    assert str(info.value) == msg("start_not_in_network", starts="1")
 
 
 def test_plain_hy_table():
@@ -271,12 +271,20 @@ def test_start_not_single_text():
 def test_start_not_in_network_text():
     """A missing start and an unknown start stop with start_not_in_network."""
     net = _worked()
-    text = msg("start_not_in_network")
 
-    for start in (None, np.nan, [None], "99", 99, 2.5, True):
+    shown = (
+        (None, "None"),
+        (np.nan, "nan"),
+        ([None], "None"),
+        ("99", "99"),
+        (99, "99"),
+        (2.5, "2.5"),
+        (True, "True"),
+    )
+    for start, written in shown:
         with pytest.raises(HydroloomError) as info:
             navigate_hydro_network(net, start, mode="UM")
-        assert str(info.value) == text
+        assert str(info.value) == msg("start_not_in_network", starts=written)
 
 
 def test_distance_invalid_text():
@@ -440,7 +448,7 @@ def test_missing_levelpath_value_stops():
 
 
 def test_needs_leveled_text():
-    """No levelpath, no topo_sort, a flownetwork, or a repeated id: guidance."""
+    """A missing levelpath or topo_sort, a flownetwork, a repeated id: guidance."""
     net = _worked()
     cases = {
         "levelpath": net.drop(columns="levelpath"),
@@ -448,20 +456,28 @@ def test_needs_leveled_text():
         "flownetwork": pd.concat([net, net.iloc[[0]].assign(toid=99)]),
         "repeated": net.drop(columns="toid").iloc[[0, 0, 1]],
     }
-    current = {
-        "levelpath": "hy_topo",
-        "topo_sort": "hy_topo",
-        "flownetwork": "hy_flownetwork",
-        "repeated": "hy",
+    function = "navigate_hydro_network"
+    texts = {
+        "levelpath": msg(
+            "needs_leveled",
+            function=function,
+            columns="topo_sort, levelpath",
+            missing="levelpath",
+        ),
+        "topo_sort": msg(
+            "needs_leveled",
+            function=function,
+            columns="topo_sort, levelpath",
+            missing="topo_sort",
+        ),
+        "flownetwork": msg("needs_one_row_per_id", function=function),
+        "repeated": msg("needs_one_row_per_id", function=function),
     }
 
     for name, table in cases.items():
-        text = msg(
-            "needs_leveled", function="navigate_hydro_network", current=current[name]
-        )
         with pytest.raises(RepresentationError) as info:
             navigate_hydro_network(table, "5", mode="UM")
-        assert str(info.value) == text, name
+        assert str(info.value) == texts[name], name
 
 
 def test_no_id_column():

@@ -55,10 +55,15 @@ def test_starts_compare_as_text():
         ]
 
 
-@pytest.mark.parametrize("starts", [["99"], [None], [1.5], ["1", "99"]])
-def test_start_not_in_network(starts):
+@pytest.mark.parametrize(
+    ("starts", "named"),
+    [(["99"], "99"), ([None], "None"), ([1.5], "1.5"), (["1", "99"], "99")],
+)
+def test_start_not_in_network(starts, named):
     """A start that is missing or not an id raises (Preconditions)."""
-    with pytest.raises(HydroloomError, match=re.escape(msg("start_not_in_network"))):
+    text = msg("start_not_in_network", starts=named)
+
+    with pytest.raises(HydroloomError, match=re.escape(text)):
         navigate_network_dfs(_tie(), starts)
 
 
@@ -165,7 +170,9 @@ def test_cycle_stops_before_start_check():
     """make_index_ids raises on a cycle before the starts are read."""
     table = pd.DataFrame({"id": [1, 2, 3], "toid": [2, 1, 0]})
 
-    with pytest.raises(HydroloomError, match=re.escape(msg("network_cycle"))):
+    with pytest.raises(
+        HydroloomError, match=re.escape(msg("network_cycle", rows="1, 2"))
+    ):
         navigate_network_dfs(table, ["99"])
 
 

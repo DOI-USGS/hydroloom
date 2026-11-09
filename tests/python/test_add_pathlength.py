@@ -125,12 +125,12 @@ def test_no_topology_needs_topo():
         add_pathlength(net)
 
 
-def test_flownetwork_names_its_representation():
-    """A flownetwork stops with the same guidance, naming hy_flownetwork."""
+def test_flownetwork_needs_one_toid():
+    """A flownetwork stops, listing the flowlines with more than one toid."""
     net = pd.DataFrame(
         {"id": [1, 1, 2, 3], "toid": [2, 3, 0, 0], "length_km": [1.0] * 4}
     )
-    text = msg("needs_topo", function="add_pathlength", current="hy_flownetwork")
+    text = msg("needs_one_toid", function="add_pathlength", rows="1")
 
     with pytest.raises(RepresentationError, match=re.escape(text)):
         add_pathlength(net)
@@ -145,7 +145,7 @@ def test_cycle_raises_network_cycle():
     with pytest.raises(HydroloomError) as info:
         add_pathlength(net)
 
-    assert str(info.value) == msg("network_cycle")
+    assert str(info.value) == msg("network_cycle", rows="2, 3")
 
 
 def test_node_table_without_divergence():
@@ -155,7 +155,7 @@ def test_node_table_without_divergence():
     with pytest.raises(HydroloomError) as info:
         add_pathlength(net)
 
-    assert str(info.value) == msg("divergence_required")
+    assert str(info.value) == msg("divergence_required", function="add_toids")
 
 
 def test_node_table_without_length_km():
