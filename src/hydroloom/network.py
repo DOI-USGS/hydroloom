@@ -2171,7 +2171,8 @@ def _accumulate_downstream_impl(
 
     # Step 3: the route, and the columns it reads.
     splits = not net["id"].is_unique
-    if splits and "divergence" not in net.columns:
+    # Total routing reads neither divergence nor divergence_fraction.
+    if splits and not total and "divergence" not in net.columns:
         raise KeyError("divergence")
     read = [var]
     if splits and not total:

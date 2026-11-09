@@ -162,15 +162,27 @@ def test_var_is_read_by_the_callers_name():
     assert out.name == "AreaSqKM"
 
 
-@pytest.mark.parametrize("total", [False, True])
-def test_non_dendritic_without_divergence_raises_key_error(total):
-    """Repeated ids without a divergence column raise KeyError (RULES B-2)."""
+def test_non_dendritic_without_divergence_raises_key_error():
+    """Repeated ids without a divergence column raise KeyError with total false."""
     net = _split().drop(columns="divergence")
 
     with pytest.raises(KeyError) as info:
-        accumulate_downstream(net, "da_sqkm", total=total)
+        accumulate_downstream(net, "da_sqkm")
 
     assert info.value.args == ("divergence",)
+
+
+def test_total_without_divergence_is_not_required():
+    """With total true no divergence column is read or required."""
+    net = _split().drop(columns="divergence")
+
+    assert accumulate_downstream(net, "da_sqkm", total=True).tolist() == [
+        1.0,
+        1.0,
+        3.0,
+        5.0,
+        15.0,
+    ]
 
 
 def test_dendritic_without_divergence_is_fine():
