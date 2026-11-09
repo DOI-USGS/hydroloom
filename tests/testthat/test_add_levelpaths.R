@@ -28,7 +28,7 @@ test_that("add_levelpaths non dendritic", {
 
   expect_error(add_levelpaths(dplyr::select(test_flowline, -divergence),
     "GNIS_ID", "arbolate_sum"),
-  "a divergence attribute is required")
+  "which needs the divergence column, and the network has none")
 
   lp1 <- add_levelpaths(test_flowline, "GNIS_ID", "arbolate_sum")
 

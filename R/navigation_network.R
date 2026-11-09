@@ -136,8 +136,7 @@ navigate_hydro_network.hy_topo <- function(x, start, mode, distance = NULL) {
   if (all(c(levelpath, topo_sort) %in% names(x)))
     return(navigate_hydro_network.hy_leveled(x, start, mode, distance))
 
-  hy_dispatch_error("navigate_hydro_network", "hy_leveled", x,
-    "Use add_levelpaths() to add levelpath attributes.")
+  stop_needs_leveled("navigate_hydro_network", x)
 }
 
 #' @name navigate_hydro_network
@@ -147,8 +146,7 @@ navigate_hydro_network.hy_node <- function(x, start, mode, distance = NULL) {
   if (all(c(levelpath, topo_sort) %in% names(x)))
     return(navigate_hydro_network.hy_leveled(x, start, mode, distance))
 
-  hy_dispatch_error("navigate_hydro_network", "hy_leveled", x,
-    "Use add_toids() then add_levelpaths() to enrich the network.")
+  stop_needs_leveled("navigate_hydro_network", x)
 }
 
 # The walk reads one row per flowline, and add_levelpaths() returns the
@@ -157,8 +155,7 @@ navigate_hydro_network.hy_node <- function(x, start, mode, distance = NULL) {
 #' @export
 navigate_hydro_network.hy_flownetwork <- function(x, start, mode, distance = NULL) {
 
-  hy_dispatch_error("navigate_hydro_network", "hy_leveled", x,
-    "Use add_levelpaths() to add levelpath attributes.")
+  stop_needs_leveled("navigate_hydro_network", x)
 }
 
 #' @name navigate_hydro_network
@@ -182,7 +179,10 @@ navigate_hydro_network.hy_leveled <- function(x, start, mode, distance = NULL) {
     } else {
       # TODO: for a future release, remove this and add dn_minor_topo_sort to required at top of this file
       # remedies.json key ut_dn_minor_topo_sort_missing (A-10)
-      warning(dn_minor_topo_sort, " will be a required attribute for UT navigation in a future release.")
+      warning("UT navigation without dn_minor_topo_sort (the topo_sort of the ",
+        "minor channel below a split) follows main connections only. Add it ",
+        "from the source data (NHDPlus DnMinorHyd), or as 0 on every flowline ",
+        "to keep this result; it will be required in a future release.")
     }
   }
 
@@ -191,7 +191,7 @@ navigate_hydro_network.hy_leveled <- function(x, start, mode, distance = NULL) {
   check_navigation_values(x, required_atts, attr(x, "orig_names"))
 
   # remedies.json key start_not_in_network (A-10; RULES B-1)
-  if (!start %in% x$id) stop("all starts must be in x", call. = FALSE)
+  if (!start %in% x$id) stop_start_not_in_network(start, x$id)
 
   found <- fun(select(st_drop_geometry(x), all_of(required_atts)),
     start, if (is.null(distance)) NULL else as.numeric(distance))
@@ -212,7 +212,7 @@ check_navigation_start <- function(start) {
       "walks the network from one flowline. Pass one value of id as start, ",
       "calling once for each start.", call. = FALSE)
 
-  if (is.na(start)) stop("Must provide a value for start.")
+  if (is.na(start)) stop_start_not_in_network(start, character())
 }
 
 # distance in km (SPEC G-3). NULL is no limit. A value with units is converted
@@ -261,12 +261,16 @@ check_navigation_columns <- function(x, required_atts, mode) {
 
   if (length(missing))
     stop("navigate_hydro_network() mode ", mode, " reads ",
-      paste(reads, collapse = ", "), ", and the network has no ",
-      paste(missing, collapse = ", "), ". topo_sort and levelpath come from ",
-      "add_levelpaths() and pathlength_km from add_pathlength(); dn_topo_sort, ",
-      "dn_levelpath, and dn_minor_topo_sort are read as given, as NHDPlus ",
-      "DnHydroseq, DnLevelPat, and DnMinorHyd. Add the missing columns, then ",
-      "call again.", call. = FALSE)
+      paste(vapply(reads, accumulate_column_name, "", attr(x, "orig_names")),
+        collapse = ", "), ", and the network has no ",
+      paste(missing, collapse = ", "), ". topo_sort (NHDPlus Hydroseq) and ",
+      "levelpath (LevelPathI) come from add_levelpaths(), pathlength_km ",
+      "(Pathlength) from add_pathlength(), and length_km (LENGTHKM) from the ",
+      "source data; dn_topo_sort, dn_levelpath, and dn_minor_topo_sort are read ",
+      "as given, as NHDPlus DnHydroseq, DnLevelPat, and DnMinorHyd (3DHP ",
+      "dnhydrosequence and dnlevelpath): hydroloom does not compute these, so ",
+      "take them from the source data. Add the missing columns, then call ",
+      "again.", call. = FALSE)
 }
 
 # The columns the walk reads, in the order the missing-value check takes them
@@ -289,8 +293,10 @@ check_navigation_values <- function(x, required_atts, orig_names) {
     stop("Column ", column, " has no value on these flowlines: ",
       paste(unique(x$id[miss]), collapse = ", "), ". navigate_hydro_network() ",
       "reads that column on every flowline to decide which flowlines the walk ",
-      "reaches, so a missing value would leave the result wrong. Give each ",
-      "listed flowline a value in the column, then call again.", call. = FALSE)
+      "reaches, so a missing value would leave the result wrong. Recompute ",
+      "levelpath and topo_sort with add_levelpaths() and pathlength_km with ",
+      "add_pathlength(); take the dn_ columns and length_km from the source ",
+      "data. Then call again.", call. = FALSE)
   }
 }
 

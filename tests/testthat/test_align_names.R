@@ -3,7 +3,7 @@ test_that("align_names", {
 
   x$TotDA <- x$TotDASqKM
 
-  expect_warning(x <- align_names(x), "Duplicate names found when aligning with hydroloom")
+  expect_warning(x <- align_names(x), "all map to one hydroloom name")
 
   expect_true(is.character(hydroloom_name_definitions))
 

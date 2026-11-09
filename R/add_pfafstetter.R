@@ -110,8 +110,7 @@ add_pfafstetter.hy_topo <- function(x, max_level = 2, status = FALSE) {
   if (all(c(topo_sort, levelpath) %in% names(x)))
     return(add_pfafstetter.hy_leveled(x, max_level, status))
 
-  hy_dispatch_error("add_pfafstetter", "hy_leveled", x,
-    "Use add_levelpaths() to add levelpath attributes.")
+  stop_needs_leveled("add_pfafstetter", x)
 }
 
 # A node table carrying topo_sort and levelpath gets toid from add_toids()
@@ -132,8 +131,7 @@ add_pfafstetter.hy_node <- function(x, max_level = 2, status = FALSE) {
       by = id)))
   }
 
-  hy_dispatch_error("add_pfafstetter", "hy_leveled", x,
-    "Use add_toids() then add_levelpaths() to enrich the network.")
+  stop_needs_leveled("add_pfafstetter", x)
 }
 
 # Pfafstetter codes follow one downstream flowline from each flowline, so a
@@ -142,8 +140,7 @@ add_pfafstetter.hy_node <- function(x, max_level = 2, status = FALSE) {
 #' @export
 #' @noRd
 add_pfafstetter.hy_flownetwork <- function(x, max_level = 2, status = FALSE) {
-  hy_dispatch_error("add_pfafstetter", "hy_leveled", x,
-    "Use add_levelpaths() to add levelpath attributes.")
+  stop_needs_leveled("add_pfafstetter", x)
 }
 
 #' @name add_pfafstetter
@@ -220,7 +217,8 @@ check_max_level <- function(max_level) {
     max_level >= 1 && max_level == round(max_level)) return(invisible(NULL))
 
   stop("max_level must be one whole number of at least 1: add_pfafstetter() ",
-    "adds one column of Pfafstetter codes per level, from pf_level_1 to the ",
+    "adds one column of Pfafstetter basin codes (nested numbers for each ",
+    "sub-basin) per level, from pf_level_1 to the ",
     "level max_level gives. Pass max_level = 1 or more, then call again.",
     call. = FALSE)
 }
@@ -245,8 +243,9 @@ check_drainage_area_required <- function(x) {
     "the outlet of each flowline, and the network has none. It splits each ",
     "main river at its four largest tributaries by total drainage area. Add ",
     "total_da_sqkm (NHDPlus TotDASqKM), or compute it with ",
-    "accumulate_downstream() from each flowline's own drainage area, then ",
-    "call again.",
+    "accumulate_downstream(x, \"da_sqkm\") from each flowline's catchment ",
+    "area, its local drainage area (NHDPlus AreaSqKM), and store it as ",
+    "total_da_sqkm, then call again.",
     call. = FALSE)
 }
 
@@ -265,7 +264,8 @@ check_pfaf_value_missing <- function(x) {
       ". add_pfafstetter() orders each main river by topo_sort, groups its ",
       "flowlines by levelpath, and splits it at its four largest tributaries ",
       "by total_da_sqkm, so every flowline needs a value in all three ",
-      "columns. Give each listed flowline a value in that column, then call ",
+      "columns. Recompute topo_sort and levelpath with add_levelpaths(), and ",
+      "take total_da_sqkm from the source data (NHDPlus TotDASqKM), then call ",
       "again.",
       call. = FALSE)
   }

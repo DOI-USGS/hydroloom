@@ -75,7 +75,7 @@ test_that("a warning key matches its r_text with placeholders as wildcards", {
     "Flag column TerminalFl holds a value other than 0 or 1 (TRUE or FALSE) on these rows: 20, 30. A flag is true or false on every row, and a missing value is neither. Recode those values and call again.",
     "flag_value_not_binary"))
   expect_true(warning_matches_key(
-    "Duplicate names found when aligning with hydroloom conventions \n using featureid from nhdplusid, featureid",
+    "Columns nhdplusid, featureid all map to one hydroloom name; featureid took it and the others kept their names. Drop the column that should not carry it, or register the mapping you mean with hydroloom_names().",
     "name_alias_duplicate"))
   expect_false(warning_matches_key("Flag column TerminalFl holds values", "flag_value_not_binary"))
   expect_false(warning_matches_key("anything", "not_a_key"))

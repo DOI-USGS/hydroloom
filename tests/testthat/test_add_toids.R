@@ -12,7 +12,7 @@ test_that("make toid", {
 
   names(x)[names(x) == "divergence"] <- "div"
 
-  expect_error(add_toids(x), "To remove non dendritic paths, a divergence attribute is required.")
+  expect_error(add_toids(x), "which needs the divergence column, and the network has none")
 
   expect_error(add_toids(y), "already has toid")
 
@@ -33,7 +33,7 @@ test_that("tolerated divergence codings warn naming rows by id", {
     divergence = c(0L, 0L, 2L, 0L, 0L))
 
   expect_warning(z <- add_toids(hy(x)),
-    "coded 0 and was read as the main path: 2\\.")
+    "coded 0 and was read as the main channel: 2\\.")
 
   expect_equal(z$toid, c(2L, 4L, 5L, 0L, 0L))
 

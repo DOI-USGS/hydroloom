@@ -10,7 +10,7 @@ test_that("accumulate downstream", {
   expect_error(accumulate_downstream(test_data, "b"), "b must be in x")
 
   expect_error(accumulate_downstream(dplyr::rename(test_data, borked = toid), "a"),
-    "requires hy_topo")
+    "needs toid, each flowline's downstream flowline")
 
   x <- sf::read_sf(system.file("extdata", "walker.gpkg", package = "hydroloom"))
 

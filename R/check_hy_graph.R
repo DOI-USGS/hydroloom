@@ -116,7 +116,7 @@ check_hy_graph <- function(x, divergence_check = FALSE, fraction_tol = 1e-6) {
 # (D3-166, D3-209); NULL when there is none.
 check_repeated_pairs_internal <- function(x) {
 
-  if (!"toid" %in% names(x)) hy_representation_error("check_hy_graph requires toid. ",
+  if (!"toid" %in% names(x)) hy_representation_error("check_hy_graph",
     hy_guidance_topo, call. = FALSE)
 
   pair <- data.frame(id = x$id, toid = x$toid)
@@ -133,6 +133,19 @@ check_repeated_pairs_internal <- function(x) {
 
 }
 
+# Text of remedies.json key network_cycle (A-10): cycle is the rows
+# check_cycles_internal() returns, named by id in the order of each one's
+# first row (RULES B-2).
+stop_network_cycle <- function(cycle) {
+
+  stop("Some flowlines drain back into themselves: following them downstream ",
+    "returns to the flowline it started from (a cycle). These flowlines lie on ",
+    "a cycle: ", paste(unique(cycle$id), collapse = ", "), ". Run ",
+    "check_hy_graph() to list each cycle, or check_hy_graph(to_flownetwork(x)) ",
+    "on a node table, then correct the connection that leads back, toid or the ",
+    "tonode and fromnode that join them, and call again.", call. = FALSE)
+}
+
 # Rows of x whose id and toid lie on a common cycle, with `component` and
 # `reciprocal` appended (D-8, D3-54); TRUE when there is none. Builds its own
 # CSR index because make_index_ids() and sort_network() call it, and an
@@ -141,7 +154,7 @@ check_repeated_pairs_internal <- function(x) {
 # not read as a cycle there.
 check_cycles_internal <- function(x) {
 
-  if (!"toid" %in% names(x)) hy_representation_error("check_hy_graph requires toid. ",
+  if (!"toid" %in% names(x)) hy_representation_error("check_hy_graph",
     hy_guidance_topo, call. = FALSE)
 
   ids <- unique(x$id)
@@ -294,8 +307,11 @@ check_divergence_internal <- function(x, fraction_tol = 1e-6) {
   missing_atts <- setdiff(required_atts_check_divergence, names(x))
 
   if (length(missing_atts)) {
-    stop("check_hy_graph: divergence_check requires attributes: ",
-      paste(missing_atts, collapse = ", "), call. = FALSE)
+    stop("The divergence check in check_hy_graph() reads fromnode and ",
+      "divergence, and the network has no ", paste(missing_atts, collapse = ", "),
+      ". Build fromnode with make_node_topology() and divergence with ",
+      "add_divergence(), passing the ids of the network's end flowlines as ",
+      "coastal_outlet_ids or inland_outlet_ids, and call again.", call. = FALSE)
   }
 
   d <- data.table(id = x[[id]],
@@ -376,8 +392,11 @@ check_hy_outlets <- function(x, fix = FALSE) {
   # A genuine mismatch (e.g., numeric id with character toid) breaks outlet
   # detection because %in% comparisons coerce in surprising ways.
   if (inherits(x$id, "character") != inherits(x$toid, "character")) {
-    warning("id and toid have incompatible types (one character, one not). ",
-      "Outlet detection may be unreliable.", call. = FALSE)
+    warning("id and toid have different types (one text, one not), so a toid ",
+      "may not match the id it points to and its flowline may be read as a ",
+      "terminal, a flowline whose toid is not an id in the network. Convert id ",
+      "and toid to one type, for example text on both, and call again.",
+      call. = FALSE)
   }
 
   if (fix) {

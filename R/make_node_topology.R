@@ -98,6 +98,8 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
 
   hy_g <- get_hyg(x, add, id)
 
+  orig_names <- attr(x, "orig_names")
+
   x <- st_drop_geometry(x)
 
   if (length(unique(x$id)) != nrow(x) || isTRUE(add_div)) {
@@ -117,15 +119,24 @@ make_node_topology.hy_topo <- function(x, add_div = NULL, add = TRUE) {
       x <- select(x, -any_of(c(toid, upmain, downmain))) |>
         distinct()
 
-      # named in output row order, the order of each id's first row
-      differ <- unique(x$id[x$id %in% x$id[duplicated(x$id)]])
-      if (length(differ)) {
-        stop("These flowlines carry more than one value of a column other ",
-          "than toid, upmain, and downmain across their rows: ",
-          paste(differ, collapse = ", "),
-          ". The result has one row per flowline, so every row of one id ",
-          "must hold the same value. Correct those rows, or drop the ",
-          "column, and call again.", call. = FALSE)
+      # named in output row order, the order of each id's first row, with
+      # the first column in input order whose rows disagree (remedies.json
+      # key node_topology_rows_differ, A-10)
+      if (anyDuplicated(x$id)) {
+        for (col in setdiff(names(x), id)) {
+          one <- distinct(x[c(id, col)])
+          bad <- one$id[duplicated(one$id)]
+          if (!length(bad)) next
+
+          column <- accumulate_column_name(col, orig_names)
+
+          stop("These flowlines carry more than one value of ", column,
+            " across their rows: ", paste(unique(one$id[one$id %in% bad]), collapse = ", "),
+            ". The result has one row per flowline, so every row of one id ",
+            "must hold the same value. Give every row of each listed id the ",
+            "same ", column, ", from the source data, or drop the column, and ",
+            "call again.", call. = FALSE)
+        }
       }
 
       x <- left_join(out, x, by = "id")
@@ -298,9 +309,9 @@ stop_node_topology_present <- function(x) {
 
   hy_representation_error("This network already gives each flowline the ",
     "junction points (nodes) at its upstream and downstream ends in fromnode ",
-    "and tonode (class: ", hy_network_type(x), "); make_node_topology() only ",
-    "builds them from toid. Use the network as it is, or drop fromnode and ",
-    "tonode to rebuild them from toid.", call. = FALSE)
+    "and tonode; make_node_topology() only builds them from toid. Use the ",
+    "network as it is, or drop fromnode and tonode to rebuild them from toid.",
+    call. = FALSE)
 }
 
 stop_node_topology_unrepresentable <- function(ids) {
@@ -311,7 +322,8 @@ stop_node_topology_unrepresentable <- function(ids) {
     "starts at it, and the flowlines draining to each listed flowline also ",
     "drain to different other flowlines, so a node table cannot hold these ",
     "connections, though the network may be a true account of the river. ",
-    "Keep the network as an id/toid table for the functions that take one.",
+    "Keep the network as an id/toid table; sort_network(), add_levelpaths(), ",
+    "add_pathlength(), and accumulate_downstream() take it as is.",
     call. = FALSE)
 }
 
@@ -323,8 +335,8 @@ stop_add_div_unrepresentable <- function(ids) {
     "starts at it, so the flowlines draining to a listed flowline, through ",
     "toid or add_div, must end at one node, and every flowline ending there ",
     "must drain to it. Where add_div leaves out a flowline that ends at the ",
-    "same junction as one it lists, add that row, as ",
-    "add_toids(return_dendritic = FALSE) gives it; otherwise correct the ",
-    "toid or add_div rows into the listed flowlines. Then call again.",
+    "same junction as one it lists, add that row, as to_flownetwork() gives ",
+    "it from fromnode and tonode; otherwise correct the toid or add_div rows ",
+    "into the listed flowlines. Then call again.",
     call. = FALSE)
 }

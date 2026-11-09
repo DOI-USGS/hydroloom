@@ -85,8 +85,10 @@ align_names <- function(x) {
 
     doop <- replace_names[duplicated(replace_names)]
     all_doop <- replace_names[replace_names %in% doop]
-    warning(paste0("Duplicate names found when aligning with hydroloom conventions \n using ",
-      names(doop), " from ", paste(names(all_doop), collapse = ", ")))
+    warning(paste0("Columns ", paste(names(all_doop), collapse = ", "),
+      " all map to one hydroloom name; ", names(doop), " took it and the ",
+      "others kept their names. Drop the column that should not carry it, or ",
+      "register the mapping you mean with hydroloom_names()."))
 
     remove <- all_doop[!names(all_doop) %in% names(doop)]
     replace_names <- replace_names[!names(replace_names) %in% names(remove)]
@@ -142,7 +144,9 @@ hydroloom_names <- function(x = NULL, clear = FALSE) {
 
   hl <- get("hydroloom_name_map", envir = hydroloom_env)
 
-  if (!is.null(x) && is.null(names(x))) stop("input must be named")
+  if (!is.null(x) && is.null(names(x)))
+    stop("input must be named. Give each hydroloom name the input column it ",
+      "applies to, as hydroloom_names(c(comid = \"id\")).")
 
   # both checks run before clear, so the registry is unchanged on a stop
   # (hydroloom_names.md step 3)

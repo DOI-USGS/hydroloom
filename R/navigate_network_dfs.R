@@ -63,7 +63,7 @@ navigate_network_dfs <- function(x, starts, direction = "down", reset = FALSE) {
       stop("Direction must be 'down' if x contains to index ids")
 
     if (grepl("main", direction) && !"main" %in% names(x))
-      stop("for downmain, index ids must include main element")
+      stop_index_ids_missing_main("downmain")
 
   } else if (all(c("froms", "lengths", "froms_list") %in% names(x))) {
 
@@ -71,7 +71,7 @@ navigate_network_dfs <- function(x, starts, direction = "down", reset = FALSE) {
       stop("Direction must be 'up' if x contains from index ids")
 
     if (grepl("main", direction) && !"main" %in% names(x))
-      stop("for upmain, index ids must include main element")
+      stop_index_ids_missing_main("upmain")
 
   } else {
 
@@ -113,11 +113,15 @@ navigate_network_dfs <- function(x, starts, direction = "down", reset = FALSE) {
   }
 
   # if the above resulted in dat that won't work
+  # Text of remedies.json key main_path_required (A-10).
   if (grepl("main", direction) && !"main" %in% names(g))
-    stop("main path must be provided for downmain navigation")
+    stop(direction, " follows the main path at each divergence and ",
+      "confluence, and the network has no upmain or downmain column to say ",
+      "which flowline that is. Call add_levelpaths(), then to_flownetwork(), ",
+      "and call again.")
 
   # make sure this will actually work!
-  if (!all(starts %in% g$to_list$id)) stop("all starts must be in x")
+  if (!all(starts %in% g$to_list$id)) stop_start_not_in_network(starts, g$to_list$id)
 
   main <- grepl("main", direction)
 
@@ -279,4 +283,24 @@ navigate_network_dfs_internal <- function(g, all_starts, reset, main, ind_id_mod
 
   out_list
 
+}
+
+# Text of remedies.json key index_ids_missing_main (A-10).
+stop_index_ids_missing_main <- function(direction) {
+
+  stop(direction, " follows the main path at each divergence and confluence, ",
+    "and this index carries no main-path flags. Build the network with ",
+    "add_levelpaths() and to_flownetwork(), index it with make_index_ids(), ",
+    "and call again.", call. = FALSE)
+}
+
+# Text of remedies.json key start_not_in_network (A-10): the starts not among
+# ids, a missing start included, each once in the order given (RULES B-2).
+stop_start_not_in_network <- function(starts, ids) {
+
+  absent <- unique(starts[is.na(starts) | !starts %in% ids])
+
+  stop("These starts are not ids in the network: ", paste(absent, collapse = ", "),
+    ". A start is the id of the flowline the walk begins on; pass values of id ",
+    "as start, then call again.", call. = FALSE)
 }

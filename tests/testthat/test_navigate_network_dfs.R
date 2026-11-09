@@ -11,7 +11,7 @@ test_that("real data", {
   expect_error(navigate_network_dfs(g, 12345))
 
   expect_error(navigate_network_dfs(gg, 12345),
-    "all starts must be in x")
+    "These starts are not ids in the network: 12345\\.")
 
   expect_error(navigate_network_dfs(gg, 8891152, direction = "up"),
     "'down' if x contains to index ids")
@@ -31,8 +31,8 @@ test_that("main", {
 
   z <- suppressWarnings(make_fromids(y, return_list = TRUE))
 
-  expect_error(navigate_network_dfs(z, 8897784, "upmain"), "include main element")
-  expect_error(navigate_network_dfs(y, 8897784, "downmain"), "must include main element")
+  expect_error(navigate_network_dfs(z, 8897784, "upmain"), "carries no main-path flags")
+  expect_error(navigate_network_dfs(y, 8897784, "downmain"), "carries no main-path flags")
 
   y <- make_index_ids(x)
 

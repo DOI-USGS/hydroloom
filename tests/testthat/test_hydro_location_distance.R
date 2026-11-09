@@ -61,11 +61,11 @@ test_that("a bare hy gets a guided error, not a recursion", {
     distance_km = 0.5)
 
   expect_error(add_hydro_location_distance(pos, hl, bare),
-    "add_hydro_location_distance\\(\\) requires hy_topo or hy_node")
+    "add_hydro_location_distance\\(\\) needs toid, each flowline's downstream flowline")
   expect_error(index_hydro_location_distance(rec, hl, bare),
-    "index_hydro_location_distance\\(\\) requires hy_topo or hy_node")
+    "index_hydro_location_distance\\(\\) needs toid, each flowline's downstream flowline")
   expect_error(get_subpath(pos, pos, bare),
-    "get_subpath\\(\\) requires hy_topo or hy_node")
+    "get_subpath\\(\\) needs toid, each flowline's downstream flowline")
 })
 
 test_that("round trip on V2 returns each flowline's own id and measure", {

@@ -151,6 +151,8 @@ add_divergence.hy_flownetwork <- function(x, coastal_outlet_ids, inland_outlet_i
   if (!all(c(fromnode, tonode) %in% names(x)))
     stop_needs_node_topology("add_divergence", x)
 
+  given <- c(name_attr, type_attr)
+
   name_attr <- align_name_char(name_attr)
   type_attr <- align_name_char(type_attr)
 
@@ -165,7 +167,7 @@ add_divergence.hy_flownetwork <- function(x, coastal_outlet_ids, inland_outlet_i
   class(nodes) <- c("hy", class(nodes))
   new_hy_node(nodes)
 
-  check_divergence_flowline_rows(flowlines)
+  check_divergence_flowline_rows(flowlines, c(name_attr, type_attr), given)
 
   class(flowlines) <- c("hy", class(flowlines))
 
@@ -310,15 +312,22 @@ check_divergence_outlets <- function(term, coastal_outlet_ids, inland_outlet_ids
 # Text of remedies.json key divergence_attribute_inconsistent (A-10): the
 # rows of one flowline in a flownetwork hold one name and one type (RULES
 # B-2), the ids named in the order of each one's first row.
-check_divergence_flowline_rows <- function(flowlines) {
+check_divergence_flowline_rows <- function(flowlines, columns, given) {
 
   bad <- unique(flowlines$id[duplicated(flowlines$id)])
 
   if (length(bad)) {
-    stop("These flowlines carry more than one name or type across their ",
-      "rows: ", paste(unique(flowlines$id[flowlines$id %in% bad]), collapse = ", "),
-      ". The name and type describe a flowline, so every row of one id ",
-      "holds the same value. Correct those rows and call again.",
+    differ <- vapply(columns, function(col) {
+      anyDuplicated(distinct(flowlines[c(id, col)])$id) > 0
+    }, logical(1))
+
+    stop("These flowlines carry more than one value of ",
+      paste(unique(given[differ]), collapse = ", "), ", the name_attr and ",
+      "type_attr columns, across their rows: ",
+      paste(unique(flowlines$id[flowlines$id %in% bad]), collapse = ", "),
+      ". The name and type describe a flowline, not a connection, so every row ",
+      "of one id holds the same value. Give every row of each listed id the ",
+      "same name and type, from the source data, then call again.",
       call. = FALSE)
   }
 
@@ -550,13 +559,11 @@ add_return_divergence.hy_flownetwork <- function(x, status = TRUE) {
   if (anyDuplicated(flowlines$id)) {
     bad <- unique(flowlines$id[duplicated(flowlines$id)])
 
-    # Text of remedies.json key flownetwork_attribute_inconsistent (A-10), as
-    # to_flownetwork() and add_streamorder() type it; no shared helper yet.
-    stop("These flowlines carry more than one value of divergence or ",
-      "levelpath across their rows: ",
-      paste(unique(flowlines$id[flowlines$id %in% bad]), collapse = ", "),
-      ". Both describe a flowline, so every row of one id holds the same ",
-      "value. Correct those rows and call again.", call. = FALSE)
+    # Text of remedies.json key flownetwork_attribute_inconsistent (A-10);
+    # with the nodes checked above, divergence is the column that differs.
+    stop_flownetwork_attribute_inconsistent(
+      accumulate_column_name(divergence, attr(x, "orig_names")),
+      unique(flowlines$id[flowlines$id %in% bad]))
   }
 
   class(flowlines) <- c("hy", class(flowlines))
@@ -630,12 +637,7 @@ add_return_divergence.hy_node <- function(x, status = TRUE) {
   zero_main <- leaving & x$divergence == 0
 
   if (any(zero_main)) {
-    warning("Where a flowline splits, the main path is coded divergence 1 and ",
-      "the minor paths 2. On these rows a downstream flowline at a split is ",
-      "coded 0 and was read as the main path: ",
-      paste(x$id[zero_main], collapse = ", "),
-      ". Recompute divergence with add_divergence() so the main path is coded 1.",
-      call. = FALSE)
+    warn_divergence_zero_main_path(x$id[zero_main])
   }
 
   # a flag (RULES B-4)
@@ -657,12 +659,13 @@ check_return_divergence_coding <- function(net, leaving) {
 
   if (any(unreadable)) {
     stop("Where a flowline splits, add_return_divergence() reads divergence ",
-      "on each downstream flowline to tell the main path (divergence other ",
-      "than 2) from the minor paths (divergence 2). On these downstream ",
+      "on each downstream flowline to tell the main channel (divergence other ",
+      "than 2) from the minor channels (divergence 2). On these downstream ",
       "flowlines at a split, divergence has no value or a value other than ",
       "0, 1, or 2: ", paste(net$id[unreadable], collapse = ", "), ". ",
-      "Compute divergence with add_divergence() and call again.",
-      call. = FALSE)
+      "Compute divergence with add_divergence(), passing the ids of the ",
+      "network's end flowlines as coastal_outlet_ids or inland_outlet_ids, and ",
+      "call again.", call. = FALSE)
   }
 
   fn <- as.character(net$fromnode)
@@ -670,12 +673,7 @@ check_return_divergence_coding <- function(net, leaving) {
   bad <- leaving & fn %in% names(n_main)[n_main != 1]
 
   if (any(bad)) {
-    stop("Where a flowline splits, exactly one downstream flowline is the main ",
-      "path (divergence other than 2) and the rest are minor paths (divergence ",
-      "2). On these rows the split has no main path or more than one: ",
-      paste(net$id[bad], collapse = ", "),
-      ". Recompute divergence with add_divergence() and call again.",
-      call. = FALSE)
+    stop_divergence_coding_invalid(unique(net$id[bad]))
   }
 
   invisible(NULL)

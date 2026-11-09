@@ -108,7 +108,8 @@ stream_order_values <- function(net, x = net) {
   if (divergence %in% names(x))
     attrs <- distinct(select(st_drop_geometry(x), all_of(c(id, divergence))))
 
-  check_stream_order_divergence(net, attrs)
+  check_stream_order_divergence(net, attrs,
+    accumulate_column_name(divergence, attr(x, "orig_names")))
 
   out_val <- get_outlet_value(net)
 
@@ -200,7 +201,7 @@ stream_order_values <- function(net, x = net) {
 # A split is a flowline with more than one downstream connection; only the
 # flowlines in the table that leave it carry a divergence, and a connection
 # out of the table is the main path where none inside is (RULES B-1).
-check_stream_order_divergence <- function(net, attrs) {
+check_stream_order_divergence <- function(net, attrs, column = divergence) {
 
   split_row <- net$id %in% net$id[duplicated(net$id)]
 
@@ -210,18 +211,17 @@ check_stream_order_divergence <- function(net, attrs) {
       "minor channel (divergence 2) below a divergence (a place where a river ",
       "splits) by reading divergence. A minor channel keeps the order of the ",
       "flowline above it and does not raise the order where it rejoins the ",
-      "main channel. Compute divergence with add_divergence() and call again.",
-      call. = FALSE)
+      "main channel. Compute divergence with add_divergence(), passing the ids ",
+      "of the network's end flowlines as coastal_outlet_ids or ",
+      "inland_outlet_ids, and call again.", call. = FALSE)
   }
 
   if (is.null(attrs)) return(invisible(NULL))
 
   if (anyDuplicated(attrs$id)) {
-    stop("These flowlines carry more than one value of divergence or ",
-      "levelpath across their rows: ",
-      paste(unique(attrs$id[duplicated(attrs$id)]), collapse = ", "),
-      ". Both describe a flowline, so every row of one id holds the same ",
-      "value. Correct those rows and call again.", call. = FALSE)
+    bad <- attrs$id[duplicated(attrs$id)]
+    stop_flownetwork_attribute_inconsistent(column,
+      unique(attrs$id[attrs$id %in% bad]))
   }
 
   invalid <- !is.na(attrs$divergence) & !attrs$divergence %in% c(0, 1, 2)
@@ -229,10 +229,11 @@ check_stream_order_divergence <- function(net, attrs) {
   if (any(invalid)) {
     stop("Column divergence holds a value other than 0, 1, or 2 on these ",
       "flowlines: ", paste(attrs$id[invalid], collapse = ", "), ". The column ",
-      "codes a flowline not below a divergence (a place where a river splits) ",
-      "0, the main channel below one 1, and a minor channel 2; ",
+      "holds 0 on a flowline not below a divergence (a place where a river ",
+      "splits), 1 on the main channel below one, and 2 on a minor channel; ",
       "add_streamorder() reads no other value. Recompute divergence with ",
-      "add_divergence() and call again.", call. = FALSE)
+      "add_divergence(), passing the ids of the network's end flowlines as ",
+      "coastal_outlet_ids or inland_outlet_ids, and call again.", call. = FALSE)
   }
 
   inside <- net$toid %in% net$id
@@ -248,7 +249,8 @@ check_stream_order_divergence <- function(net, attrs) {
       "(a place where a river splits) by reading divergence. A minor channel ",
       "keeps the order of the flowline above it and does not raise the order ",
       "where it rejoins the main channel. Compute divergence with ",
-      "add_divergence() and call again.", call. = FALSE)
+      "add_divergence(), passing the ids of the network's end flowlines as ",
+      "coastal_outlet_ids or inland_outlet_ids, and call again.", call. = FALSE)
   }
 
   div <- attrs$divergence[match(net$toid, attrs$id)]
@@ -260,12 +262,7 @@ check_stream_order_divergence <- function(net, attrs) {
   bad <- split_row & (n_main > 1 | (n_main == 0 & n_out == 0))
 
   if (any(bad)) {
-    stop("Where a flowline splits, exactly one downstream flowline is the main ",
-      "path (divergence other than 2) and the rest are minor paths (divergence ",
-      "2). On these rows the split has no main path or more than one: ",
-      paste(unique(net$toid[bad & inside]), collapse = ", "),
-      ". Recompute divergence with add_divergence() and call again.",
-      call. = FALSE)
+    stop_divergence_coding_invalid(unique(net$toid[bad & inside]))
   }
 
   invisible(NULL)
@@ -354,7 +351,7 @@ add_streamlevel.hy_node <- function(x, coastal = NULL) {
     return(hy_node_to_topo(x, "add_streamlevel", coastal = coastal))
   }
 
-  hy_dispatch_error("add_streamlevel", "hy_leveled", x, hy_guidance_leveled)
+  stop_needs_leveled("add_streamlevel", x)
 }
 
 #' @name add_streamlevel
@@ -362,8 +359,7 @@ add_streamlevel.hy_node <- function(x, coastal = NULL) {
 add_streamlevel.hy_topo <- function(x, coastal = NULL) {
 
   if (!levelpath %in% names(x)) {
-    hy_dispatch_error("add_streamlevel", "hy_leveled", x,
-      "Use add_levelpaths() to add levelpath attributes.")
+    stop_needs_leveled("add_streamlevel", x)
   }
 
   stream_level_values(x, coastal)
@@ -387,8 +383,10 @@ add_streamlevel.hy_flownetwork <- function(x, coastal = NULL) {
       "flowline's main downstream flowline, and the network has neither ",
       "dn_levelpath nor downmain to take it from. Some flowlines have more ",
       "than one toid at a divergence (a place where a river splits), so toid ",
-      "does not say which is the main channel. Call add_streamlevel() on the ",
-      "network before to_flownetwork(), then call again.",
+      "does not say which is the main channel. Add dn_levelpath (NHDPlus ",
+      "DnLevelPat, the levelpath, or main river path, downstream) from the ",
+      "source data; or, if this table came from to_flownetwork(), call ",
+      "add_streamlevel() on the table before that call.",
       call. = FALSE)
   }
 
@@ -469,13 +467,28 @@ stream_level_values <- function(x, coastal = NULL) {
     coast <- tapply(is_coastal[read], as.character(lp[read]), any)
     inland <- tapply(!is_coastal[read], as.character(lp[read]), any)
 
-    check_coastal_agree(paths, names(coast)[coast & inland], coastal_given)
+    check_coastal_agree(paths, names(coast)[coast & inland], coastal_given,
+      ids, lp, read)
 
     start[!coast[as.character(paths)] %in% TRUE] <- 4L
   }
 
   l <- data.frame(id = paths, toid = down)
   l$toid[is.na(l$toid)] <- get_outlet_value(l)
+
+  # Text of remedies.json key levelpath_cycle (A-10): levelpaths that drain
+  # back into themselves through dn_levelpath, by value in the order of each
+  # one's first row (RULES B-2).
+  cycle <- check_cycles_internal(l)
+
+  if (!isTRUE(cycle)) {
+    stop("These levelpaths drain back into themselves: following dn_levelpath ",
+      "from one returns to it, so add_streamlevel() cannot give them a stream ",
+      "level: ", paste(unique(cycle$id), collapse = ", "), ". Correct ",
+      "dn_levelpath on their flowlines, or recompute levelpath with ",
+      "add_levelpaths() on the network without its dn_levelpath column, and ",
+      "call again.", call. = FALSE)
+  }
 
   l <- sort_network(l)
   l <- l[rev(seq_len(nrow(l))), ]
@@ -518,22 +531,25 @@ check_coastal_flag <- function(v, ids, column) {
 # Text of remedies.json key coastal_flag_inconsistent (A-10): the coastal
 # flag read for one terminal levelpath holds one value (RULES B-2), the
 # levelpaths named by value in the order of each one's first row.
-check_coastal_agree <- function(paths, mixed, column) {
+check_coastal_agree <- function(paths, mixed, column, ids, lp, read) {
 
   bad <- paths[as.character(paths) %in% mixed]
 
   if (length(bad)) {
+    rows <- unique(ids[read & as.character(lp) %in% mixed])
+
     stop("Flag column ", column, " is true on some and false on other ",
       "flowlines read for each of these terminal levelpaths: ",
-      paste(bad, collapse = ", "), ". A terminal levelpath (a main river path ",
+      paste(bad, collapse = ", "), " (flowlines ", paste(rows, collapse = ", "),
+      "). A terminal levelpath (a main river path ",
       "that drains to no other levelpath in the table) starts at stream level ",
       "1 where it reaches the coast and 4 where it ends inland. The flag is ",
       "read on its flowlines whose dn_levelpath is missing or names no ",
       "levelpath in the table, or on all its flowlines where none is, so ",
-      "those flowlines carry one value. A missing or wrong dn_levelpath on a ",
-      "flowline partway along a levelpath makes that flowline read as ",
-      "terminal, so set the flag to one value on the flowlines read for each ",
-      "listed levelpath, or correct that dn_levelpath, then call again.",
+      "those flowlines carry one value. Set the flag to one value on the ",
+      "flowlines read for each listed levelpath, or correct the missing or ",
+      "wrong dn_levelpath that makes a flowline partway along it read as ",
+      "terminal, and call again.",
       call. = FALSE)
   }
 
@@ -552,9 +568,10 @@ check_stream_level_levelpath <- function(lp, dn, ids, out_row, leave) {
   if (any(no_lp)) {
     stop("Column levelpath has no value on these flowlines: ",
       paste(unique(ids[no_lp]), collapse = ", "), ". add_streamlevel() gives every ",
-      "flowline the stream level of the levelpath it lies on, so each ",
-      "flowline needs a levelpath. Compute levelpath with add_levelpaths() ",
-      "and call again.", call. = FALSE)
+      "flowline the stream level (1 on a river reaching the coast, rising by 1 ",
+      "into each tributary) of the levelpath (main river path) it lies on, so ",
+      "each flowline needs a levelpath. Compute levelpath with ",
+      "add_levelpaths() and call again.", call. = FALSE)
   }
 
   to <- as.character(dn)
@@ -564,14 +581,10 @@ check_stream_level_levelpath <- function(lp, dn, ids, out_row, leave) {
   bad <- leave & as.character(lp) %in% pairs$lp[duplicated(pairs$lp)]
 
   if (any(bad)) {
-    stop("These flowlines give their levelpath more than one downstream ",
-      "levelpath: ", paste(unique(ids[bad]), collapse = ", "),
-      ". A levelpath (a main river path) drains to one levelpath or ends at ",
-      "a terminal (a dn_levelpath that is missing or names no levelpath in ",
-      "the table), so the flowlines that leave one levelpath all name the ",
-      "same one. Where the network has no dn_levelpath, it is the levelpath ",
-      "of each flowline's toid. Recompute levelpath with add_levelpaths() on ",
-      "the network without its dn_levelpath column, then call again.",
+    stop("Each main river path (levelpath) drains into one other levelpath or ",
+      "ends. On these flowlines, one levelpath drains into more than one: ",
+      paste(unique(ids[bad]), collapse = ", "), ". Recompute levelpath with ",
+      "add_levelpaths() on the network without dn_levelpath, then call again.",
       call. = FALSE)
   }
 

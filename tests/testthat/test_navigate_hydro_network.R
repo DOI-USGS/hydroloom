@@ -14,13 +14,13 @@ x <- readRDS(list.files(pattern = "network.rds", recursive = TRUE, full.names = 
 
 test_that("get_DM works normal", {
   expect_error(navigate_hydro_network(dplyr::select(x, -COMID), 1234, mode = "DM"),
-    "requires hy_leveled")
+    "has no single row for each id")
 
   expect_error(navigate_hydro_network(mode = "BK"),
     "must choose mode input from:")
 
   expect_error(navigate_hydro_network(dplyr::select(x, -COMID),
-    1234, mode = "DD"), "requires hy_leveled")
+    1234, mode = "DD"), "has no single row for each id")
 
   result <- navigate_hydro_network(x, 11689050, "DM")
   expect_equal(length(result), 26)
@@ -113,7 +113,7 @@ test_that("get_UT works", {
   test_error <- rbind(x, x)
 
   expect_error(navigate_hydro_network(test_error, 11687224, "UT"),
-    "requires hy_leveled")
+    "has no single row for each id")
 })
 
 test_that("get_UT works with distance", {
@@ -179,7 +179,7 @@ test_that("get_DM works if missing the outlet", {
   result <- navigate_hydro_network(x_borkd, 11688810, "DM")
   expect_equal(length(result), 34)
 
-  expect_error(navigate_hydro_network(x_borked, NA, "DM"), "Must provide a value for start.")
+  expect_error(navigate_hydro_network(x_borked, NA, "DM"), "These starts are not ids in the network: NA\\.")
 })
 
 test_that("distance with units does not warn; a bare number does (SPEC G-3)", {

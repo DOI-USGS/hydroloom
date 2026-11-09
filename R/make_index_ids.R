@@ -146,14 +146,15 @@ make_index_ids.hy_flownetwork <- function(x, mode = "to", long_form = NULL) {
   if (!mode %in% c("to", "from", "both"))
     stop("mode must be one of 'to', 'from', or 'both'.")
 
-  if (!isTRUE(check_cycles_internal(x))) {
-    stop("Some flowlines drain back into themselves: following toid downstream ",
-      "returns to the flowline it started from (a cycle). ",
-      "Run check_hy_graph() to list them, then correct their toid.")
+  cycle <- check_cycles_internal(x)
+
+  if (!isTRUE(cycle)) {
+    stop_network_cycle(cycle)
   }
 
   if (!is.null(long_form))
-    warning("long_form is deprecated and will be removed in a future release.")
+    warning("long_form is deprecated and will be removed in a future release. ",
+      "Drop long_form; the default output's to_list table holds the same ids.")
 
   x <- sf::st_drop_geometry(x)
 
@@ -173,14 +174,15 @@ make_index_ids.hy_topo <- function(x, mode = "to", long_form = NULL) {
 
   x <- check_hy_outlets(x, fix = FALSE)
 
-  if (!isTRUE(check_cycles_internal(x))) {
-    stop("Some flowlines drain back into themselves: following toid downstream ",
-      "returns to the flowline it started from (a cycle). ",
-      "Run check_hy_graph() to list them, then correct their toid.")
+  cycle <- check_cycles_internal(x)
+
+  if (!isTRUE(cycle)) {
+    stop_network_cycle(cycle)
   }
 
   if (!is.null(long_form)) {
-    warning("long_form is deprecated and will be removed in a future release.")
+    warning("long_form is deprecated and will be removed in a future release. ",
+      "Drop long_form; the default output's to_list table holds the same ids.")
   }
 
   x <- sf::st_drop_geometry(x)

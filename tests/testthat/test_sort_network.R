@@ -21,7 +21,7 @@ test_that("get_sorted", {
 
   expect_error(sort_network(add_toids(x, return_dendritic = TRUE),
     split = TRUE, outlets = c(11690196, 11689718)),
-  "Are two or more outlets within the same network?")
+  "These outlets lie upstream of another outlet passed: 11689718\\.")
 
   x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
 

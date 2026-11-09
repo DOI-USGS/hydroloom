@@ -210,7 +210,8 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
   if (total) {
     # Step 1: identify bridges (Tarjan's, O(V+E)), by id, so a stop from
     # get_bridge_flowlines() names the flowlines by id (B-2).
-    bridge_ids <- get_bridge_flowlines(select(net, all_of(c(id, toid))), quiet = quiet)
+    bridge_ids <- bridge_flowlines(hy(select(net, all_of(c(id, toid)))), quiet,
+      "accumulate_downstream")
 
     is_bridge <- out$id %in% bridge_ids
 
@@ -401,8 +402,8 @@ stop_accumulate_value_missing <- function(column, ids) {
 stop_accumulate_value_inconsistent <- function(column, ids) {
 
   stop("These flowlines carry more than one value of ", column,
-    " across their rows: ", paste(ids, collapse = ", "), ". ",
-    "accumulate_downstream() reads one value per flowline, so every row of ",
-    "one id holds the same value. Correct those rows, then call again.",
-    call. = FALSE)
+    " across their rows: ", paste(ids, collapse = ", "), ". ", column,
+    " describes a flowline, not a connection, so every row of one id holds ",
+    "the same value. Give every row of each listed id the same ", column,
+    ", from the source data, then call again.", call. = FALSE)
 }

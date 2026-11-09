@@ -7,6 +7,19 @@ Changes that do not alter output:
   instead of R code; jsonlite moves to Imports.
 - Errors raised when a network is not the representation a function needs
   carry the condition class `hydroloom_representation_error`.
+- The stop and warning messages of `sort_network()`, `add_topo_sort()`,
+  `make_index_ids()`, `check_hy_graph()`, `add_toids()`, `add_levelpaths()`,
+  `add_pathlength()`, `add_streamorder()`, `add_streamlevel()`,
+  `add_divergence()`, `add_return_divergence()`, `add_pfafstetter()`,
+  `accumulate_downstream()`, `navigate_network_dfs()`,
+  `navigate_hydro_network()`, `to_flownetwork()`, `make_node_topology()`,
+  `get_bridge_flowlines()`, `subset_network()`, `hy()`, `hy_reverse()`,
+  `align_names()`, and `hydroloom_names()` are reworded to say what is
+  wrong, which flowlines, and the call that fixes it; a cycle, overlapping
+  `outlets`, repeated main-path flags, and repeated node pairs now list the
+  flowlines by `id`. `add_pathlength()` on a flownetwork and
+  `add_streamlevel()` on level paths that drain back into themselves stop
+  with their own messages.
 - `hydroloom_names()` lowercases aliases on registration, so capitalized
   aliases now match. The `outletID` alias is `outletid`. `clear = TRUE`
   resets to the package aliases rather than removing all of them.

@@ -46,7 +46,7 @@ test_that("hy() classifies leveled data as hy_leveled", {
 test_that("hy() warns on non-unique id with toid when add_topo = TRUE", {
   x <- data.frame(id = c(1, 1, 2), toid = c(2, 3, 0))
 
-  expect_warning(h <- hy(x, add_topo = TRUE), "Non-unique id")
+  expect_warning(h <- hy(x, add_topo = TRUE), "have more than one row, one per downstream flowline below a divergence")
   # hy_flownetwork is NOT an hy subclass: non-unique id+toid routes here
   expect_s3_class(h, "hy_flownetwork")
   expect_false(inherits(h, "hy"))
@@ -110,7 +110,7 @@ test_that("new_hy_flownetwork validates correctly", {
     upmain = c(TRUE, FALSE),
     downmain = c(TRUE, TRUE)
   )
-  expect_error(new_hy_flownetwork(bad_dm), "multiple downmain")
+  expect_error(new_hy_flownetwork(bad_dm), "more than one row with downmain TRUE")
 })
 
 test_that("class hierarchy preserved through hy_reverse round-trip", {
@@ -158,7 +158,7 @@ test_that("new_hy_topo rejects non-hy input", {
 
 test_that("new_hy_node rejects duplicated id", {
   x <- hy(data.frame(id = c(1, 1), fromnode = c(1L, 1L), tonode = c(2L, 2L)))
-  expect_error(new_hy_node(x), "unique id")
+  expect_error(new_hy_node(x), "more than one pair of fromnode and tonode")
 })
 
 test_that("new_hy_node rejects non-hy input", {
@@ -177,7 +177,7 @@ test_that("new_hy_flownetwork rejects multiple upmain per toid", {
     upmain = c(TRUE, TRUE),
     downmain = c(TRUE, TRUE)
   )
-  expect_error(new_hy_flownetwork(bad_um), "multiple upmain")
+  expect_error(new_hy_flownetwork(bad_um), "more than one row with upmain TRUE")
 })
 
 test_that("existing hy() behavior preserved", {
@@ -272,14 +272,14 @@ test_that("add_divergence.hy sets dendritic attr to FALSE", {
 test_that("hy_topo functions error on bare hy", {
   h_bare <- hy(data.frame(id = 1:3, x = letters[1:3]))
 
-  expect_error(sort_network(h_bare), "requires hy_topo")
-  expect_error(add_topo_sort(h_bare), "requires hy_topo")
-  expect_error(add_pathlength(h_bare), "requires hy_topo")
-  expect_error(make_node_topology(h_bare), "requires hy_topo")
-  expect_error(make_index_ids(h_bare), "requires hy_topo")
-  expect_error(get_bridge_flowlines(h_bare), "requires hy_topo")
-  expect_error(accumulate_downstream(h_bare, "x"), "requires hy_topo")
-  expect_error(add_streamorder(h_bare), "requires hy_topo")
+  expect_error(sort_network(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(add_topo_sort(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(add_pathlength(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(make_node_topology(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(make_index_ids(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(get_bridge_flowlines(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(accumulate_downstream(h_bare, "x"), "needs toid, each flowline's downstream flowline")
+  expect_error(add_streamorder(h_bare), "needs toid, each flowline's downstream flowline")
 })
 
 test_that("hy_leveled functions error on bare hy and hy_topo", {
@@ -288,10 +288,10 @@ test_that("hy_leveled functions error on bare hy and hy_topo", {
 
   h_topo_bare <- hy(data.frame(id = 1:3, toid = c(2, 3, 0)))
 
-  expect_error(add_pfafstetter(h_topo_bare), "requires hy_leveled")
-  expect_error(add_streamlevel(h_topo_bare), "requires hy_leveled")
-  expect_error(navigate_hydro_network(h_topo_bare, 1, "UM"), "requires hy_leveled")
-  expect_error(to_flownetwork(h_topo_bare), "requires hy_leveled")
+  expect_error(add_pfafstetter(h_topo_bare), "come from add_levelpaths")
+  expect_error(add_streamlevel(h_topo_bare), "come from add_levelpaths")
+  expect_error(navigate_hydro_network(h_topo_bare, 1, "UM"), "come from add_levelpaths")
+  expect_error(to_flownetwork(h_topo_bare), "come from add_levelpaths")
 })
 
 test_that("hy_node functions error on bare hy", {

@@ -111,7 +111,7 @@ test_that("hy ingest: a missing id and a repeated (id, toid) pair stop", {
   # B-1, I-12: rows named by position, after the identifier type checks
   x <- data.frame(COMID = c(10L, NA, NA), ToCOMID = c(NA, 10L, 10L))
 
-  expect_error(hy(x), "^Column COMID, read as id, has no value on these rows: 2, 3\\.")
+  expect_error(hy(x), "^Column COMID, read as id, has no value on the rows at these positions, counting from 1: 2, 3\\.")
 
   x <- data.frame(COMID = c(10, NA, 3.5), ToCOMID = c(NA, 10, 10))
 
@@ -143,7 +143,7 @@ test_that("is_dendritic stops on hy() ingest conditions", {
   # representation error (no_id_column)
   x <- data.frame(fromnode = c(10L, 20L, 20L), tonode = c(20L, 30L, 40L))
 
-  expect_error(is_dendritic(x), "^No column was recognized as the identifier id",
+  expect_error(is_dendritic(x), "^No column was recognized as id, the identifier",
     class = "hydroloom_representation_error")
 
   x <- data.frame(COMID = c(1, 2, 3.5), ToCOMID = c(2, 3, NA))

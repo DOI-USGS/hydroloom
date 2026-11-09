@@ -3,7 +3,7 @@ test_that("to_flownetwork", {
   f <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
 
   expect_warning(to_flownetwork(select(f, -LevelPathI)),
-    "converting hy_node to non-dendritic edge list")
+    "fromnode and tonode alone do not say which flowline continues the main path")
 
   x <- add_toids(f, return_dendritic = TRUE)
 
@@ -34,7 +34,7 @@ test_that("to_flownetwork", {
 
   x <- select(f, -Divergence)
 
-  expect_warning(to_flownetwork(x), "converting hy_node to non-dendritic edge list")
+  expect_warning(to_flownetwork(x), "fromnode and tonode alone do not say which flowline continues the main path")
 })
 
 test_that("to_flownetwork hy_node without divergence/levelpath warns and returns flownetwork", {
@@ -46,7 +46,7 @@ test_that("to_flownetwork hy_node without divergence/levelpath warns and returns
   )
 
   expect_warning(x <- to_flownetwork(edges),
-    "converting hy_node to non-dendritic edge list")
+    "fromnode and tonode alone do not say which flowline continues the main path")
 
   expect_s3_class(x, "hy_flownetwork")
   expect_equal(names(x), c("id", "toid"))

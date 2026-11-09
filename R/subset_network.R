@@ -180,11 +180,10 @@ stop_needs_node_topology <- function(fn_name, x) {
 
   hy_representation_error(fn_name, "() follows the junction points (nodes) at ",
     "the upstream and downstream ends of each flowline, fromnode and tonode, ",
-    "and this network (class: ", hy_network_type(x), ") has no such columns, ",
-    "or gives a flowline more than one row without toid. All rows are ",
-    "affected. Build fromnode and tonode from toid with make_node_topology() ",
-    "(add_div = TRUE where an id repeats), or add them from the source data; ",
-    "where a node table repeats a flowline's row, keep one row per id. Then ",
-    "call again.",
+    "and this network has no such columns, or gives a flowline more than one ",
+    "row without toid. All rows are affected. Build fromnode and tonode from ",
+    "toid with make_node_topology(x), or make_node_topology(x, add_div = TRUE) ",
+    "if an id repeats, or add them from the source data; where a node table ",
+    "repeats a flowline's row, keep one row per id. Then call again.",
     call. = FALSE)
 }

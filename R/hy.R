@@ -153,10 +153,13 @@ hy_ingest <- function(x, clean = FALSE, add_topo = FALSE, pair_check = TRUE) {
   }
 
   if (add_topo && toid %in% names(x) && any(duplicated(x$id))) {
-    warning("Non-unique id values detected. This self-referencing table has ",
-            "duplicated rows (likely from divergences). Use to_flownetwork() ",
-            "for a junction-table representation, or make_node_topology() for ",
-            "a fromnode/tonode representation. hy_topo requires unique id.",
+    warning("These flowlines have more than one row, one per downstream ",
+            "flowline below a divergence (a place where a river splits): ",
+            paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+            ". hy() returned a flownetwork, one row per downstream connection. ",
+            "Functions that take a flownetwork use it as returned; ",
+            "make_node_topology() gives one row per flowline, connected through ",
+            "the points where flowlines meet (nodes).",
             call. = FALSE)
   }
 
@@ -260,7 +263,8 @@ stop_id_missing <- function(x, in_names) {
   if (!id %in% names(x) || !anyNA(x[[id]])) return(invisible(NULL))
 
   stop("Column ", in_names[match(id, names(x))],
-    ", read as id, has no value on these rows: ",
+    ", read as id, has no value on the rows at these positions, counting ",
+    "from 1: ",
     paste(which(is.na(x[[id]])), collapse = ", "),
     ". Each flowline or catchment needs an id, since results and messages ",
     "identify it by that value. Give each of those rows its identifier ",
@@ -277,9 +281,10 @@ stop_no_id_column <- function(x) {
 
   if (id %in% names(x)) return(invisible(NULL))
 
-  hy_representation_error("No column was recognized as the identifier id ",
-    "(of each catchment or flowline). Rename the identifier column to id, ",
-    "or register its name as an alias of id.", call. = FALSE)
+  hy_representation_error("No column was recognized as id, the identifier of ",
+    "each catchment or flowline. Rename the identifier column to id, or ",
+    "register its name as an alias of id with hydroloom_names(), and call ",
+    "again.", call. = FALSE)
 }
 
 # A repeated (id, toid) pair stops, naming the flowlines by id in order of
@@ -385,7 +390,10 @@ is.hy <- function(x, silent = FALSE) {
 #'
 hy_reverse <- function(x) {
 
-  if (!is.hy(x)) hy_representation_error("must be an hy object")
+  if (!is.hy(x)) hy_representation_error("hy_reverse() restores the source ",
+    "column names hy() recorded, and this table carries no such record: it did ",
+    "not come from hy(), or it came from to_flownetwork(), which drops the ",
+    "record. Call hy_reverse() on the table hy() returned.")
 
   orig_names <- attr(x, "orig_names")
 

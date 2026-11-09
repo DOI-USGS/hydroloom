@@ -42,11 +42,18 @@ add_pathlength.hy_node <- function(x) {
 }
 
 # A path length follows one downstream flowline from each flowline, so a
-# flownetwork stops with the representation guidance (needs_topo).
+# flownetwork stops: text of remedies.json key needs_one_toid (A-10), the
+# flowlines named by id in the order of each one's first row (RULES B-2).
 #' @name add_pathlength
 #' @export
 add_pathlength.hy_flownetwork <- function(x) {
-  hy_dispatch_error("add_pathlength", "hy_topo", x, hy_guidance_topo)
+
+  hy_representation_error("add_pathlength() needs one downstream flowline per ",
+    "flowline, and this network gives these flowlines more than one toid, one ",
+    "per path below a divergence (a place where a river splits): ",
+    paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+    ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+    "call again.", call. = FALSE)
 }
 
 #' @name add_pathlength

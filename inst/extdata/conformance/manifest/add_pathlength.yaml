@@ -104,7 +104,7 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # B-3: a flownetwork stops with the representation guidance; R 1.3.0
+  # B-3: a flownetwork stops with needs_one_toid; R 1.3.0
   # recursed until "evaluation nested too deeply"
   - id: add_pathlength_flownetwork
     function: add_pathlength
@@ -114,7 +114,7 @@ cases:
     supported_by: [r, python]
     generator: [r]
     raises: error
-    raises_key: needs_topo
+    raises_key: needs_one_toid
 
   # no length_km column: R stops with its own text, Python raises KeyError
   # (RULES B-2); no catalog key

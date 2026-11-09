@@ -134,7 +134,12 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
   if (length(unique(x$id)) != nrow(x)) {
     # remedies.json key divergence_required (A-10)
     if (!divergence %in% names(x))
-      stop("To remove non dendritic paths, a divergence attribute is required.")
+      stop("add_levelpaths() keeps only the main channel where a flowline splits ",
+        "into two or more downstream flowlines (a divergence), which needs the ",
+        "divergence column, and the network has none. All rows are affected. ",
+        "Compute divergence with add_divergence(), passing the ids of the ",
+        "network's end flowlines as coastal_outlet_ids or inland_outlet_ids, and ",
+        "call again.", call. = FALSE)
     req_atts <- c(required_atts_add_levelpaths, divergence)
   }
 
@@ -311,22 +316,11 @@ keep_main_connections <- function(x) {
 
   bad <- split & n_main != 1
   if (any(bad))
-    stop("Where a flowline splits, exactly one downstream flowline is the main ",
-      "path (divergence other than 2) and the rest are minor paths (divergence ",
-      "2). On these rows the split has no main path or more than one: ",
-      paste(unique(x$toid[bad]), collapse = ", "),
-      ". Recompute divergence with add_divergence() and call again.",
-      call. = FALSE)
+    stop_divergence_coding_invalid(unique(x$toid[bad]))
 
   lone <- !split & minor
   if (any(lone))
-    warning("These flowlines are coded divergence 2, a minor path, and each is ",
-      "the only flowline downstream of the flowline above it: ",
-      paste(unique(x$toid[lone]), collapse = ", "),
-      ". Each was connected to as the main path, so the flowline above it is ",
-      "not left as a terminal. Recompute divergence with add_divergence() so ",
-      "the only downstream flowline is not coded 2.",
-      call. = FALSE)
+    warn_divergence_minor_only_path(unique(x$toid[lone]))
 
   x[!(split & minor), ]
 }
@@ -344,7 +338,9 @@ check_weight_missing <- function(x, weight_attribute, column = weight_attribute)
     paste(unique(x$id[missing]), collapse = ", "), ". Where flowlines join and ",
     "their names do not decide, add_levelpaths() follows the one with the ",
     "larger weight, so every flowline needs a weight. Give each listed ",
-    "flowline a weight, then call again.",
+    "flowline a value in ", column, ", such as its arbolate sum (NHDPlus ",
+    "ArbolateSu, the total length of river upstream) or its total drainage ",
+    "area, then call again.",
     call. = FALSE)
 }
 

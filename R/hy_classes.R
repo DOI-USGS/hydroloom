@@ -377,9 +377,12 @@ new_hy_node <- function(x) {
   # Text of remedies.json key node_id_repeated (A-10); add_streamorder()
   # reaches it through node_connections() where an id's rows differ in nodes.
   if (any(duplicated(x$id)))
-    hy_representation_error("hy_node requires unique id. Each catchment or flowline ",
-         "appears once; non-dendritic topology is encoded through ",
-         "shared node identifiers, not row duplication.")
+    hy_representation_error("These flowlines are given more than one pair of ",
+      "fromnode and tonode, the identifiers of the points at their upstream and ",
+      "downstream ends, across their rows: ",
+      paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+      ". A flowline has one pair of ends. Give every row of each listed flowline ",
+      "the same fromnode and tonode, from the source data, then call again.")
 
   class(x) <- unique(c("hy_node", class(x)))
 
@@ -401,13 +404,27 @@ new_hy_flownetwork <- function(x) {
 
     dm <- x[x$downmain, ]
 
+    # Text of remedies.json keys flownetwork_multiple_downmain and
+    # flownetwork_multiple_upmain (A-10), named in order of first row.
     if (any(duplicated(dm$id)))
-      stop("multiple downmain connections per id")
+      stop("These flowlines have more than one row with downmain TRUE, so each ",
+        "has more than one main downstream path: ",
+        paste(unique(dm$id[dm$id %in% dm$id[duplicated(dm$id)]]), collapse = ", "),
+        ". downmain marks the one row that follows the main channel where a ",
+        "river splits, since a flowline continues the main path into one ",
+        "downstream flowline. Set downmain TRUE on one row of each listed ",
+        "flowline and call again.")
 
     um <- x[x$upmain, ]
 
     if (any(duplicated(um$toid)))
-      stop("multiple upmain connections per toid")
+      stop("These flowlines receive more than one row with upmain TRUE, so each ",
+        "has more than one main upstream path: ",
+        paste(unique(um$toid[um$toid %in% um$toid[duplicated(um$toid)]]), collapse = ", "),
+        ". upmain marks the one row that continues the main river into a ",
+        "flowline where rivers join, since one upstream flowline continues the ",
+        "main river into each flowline. Set upmain TRUE on one of those rows for ",
+        "each listed flowline and call again.")
 
   }
 
@@ -476,6 +493,9 @@ as_hy_node <- function(x) {
 }
 
 #' Generate a guided dispatch error message
+#' @description The text of remedies.json key needs_leveled where
+#' required_class is hy_leveled, otherwise the function name followed by
+#' guidance: needs_topo (hy_guidance_topo) or needs_node (hy_guidance_node).
 #' @param fn_name character. Name of the function that was called.
 #' @param required_class character. The class the function dispatches on.
 #' @param x object that was passed.
@@ -483,12 +503,36 @@ as_hy_node <- function(x) {
 #' @noRd
 hy_dispatch_error <- function(fn_name, required_class, x, guidance) {
 
-  current <- hy_network_type(x)
+  if (identical(required_class, "hy_leveled")) stop_needs_leveled(fn_name, x)
 
-  hy_representation_error(fn_name, "() requires ", required_class, ".\n",
-    "  Current input is: ", current, ".\n",
-    "  ", guidance,
-    call. = FALSE)
+  hy_representation_error(fn_name, guidance, call. = FALSE)
+}
+
+# The levelpath and topo_sort columns each function reads (remedies.json key
+# needs_leveled).
+leveled_reads <- list(
+  add_pfafstetter = c("topo_sort", "levelpath"),
+  navigate_hydro_network = c("topo_sort", "levelpath"),
+  add_streamlevel = "levelpath",
+  to_flownetwork = "levelpath")
+
+#' Stop with the text of remedies.json key needs_leveled
+#' @param fn_name character. Name of the function that was called.
+#' @param x object that was passed.
+#' @noRd
+stop_needs_leveled <- function(fn_name, x) {
+
+  reads <- leveled_reads[[fn_name]]
+  if (is.null(reads)) reads <- c("topo_sort", "levelpath")
+
+  missing <- setdiff(reads, names(x))
+
+  # A flownetwork, or a table with id absent or repeated, can carry them all.
+  if (!length(missing)) missing <- "single row for each id"
+
+  hy_representation_error(fn_name, "() reads ", paste(reads, collapse = ", "),
+    ", and the network has no ", paste(missing, collapse = ", "),
+    hy_guidance_leveled, call. = FALSE)
 }
 
 #' Signal an error of class hydroloom_representation_error
@@ -509,16 +553,23 @@ hy_representation_error <- function(..., call. = TRUE) {
 
 # ---- guidance constants ----
 
+# Text of remedies.json key needs_topo after the function name (A-10).
 hy_guidance_topo <- paste0(
-  "Use add_toids() to build toid from fromnode/tonode, ",
-  "or hy(x, add_topo = TRUE).")
+  "() needs toid, each flowline's downstream flowline, and the network has ",
+  "none. All rows are affected. Add a toid column from the source data, or, ",
+  "where the network has fromnode and tonode, build it with add_toids(); then ",
+  "call again.")
 
+# Text of remedies.json key needs_leveled after the missing columns (A-10).
 hy_guidance_leveled <- paste0(
-  "Use add_toids() then add_levelpaths() ",
-  "to enrich the network.")
+  ". levelpath, the identifier of the main river each flowline lies on, and ",
+  "topo_sort, the upstream-to-downstream order, come from add_levelpaths(). ",
+  "All rows are affected. Compute them with add_levelpaths(), building toid ",
+  "first with add_toids() where the network has none, and call again.")
 
+# Text of remedies.json key needs_node after the function name (A-10).
 hy_guidance_node <- paste0(
-  "Supply data with fromnode/tonode columns, ",
+  "() requires hy_node.\n  Supply data with fromnode/tonode columns, ",
   "or use make_node_topology() to build them.")
 
 # ---- dispatch helpers (reduce boilerplate in S3 methods) ----

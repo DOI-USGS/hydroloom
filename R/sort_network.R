@@ -133,6 +133,7 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
   # once (seen), then visits them with a countdown of their downstream
   # nodes in that set (cnt): each node once, after all of them.
   seen <- cnt <- integer(length(ready))
+  upstream_starts <- integer()
   stk <- integer(length(ready))
   w <- 0
 
@@ -165,6 +166,9 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
     }
 
     nodes <- to_visit[seq_len(m)]
+
+    # outlets this walk reaches from another outlet (split_outlets_overlap)
+    if (split) upstream_starts <- c(upstream_starts, setdiff(intersect(nodes, starts), s))
     tos <- index_ids$to$to[, nodes, drop = FALSE]
     in_walk <- !is.na(tos) & tos != 0
     in_walk[in_walk] <- seen[tos[in_walk]] == w
@@ -225,7 +229,10 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
       trk <- trk + 1
 
       if (trk > length(index_ids$to$to_list$id) * 2) {
-        stop("runaway while loop, something wrong with the network?")
+        stop("The sort did not finish after visiting more than twice as many ",
+          "flowlines as the network holds, which happens where flowlines drain ",
+          "back into themselves (a cycle). Run check_hy_graph() to list the ",
+          "flowlines in the cycle, correct their toid, and call again.")
       }
 
     }
@@ -242,7 +249,18 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
   id_order <- unique(x$id)[which(out != 0)]
   out <- out[out != 0]
 
-  if (split && o - 1 != length(id_order)) stop("Are two or more outlets within the same network?")
+  # Text of remedies.json key split_outlets_overlap (A-10), the outlets named
+  # in the order given (RULES B-2).
+  if (split && o - 1 != length(id_order)) {
+    up <- index_ids$to$to_list$id[unique(upstream_starts)]
+    if (!is.null(outlets)) up <- unique(outlets[outlets %in% up])
+
+    stop("These outlets lie upstream of another outlet passed: ",
+      paste(up, collapse = ", "), ". With split true each outlet gets its own ",
+      "group of upstream flowlines, so the flowlines above them would belong to ",
+      "two groups. Remove them from outlets, or sort with split false, and call ",
+      "again.")
+  }
 
   x <- filter(x, .data$id %in% id_order) |>
     left_join(tibble(id = id_order, sorter = out), by = "id") |>
@@ -317,10 +335,10 @@ sort_network.hy_flownetwork <- function(x, split = FALSE, outlets = NULL) {
 
   x <- check_hy_outlets(x, fix = FALSE)
 
-  if (!isTRUE(check_cycles_internal(x))) {
-    stop("Some flowlines drain back into themselves: following toid downstream ",
-      "returns to the flowline it started from (a cycle). ",
-      "Run check_hy_graph() to list them, then correct their toid.")
+  cycle <- check_cycles_internal(x)
+
+  if (!isTRUE(cycle)) {
+    stop_network_cycle(cycle)
   }
 
   x <- select(st_drop_geometry(x), id, toid, everything())
@@ -339,10 +357,10 @@ sort_network.hy_topo <- function(x, split = FALSE, outlets = NULL) {
 
   x <- check_hy_outlets(x, fix = FALSE)
 
-  if (!isTRUE(check_cycles_internal(x))) {
-    stop("Some flowlines drain back into themselves: following toid downstream ",
-      "returns to the flowline it started from (a cycle). ",
-      "Run check_hy_graph() to list them, then correct their toid.")
+  cycle <- check_cycles_internal(x)
+
+  if (!isTRUE(cycle)) {
+    stop_network_cycle(cycle)
   }
 
   x <- select(st_drop_geometry(x), id, toid, everything())

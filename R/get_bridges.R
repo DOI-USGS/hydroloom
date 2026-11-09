@@ -64,8 +64,15 @@ get_bridge_flowlines.hy_flownetwork <- function(x, quiet = FALSE) {
 #' @export
 get_bridge_flowlines.hy_topo <- function(x, quiet = FALSE) {
 
+  bridge_flowlines(x, quiet, "get_bridge_flowlines")
+}
+
+# The body of get_bridge_flowlines(); fn_name is the function the caller
+# called, for remedies.json key bridge_junctions_unrepresentable.
+bridge_flowlines <- function(x, quiet, fn_name) {
+
   node_topo <- make_nondendritic_topology(x,
-    unrepresentable = stop_bridge_junctions_unrepresentable)
+    unrepresentable = function(ids) stop_bridge_junctions_unrepresentable(ids, fn_name))
 
   n_flowlines <- nrow(node_topo)
 
@@ -95,18 +102,18 @@ get_bridge_flowlines.hy_topo <- function(x, quiet = FALSE) {
 }
 
 # Text of remedies.json key bridge_junctions_unrepresentable (A-10).
-stop_bridge_junctions_unrepresentable <- function(ids) {
+stop_bridge_junctions_unrepresentable <- function(ids, fn_name) {
 
-  stop("get_bridge_flowlines() finds the flowlines that are the only ",
-    "connection between two parts of the network, and it reads the network ",
-    "as junction points (nodes) joined by flowlines. No junction point can ",
-    "start these flowlines without dropping a connection to them or adding ",
-    "one: ", paste(ids, collapse = ", "), ". The flowlines draining to each ",
-    "listed flowline also drain to different other flowlines, as where a ",
+  stop(fn_name, "() reads the network as junction points (nodes) joined by ",
+    "flowlines, through get_bridge_flowlines(), which finds the flowlines that ",
+    "are the only connection between two parts of the network. No junction ",
+    "point can start these flowlines without dropping a connection to them or ",
+    "adding one: ", paste(ids, collapse = ", "), ". The flowlines draining to ",
+    "each listed flowline also drain to different other flowlines, as where a ",
     "canal leaves a river just above a confluence, so toid does not say ",
-    "where they meet. Where the canal leaves above the confluence, add a ",
-    "flowline for the stretch of river between them, so the canal and that ",
-    "flowline start where the river flowline above them ends. Where they ",
+    "where they meet. Where the canal leaves above the confluence, split the ",
+    "river flowline at the point the canal leaves it, so the canal and the ",
+    "lower piece both start where the upper piece ends. Where they ",
     "meet at one point, give every flowline ending there a toid row to every ",
     "flowline starting there, as to_flownetwork() builds them from fromnode ",
     "and tonode. Then call again.",
