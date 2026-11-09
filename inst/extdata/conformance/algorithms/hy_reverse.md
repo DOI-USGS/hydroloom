@@ -68,13 +68,13 @@ One flowline: returns the row with its names restored; on `single_flowline.gpkg`
 
 | condition | what is wrong | which rows | the one call that fixes it | `remedies.json` key |
 | --- | --- | --- | --- | --- |
-| input is not an hy object (R) | the table did not come from `hy()` | all | call `hy_reverse()` on the object `hy()` returned | `not_hy_object` |
-| unknown alias source (Python) | `source` is not one of the vocabulary's alias sources; registering the mapping with `register_names()` is the alternative to a vocabulary source | none | pass one of `nhdplus`, `nhdplushr`, `3dhp`, `hydrofabric` | `unknown_alias_source` |
+| input is not an hy object (R) | the table carries no record of its source column names: it did not come from `hy()`, or it came from `to_flownetwork()`, which drops the record | all | call `hy_reverse()` on the table `hy()` returned, before `to_flownetwork()` | `not_hy_object` |
+| unknown alias source (Python) | `source` is not one of the vocabulary's alias sources; registering the mapping with `register_names()` is the alternative to a vocabulary source. `hydrofabric`, which tags no alias at this vocabulary version, is accepted and restores no name | none | pass one of `nhdplus`, `nhdplushr`, or `3dhp` | `unknown_alias_source` |
 | restored name already a column (Python) | the alias to restore for `source` is already a column, so restoring it would give two columns one name | the column carrying the alias | drop or rename that column before the call | `column_name_duplicate` |
 | restored name already a column (Python) | the alias to restore for `source` is already a column, so restoring it would give two columns one name | the column carrying the alias | drop or rename that column before the call | `column_name_duplicate` |
 | restored name already a column (Python) | the alias to restore for `source` is already a column, so restoring it would give two columns one name | the column carrying the alias | drop or rename that column before the call | `column_name_duplicate` |
 
-The `not_hy_object` row states the text after D3-16, with the flownetwork clause removed as D3-144 directs; `remedies.json` carries that clause until the maintainer edits the entry in the M6 review (D3-153, D3-178).
+The `not_hy_object` row follows the text the M6c run 3 read accepted (H-33): a table with no record of its source names, one that did not come from `hy()` or that `to_flownetwork()` returned (Edge cases). The `hy_flownetwork` clause D3-144 removed does not return.
 
 ## References
 
@@ -112,3 +112,4 @@ Fixture `fixtures/hy_reverse_renamed.gpkg`, aspatial, three rows:
 - 2026-10-29 (M3 close run 3, reader round D3-201): H-01 (Python `source` keyword-only, A-16), H-04 (`register_names()` case left to the M5 naming block, D3-15, D3-65), H-05 (Edge cases cover tagged terms under another source), H-06 (column order stated in Postconditions, D-14).
 - 2026-11-03, suite 0.1.0, M5 run 3 unit 2, REVIEW_11032026 item 4 (B-4, D3-65; G-1 to G-3): Python `source=None` restores the alias most recently registered with `register_names()` for each hydroloom name, lowercase as the registry holds it, and leaves a name with no registered alias as is (Preconditions, Definition, Algorithm and its tie rule, Edge cases). This settles the D3-15 case question and reader round H-02.
 - 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row (D3-57, D3-209, RULES B-1): R `hy()` raises `id_toid_pair_repeated` at ingest, as Python does. Case `hy_reverse_flownetwork`, whose `prepare: hy` now raises in both harnesses, is dropped and its layer deleted; `hy_reverse_divergence` still covers a flownetwork. The Edge cases say a repeated row never reaches `hy_reverse()`. No binding change.
+- 2026-11-09, suite 0.1.0, M6c run 3 unit 4 (D3-146; RULES P-2): Remedies aligned to `remedies.json` after the M6c run 3 read; no binding change.

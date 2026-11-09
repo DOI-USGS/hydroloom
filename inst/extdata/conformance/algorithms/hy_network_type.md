@@ -190,7 +190,7 @@ uniqueness test.
 | three or more aliases for one hy name (Python) | three or more input columns are aliases of one hy name, and none can be chosen to carry it | none; the columns are named in the message | drop all but one of the aliasing columns | `name_alias_ambiguous` |
 | two column names equal ignoring case (Python) | names are compared lowercased, so two names equal ignoring case collide | none; the columns are named in the message | rename one column so the lowercased names differ | `column_name_duplicate` |
 | empty column name (Python) | a column has no name | none; the column position is in the message | give the column a name | `column_name_empty` |
-| no `id` column (Python error, D3-130) | no input column is `id` or one of its aliases, so the catchments or flowlines have no identifier | all | rename the identifier column to `id` | `no_id_column` |
+| no `id` column (Python error, D3-130) | no input column is `id` or one of its aliases, so the catchments or flowlines have no identifier | all | rename the identifier column to `id`, or register its name as an alias of `id` (`hydroloom_names()` in R, `register_names()` in Python), then call again | `no_id_column` |
 | `id` column of mixed types (Python, I-3) | the `id` column holds both strings and numbers | the rows whose type differs from the first value's | cast the column to one type before the call | `identifier_mixed_type` |
 | non-whole floating-point identifier (R `hy()` on any identifier column; Python on `id`; D3-07) | the identifier column arrives as floating-point numbers and a value has a fractional part, so it cannot be read as a whole-number identifier without changing the value | the rows whose value has a fractional part | correct the values, or cast the column to text, before the call | `identifier_not_whole` |
 | infinite identifier (R `hy()` on any identifier column; Python on `id`; I2-3; key drafted, D3-180) | the identifier column arrives as floating-point numbers and a value is `Inf` or `-Inf`, which is neither a whole number nor text that names the same identifier | the rows whose value is infinite | correct the values before the call | `identifier_not_finite` |
@@ -297,3 +297,5 @@ unique, and `toid` outranks `fromnode`/`tonode`. `representation(network)` is
   the Remedies row and note name the R raise. Case `hy_network_type_duplicated_edge`,
   whose `prepare: hy` neither harness can run, is dropped and its layer deleted (BACKLOG
   M6 row); the raise is `hy_duplicated_edge_pair_repeated` under `hy`. No binding change.
+- 2026-11-09, suite 0.1.0, M6c run 3 unit 4 (D3-146; RULES P-2): Remedies aligned to
+  `remedies.json` after the M6c run 3 read; no binding change.

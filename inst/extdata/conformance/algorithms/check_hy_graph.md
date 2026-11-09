@@ -275,20 +275,19 @@ O(n).
 | --- | --- | --- | --- | --- |
 | `divergence_check = TRUE` without `divergence` | the divergence check reads which path is main (`divergence`), and the column is absent | all; the absent columns are listed | `add_divergence()`, given the coastal and inland outlets, for `divergence` | `divergence_check_missing_columns` |
 | `divergence_check = TRUE` without `fromnode` | the divergence check groups flowlines by the point where they begin (`fromnode`), which the flowlines leaving a divergence share, and the column is absent | all; the absent columns are listed | `make_node_topology()` with the divergences given (`add_div`), which builds `fromnode` from `toid` so the flowlines leaving a divergence share it | `divergence_check_missing_columns` |
-| a node-topology table (`fromnode`/`tonode`, no `toid`), both languages (D3-45) | the network has no `toid`, each flowline's downstream flowline | all | `add_toids(return_dendritic = FALSE)` | `needs_topo` |
-| no recognized `toid` and no `fromnode`/`tonode` (source columns not in the vocabulary, as `ID`/`toNexID` in `sort_test`) | the network has neither `toid` nor the `fromnode`/`tonode` identifiers to build it from | all | add a `toid` column giving each flowline's downstream flowline; where the column exists under a source name, register it as `toid` (`hydroloom_names()` in R, `register_names()` in Python) | `needs_topo` |
+| a node-topology table (`fromnode`/`tonode`, no `toid`), both languages (D3-45) | the network has no `toid`, each flowline's downstream flowline; `check_hy_graph()` does not build it from `fromnode`/`tonode` itself, and `add_toids()` does | all | `add_toids(return_dendritic = FALSE)` | `needs_topo` |
+| no recognized `toid` and no `fromnode`/`tonode` (source columns not in the vocabulary, as `ID`/`toNexID` in `sort_test`) | the network has neither `toid` nor the `fromnode`/`tonode` identifiers to build it from | all | add a `toid` column from the source data; where the column exists under a source name, register it as `toid` (`hydroloom_names()` in R, `register_names()` in Python) | `needs_topo` |
 
 Both keys are errors (`kind: error`): `needs_topo` raises `RepresentationError` in Python
 and `hydroloom_representation_error` in R; `divergence_check_missing_columns` raises
 `HydroloomError` in Python and a plain R error. The `divergence_check_missing_columns`
 entry covers both of its rows above in one `condition`, and its `fix` gives
-`add_divergence()`. Three `remedies.json` fields still read otherwise than this
-description and wait for the M6 review (check_hy_graph H-03, D3-153): the `needs_topo`
-`condition` says the functions convert a table with `fromnode`/`tonode` and that
-`add_toids()` fixes the node-table case, its `message_python` says the network lacks
-`fromnode`/`tonode` too, and `divergence_required.raised_by` lists `check_hy_graph`,
-which `check_hy_graph` does not raise itself (it comes from the `add_toids()` call that
-gives the table its `toid`).
+`add_divergence()`. The M6c run 3 read brought the three `remedies.json` fields that
+read otherwise than this description into line with it (check_hy_graph H-03, D3-153):
+the `needs_topo` `condition` says `check_hy_graph()` stops on a table with
+`fromnode`/`tonode` and `add_toids()` builds its `toid`, its `message_python` no longer
+says the network lacks `fromnode`/`tonode`, and `divergence_required.raised_by` no
+longer lists `check_hy_graph`.
 
 A cycle or a divergence issue is a returned value, never a condition (A-10). The
 `divergence_issue` labels are data values compared exactly, not `remedies.json` text.
@@ -408,3 +407,5 @@ which drains into the pair, is not returned.
   `check_hy_graph_duplicated_edge` regenerates to the one-row pair table and is shared:
   not a B-5 raise, so R closes under B-3 and no `[python]` case is added (P-5
   2026-11-04).
+- 2026-11-09, suite 0.1.0, M6c run 3 unit 4 (D3-146; RULES P-2): Remedies aligned to
+  `remedies.json` after the M6c run 3 read; no binding change.
