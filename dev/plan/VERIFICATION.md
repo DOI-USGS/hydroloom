@@ -258,7 +258,7 @@ The conformance suite tests one function per case on fixtures small enough to co
 
 **End to end.** One pipeline test per language on the chain raw subset → `align_names` → `add_toids` → `sort_network` → `add_levelpaths` → point indexing, comparing final outputs with the §2 primitives. It is the code of the pipeline article (ROADMAP M7), so the first page on the site and the end-to-end test are one thing. It lives in each language's own suite, not the manifest, so `args` stay literal, and it runs on the same switch as the scale harness.
 
-**Cadence.** `pixi run scale` and `pixi run bench` run at three moments: before a release, when a compiled-kernel decision is being made, and after any change to a kernel. Neither runs in pull-request CI against the domain. The release pipeline refuses a tag whose `benchmarks/results/scale/` entry does not name that tag's commit (§7).
+**Cadence.** `pixi run scale` and `pixi run bench` run at three moments: before a release, when a compiled-kernel decision is being made, and after any change to a kernel. Neither runs in pull-request CI against the domain. The release pipeline refuses a tag whose `benchmarks/results/scale/` entry names neither that tag's commit nor its first parent; the first parent is accepted because the entry is committed after the commit it measures (§7).
 
 **WBD dissolve benchmark**, run once before the `dissolve_polygons` implementation is chosen (ROADMAP M6). Inputs: Watershed Boundary Dataset HUC12 polygons for several HUC2 regions, dissolved to HUC8 and HUC4. Compared: `union_all`, `coverage_union_all`, and `GeoDataFrame.dissolve` in Python against `sf::st_union` and the `geos` path in R, on wall time, validity of the result, and hole and gap counts before and after the fill steps. The same inputs exercise `check_valid` on the `GEOMETRYCOLLECTION` case. The result is a benchmark note under `benchmarks/`, not a test.
 
@@ -306,8 +306,8 @@ Gates for a `py-v*` tag, phased: from 0.0.1, the wheel installed clean and passe
 ```
 wheel installed clean and passed conformance in the release job
 towncrier build assembled the changelog section
-benchmarks/results/scale/ has an entry naming this commit     (pixi run scale; from the first tag after M6)
-benchmarks/results/ has an asv entry for this tag             (pixi run bench; from the first tag after M6)
+benchmarks/results/scale/ has an entry naming this commit or its first parent     (pixi run scale; from the first tag after M6)
+benchmarks/results/ has an asv entry for this tag                                 (pixi run bench; from the first tag after M6)
 token rotated at a minor release
 ```
 
