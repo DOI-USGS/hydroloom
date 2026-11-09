@@ -437,3 +437,21 @@ Checks: `pixi run test` 3845 passed, 104 skipped, so the two shared cases that f
 | S-03 | verify | description §Changes (no Python behaviour changed for it) | The last sentence of `+accumulate_downstream_total_divergence.changed.md` (value above the split counted at each outlet) records a Definition clarification, not a change in this release, since Python already behaved that way (`_split_outlet_total` passes); the fragment also lists "edge list, a flownetwork" as separate cases although a table with repeated ids is a flownetwork. | — | record |
 
 Second review: not required (no kernel named; `accumulate_downstream.md` names none, K-6)
+
+### navigate_hydro_network (Python, run 2 unit 5) — 2026-11-08 — suite-v0.1.0
+
+Diff `e6460d8`..`6eb920e` · commits `6eb920e` (Python: the numeric columns' missing-value stop in `src/hydroloom/network.py` goes through `_numbers_or_stop` with key `navigation_value_missing`, and the inline check stays for `levelpath` and `dn_levelpath`; the unreachable typed-text `ValueError` is removed from `navigate_hydro` in `src/hydroloom/_kernels/sequential.py`) · Assisted-by `hl-implementer (claude-sonnet-5.5)` · effort medium · read `6eb920e` (`navigate_hydro_network.md`, no binding diff) · builder `hl-implementer`
+Rounds 1 review, no fix round · verdict APPROVED (spec APPROVED with no findings; follow-up Python unit, so no style reviewer) · reviewers `hl-spec-reviewer`
+Findings `.kiro/workflow-output/M6c-run-2/unit-5/` (`spec.md`, no findings and one "description silent on" item; `implementer.md`; not committed; this table is the record)
+
+`navigate_hydro_network` in Python now applies the two run 1 unit 5 style rows carried in the BACKLOG M6 row. In `network.py` the missing-value check for the numeric columns calls `_numbers_or_stop` with key `navigation_value_missing`, as `add_levelpaths`, `add_pathlength`, and `accumulate_downstream` do. The check for `levelpath` and `dn_levelpath` stays inline, because those columns hold ids and not numbers. In `_kernels/sequential.py`, `navigate_hydro` no longer raises a `ValueError` for a `mode` outside the four resolved values (SPEC K-5, A-10); its docstring now says the caller resolves `mode`. The kernel signature is unchanged (K-6). Behavior does not change, so the unit has no changelog fragment. Run 1 unit 5 style S-03 (the bare `distance` in `vignettes/articles/network_navigation.Rmd`) stays with the maintainer and moves to the Any time roxygen row at the end of the run.
+
+Checks: `pixi run test` 3845 passed, 104 skipped; `pixi run lint` is clean; `pixi run test -k navigate_hydro_network` 243 passed, 2 skipped. The spec reviewer read `navigate_hydro_network.md` at `6eb920e` and found no binding diff. The one silent item: a `mode` outside the four resolved values now walks as `DM` in the kernel, which the public function cannot reach; it is recorded for the R kernel extraction (K-10).
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 (run 1 unit 5) | should | checklist Helper reuse | The numeric branch of the missing-value loop in `navigate_hydro_network` repeats `_numbers_or_stop`, which `add_levelpaths`, `add_pathlength`, and `accumulate_downstream` call with a catalog key and a label. | Applied (`6eb920e`). The numeric columns call `_numbers_or_stop` with key `navigation_value_missing`; the inline check stays for `levelpath` and `dn_levelpath`. | accept |
+| S-02 (run 1 unit 5) | should | SPEC K-5; SPEC A-10; RULES B-2 | `navigate_hydro` raises a typed-text `ValueError` for a `mode` outside the four, which the public function resolves first, so a user cannot reach it. | Applied (`6eb920e`). The guard is removed and the docstring says the caller resolves `mode` and any other value is walked as `DM`. | accept |
+| silent 1 | verify | description §Signature (kernel `mode`); SPEC K-10 | With the guard removed, a `mode` outside the four resolved values walks as `DM` in the kernel. The public function cannot pass one, and the description does not say what the kernel does with it. Fix: decide at the R kernel extraction whether the description states the contract. | — | record |
+
+Second review: required, named kernel `navigate_hydro` (ROADMAP M6 Record) — flagged, no co-maintainer yet
