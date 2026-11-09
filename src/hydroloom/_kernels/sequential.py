@@ -473,7 +473,8 @@ def navigate_hydro(
     start : int
         The start's position.
     mode : str
-        ``"UT"``, ``"UM"``, ``"DM"``, or ``"DD"``.
+        ``"UT"``, ``"UM"``, ``"DM"``, or ``"DD"``; the caller has resolved
+        it, and any other value is walked as ``DM`` (K-5).
     distance : float
         The distance, or NaN for none (K-4: 0 is a distance).
 
@@ -482,9 +483,6 @@ def navigate_hydro(
     visit : NDArray[np.int64]
         The positions reached, each once, ascending.
     """
-    if mode not in ("UT", "UM", "DM", "DD"):
-        raise ValueError(f"unknown navigation mode {mode!r}")
-
     lp = np.asarray(levelpath, dtype=np.int64)
     ts = np.asarray(topo_sort, dtype=np.float64)
     pl = np.asarray(pathlength, dtype=np.float64)

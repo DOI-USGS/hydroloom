@@ -868,11 +868,15 @@ def _navigate_hydro_impl(
     given = {hy: column for column, hy in names.items()}
     numbers: dict[str, NDArray[np.float64]] = {}
     for column in reads:
-        if column in _NAV_TEXT:
-            missing = net[column].isna().to_numpy(dtype=bool)
-        else:
-            numbers[column] = _numbers(net[column])
-            missing = np.isnan(numbers[column])
+        if column not in _NAV_TEXT:
+            numbers[column] = _numbers_or_stop(
+                net,
+                column,
+                key="navigation_value_missing",
+                label=given.get(column, column),
+            )
+            continue
+        missing = net[column].isna().to_numpy(dtype=bool)
         if missing.any():
             raise HydroloomError(
                 msg(
