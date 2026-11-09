@@ -1960,20 +1960,18 @@ def _pfafstetter_columns(
     if "total_da_sqkm" not in net.columns:
         raise HydroloomError(msg("drainage_area_required"))
 
-    topo = _numbers(net["topo_sort"])
+    key = "pfafstetter_value_missing"
+    topo = _numbers_or_stop(net, "topo_sort", key=key, label=labels["topo_sort"])
+    # levelpath is not numeric, so its gap is read here.
     level = net["levelpath"].to_numpy(dtype=object)
-    area = _numbers(net["total_da_sqkm"])
-    gaps = {
-        "topo_sort": np.isnan(topo),
-        "levelpath": np.asarray(pd.isna(level), dtype=bool),
-        "total_da_sqkm": np.isnan(area),
-    }
-    for column, gap in gaps.items():
-        if gap.any():
-            rows = _join(_first_rows(net, gap))
-            raise HydroloomError(
-                msg("pfafstetter_value_missing", column=labels[column], rows=rows)
-            )
+    gap = np.asarray(pd.isna(level), dtype=bool)
+    if gap.any():
+        rows = _join(_first_rows(net, gap))
+        raise HydroloomError(msg(key, column=labels["levelpath"], rows=rows))
+
+    area = _numbers_or_stop(
+        net, "total_da_sqkm", key=key, label=labels["total_da_sqkm"]
+    )
 
     return {"topo_sort": topo, "levelpath": level, "total_da_sqkm": area}
 

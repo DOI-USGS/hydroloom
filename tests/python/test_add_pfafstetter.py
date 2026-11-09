@@ -593,15 +593,82 @@ def test_codes_follow_the_definition(case):
     assert _found(out, max_level) == _reference(net, max_level)
 
 
+def _check_splits(net, codes, max_level):
+    """Check Postconditions bullet 7 on the output alone.
+
+    A unit is the flowlines of one terminal with one level-(k - 1) code c
+    (every flowline at level 0). Its main river is the members on the level
+    path of its lowest member. The outlets of the level paths coded 10c + 2,
+    4, 6, 8 are the lowest members of each such code. They must run upstream in
+    that order, and every tributary of the main river that is not a basin at a
+    coarser level (its level-(k - 1) code is c) and was not chosen must rank
+    after the chosen ones by area, larger first, then by id.
+    """
+    ids = net["id"].tolist()
+    known = set(ids)
+    topo = dict(zip(ids, net["topo_sort"], strict=True))
+    path = dict(zip(ids, net["levelpath"], strict=True))
+    area = dict(zip(ids, net["total_da_sqkm"], strict=True))
+    down = {i: t if t in known else None for i, t in zip(ids, net["toid"], strict=True)}
+
+    def terminal(i):
+        while down[i] is not None:
+            i = down[i]
+
+        return i
+
+    def code(i, k):
+        return codes[i][k - 1] if k > 0 else 0
+
+    for k in range(1, max_level + 1):
+        units = defaultdict(list)
+        for i in ids:
+            units[terminal(i), code(i, k - 1)].append(i)
+
+        for members in units.values():
+            inside = set(members)
+            bottom = [i for i in members if down[i] not in inside]
+            assert len(bottom) == 1
+            river = {i for i in members if path[i] == path[bottom[0]]}
+
+            basins = defaultdict(list)
+            for i in members:
+                if code(i, k) % 10 % 2 == 0:
+                    basins[code(i, k)].append(i)
+            outlets = []
+            for value in sorted(basins):
+                part = set(basins[value])
+                low = [i for i in part if down[i] not in part]
+                assert len(low) == 1
+                outlets.append(low[0])
+
+            assert len(outlets) <= 4
+            assert all(down[t] in river for t in outlets)
+            places = [(topo[down[t]], topo[t]) for t in outlets]
+            assert places == sorted(places)
+
+            others = [
+                j
+                for j in members
+                if down[j] in river and path[j] != path[down[j]] and j not in outlets
+            ]
+            if others:
+                assert len(outlets) == 4
+                smallest = max((-area[t], t) for t in outlets)
+                assert all((-area[j], j) > smallest for j in others)
+
+
 @PROPERTY
 @given(cases())
 def test_code_postconditions(case):
-    """Digits, prefixes and terminal codes hold on the output."""
+    """Digits, prefixes, terminal codes and the split of each unit hold."""
     net, max_level = case
     out = add_pfafstetter(net, max_level=max_level)
     codes = _found(out, max_level)
     ids = set(net["id"])
     toid = dict(zip(net["id"], net["toid"], strict=True))
+
+    _check_splits(net, codes, max_level)
 
     for i, row in codes.items():
         for k, value in enumerate(row, start=1):
