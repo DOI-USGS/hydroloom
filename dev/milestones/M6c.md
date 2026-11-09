@@ -417,3 +417,23 @@ Checks, on the committed tree: R conformance 903 tests, FAIL 0, PASS 3715, with 
 | B-07 | verify | builder call; D2-20 | The index entries for `_missing_divergence` and `_flownetwork_no_divergence` are edited by hand, so their GeoPackages were not rewritten. | Call taken. | see D2-20 |
 
 Second review: not required (no kernel named; `accumulate_downstream.md` names none, K-6)
+
+### accumulate_downstream (Python, run 2 unit 4) — 2026-11-08 — suite-v0.1.0
+
+Diff `5d578bd`..`6779770` · commits `6779770` (Python: the `KeyError("divergence")` stop applies only with `total=False`; a `total=False` stop test and a `total=True` test without `divergence` replace the parametrized test; `.changed` changelog fragment and the `.added` fragment's divergence sentence) · Assisted-by `hl-implementer (claude-sonnet-5.5)` · effort medium · read `6779770` (`accumulate_downstream.md`, and its binding diff `61b474d..b8aefe0`) · builder `hl-implementer`
+Rounds 1 review, no fix round · verdict APPROVED (spec APPROVED; follow-up Python unit, so no style reviewer) · reviewers `hl-spec-reviewer`
+Findings `.kiro/workflow-output/M6c-run-2/unit-4/` (`spec.md` S-01 to S-03, none silent; `implementer.md`; not committed; this table is the record)
+
+`accumulate_downstream` in Python now follows the unit 3 Preconditions change: with `total=True` it reads and requires no `divergence` or `divergence_fraction` column on any route. In `src/hydroloom/network.py` (`_accumulate_downstream_impl`) the `KeyError("divergence")` stop needs a split and `total` false, and the read list already excluded both columns with `total` true. An edge list, a flownetwork, and a node table with a split run without the column. A disagreement or gap in `var` still stops on every route. The `KeyError` carries the argument `divergence` and has no catalog key (RULES B-2, SPEC A-10); the other stops are unchanged and read their text through `msg()`.
+
+In `tests/python/test_accumulate_downstream.py` the `total in [False, True]` parametrization of `test_non_dendritic_without_divergence_raises_key_error` is replaced by a `total=False` stop test and a `total=True` test with no `divergence` column (totals 1, 1, 3, 5, 15), the edit unit 3 style S-05 asked for. The new `changelog.d/+accumulate_downstream_total_divergence.changed.md` follows the `+add_pathlength_length_missing.changed.md` precedent, and the `+accumulate_downstream.added.md` sentence now says a split network needs `divergence` with `total=False` only. No file under `inst/` changed, and parity stays `r, python` 36 as regenerated in unit 3. The commit holds the four files named above. The implementer committed with `-F` and a message file because the profile denied `-m` with parentheses; the message is the one briefed.
+
+Checks: `pixi run test` 3845 passed, 104 skipped, so the two shared cases that failed after unit 3 (`_node_split_no_divergence_total`, `_flownetwork_no_divergence_total`) pass and `test_permutation_invariance.py` and `test_scale_invariants.py` collect again; all 36 shared `accumulate_downstream` cases pass; `pixi run lint` is clean (ruff, import-linter, mypy). The spec reviewer ran `pytest -k accumulate_downstream` (164 passed) and found no case the description leaves undecided.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | verify | SPEC S-7 | `test_total_without_divergence_is_not_required` writes the expected totals `[1, 1, 3, 5, 15]` inline; the same route and values are the manifest case `accumulate_downstream_flownetwork_no_divergence_total`, and the file's other stop tests carry inline values too (`tests/python/test_accumulate_downstream.py:187`). | — | record |
+| S-02 | verify | description §Preconditions (Property tests from Postconditions) | The Hypothesis `flownetworks` strategy always draws `divergence` and `divergence_fraction`, so no property runs total routing on a table without them; the new contract rests on the manifest cases and one hand-written test (`tests/python/test_accumulate_downstream.py`, about line 520). | — | record |
+| S-03 | verify | description §Changes (no Python behaviour changed for it) | The last sentence of `+accumulate_downstream_total_divergence.changed.md` (value above the split counted at each outlet) records a Definition clarification, not a change in this release, since Python already behaved that way (`_split_outlet_total` passes); the fragment also lists "edge list, a flownetwork" as separate cases although a table with repeated ids is a flownetwork. | — | record |
+
+Second review: not required (no kernel named; `accumulate_downstream.md` names none, K-6)
