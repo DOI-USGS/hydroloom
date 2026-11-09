@@ -595,3 +595,25 @@ The BACKLOG row's held findings, from the hydro reader. Resolved: `hy_network_ty
 | M-57 | verify | none | `condition` (many keys): cites RULES B-1, B-2, SPEC S-6, D3-45, D3-147, and "RULES B-1, 2026-11-05", which mean nothing to a user if conditions reach them as documentation. | Keep anchors out of condition text, or in a separate field. | accept |
 
 Second review: not required (no kernel named; no description changed)
+
+### REVIEW_11082026-M6c-run2 dispositions and citation (run 3 unit 1) — 2026-11-09 — suite-v0.1.0
+
+Diff `93ffd50`..`d53c2f4` · commits `05fb75e` (rules: P-4 `remedies.json` proposals line, REVIEW_11082026-M6c-run2 item 1) `728f60c` (record: M6c Plan line for the run 3 kickoff; the 99 `remedies.json` read cells of run 2 unit 7 read `accept`) `78bd609` (plan: VERIFICATION §5 and §7 say the scale entry names the tag's commit or its first parent) `d53c2f4` (`add_streamlevel.md` Edge cases, References, and Changes only) · Assisted-by `general-task-execution (claude-opus-5.5)` for all four · effort high · no reader: no binding section changed (kickoff) · builder `general-task-execution`
+Rounds 1 review, no fix round · verdict APPROVED · reviewer `hl-style-reviewer`, which read `93ffd50..d53c2f4`
+Findings `.kiro/workflow-output/M6c-run-3/unit-1/` (`style.md` ST-01 to ST-03, `builder.md` calls; not committed; this table is the record)
+
+The builder sent the `git add` and `git commit` of `05fb75e` in one tool batch, which the kickoff forbids; the commit holds `dev/plan/RULES.md` only, the working tree was clean afterwards, and the other three commits ran add and commit as separate calls.
+
+RULES P-4 now lets an agent apply, without asking, a `raised_by` correction, an R name replaced by its Python name in `message_python` (or the reverse in `r_text`), and the removal of a key nothing raises; the maintainer disposes the rest in the Log. The sentence is dated 2026-11-09 and the `From:` line gains REVIEW_11082026-M6c-run2. The M6c Plan carries the run 3 kickoff line, and all 99 disposition cells of the entry "remedies.json read by both readers (run 2 unit 7)", H-01 to H-42 and M-01 to M-57, read `accept`. VERIFICATION §5 and §7 say the `benchmarks/results/scale/` entry names the tag's commit or its first parent, because the entry is committed after the commit it measures. In `add_streamlevel.md` the walker example moves from VPU 16 to VPU 18 (Walker Creek, reachcode HUC4 1805, level path 10000002 as the coastline's), and References cite the NHDPlusV2 User Guide introduction's VAA paragraph, the `PlusFlow (table)` entry, and Appendix A `StreamLevel` by section and attribute, with no page. Signature, Preconditions, Definition, Algorithm, and Postconditions are unchanged. `pixi run -e r validate` passes (50 tests); `pixi run lint` and `pixi run test` were not run because no Python or R code changed.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| ST-01 | should | RULES P-2 | The first paragraph of the run 2 unit 7 entry (`M6c.md:487`) still says "Every disposition cell is `—`", which the added sentence and the 99 `accept` cells now contradict. Fix: put the first sentence in the past tense, "Every disposition cell was `—` when the entry was written". | Carried to the run's housekeeping commit (P-2). | record |
+| ST-02 | verify | none | "names neither that tag's commit nor its first parent" (`VERIFICATION.md:261`) and "naming this commit or its first parent" (`:309`) use "name" as a verb for identify; the earlier text already did. Fix (optional): "records" or "measures". | Not applied (recorded). | record |
+| ST-03 | verify | none | "REVIEW_11082026-M6c-run2 item 1" (`RULES.md:77`, subject of `05fb75e`) cites an item number the review file does not use; the section that proposed the line resolves it. Fix: cite the section heading, or leave. | Not applied (recorded). | record |
+| B-01 | verify | builder call; RULES P-2 | The new §7 gate line is 77 characters, past column 62 where the parentheticals began, so both the scale and bench parentheticals moved to column 82; the bench line changed in whitespace only. | Call taken. | P-2 |
+| B-02 | verify | builder call; RULES P-2 | §5 keeps the refusal form ("names neither ... nor its first parent") and gives the reason in a second clause after a semicolon. | Call taken. | P-2 |
+| B-03 | verify | builder call; RULES P-2 | The walker bullet drops "No rule is broken: the function reads the table given." since the bullet now says why the values agree, keeps "The test writes 0 over the `DnLevelPat` value" with the value named, and References say "VPU 18" in the walker clause. | Call taken. | P-2 |
+| B-04 | verify | builder call; RULES P-2 | The Changes line says "in VPU 18, not VPU 16", so "VPU 16" occurs once in the file, as history. | Call taken. | P-2 |
+
+Second review: not required
