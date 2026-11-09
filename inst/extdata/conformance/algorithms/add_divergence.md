@@ -125,7 +125,7 @@ O(n + m + s·k) time and O(n + m) space for n flowlines, m connections, s splits
 - An input `divergence` (`add_divergence_new_hope`, `Divergence`): replaced (RULES B-4), as R 1.3.0 did.
 - `name_attr` or `type_attr` naming no column (`add_divergence_name_attr_absent`, `add_divergence_type_attr_absent`): stop, no key (RULES B-2). R 1.3.0 stopped with an internal error.
 - A terminal in neither outlet argument (`add_divergence_outlets_unlisted`, 6): `divergence_outlets_unlisted`. R 1.3.0 stopped with a text that listed none. A terminal in both (`add_divergence_outlets_overlap`, 5): `divergence_outlets_overlap`. R 1.3.0 read it as coastal.
-- A cycle (`add_divergence_cycle`): `network_cycle`. Its text speaks of `toid`, where the cycle here runs through the nodes, for the M6 read.
+- A cycle (`add_divergence_cycle`): `network_cycle`. Its text speaks of the `tonode` and `fromnode` that join a cycle on a node table.
 - A table with no `id` column: R warns (`no_id_column`) and continues; Python raises `no_id_column` at ingest (RULES B-5). No case.
 - Duplicated row: a repeated (`id`, `toid`) pair stops at ingest (`id_toid_pair_repeated`, D3-57). No case of its own.
 - Zero rows: zero rows, typed (`add_divergence_zero_rows`, I-11). R 1.3.0 stopped with an internal error.
@@ -146,7 +146,7 @@ O(n + m + s·k) time and O(n + m) space for n flowlines, m connections, s splits
 | repeated (`id`, `toid`) pair | Two or more rows give one flowline the same downstream flowline. | the rows that repeat an (id, toid) pair, by id | Drop the repeated rows, keeping the one that is correct, before the call. | `id_toid_pair_repeated` |
 | `name_attr` or `type_attr` not a column | The argument names a column the table lacks. | all | Pass the name of the name or type column. | none: R stops with its own text; Python raises KeyError (RULES B-2) |
 
-`divergence_outlets_unlisted`, `divergence_outlets_overlap`, and `divergence_attribute_inconsistent` are drafted for these stops (agent-drafted, for the M6 read of `remedies.json`; BACKLOG M6). `flownetwork_attribute_inconsistent` is not reused, since its text names divergence and levelpath. `needs_node_topology`, `node_id_repeated`, and `network_cycle` gain `add_divergence` in `raised_by`, their text reused. The M6c run 3 read settled the two texts this note held for it: `network_cycle` names the `tonode` and `fromnode` that join a cycle on a node table and `check_hy_graph(to_flownetwork(x))`, which lists it, and `node_id_repeated` lists the flowlines. Python raises `node_rows_repeated`, listing the ids, on a node table that repeats an `id` without `toid`, where R raises `needs_node_topology`.
+`divergence_outlets_unlisted`, `divergence_outlets_overlap`, and `divergence_attribute_inconsistent` were drafted for these stops (agent-drafted, their text read and accepted 2026-11-09; BACKLOG M6). `flownetwork_attribute_inconsistent` is not reused, since its text names divergence and levelpath. `needs_node_topology`, `node_id_repeated`, and `network_cycle` gain `add_divergence` in `raised_by`, their text reused. The M6c run 3 read settled the two texts this note held for it: `network_cycle` speaks of the `tonode` and `fromnode` that join a cycle on a node table and of `check_hy_graph(to_flownetwork(x))`, which lists it, and `node_id_repeated` lists the flowlines. Python raises `node_rows_repeated`, listing the ids, on a node table that repeats an `id` without `toid`, where R raises `needs_node_topology`.
 
 ## References
 

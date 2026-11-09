@@ -105,7 +105,7 @@ O(n + m) time and O(n) space for n flowlines beyond the sort, which is O(n + m) 
 
 `lengthkm` (the 3DHP flowline specification, beside `pathlength` and `arbolatesum`; the ENHD v3 network attributes) and `LENGTHKM` (NHDPlusV2, E2NHDPlusV2) are names of `length_km`: the vocabulary carries the alias `lengthkm`, and name alignment compares names in lowercase in both languages (R `align_names`, Python `as_hy`), so either spelling is read as `length_km`.
 
-`needs_topo` and `network_cycle` gain `add_pathlength` in `raised_by`. A flownetwork stops with `needs_one_toid`, added at the M6c run 3 read (H-01) in place of `needs_topo`, whose advice to build toid from fromnode/tonode did not fit it. `network_cycle` is raised by the sort `add_pathlength` calls (`sort_network.md`). `length_missing` is drafted for the stop on a missing `length_km` value (agent-drafted, for the M6 read of `remedies.json`; BACKLOG M6), with a `column` placeholder for the length column as the caller named it; `weight_missing` is not reused, since its text speaks of the weight that decides a confluence.
+`needs_topo` and `network_cycle` gain `add_pathlength` in `raised_by`. A flownetwork stops with `needs_one_toid`, added at the M6c run 3 read (H-01) in place of `needs_topo`, whose advice to build toid from fromnode/tonode did not fit it. `network_cycle` is raised by the sort `add_pathlength` calls (`sort_network.md`). `length_missing` was drafted for the stop on a missing `length_km` value (agent-drafted, its text read and accepted 2026-11-09; BACKLOG M6), with a `column` placeholder for the length column as the caller named it; `weight_missing` is not reused, since its text speaks of the weight that decides a confluence.
 
 ## References
 

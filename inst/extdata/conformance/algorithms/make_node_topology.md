@@ -133,7 +133,7 @@ Dendritic route: `sort_network`'s cost, O(n log n), plus O(n) joins with hashing
 | a flowline's rows disagree, `add_div = TRUE`, `add` true | The rows of each listed flowline disagree in a column that describes the flowline, and the node table has one row per flowline. | the flowlines whose rows disagree, by id | Give every row of each listed id the same value in each column other than toid, upmain, and downmain, or drop the column, or call with add = FALSE. | `node_topology_rows_differ` |
 | cycle in the network, dendritic route | Some flowlines drain back into themselves, so the network has no upstream-to-downstream order to number the points by. | the flowlines on each cycle, by id | Correct the connection that leads back, toid or the tonode and fromnode that join them, then call again; check_hy_graph() lists each cycle, through to_flownetwork() on a node table. | `network_cycle` |
 
-`node_topology_present`, `add_div_true_required`, `node_topology_unrepresentable`, `add_div_unrepresentable`, and `node_topology_rows_differ` were drafted in M6a run 2 unit 2, and all but `add_div_true_required` redrafted in its fix round (hydro H-02, H-03; style S-08); they wait for the M6 read of `remedies.json` (RULES P-4).
+`node_topology_present`, `add_div_true_required`, `node_topology_unrepresentable`, `add_div_unrepresentable`, and `node_topology_rows_differ` were drafted in M6a run 2 unit 2, and all but `add_div_true_required` redrafted in its fix round (hydro H-02, H-03; style S-08); their text was read and accepted 2026-11-09 (RULES P-4).
 
 ## References
 

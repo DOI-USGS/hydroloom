@@ -133,7 +133,7 @@ O(n + m) time with hashing (O(m log m) with sorted joins) and O(n + m) space, fo
 | more than one main path below a flowline | At one or more splits two or more downstream flowlines are coded other than 2, so the flowline above has more than one main downstream connection. | the downstream flowlines at each such split, by id | add_divergence(), given the coastal and inland outlets, to recompute divergence; to keep the source coding instead, give the listed rows their value from the source data. | `downmain_divergence_conflict` |
 | more than one main river into a flowline | At one or more confluences two or more upstream flowlines carry the levelpath of the flowline they drain to, so that flowline has more than one main upstream connection. | the upstream flowlines at each such confluence, by id | add_levelpaths() to recompute levelpath. | `upmain_levelpath_conflict` |
 
-Every key but `node_to_flownetwork_no_main` was drafted in M6a run 1 unit 4 and waits for the M6 read of `remedies.json` (RULES P-4).
+Every key but `node_to_flownetwork_no_main` was drafted in M6a run 1 unit 4, and its text was read and accepted 2026-11-09 (RULES P-4).
 
 ## References
 
