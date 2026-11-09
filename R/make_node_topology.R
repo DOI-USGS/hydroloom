@@ -322,8 +322,9 @@ stop_node_topology_unrepresentable <- function(ids) {
     "starts at it, and the flowlines draining to each listed flowline also ",
     "drain to different other flowlines, so a node table cannot hold these ",
     "connections, though the network may be a true account of the river. ",
-    "Keep the network as an id/toid table; sort_network(), add_levelpaths(), ",
-    "add_pathlength(), and accumulate_downstream() take it as is.",
+    "Keep the network as an id/toid table: sort_network() takes it as is, and ",
+    "add_levelpaths() and accumulate_downstream() take it once it has a ",
+    "divergence column, accumulate_downstream() with total left at its default.",
     call. = FALSE)
 }
 

@@ -85,10 +85,10 @@ align_names <- function(x) {
 
     doop <- replace_names[duplicated(replace_names)]
     all_doop <- replace_names[replace_names %in% doop]
-    warning(paste0("Columns ", paste(names(all_doop), collapse = ", "),
+    warning("Columns ", paste(names(all_doop), collapse = ", "),
       " all map to one hydroloom name; ", names(doop), " took it and the ",
       "others kept their names. Drop the column that should not carry it, or ",
-      "register the mapping you mean with hydroloom_names()."))
+      "register the mapping you mean with hydroloom_names().")
 
     remove <- all_doop[!names(all_doop) %in% names(doop)]
     replace_names <- replace_names[!names(replace_names) %in% names(remove)]

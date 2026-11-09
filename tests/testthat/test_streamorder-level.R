@@ -93,6 +93,14 @@ test_that("streamlevel with only levelpath columns", {
 
 })
 
+test_that("streamlevel stops on levelpaths that drain into each other", {
+
+  x <- data.frame(LevelPathI = c(1, 2, 3), DnLevelPat = c(2, 1, 0))
+
+  expect_error(add_streamlevel(x), "These levelpaths drain back into themselves")
+
+})
+
 test_that("exists bug #35", {
 
   x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom")) |>

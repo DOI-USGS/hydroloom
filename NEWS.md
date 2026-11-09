@@ -14,12 +14,14 @@ Changes that do not alter output:
   `accumulate_downstream()`, `navigate_network_dfs()`,
   `navigate_hydro_network()`, `to_flownetwork()`, `make_node_topology()`,
   `get_bridge_flowlines()`, `subset_network()`, `hy()`, `hy_reverse()`,
-  `align_names()`, and `hydroloom_names()` are reworded to say what is
-  wrong, which flowlines, and the call that fixes it; a cycle, overlapping
-  `outlets`, repeated main-path flags, and repeated node pairs now list the
-  flowlines by `id`. `add_pathlength()` on a flownetwork and
-  `add_streamlevel()` on level paths that drain back into themselves stop
-  with their own messages.
+  `align_names()`, `hydroloom_names()`, `is_dendritic()`, `get_subpath()`,
+  `get_confluences()`, `add_hydro_location_distance()`, and
+  `index_hydro_location_distance()` are reworded to say what is wrong, which
+  flowlines, and the call that fixes it; a cycle, overlapping `outlets`,
+  repeated main-path flags, and repeated node pairs now list the flowlines by
+  `id`.
+- `add_pathlength()` on a flownetwork and `add_streamlevel()` on level paths
+  that drain back into themselves stop with their own messages.
 - `hydroloom_names()` lowercases aliases on registration, so capitalized
   aliases now match. The `outletID` alias is `outletid`. `clear = TRUE`
   resets to the package aliases rather than removing all of them.

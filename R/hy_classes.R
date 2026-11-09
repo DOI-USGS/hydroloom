@@ -408,10 +408,10 @@ new_hy_flownetwork <- function(x) {
     # flownetwork_multiple_upmain (A-10), named in order of first row.
     if (any(duplicated(dm$id)))
       stop("These flowlines have more than one row with downmain TRUE, so each ",
-        "has more than one main downstream path: ",
+        "has more than one main downstream channel: ",
         paste(unique(dm$id[dm$id %in% dm$id[duplicated(dm$id)]]), collapse = ", "),
         ". downmain marks the one row that follows the main channel where a ",
-        "river splits, since a flowline continues the main path into one ",
+        "river splits, since a flowline continues the main channel into one ",
         "downstream flowline. Set downmain TRUE on one row of each listed ",
         "flowline and call again.")
 
@@ -516,7 +516,8 @@ leveled_reads <- list(
   add_streamlevel = "levelpath",
   to_flownetwork = "levelpath")
 
-#' Stop with the text of remedies.json key needs_leveled
+#' Stop with the text of remedies.json key needs_leveled, or
+#' needs_one_row_per_id where the network has every column the function reads
 #' @param fn_name character. Name of the function that was called.
 #' @param x object that was passed.
 #' @noRd
@@ -525,13 +526,17 @@ stop_needs_leveled <- function(fn_name, x) {
   reads <- leveled_reads[[fn_name]]
   if (is.null(reads)) reads <- c("topo_sort", "levelpath")
 
-  missing <- setdiff(reads, names(x))
+  absent <- setdiff(reads, names(x))
 
-  # A flownetwork, or a table with id absent or repeated, can carry them all.
-  if (!length(missing)) missing <- "single row for each id"
+  # A flownetwork, or a table with id absent or repeated, can carry them all
+  # (remedies.json key needs_one_row_per_id).
+  if (!length(absent))
+    hy_representation_error(fn_name, "() reads one row per id, and the ",
+      "network repeats id or has none. Pass the table add_levelpaths() ",
+      "returns, one row per flowline.", call. = FALSE)
 
   hy_representation_error(fn_name, "() reads ", paste(reads, collapse = ", "),
-    ", and the network has no ", paste(missing, collapse = ", "),
+    ", and the network has no ", paste(absent, collapse = ", "),
     hy_guidance_leveled, call. = FALSE)
 }
 

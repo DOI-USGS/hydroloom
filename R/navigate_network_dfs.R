@@ -285,22 +285,25 @@ navigate_network_dfs_internal <- function(g, all_starts, reset, main, ind_id_mod
 
 }
 
-# Text of remedies.json key index_ids_missing_main (A-10).
+# Text of remedies.json key index_ids_missing_main (A-10). The error carries
+# the caller's call, as the stop() it replaced did.
 stop_index_ids_missing_main <- function(direction) {
 
-  stop(direction, " follows the main path at each divergence and confluence, ",
-    "and this index carries no main-path flags. Build the network with ",
-    "add_levelpaths() and to_flownetwork(), index it with make_index_ids(), ",
-    "and call again.", call. = FALSE)
+  stop(simpleError(.makeMessage(direction, " follows the main path at each ",
+    "divergence and confluence, and this index carries no main-path flags. ",
+    "Build the network with add_levelpaths() and to_flownetwork(), index it ",
+    "with make_index_ids(), and call again."), call = sys.call(-1)))
 }
 
 # Text of remedies.json key start_not_in_network (A-10): the starts not among
 # ids, a missing start included, each once in the order given (RULES B-2).
-stop_start_not_in_network <- function(starts, ids) {
+# With call. TRUE the error carries the caller's call.
+stop_start_not_in_network <- function(starts, ids, call. = TRUE) {
 
   absent <- unique(starts[is.na(starts) | !starts %in% ids])
 
-  stop("These starts are not ids in the network: ", paste(absent, collapse = ", "),
-    ". A start is the id of the flowline the walk begins on; pass values of id ",
-    "as start, then call again.", call. = FALSE)
+  stop(simpleError(.makeMessage("These starts are not ids in the network: ",
+    paste(absent, collapse = ", "), ". A start is the id of the flowline the ",
+    "walk begins on; pass values of id as start, then call again."),
+    call = if (call.) sys.call(-1)))
 }

@@ -39,11 +39,11 @@
     "needs_node": {
       "kind": "error",
       "message": "{function}() requires hy_node.\n  Supply data with fromnode/tonode columns, or use make_node_topology() to build them.",
-      "message_python": "{function}() builds toid from fromnode and tonode, the identifiers of the points at each end of every flowline; the network has no such columns, or an id repeats on more than one row. All rows are affected, or for a repeated id the rows sharing it. Add fromnode and tonode from the source data, or, where an id repeats, keep one row per id, and call again.",
+      "message_python": "{function}() builds toid from fromnode and tonode, the identifiers of the points at each end of every flowline, and the network has no such columns. All rows are affected. Add fromnode and tonode from the source data and call again.",
       "placeholders": {
         "function": "the function called"
       },
-      "condition": "add_toids() builds each flowline's downstream flowline (toid) from the identifiers of the points at its upstream and downstream ends (fromnode, tonode). The network has no toid (with toid the stop is toid_already_present) and either lacks those columns or gives one flowline more than one row. make_node_topology() does not help here, since it builds fromnode/tonode from toid. Where an id repeats, removing the duplicated rows is the fix.",
+      "condition": "add_toids() builds each flowline's downstream flowline (toid) from the identifiers of the points at its upstream and downstream ends (fromnode, tonode). The network has no toid (with toid the stop is toid_already_present) and either lacks those columns or gives one flowline more than one row. make_node_topology() does not help here, since it builds fromnode/tonode from toid. Where an id repeats, removing the duplicated rows is the fix. R raises this key for both causes; Python raises it where the columns are missing and node_rows_repeated, listing the ids, where an id repeats.",
       "rows": "all; for a repeated id, the rows sharing it",
       "fix": "Add fromnode and tonode columns from the source data, then call again.",
       "raised_by": ["add_toids"],
@@ -57,11 +57,11 @@
     "needs_node_topology": {
       "kind": "error",
       "message": "{function}() follows the junction points (nodes) at the upstream and downstream ends of each flowline, fromnode and tonode, and this network has no such columns, or gives a flowline more than one row without toid. All rows are affected. Build fromnode and tonode from toid with make_node_topology(x), or make_node_topology(x, add_div = TRUE) if an id repeats, or add them from the source data; where a node table repeats a flowline's row, keep one row per id. Then call again.",
-      "message_python": "{function}() follows the junction points (nodes) at the upstream and downstream ends of each flowline, fromnode and tonode, and this network has no such columns, or gives a flowline more than one row without toid. All rows are affected. Build fromnode and tonode from toid with make_node_topology(network), or make_node_topology(network, add_div=True) if an id repeats, or add them from the source data; where a node table repeats a flowline's row, keep one row per id. Then call again.",
+      "message_python": "{function}() follows the junction points (nodes) at the upstream and downstream ends of each flowline, fromnode and tonode, and this network has no such columns. All rows are affected. Build them from toid with make_node_topology(network), or make_node_topology(network, add_div=True) if an id repeats, or add them from the source data, and call again.",
       "placeholders": {
         "function": "the function called"
       },
-      "condition": "The function walks the network through the junction points (nodes) where flowlines meet, given as fromnode and tonode, the node at each flowline's upstream and downstream end. The network has neither column, or has no toid and repeats an id, so a flowline has more than one pair of ends. A network with toid gets its nodes from make_node_topology(), with add_div = TRUE where an id repeats, one row per downstream connection; a network with neither toid nor nodes needs them from the source data. A node table that repeats an id usually repeats a flowline's row, and keeping one row per id fixes it.",
+      "condition": "The function walks the network through the junction points (nodes) where flowlines meet, given as fromnode and tonode, the node at each flowline's upstream and downstream end. The network has neither column, or has no toid and repeats an id, so a flowline has more than one pair of ends. A network with toid gets its nodes from make_node_topology(), with add_div = TRUE where an id repeats, one row per downstream connection; a network with neither toid nor nodes needs them from the source data. A node table that repeats an id usually repeats a flowline's row, and keeping one row per id fixes it. R raises this key for both causes; Python raises it where the columns are missing and node_rows_repeated, listing the ids, where a node table without toid repeats an id.",
       "rows": "all",
       "fix": "make_node_topology(), with add_div = TRUE where an id repeats, then call again; without toid, add fromnode and tonode from the source data; where a node table repeats a flowline's row, keep one row per id.",
       "raised_by": ["subset_network", "add_divergence", "add_return_divergence"],
@@ -69,6 +69,22 @@
       "r_text": [
         "<function>() follows the junction points (nodes) at the upstream and downstream ends of each flowline, fromnode and tonode, and this network has no such columns, or gives a flowline more than one row without toid. All rows are affected. Build fromnode and tonode from toid with make_node_topology(x), or make_node_topology(x, add_div = TRUE) if an id repeats, or add them from the source data; where a node table repeats a flowline's row, keep one row per id. Then call again."
       ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "node_rows_repeated": {
+      "kind": "error",
+      "message": "{function}() reads fromnode and tonode, the identifiers of the points at each end of a flowline, from one row per flowline, and the network has no toid. These ids repeat on more than one row: {rows}. Keep one row per id and call again.",
+      "placeholders": {
+        "function": "the function called",
+        "rows": "the ids on more than one row, each once, in the order of each one's first row in the input"
+      },
+      "condition": "The network has fromnode and tonode and no toid, and an id repeats on more than one row, so the function cannot read one pair of ends per flowline. A node table that repeats an id usually repeats a flowline's row. R raises needs_node (add_toids()) or needs_node_topology (the others) here.",
+      "rows": "the rows sharing a repeated id, by id",
+      "fix": "Keep one row per id, then call again.",
+      "raised_by": ["add_toids", "subset_network", "add_divergence", "add_return_divergence"],
+      "languages": ["python"],
+      "r_text": [],
       "r_class": "hydroloom_representation_error",
       "python_class": "RepresentationError"
     },
@@ -417,7 +433,7 @@
       "placeholders": {
         "rows": "the ids of the flowlines leaving a split whose divergence is missing or not 0, 1, or 2, in input row order"
       },
-      "condition": "add_return_divergence() reads divergence on each flowline that leaves a split (a junction, fromnode, that two or more flowlines leave) to tell the main path from the minor paths, and one or more of those flowlines has no divergence or a value with no reading. A value on a flowline that leaves no split is not read.",
+      "condition": "add_return_divergence() reads divergence on each flowline that leaves a split (a junction, fromnode, that two or more flowlines leave) to tell the main channel from the minor channels, and one or more of those flowlines has no divergence or a value with no reading. A value on a flowline that leaves no split is not read.",
       "rows": "the flowlines leaving a split with a missing or unreadable divergence, by id",
       "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence. add_divergence() recomputes divergence at every split, replacing source values such as NHDPlus Divergence; to keep the source coding, give the listed rows their value from the source data instead.",
       "raised_by": ["add_return_divergence"],
@@ -574,7 +590,7 @@
       "kind": "error",
       "message": "The sort did not finish after visiting more than twice as many flowlines as the network holds, which happens where flowlines drain back into themselves (a cycle). Run check_hy_graph() to list the flowlines in the cycle, correct their toid, and call again.",
       "placeholders": {},
-      "condition": "The sort visited more than twice as many flowlines as there are flowlines, which a cycle causes.",
+      "condition": "The sort visited flowlines more than twice the number of flowlines in the network, which a cycle causes.",
       "rows": "all",
       "fix": "check_hy_graph() to find the cycle.",
       "raised_by": ["sort_network", "add_topo_sort"],
@@ -824,7 +840,7 @@
       "kind": "warning",
       "message": "UT navigation without dn_minor_topo_sort (the topo_sort of the minor channel below a split) follows main connections only. Add it from the source data (NHDPlus DnMinorHyd), or as 0 on every flowline to keep this result; it will be required in a future release.",
       "placeholders": {},
-      "condition": "UT navigation without dn_minor_topo_sort follows main connections only and adds no flowline whose minor path enters the walk. R warns for a release; Python raises navigation_columns_required.",
+      "condition": "UT navigation without dn_minor_topo_sort follows main connections only and adds no flowline whose minor channel enters the walk. R warns for a release; Python raises navigation_columns_required.",
       "rows": "all",
       "fix": "Add dn_minor_topo_sort, all 0 to follow main connections only, then call again.",
       "raised_by": ["navigate_hydro_network"],
@@ -868,15 +884,32 @@
       "placeholders": {
         "function": "the function called",
         "columns": "the columns of levelpath and topo_sort the function reads, by hydroloom name, comma separated: levelpath for add_streamlevel() and to_flownetwork(), topo_sort and levelpath for add_pfafstetter() and navigate_hydro_network()",
-        "missing": "those of them the network lacks, comma separated; where it has them all, the words single row for each id (a flownetwork, which repeats id, or a table whose id is absent or repeated without toid)"
+        "missing": "those of them the network lacks, by hydroloom name, comma separated"
       },
-      "condition": "The function reads levelpath, the identifier of the main river each flowline lies on, and add_pfafstetter() and navigate_hydro_network() also read topo_sort, the upstream-to-downstream order; the network lacks one or more of them, or has them but not on a single row for each id, as a flownetwork, one row per downstream connection, does. Where the network also has no toid or fromnode/tonode, it has no downstream connections; add_toids() builds them first.",
+      "condition": "The function reads levelpath, the identifier of the main river each flowline lies on, and add_pfafstetter() and navigate_hydro_network() also read topo_sort, the upstream-to-downstream order, and the network lacks one or more of them. Where it has them all but not one row per id, the stop is needs_one_row_per_id. Where the network also has no toid or fromnode/tonode, it has no downstream connections; add_toids() builds them first.",
       "rows": "all",
       "fix": "add_levelpaths(), after add_toids() where the network has no toid, then call again.",
       "raised_by": ["to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_hydro_network"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() reads <columns>, and the network has no <missing>. levelpath, the identifier of the main river each flowline lies on, and topo_sort, the upstream-to-downstream order, come from add_levelpaths(). All rows are affected. Compute them with add_levelpaths(), building toid first with add_toids() where the network has none, and call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "needs_one_row_per_id": {
+      "kind": "error",
+      "message": "{function}() reads one row per id, and the network repeats id or has none. Pass the table add_levelpaths() returns, one row per flowline.",
+      "placeholders": {
+        "function": "the function called"
+      },
+      "condition": "The network has the levelpath and topo_sort columns the function reads (needs_leveled names them where it lacks one), but not one row per id: it is a flownetwork, one row per downstream connection below a divergence, or a table whose id is absent, or repeated without toid. add_levelpaths() returns one row per flowline, the main channel at each divergence.",
+      "rows": "all",
+      "fix": "Pass the table add_levelpaths() returns, one row per flowline, then call again.",
+      "raised_by": ["to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_hydro_network"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<function>() reads one row per id, and the network repeats id or has none. Pass the table add_levelpaths() returns, one row per flowline."
       ],
       "r_class": "hydroloom_representation_error",
       "python_class": "RepresentationError"
@@ -1036,7 +1069,7 @@
     },
     "node_topology_unrepresentable": {
       "kind": "error",
-      "message": "No junction point (node) can start these flowlines without dropping a connection to them or adding one: {rows}. A node joins every flowline that ends at it to every flowline that starts at it, and the flowlines draining to each listed flowline also drain to different other flowlines, so a node table cannot hold these connections, though the network may be a true account of the river. Keep the network as an id/toid table; sort_network(), add_levelpaths(), add_pathlength(), and accumulate_downstream() take it as is.",
+      "message": "No junction point (node) can start these flowlines without dropping a connection to them or adding one: {rows}. A node joins every flowline that ends at it to every flowline that starts at it, and the flowlines draining to each listed flowline also drain to different other flowlines, so a node table cannot hold these connections, though the network may be a true account of the river. Keep the network as an id/toid table: sort_network() takes it as is, and add_levelpaths() and accumulate_downstream() take it once it has a divergence column, accumulate_downstream() with total left at its default.",
       "placeholders": {
         "rows": "the ids of the flowlines whose upstream flowlines drain to different sets of flowlines, in the order of each one's first row in the input"
       },
@@ -1046,7 +1079,7 @@
       "raised_by": ["make_node_topology"],
       "languages": ["r", "python"],
       "r_text": [
-        "No junction point (node) can start these flowlines without dropping a connection to them or adding one: <rows>. A node joins every flowline that ends at it to every flowline that starts at it, and the flowlines draining to each listed flowline also drain to different other flowlines, so a node table cannot hold these connections, though the network may be a true account of the river. Keep the network as an id/toid table; sort_network(), add_levelpaths(), add_pathlength(), and accumulate_downstream() take it as is."
+        "No junction point (node) can start these flowlines without dropping a connection to them or adding one: <rows>. A node joins every flowline that ends at it to every flowline that starts at it, and the flowlines draining to each listed flowline also drain to different other flowlines, so a node table cannot hold these connections, though the network may be a true account of the river. Keep the network as an id/toid table: sort_network() takes it as is, and add_levelpaths() and accumulate_downstream() take it once it has a divergence column, accumulate_downstream() with total left at its default."
       ],
       "python_class": "HydroloomError"
     },
@@ -1254,8 +1287,8 @@
     },
     "flownetwork_multiple_downmain": {
       "kind": "error",
-      "message": "These flowlines have more than one row with downmain TRUE, so each has more than one main downstream path: {rows}. downmain marks the one row that follows the main channel where a river splits, since a flowline continues the main path into one downstream flowline. Set downmain TRUE on one row of each listed flowline and call again.",
-      "message_python": "These flowlines have more than one row with downmain True, so each has more than one main downstream path: {rows}. downmain marks the one row that follows the main channel where a river splits, since a flowline continues the main path into one downstream flowline. Set downmain True on one row of each listed flowline and call again.",
+      "message": "These flowlines have more than one row with downmain TRUE, so each has more than one main downstream channel: {rows}. downmain marks the one row that follows the main channel where a river splits, since a flowline continues the main channel into one downstream flowline. Set downmain TRUE on one row of each listed flowline and call again.",
+      "message_python": "These flowlines have more than one row with downmain True, so each has more than one main downstream channel: {rows}. downmain marks the one row that follows the main channel where a river splits, since a flowline continues the main channel into one downstream flowline. Set downmain True on one row of each listed flowline and call again.",
       "placeholders": {
         "rows": "the ids of the flowlines with more than one row with downmain true, each once, in the order of each one's first row in the input"
       },
@@ -1265,7 +1298,7 @@
       "raised_by": ["hy"],
       "languages": ["r", "python"],
       "r_text": [
-        "These flowlines have more than one row with downmain TRUE, so each has more than one main downstream path: <rows>. downmain marks the one row that follows the main channel where a river splits, since a flowline continues the main path into one downstream flowline. Set downmain TRUE on one row of each listed flowline and call again."
+        "These flowlines have more than one row with downmain TRUE, so each has more than one main downstream channel: <rows>. downmain marks the one row that follows the main channel where a river splits, since a flowline continues the main channel into one downstream flowline. Set downmain TRUE on one row of each listed flowline and call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -1467,13 +1500,13 @@
     },
     "unknown_alias_source": {
       "kind": "error",
-      "message": "source '{source}' is not an alias source in the vocabulary. Pass one of nhdplus, nhdplushr, 3dhp, or hydrofabric.",
+      "message": "source '{source}' is not an alias source in the vocabulary. Pass one of nhdplus, nhdplushr, or 3dhp.",
       "placeholders": {
         "source": "the source given"
       },
       "condition": "source is not one of the vocabulary's alias sources. Registering the mapping with register_names() is the alternative to a vocabulary source. hydrofabric is a source the vocabulary schema lists that tags no alias at this vocabulary version, so hy_reverse() with it restores no name.",
       "rows": "none",
-      "fix": "Pass one of nhdplus, nhdplushr, 3dhp, hydrofabric.",
+      "fix": "Pass one of nhdplus, nhdplushr, or 3dhp.",
       "raised_by": ["hy_reverse"],
       "languages": ["python"],
       "r_text": [],

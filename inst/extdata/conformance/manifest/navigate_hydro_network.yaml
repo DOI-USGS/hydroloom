@@ -565,7 +565,7 @@ cases:
     supported_by: [r, python]
     generator: [r]
     raises: error
-    raises_key: needs_leveled
+    raises_key: needs_one_row_per_id
 
   # S-6, B-1: dn_topo_sort missing on 9, which DM from 5 does not reach;
   # names 9

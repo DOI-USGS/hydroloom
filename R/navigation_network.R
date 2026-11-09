@@ -191,7 +191,7 @@ navigate_hydro_network.hy_leveled <- function(x, start, mode, distance = NULL) {
   check_navigation_values(x, required_atts, attr(x, "orig_names"))
 
   # remedies.json key start_not_in_network (A-10; RULES B-1)
-  if (!start %in% x$id) stop_start_not_in_network(start, x$id)
+  if (!start %in% x$id) stop_start_not_in_network(start, x$id, call. = FALSE)
 
   found <- fun(select(st_drop_geometry(x), all_of(required_atts)),
     start, if (is.null(distance)) NULL else as.numeric(distance))
