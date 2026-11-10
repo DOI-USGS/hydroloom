@@ -98,6 +98,21 @@ fixture(data.frame(
   "a node table with a split whose minor path 3 ends at an outlet of its own and never rejoins: total routing counts 1 at both outlets, dendritic routing keeps the sum of da_sqkm",
   "I-6")
 
+# The same split with divergence_fraction 0.75 on the main path 2 and 0.25 on
+# the minor path 3, which sum to one at the split: 1, 2.75, 4.25, 10.75, and
+# the outlets 3 and 4 sum to 15, the sum of da_sqkm (SPEC S-2).
+fixture(data.frame(
+  id = 1:4,
+  fromnode = c(1L, 2L, 2L, 3L),
+  tonode = c(2L, 3L, 4L, 5L),
+  divergence = c(0L, 1L, 2L, 0L),
+  da_sqkm = c(1, 2, 4, 8),
+  divergence_fraction = c(1, 0.75, 0.25, 1)),
+  "accumulate_downstream_split_outlet_fraction",
+  "accumulate_downstream_split_outlet with divergence_fraction 0.75 on the main path 2 and 0.25 on the minor path 3",
+  "divergence-apportioned routing where the minor path ends at an outlet of its own: fractions that sum to one at the split keep the sum of da_sqkm across the outlets",
+  c("I-6", "S-2"))
+
 # The split of accumulate_downstream_divergence with no divergence column.
 fixture(acc_div[, c("id", "fromnode", "tonode", "da_sqkm")],
   "accumulate_downstream_node_split_no_divergence",

@@ -176,6 +176,18 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # S-2 (run 2 unit 3 hydro H-02): the same network divergence apportioned,
+  # 0.75 of 1 to 2 and 0.25 to 3; 1, 2.75, 4.25, 10.75: the outlets 3 and 4
+  # sum to 15, the sum of da_sqkm
+  - id: accumulate_downstream_split_outlet_fraction
+    function: accumulate_downstream
+    fixture: accumulate_downstream_split_outlet_fraction.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # B-3: a node table with no divergence and no split, converted with
   # add_toids(); 1, 2, 6
   - id: accumulate_downstream_node_no_divergence

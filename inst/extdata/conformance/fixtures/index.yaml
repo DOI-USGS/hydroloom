@@ -199,6 +199,25 @@ fixtures:
   rules:
   - I-6
   bytes: 73728
+- file: accumulate_downstream_split_outlet_fraction.gpkg
+  source: accumulate_downstream_split_outlet with divergence_fraction 0.75 on the
+    main path 2 and 0.25 on the minor path 3
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  - divergence_fraction
+  exercises: 'divergence-apportioned routing where the minor path ends at an outlet
+    of its own: fractions that sum to one at the split keep the sum of da_sqkm across
+    the outlets'
+  rules:
+  - I-6
+  - S-2
+  bytes: 73728
 - file: accumulate_downstream_three_way_split.gpkg
   source: synthetic; tests/testthat/test_accumulate.R "part closed test"
   rows: 10
