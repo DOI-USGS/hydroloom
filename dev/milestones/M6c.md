@@ -766,7 +766,7 @@ Findings `.kiro/workflow-output/M6c-run-3/unit-6/` (`builder.md`; not committed;
 
 | id | severity | anchor | claim | response | disposition |
 |----|----------|--------|-------|----------|-------------|
-| B-01 | verify | VERIFICATION §5 | `is_dendritic` runs 5.70 ms to 9.38 ms against `0739395` (about 1.64x), past the 1.5x line; asv marks it not significant (±1 ms spread on a 9 ms call). | review file item | — |
+| B-01 | verify | VERIFICATION §5 | `is_dendritic` runs 5.70 ms to 9.38 ms against `0739395` (about 1.64x), past the 1.5x line; asv marks it not significant (±1 ms spread on a 9 ms call). | Not gated: VERIFICATION §5 says a regression past 1.5x is explained in the release notes; the explanation goes in the `py-v0.x` notes at tagging. | see VERIFICATION §5 |
 | B-02 | verify | builder call | The bench baseline is `0739395`, the M6b record, because no earlier `py-v*` tag exists for §5's previous-release comparison. | Call taken. | record |
 | B-03 | verify | builder call | `asv compare` ran with `PYTHONIOENCODING=utf-8`, because the `μs` character crashes it on Windows cp1252 output; `pixi run bench` is not affected. | Call taken. | record |
 
