@@ -732,3 +732,27 @@ Checks. At `2e5e133`: `pixi run -e r validate` 50 passed, 0 failed, 0 skipped; `
 | B-12 | verify | builder call; RULES P-1 | `add_toids.md:39` (`needs_node`) and `subset_network.md:43` (`needs_node_topology`) keep the R key because the manifest cases `add_toids_repeated_id_no_toid` and `subset_network_repeated_row` give it and Python's `node_rows_repeated` lives in the harness dict (unit 3 SP-01). Edge cases and Remedies say both keys. | Left as they were. | P-1 |
 
 Second review: not required (no kernel named)
+
+### accumulate_downstream split-outlet fraction case (run 3 unit 5) — 2026-11-09 — suite-v0.1.0
+
+Diff `dd1ec52`..`0238cfe` · commits `0238cfe` (case `accumulate_downstream_split_outlet_fraction`, fixture, expectation layer, Definition clause, Changes line) · Assisted-by `general-task-execution (claude-opus-5.5)` · effort high · no reader: the Definition does not bind · no implementer: the case passes in Python · builder `general-task-execution`
+Rounds 1 review, no fix round · verdict APPROVED · reviewer `hl-style-reviewer`, which read `dd1ec52..0238cfe`
+Findings `.kiro/workflow-output/M6c-run-3/unit-5/` (`style.md` S-01 to S-04, `builder.md` calls; `make_fixture.ps1`, `write_expected.R`, `compare.R`, `compare_layers.R`, logs, `accumulate_downstream_HEAD.gpkg`; not committed; this table is the record)
+
+The case closes the BACKLOG M6 carry row from M6c run 2 unit 3 (hydrology finding H-02): `accumulate_downstream` had no case for divergence apportionment, where `divergence_fraction` divides the value above a split between its two paths. The new fixture keeps the `_split_outlet` network (flowline 1 splits into main 2 and minor 3, 3 ends at its own outlet, 2 continues as 4; `da_sqkm` 1, 2, 4, 8) and adds `divergence_fraction` 1, 0.75, 0.25, 1. The R-generated values are 1, 2.75, 4.25, 10.75. The two outlets, 3 and 4, sum to 4.25 + 10.75 = 15, the network total of `da_sqkm` (SPEC S-2). One layer was added to `expected/accumulate_downstream.gpkg` and the other 26 are unchanged, compared layer by layer against the HEAD copy. The Definition's total-routing bullet gains one clause that cites the case; no binding section changed.
+
+Checks. `parity.md` reads `r, python | 37 | 0 | 0` for `accumulate_downstream` (36 before), the only change to that file. R conformance in compare mode: 3721 passed, 0 failed, 0 skipped. `pixi run test`: 3854 passed, 104 skipped, 0 failed, with `test_case[accumulate_downstream_split_outlet_fraction]` passing. The style reviewer read `pixi run -e r validate` at 50 passed. `pixi run lint` was not run, because no Python file changed. The builder did not push.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| S-01 | should | prose Shape | The Definition sentence at `accumulate_downstream.md:60` ran about 75 words before the clause and now runs past 100, with two case-name parentheticals. | carried to the run's housekeeping commit (P-2) | record |
+| S-02 | should | prose Claims are earned | The clause says divergence apportionment "keeps that sum" when the fractions at the split sum to one, but a fraction below one on a confluence flowline, or a three-way split, changes that; the case holds because every other fraction is 1 and the split has two paths. | carried to the run's housekeeping commit (P-2) | record |
+| S-03 | verify | description §Edge cases | The split-outlet bullet at `accumulate_downstream.md:104` gives the values for `_split_outlet` and `_split_outlet_total` but not for the new case (1, 2.75, 4.25, 10.75; outlets sum to 15). | carried to the run's housekeeping commit (P-2) | record |
+| S-04 | verify | pattern fixtures/make/accumulate_downstream.R | The new `fixture()` repeats the five-column `data.frame` of `_split_outlet` and adds a column; the duplicate is the smaller diff, and the reviewer required no change. | None required. | record |
+| B-01 | verify | builder call; RULES P-3 | The case uses a new fixture, `accumulate_downstream_split_outlet_fraction.gpkg`, not a `divergence_fraction` column on the `_split_outlet` fixture, which would make `_split_outlet` (`total = FALSE`) read the fractions and change its layer. | Call taken. To reverse, `git revert 0238cfe`. | P-3 |
+| B-02 | verify | builder call; RULES P-3 | The fixture writer refolded one unrelated line in the `accumulate_downstream_missing_divergence` entry of `fixtures/index.yaml`; the builder restored the HEAD fold by hand, so the index diff holds only the new entry. | Call taken. To reverse, `git revert 0238cfe`. | P-3 |
+| B-03 | verify | builder call; RULES P-3 | The expectation layer was written in write mode (`HYDROLOOM_WRITE_EXPECTED=1`, filter `conformance`) and compared against the HEAD copy: 26 layers at HEAD, 27 now, none removed, none changed. | Call taken. To reverse, `git revert 0238cfe`. | P-3 |
+| B-04 | verify | builder call; RULES P-3 | Edge cases does not list the new case, because the brief limited the change to the Definition clause and Changes; the builder lists adding it to the split-outlet bullet as a housekeeping item (the same item as S-03). | Not edited. | P-3 |
+| B-05 | verify | builder call; RULES P-3 | `pixi run lint` was not run, because no Python file changed; `pixi run test` was run. | Call taken. | P-3 |
+
+Second review: not required (no kernel named)
