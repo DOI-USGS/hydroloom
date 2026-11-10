@@ -756,3 +756,18 @@ Checks. `parity.md` reads `r, python | 37 | 0 | 0` for `accumulate_downstream` (
 | B-05 | verify | builder call; RULES P-3 | `pixi run lint` was not run, because no Python file changed; `pixi run test` was run. | Call taken. | P-3 |
 
 Second review: not required (no kernel named)
+
+### Release records for the py-v0.x candidate (run 3 unit 6) — 2026-11-09 — suite-v0.1.0
+
+Diff `dce70b3`..`b19b28e` · commits `b19b28e` (scale and bench records for `dce70b3`) · Assisted-by `general-task-execution (claude-opus-5.5)` · effort — · no reviewer: records only, per the kickoff
+Findings `.kiro/workflow-output/M6c-run-3/unit-6/` (`builder.md`; not committed; this table is the record)
+
+`pixi run scale` compared 58 cases across 19 functions and all 58 are equal; summed wall time is R 3.37 s and Python 0.55 s. `pixi run bench` compared with `0739395` shows nothing significant and peak memory within 1%, except `is_dendritic`, which runs about 1.64x, past the VERIFICATION §5 1.5x line; the run's review file carries that item. The measured commit is `dce70b3`, the run's housekeeping commit. `b19b28e` is the results commit and `dce70b3` is its first parent, so either can carry the tag (VERIFICATION §5, §7 as unit 1 edited them). Tagging is the maintainer's.
+
+| id | severity | anchor | claim | response | disposition |
+|----|----------|--------|-------|----------|-------------|
+| B-01 | verify | VERIFICATION §5 | `is_dendritic` runs 5.70 ms to 9.38 ms against `0739395` (about 1.64x), past the 1.5x line; asv marks it not significant (±1 ms spread on a 9 ms call). | review file item | — |
+| B-02 | verify | builder call | The bench baseline is `0739395`, the M6b record, because no earlier `py-v*` tag exists for §5's previous-release comparison. | Call taken. | record |
+| B-03 | verify | builder call | `asv compare` ran with `PYTHONIOENCODING=utf-8`, because the `μs` character crashes it on Windows cp1252 output; `pixi run bench` is not affected. | Call taken. | record |
+
+Second review: not required (no kernel named)
