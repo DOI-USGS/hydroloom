@@ -22,6 +22,9 @@ Changes that do not alter output:
   `id`.
 - `add_pathlength()` on a flownetwork and `add_streamlevel()` on level paths
   that drain back into themselves stop with their own messages.
+  `to_flownetwork()`, `add_streamlevel()`, and `add_pfafstetter()` given a
+  table with one row per id and no `toid` or `fromnode`/`tonode` say it needs
+  `toid`, where they asked for one row per id.
 - `hydroloom_names()` lowercases aliases on registration, so capitalized
   aliases now match. The `outletID` alias is `outletid`. `clear = TRUE`
   resets to the package aliases rather than removing all of them.

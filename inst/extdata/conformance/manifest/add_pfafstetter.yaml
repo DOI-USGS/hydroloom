@@ -255,6 +255,19 @@ cases:
     raises: error
     raises_key: needs_leveled
 
+  # a flownetwork carrying topo_sort and levelpath: one row per id is what
+  # is missing (REVIEW_11092026-M6c-run3 item 2; RULES P-1)
+  - id: add_pfafstetter_needs_one_row_per_id_flownetwork
+    function: add_pfafstetter
+    fixture: navigate_hydro_network_flownetwork.gpkg
+    args: {max_level: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_one_row_per_id
+
   # B-1: max_level 0
   - id: add_pfafstetter_max_level_zero
     function: add_pfafstetter

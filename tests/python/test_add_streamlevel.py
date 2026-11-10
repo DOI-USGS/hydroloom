@@ -118,10 +118,10 @@ def test_no_levelpath_needs_leveled():
         add_streamlevel(net)
 
 
-def test_levelpath_without_topology_needs_leveled():
+def test_levelpath_without_topology_needs_topo():
     """A table with levelpath and neither dn_levelpath nor toid has no downstream."""
     net = pd.DataFrame({"id": [1, 2], "levelpath": [1, 2]})
-    text = msg("needs_one_row_per_id", function="add_streamlevel")
+    text = msg("needs_topo", function="add_streamlevel")
 
     with pytest.raises(RepresentationError, match=re.escape(text)):
         add_streamlevel(net)

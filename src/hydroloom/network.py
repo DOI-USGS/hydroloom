@@ -69,10 +69,20 @@ def _needs_leveled(
     function: str, df: pd.DataFrame, reads: Sequence[str]
 ) -> RepresentationError:
     # The stop of a function that reads levelpath (and topo_sort) with one row
-    # per id: needs_leveled where a column it reads is absent, else
-    # needs_one_row_per_id (a flownetwork, or an id absent or repeated).
+    # per id: needs_leveled where a column it reads is absent; needs_topo where
+    # the table has one row per id and no toid or fromnode/tonode, so no
+    # downstream connections (RULES B-2); else needs_one_row_per_id (a
+    # flownetwork, or an id absent or repeated).
     missing = [c for c in reads if c not in df.columns]
     if not missing:
+        columns = set(df.columns)
+        if (
+            "toid" not in columns
+            and not {"fromnode", "tonode"} <= columns
+            and "id" in columns
+            and df["id"].is_unique
+        ):
+            return RepresentationError(msg("needs_topo", function=function))
         return RepresentationError(msg("needs_one_row_per_id", function=function))
 
     return RepresentationError(

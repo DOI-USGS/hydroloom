@@ -274,19 +274,18 @@ def test_needs_leveled_without_the_pair(drop):
 
 
 def test_needs_leveled_hy_and_flownetwork():
-    """A table with no toid, and a flownetwork, that carry both columns stop."""
+    """Both columns present: no toid takes needs_topo, a flownetwork needs_one_row_per_id."""
     bare = _leveled().drop(columns="toid")
     flow = _leveled()
     flow = pd.concat([flow, flow.iloc[[3]].assign(toid="1")], ignore_index=True)
-    text = msg("needs_one_row_per_id", function="add_pfafstetter")
 
     with pytest.raises(RepresentationError) as info:
         add_pfafstetter(bare)
-    assert str(info.value) == text
+    assert str(info.value) == msg("needs_topo", function="add_pfafstetter")
 
     with pytest.raises(RepresentationError) as info:
         add_pfafstetter(flow)
-    assert str(info.value) == text
+    assert str(info.value) == msg("needs_one_row_per_id", function="add_pfafstetter")
 
 
 def test_needs_leveled_node_without_the_pair():

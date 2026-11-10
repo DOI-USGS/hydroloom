@@ -516,8 +516,9 @@ leveled_reads <- list(
   add_streamlevel = "levelpath",
   to_flownetwork = "levelpath")
 
-#' Stop with the text of remedies.json key needs_leveled, or
-#' needs_one_row_per_id where the network has every column the function reads
+#' Stop with the text of remedies.json key needs_leveled; needs_topo where the
+#' network has every column the function reads, one row per id, and no toid or
+#' fromnode/tonode; needs_one_row_per_id where it has the columns otherwise
 #' @param fn_name character. Name of the function that was called.
 #' @param x object that was passed.
 #' @noRd
@@ -527,6 +528,13 @@ stop_needs_leveled <- function(fn_name, x) {
   if (is.null(reads)) reads <- c("topo_sort", "levelpath")
 
   absent <- setdiff(reads, names(x))
+
+  # One row per id and no toid or fromnode/tonode: the table has no downstream
+  # connections (remedies.json key needs_topo, RULES B-2).
+  if (!length(absent) && !toid %in% names(x) &&
+      !all(c(fromnode, tonode) %in% names(x)) &&
+      id %in% names(x) && !anyDuplicated(x[[id]]))
+    hy_representation_error(fn_name, hy_guidance_topo, call. = FALSE)
 
   # A flownetwork, or a table with id absent or repeated, can carry them all
   # (remedies.json key needs_one_row_per_id).
