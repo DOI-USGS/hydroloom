@@ -1,0 +1,1535 @@
+{
+  "fixture": {
+    "name": "new_hope",
+    "file": "new_hope.gpkg",
+    "sha256": "8ad250dc8e5ebf06fd2e75dd05a0d4e2c328032377a0f3aa13d62f0a04d565d1"
+  },
+  "commit": "dce70b3131a704aa658f656d2158ae5bf7426584",
+  "dirty": false,
+  "date": "2026-11-10T00:10:17+00:00",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "versions": {
+    "python": {
+      "python": "3.14.10",
+      "hydroloom": "0.1.1.dev383",
+      "pandas": "3.1.1",
+      "numpy": "2.5.4",
+      "geopandas": "1.2.0",
+      "shapely": "2.2.0",
+      "pyogrio": "0.13.0",
+      "geos": "3.14.1",
+      "gdal": "3.13.3"
+    },
+    "r": {
+      "r": "R version 4.4.3 (2025-02-28 ucrt)",
+      "hydroloom": "1.3.0",
+      "sf": "1.1.3",
+      "data.table": "1.18.6.1",
+      "dplyr": "1.2.1",
+      "geos": "3.14.1",
+      "gdal": "3.13.3"
+    }
+  },
+  "summary": {
+    "functions": 19,
+    "cases": 58,
+    "equal": 58,
+    "differs": 0,
+    "error": 0
+  },
+  "functions": {
+    "as_hy": {
+      "cases": {
+        "hy_new_hope_default": {
+          "wall_time_s": {
+            "python": 0.035005300014745444,
+            "r": 0.00670599937438965
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "start_flag": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "terminal_flag": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "geometry": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.00670599937438965,
+        "python": 0.035005300014745444
+      }
+    },
+    "is_hy": {
+      "cases": {
+        "is_hy_new_hope": {
+          "wall_time_s": {
+            "python": 0.00016110000433400273,
+            "r": 0.000482797622680664
+          },
+          "rows": 1,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 1,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.000482797622680664,
+        "python": 0.00016110000433400273
+      }
+    },
+    "representation": {
+      "cases": {
+        "hy_network_type_new_hope": {
+          "wall_time_s": {
+            "python": 0.002182000025641173,
+            "r": 2.69412994384766e-05
+          },
+          "rows": 1,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 1,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 2.69412994384766e-05,
+        "python": 0.002182000025641173
+      }
+    },
+    "is_dendritic": {
+      "cases": {
+        "is_dendritic_new_hope": {
+          "wall_time_s": {
+            "python": 0.005278600030578673,
+            "r": 3.50475311279297e-05
+          },
+          "rows": 1,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 1,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        },
+        "is_dendritic_new_hope_no_validate": {
+          "wall_time_s": {
+            "python": 0.005178299965336919,
+            "r": 0.0117499828338623
+          },
+          "rows": 1,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 1,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        },
+        "is_dendritic_new_hope_source_names": {
+          "wall_time_s": {
+            "python": 0.004381600010674447,
+            "r": 0.00362610816955566
+          },
+          "rows": 1,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 1,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.01541113853454589,
+        "python": 0.014838500006590039
+      }
+    },
+    "make_index_ids": {
+      "cases": {
+        "make_index_ids_new_hope": {
+          "wall_time_s": {
+            "python": 0.007937199959997088,
+            "r": 0.0272951126098633
+          },
+          "rows": 745,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 745,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "position": {
+              "rows": 745,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "neighbor": {
+              "rows": 745,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_index_ids_new_hope_from": {
+          "wall_time_s": {
+            "python": 0.007831200025975704,
+            "r": 0.0831069946289062
+          },
+          "rows": 745,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 745,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "position": {
+              "rows": 745,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "neighbor": {
+              "rows": 745,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_index_ids_new_hope_both": {
+          "wall_time_s": {
+            "python": 0.007792399963364005,
+            "r": 0.0227999687194824
+          },
+          "rows": 1490,
+          "status": "equal",
+          "columns": {
+            "mode": {
+              "rows": 1490,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 1490,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "position": {
+              "rows": 1490,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "neighbor": {
+              "rows": 1490,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_index_ids_new_hope_not_dendritic": {
+          "wall_time_s": {
+            "python": 0.013910899986512959,
+            "r": 0.0176999568939209
+          },
+          "rows": 1662,
+          "status": "equal",
+          "columns": {
+            "mode": {
+              "rows": 1662,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 1662,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "position": {
+              "rows": 1662,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "neighbor": {
+              "rows": 1662,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_index_ids_new_hope_flownetwork": {
+          "wall_time_s": {
+            "python": 0.003690000041387975,
+            "r": 0.0157039165496826
+          },
+          "rows": 831,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 831,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "position": {
+              "rows": 831,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "neighbor": {
+              "rows": 831,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "main": {
+              "rows": 831,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_index_ids_new_hope_flownetwork_from": {
+          "wall_time_s": {
+            "python": 0.003686299955006689,
+            "r": 0.0150620937347412
+          },
+          "rows": 831,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 831,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "position": {
+              "rows": 831,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "neighbor": {
+              "rows": 831,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "main": {
+              "rows": 831,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.1816680431365966,
+        "python": 0.04484799993224442
+      }
+    },
+    "check_hy_graph": {
+      "cases": {
+        "check_hy_graph_new_hope": {
+          "wall_time_s": {
+            "python": 0.008069399977102876,
+            "r": 0.00415587425231934
+          },
+          "rows": 1,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 1,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        },
+        "check_hy_graph_new_hope_divergence_check": {
+          "wall_time_s": {
+            "python": 0.010191800014581531,
+            "r": 0.0243408679962158
+          },
+          "rows": 1,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 1,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.02849674224853514,
+        "python": 0.018261199991684407
+      }
+    },
+    "navigate_network_dfs": {
+      "cases": {
+        "navigate_network_dfs_new_hope_down": {
+          "wall_time_s": {
+            "python": 0.013230500044301152,
+            "r": 0.019859790802002
+          },
+          "rows": 38,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 38,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 38,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 38,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 38,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_up": {
+          "wall_time_s": {
+            "python": 0.014335900021251291,
+            "r": 0.0703999996185303
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_upmain": {
+          "wall_time_s": {
+            "python": 0.01625009998679161,
+            "r": 0.0376100540161133
+          },
+          "rows": 75,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 75,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 75,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 75,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 75,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_downmain": {
+          "wall_time_s": {
+            "python": 0.01061740005388856,
+            "r": 0.0379350185394287
+          },
+          "rows": 60,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 60,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 60,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_starts": {
+          "wall_time_s": {
+            "python": 0.010325200040824711,
+            "r": 0.0257120132446289
+          },
+          "rows": 187,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 187,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 187,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 187,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 187,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_starts_reset": {
+          "wall_time_s": {
+            "python": 0.008882499998435378,
+            "r": 0.0200788974761963
+          },
+          "rows": 223,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 223,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 223,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 223,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 223,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_dendritic": {
+          "wall_time_s": {
+            "python": 0.00793409999459982,
+            "r": 0.0140538215637207
+          },
+          "rows": 21,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 21,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 21,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 21,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 21,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_flownetwork_upmain": {
+          "wall_time_s": {
+            "python": 0.0043895000126212835,
+            "r": 0.0266258716583252
+          },
+          "rows": 75,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 75,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 75,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 75,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 75,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_flownetwork_downmain": {
+          "wall_time_s": {
+            "python": 0.003806399996392429,
+            "r": 0.0265991687774658
+          },
+          "rows": 60,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 60,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 60,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_index_ids_downmain": {
+          "wall_time_s": {
+            "python": 0.00034900003811344504,
+            "r": 0.000845909118652344
+          },
+          "rows": 60,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 60,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 60,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_index_ids_upmain": {
+          "wall_time_s": {
+            "python": 0.0005601000157184899,
+            "r": 0.00267815589904785
+          },
+          "rows": 75,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 75,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 75,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 75,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 75,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_down_8891152": {
+          "wall_time_s": {
+            "python": 0.01321010000538081,
+            "r": 0.0239598751068115
+          },
+          "rows": 185,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 185,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 185,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 185,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 185,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_dendritic_up": {
+          "wall_time_s": {
+            "python": 0.012305200041737407,
+            "r": 0.0252249240875244
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_not_dendritic_down": {
+          "wall_time_s": {
+            "python": 0.0028972000000067055,
+            "r": 0.0185489654541016
+          },
+          "rows": 38,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 38,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 38,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 38,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 38,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_not_dendritic_index_ids_down": {
+          "wall_time_s": {
+            "python": 0.00038490002043545246,
+            "r": 0.00146698951721191
+          },
+          "rows": 38,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 38,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 38,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 38,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 38,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_not_dendritic_up": {
+          "wall_time_s": {
+            "python": 0.008131599985063076,
+            "r": 0.0315079689025879
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_network_dfs_new_hope_not_dendritic_index_ids_up": {
+          "wall_time_s": {
+            "python": 0.003357200010214001,
+            "r": 0.00477004051208496
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "start": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "path": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "order": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.38787746429443365,
+        "python": 0.13096690026577562
+      }
+    },
+    "make_node_topology": {
+      "cases": {
+        "make_node_topology_new_hope": {
+          "wall_time_s": {
+            "python": 0.008087900001555681,
+            "r": 0.0365488529205322
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "fromnode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "tonode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_node_topology_new_hope_add_div": {
+          "wall_time_s": {
+            "python": 0.007894099981058389,
+            "r": 0.166529893875122
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "fromnode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "tonode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "divergence": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_node_topology_new_hope_not_dendritic": {
+          "wall_time_s": {
+            "python": 0.008213200024329126,
+            "r": 0.0120351314544678
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "fromnode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "tonode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "make_node_topology_new_hope_flownetwork": {
+          "wall_time_s": {
+            "python": 0.009903400030452758,
+            "r": 0.0338189601898193
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "fromnode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "tonode": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.2489328384399413,
+        "python": 0.034098600037395954
+      }
+    },
+    "subset_network": {
+      "cases": {
+        "subset_network_new_hope": {
+          "wall_time_s": {
+            "python": 0.006783699966035783,
+            "r": 0.0284621715545654
+          },
+          "rows": 24,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 24,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "subset_network_new_hope_intersecting": {
+          "wall_time_s": {
+            "python": 0.008664899971336126,
+            "r": 0.0646090507507324
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "subset_network_new_hope_intersecting_only_up": {
+          "wall_time_s": {
+            "python": 0.006810599996242672,
+            "r": 0.0273590087890625
+          },
+          "rows": 305,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 305,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.1204302310943603,
+        "python": 0.022259199933614582
+      }
+    },
+    "get_bridge_flowlines": {
+      "cases": {
+        "get_bridge_flowlines_new_hope": {
+          "wall_time_s": {
+            "python": 0.016643300012219697,
+            "r": 0.125861167907715
+          },
+          "rows": 492,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 492,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "get_bridge_flowlines_new_hope_flownetwork": {
+          "wall_time_s": {
+            "python": 0.008712199982255697,
+            "r": 0.0875289440155029
+          },
+          "rows": 492,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 492,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "get_bridge_flowlines_new_hope_dendritic": {
+          "wall_time_s": {
+            "python": 0.015173700056038797,
+            "r": 0.0250608921051025
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.23845100402832042,
+        "python": 0.04052920005051419
+      }
+    },
+    "add_levelpaths": {
+      "cases": {
+        "add_levelpaths_new_hope": {
+          "wall_time_s": {
+            "python": 0.01746659999480471,
+            "r": 0.0790297985076904
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "COMID": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "levelpath_outlet_id": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "Hydroseq": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "LevelPathI": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.0790297985076904,
+        "python": 0.01746659999480471
+      }
+    },
+    "add_pathlength": {
+      "cases": {
+        "add_pathlength_new_hope": {
+          "wall_time_s": {
+            "python": 0.013129500031936914,
+            "r": 0.0435671806335449
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "COMID": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "Pathlength": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.0435671806335449,
+        "python": 0.013129500031936914
+      }
+    },
+    "add_streamorder": {
+      "cases": {
+        "add_streamorder_new_hope": {
+          "wall_time_s": {
+            "python": 0.01303370000096038,
+            "r": 0.0826568603515625
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "COMID": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "StreamOrde": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "StreamCalc": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.0826568603515625,
+        "python": 0.01303370000096038
+      }
+    },
+    "add_streamlevel": {
+      "cases": {
+        "add_streamlevel_new_hope": {
+          "wall_time_s": {
+            "python": 0.007229000038933009,
+            "r": 0.0266098976135254
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "COMID": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "StreamLeve": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.0266098976135254,
+        "python": 0.007229000038933009
+      }
+    },
+    "add_divergence": {
+      "cases": {
+        "add_divergence_new_hope": {
+          "wall_time_s": {
+            "python": 0.010246400022879243,
+            "r": 0.271629095077515
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "COMID": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "Divergence": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.271629095077515,
+        "python": 0.010246400022879243
+      }
+    },
+    "add_return_divergence": {
+      "cases": {
+        "add_return_divergence_new_hope": {
+          "wall_time_s": {
+            "python": 0.020449800009373575,
+            "r": 0.127583026885986
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "COMID": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "return_divergence": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.127583026885986,
+        "python": 0.020449800009373575
+      }
+    },
+    "add_pfafstetter": {
+      "cases": {
+        "add_pfafstetter_new_hope": {
+          "wall_time_s": {
+            "python": 0.02257939998526126,
+            "r": 0.980310916900635
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "COMID": {
+              "rows": 746,
+              "max_abs_diff": null,
+              "mismatched": 0
+            },
+            "pf_level_1": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "pf_level_2": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "pf_level_3": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            },
+            "pf_level_4": {
+              "rows": 746,
+              "max_abs_diff": 0.0,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.980310916900635,
+        "python": 0.02257939998526126
+      }
+    },
+    "accumulate_downstream": {
+      "cases": {
+        "accumulate_downstream_new_hope": {
+          "wall_time_s": {
+            "python": 0.022835000010672957,
+            "r": 0.0532898902893066
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 746,
+              "max_abs_diff": 1.1368683772161603e-13,
+              "mismatched": 44
+            }
+          }
+        },
+        "accumulate_downstream_new_hope_total": {
+          "wall_time_s": {
+            "python": 0.021170999971218407,
+            "r": 0.136934995651245
+          },
+          "rows": 746,
+          "status": "equal",
+          "columns": {
+            "value": {
+              "rows": 746,
+              "max_abs_diff": 1.4210854715202004e-14,
+              "mismatched": 2
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.1902248859405516,
+        "python": 0.044005999981891364
+      }
+    },
+    "navigate_hydro_network": {
+      "cases": {
+        "navigate_hydro_network_new_hope_ut": {
+          "wall_time_s": {
+            "python": 0.0068444000207819045,
+            "r": 0.0221960544586182
+          },
+          "rows": 596,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 596,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_hydro_network_new_hope_um": {
+          "wall_time_s": {
+            "python": 0.005506899964530021,
+            "r": 0.0157358646392822
+          },
+          "rows": 73,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 73,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_hydro_network_new_hope_dm": {
+          "wall_time_s": {
+            "python": 0.008064499997999519,
+            "r": 0.0268950462341309
+          },
+          "rows": 60,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_hydro_network_new_hope_dd": {
+          "wall_time_s": {
+            "python": 0.006613200006540865,
+            "r": 0.187736988067627
+          },
+          "rows": 170,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 170,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_hydro_network_new_hope_ut_distance": {
+          "wall_time_s": {
+            "python": 0.005964699957985431,
+            "r": 0.02252197265625
+          },
+          "rows": 60,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 60,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_hydro_network_new_hope_um_distance": {
+          "wall_time_s": {
+            "python": 0.012005799973849207,
+            "r": 0.0106260776519775
+          },
+          "rows": 9,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 9,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_hydro_network_new_hope_dm_distance": {
+          "wall_time_s": {
+            "python": 0.006377100013196468,
+            "r": 0.0147409439086914
+          },
+          "rows": 8,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 8,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        },
+        "navigate_hydro_network_new_hope_dd_distance": {
+          "wall_time_s": {
+            "python": 0.0065194000490009785,
+            "r": 0.0396268367767334
+          },
+          "rows": 8,
+          "status": "equal",
+          "columns": {
+            "id": {
+              "rows": 8,
+              "max_abs_diff": null,
+              "mismatched": 0
+            }
+          }
+        }
+      },
+      "wall_time_s": {
+        "r": 0.3400797843933106,
+        "python": 0.057895999983884394
+      }
+    }
+  },
+  "not_compared": {
+    "add_toids": "every New Hope case: R only (add_toids.md \u00a7Algorithm step 6)",
+    "add_topo_sort": "every New Hope case: R only (add_toids.md \u00a7Algorithm step 6)",
+    "align_names": "every New Hope case: raise case",
+    "capabilities": "every New Hope case: Python only; R only (hy.md \u00a7Signature); R only (hy_capabilities.md \u00a7Algorithm); R only (hy_capabilities.md \u00a7Preconditions); R only (hy_capabilities.md \u00a7Signature)",
+    "hy_reverse": "every New Hope case: R only (hy.md \u00a7Signature); R only (hy_reverse.md \u00a7Preconditions)",
+    "name_definitions": "no New Hope manifest case",
+    "register_names": "no New Hope manifest case",
+    "sort_network": "every New Hope case: R only (add_toids.md \u00a7Algorithm step 6)",
+    "to_flownetwork": "every New Hope case: R only (to_flownetwork.md \u00a7Worked example)"
+  }
+}

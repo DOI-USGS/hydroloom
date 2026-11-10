@@ -7,7 +7,14 @@
         ],
         "params": [
             [
+                "'accumulate_downstream'",
+                "'add_divergence'",
                 "'add_levelpaths'",
+                "'add_pathlength'",
+                "'add_pfafstetter'",
+                "'add_return_divergence'",
+                "'add_streamlevel'",
+                "'add_streamorder'",
                 "'as_hy'",
                 "'check_hy_graph'",
                 "'get_bridge_flowlines'",
@@ -15,6 +22,7 @@
                 "'is_hy'",
                 "'make_index_ids'",
                 "'make_node_topology'",
+                "'navigate_hydro_network'",
                 "'navigate_network_dfs'",
                 "'representation'",
                 "'subset_network'"
@@ -35,7 +43,14 @@
         ],
         "params": [
             [
+                "'accumulate_downstream'",
+                "'add_divergence'",
                 "'add_levelpaths'",
+                "'add_pathlength'",
+                "'add_pfafstetter'",
+                "'add_return_divergence'",
+                "'add_streamlevel'",
+                "'add_streamorder'",
                 "'as_hy'",
                 "'check_hy_graph'",
                 "'get_bridge_flowlines'",
@@ -43,6 +58,7 @@
                 "'is_hy'",
                 "'make_index_ids'",
                 "'make_node_topology'",
+                "'navigate_hydro_network'",
                 "'navigate_network_dfs'",
                 "'representation'",
                 "'subset_network'"
