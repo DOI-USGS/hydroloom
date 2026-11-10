@@ -413,18 +413,32 @@ cases:
     raises: error
     raises_key: needs_node
 
-  # repeated id without toid (plain hy, not the node pattern): needs_node
-  # (Edge cases, add_toids H-03)
+  # repeated id without toid (plain hy, not the node pattern): needs_node in R
+  # (Edge cases, add_toids H-03); R-only because Python raises its own key
   - id: add_toids_repeated_id_no_toid
     function: add_toids
     fixture: hy_network_type_node_repeated_id.gpkg
     args: {}
     compare: exact
     order: exact
-    supported_by: [r, python]
+    supported_by: [r]
     generator: [r]
+    r_only: add_toids.md §Remedies
     raises: error
     raises_key: needs_node
+
+  # the same input in Python: node_rows_repeated lists the repeated ids
+  # (RULES P-3, REVIEW_11092026-M6c-run3 item 1)
+  - id: add_toids_repeated_id_no_toid_python
+    function: add_toids
+    fixture: hy_network_type_node_repeated_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: node_rows_repeated
 
   # S-6, D3-57: the repeated (id, toid) pair raises at ingest in both
   # languages, ahead of the D3-38 flownetwork stop (M6 §4 row)

@@ -736,18 +736,9 @@ def _message(condition: BaseException | Warning) -> str:
     return args[0] if args and isinstance(args[0], str) else str(condition)
 
 
-# Cases whose R key Python replaces with a Python-only key (A-10): both fixtures
-# repeat an id on a node table without toid, which Python stops with
-# node_rows_repeated and R with the key the manifest gives.
-PYTHON_RAISES_KEY = {
-    "add_toids_repeated_id_no_toid": "node_rows_repeated",
-    "subset_network_repeated_row": "node_rows_repeated",
-}
-
-
 def assert_raises(call: Callable[[], Any], case: Mapping[str, Any]) -> None:
     """Assert a call signals the case's condition with its remedies text (A-10)."""
-    key = PYTHON_RAISES_KEY.get(case.get("id", ""), case.get("raises_key"))
+    key = case.get("raises_key")
     pattern = remedy_pattern(key) if key is not None else None
     if case["raises"] == "error":
         with pytest.raises(Exception) as info:

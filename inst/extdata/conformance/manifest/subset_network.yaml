@@ -386,17 +386,32 @@ cases:
     raises: error
     raises_key: needs_node_topology
 
-  # a node table repeating the row of 1: hy, not hy_node
+  # a node table repeating the row of 1: hy, not hy_node; needs_node_topology in
+  # R, R-only because Python raises its own key
   - id: subset_network_repeated_row
     function: subset_network
     fixture: subset_network_repeated_row.gpkg
     args: {outlet: "5"}
     compare: exact
     order: exact
-    supported_by: [r, python]
+    supported_by: [r]
     generator: [r]
+    r_only: subset_network.md §Remedies
     raises: error
     raises_key: needs_node_topology
+
+  # the same input in Python: node_rows_repeated lists the repeated ids
+  # (RULES P-3, REVIEW_11092026-M6c-run3 item 1)
+  - id: subset_network_repeated_row_python
+    function: subset_network
+    fixture: subset_network_repeated_row.gpkg
+    args: {outlet: "5"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: node_rows_repeated
 
   # S-6: the repeated 1 -> 2 row stops at ingest (D3-57)
   - id: subset_network_duplicated_edge
