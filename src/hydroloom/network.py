@@ -1344,7 +1344,7 @@ def _dendritic_nodes(net: pd.DataFrame, *, add_div: Any, add: bool) -> pd.DataFr
     inside = target >= 0
 
     # Step 4: fromnode by position; an outlet ends at n + 1, n + 2, ...
-    fromnode = np.arange(1, n + 1, dtype=np.int64)
+    fromnode: NDArray[np.int64] = np.arange(1, n + 1, dtype=np.int64)
     tonode = np.zeros(n, dtype=np.int64)
     tonode[inside] = fromnode[target[inside]]
     tonode[~inside] = n + 1 + np.arange(int((~inside).sum()), dtype=np.int64)
@@ -2109,7 +2109,7 @@ def _add_pfafstetter_impl(
     values = _pfafstetter_columns(net, labels)
     n = len(net)
     if n == 0:
-        codes = np.zeros((0, max_level), dtype=np.int64)
+        codes: NDArray[np.int64] = np.zeros((0, max_level), dtype=np.int64)
     else:
         # Step 4: dense positions, the upstream CSR, the level path outlets
         # and the byte rank of each id.
@@ -2220,7 +2220,7 @@ def _add_pathlength_impl(
         net, "length_km", key="length_missing", label=length_label
     )
     if n == 0:
-        total = np.zeros(0, dtype=np.float64)
+        total: NDArray[np.float64] = np.zeros(0, dtype=np.float64)
     else:
         # Step 3: the sort stops on a cycle; reversed, each flowline follows
         # the flowline it drains to.
@@ -2326,7 +2326,7 @@ def _accumulate_downstream_impl(
     # One row per flowline from here, the first of its rows.
     first = np.unique(codes, return_index=True)[1]
     value = values[var][first]
-    factor = np.ones(k, dtype=np.float64)
+    factor: NDArray[np.float64] = np.ones(k, dtype=np.float64)
     if splits and not total:
         if "divergence_fraction" in values:
             factor = values["divergence_fraction"][first]
@@ -2563,7 +2563,7 @@ def _add_streamorder_impl(
     degree = np.bincount(source, minlength=k)
 
     # Step 2: the checks, in order.
-    divergence = np.full(k, np.nan)
+    divergence: NDArray[np.float64] = np.full(k, np.nan)
     if "divergence" in net.columns or (degree >= 2).any():
         if "divergence" not in net.columns:
             raise HydroloomError(msg("stream_order_divergence_required"))
@@ -2743,7 +2743,7 @@ def _add_streamlevel_impl(
     # Step 3: start values. A terminal level path is read on its terminal rows
     # (rows whose dn is terminal), or on every row where it has none; no row of
     # another level path is read. Rows that disagree stop the call.
-    start = np.ones(k, dtype=np.int64)
+    start: NDArray[np.int64] = np.ones(k, dtype=np.int64)
     if flag is not None:
         terminal = target < 0
         reached = np.bincount(codes[terminal], minlength=k) > 0

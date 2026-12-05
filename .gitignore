@@ -13,6 +13,7 @@ dev/*
 !dev/plan/
 !dev/milestones/
 !dev/done_check.R
+!dev/check_manifest.py
 !dev/FIXTURE_ARCHITECTURE.md
 vignettes/*.html
 docs/

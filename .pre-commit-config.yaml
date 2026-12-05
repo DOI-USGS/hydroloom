@@ -28,11 +28,19 @@ repos:
         files: ^inst/extdata/remedies(\.schema)?\.json$
         pass_filenames: false
         args: [--schemafile, inst/extdata/remedies.schema.json, inst/extdata/remedies.json]
-      - id: check-jsonschema
-        name: manifest.yaml against manifest.schema.json
-        files: ^inst/extdata/conformance/manifest(\.schema\.json|\.yaml)$
+
+  # The manifest's cases live in manifest/<function>.yaml, and the schema
+  # describes the composed document, so check-jsonschema cannot read one file
+  # alone; the script composes the files as the harnesses do.
+  - repo: local
+    hooks:
+      - id: check-manifest
+        name: manifest against manifest.schema.json
+        language: python
+        additional_dependencies: [jsonschema>=4, pyyaml>=6]
+        entry: python dev/check_manifest.py
+        files: ^(inst/extdata/conformance/manifest(\.schema\.json|\.yaml|/.*\.yaml)|dev/check_manifest\.py)$
         pass_filenames: false
-        args: [--schemafile, inst/extdata/conformance/manifest.schema.json, inst/extdata/conformance/manifest.yaml]
 
   # Same version as the ruff in pixi.lock; reads [tool.ruff] in pyproject.toml.
   # Python files only, as `pixi run lint`: the hooks' default types also take
@@ -55,4 +63,4 @@ repos:
     hooks:
       - id: codespell
         args: [--ignore-words-list, "gage,gages,froms,unqiue"]
-        files: ^(src/hydroloom/|tests/python/|\.github/|inst/extdata/conformance/algorithms/|inst/extdata/conformance/manifest\.yaml$|inst/extdata/(hy_vocab|abbreviations|remedies)\.json$|\.pre-commit-config\.yaml$|pyproject\.toml$)
+        files: ^(src/hydroloom/|tests/python/|\.github/|inst/extdata/conformance/algorithms/|inst/extdata/conformance/manifest(\.yaml|/.*\.yaml)$|inst/extdata/(hy_vocab|abbreviations|remedies)\.json$|\.pre-commit-config\.yaml$|pyproject\.toml$)
