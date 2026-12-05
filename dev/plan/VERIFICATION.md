@@ -140,7 +140,7 @@ xarray
 rasterio
 ```
 
-Code written to the floor: copy-on-write-clean pandas; no 3.11-only syntax (`Self`, exception groups; `match` is fine). R side: every Import in `DESCRIPTION` carries the oldest version the code runs on, found by testing in the `r-floors` environment; `dplyr (>= 1.1.0)` and `sf (>= 1.0-0)` are the two that change behavior (SPEC D-1, G-4).
+Code written to the floor: copy-on-write-clean pandas; no 3.11-only syntax (`Self`, exception groups; `match` is fine). R side: every Import in `DESCRIPTION` carries the oldest version the code runs on, found by testing in the `r-floors` environment; `dplyr (>= 1.1.0)` and `sf (>= 1.0-11)` are the two that change behavior (SPEC D-1, G-4).
 
 Development and test dependencies, declared only in the pixi `dev` feature (`pyproject.toml` has no `[project.optional-dependencies]` table), each arriving with the milestone that first needs it (ROADMAP):
 
