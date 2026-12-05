@@ -1,0 +1,1 @@
+`is_dendritic()` raises `HydroloomError` when `validate_data` is not a `bool`. A string such as `"no"` or a `nan` used to turn on the repeated-id and shared-fromnode checks, and `None` or `0` turned them off. Pass `validate_data=True` or `validate_data=False`.

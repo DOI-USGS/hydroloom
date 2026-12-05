@@ -256,6 +256,40 @@ def test_no_id_raises_as_as_hy():
         is_dendritic(pd.DataFrame({"toid": [1, 2]}))
 
 
+@pytest.mark.parametrize("value", [None, 0, 1, "no", "", np.nan, [True]])
+def test_validate_data_not_bool_raises(value):
+    """A non-bool validate_data raises, including the values that skip checks.
+
+    None and 0 would turn the repeated-id and shared-fromnode checks off, and
+    "no" and nan would turn them on (RULES B-1, SPEC A-10).
+    """
+    table = pd.DataFrame({"id": [1, 2], "toid": [2, 0]})
+
+    with pytest.raises(
+        HydroloomError,
+        match=re.escape(msg("validate_data_not_bool", value=repr(value))),
+    ):
+        is_dendritic(table, validate_data=value)
+
+
+def test_validate_data_checked_before_data_and_early_return():
+    """The check precedes alignment and a divergence of 2 that ends the test."""
+    minor = pd.DataFrame({"id": [1, 2], "divergence": [2, 0]})
+    no_id = pd.DataFrame({"toid": [1, 2]})
+
+    for table in (minor, no_id):
+        with pytest.raises(HydroloomError, match="validate_data must be"):
+            is_dendritic(table, validate_data=None)  # type: ignore[arg-type]
+
+
+def test_validate_data_numpy_bool_counts_as_bool():
+    """numpy.bool_ has an unambiguous truth value and is accepted."""
+    table = pd.DataFrame({"id": [1, 1, 2], "toid": [2, 3, 0]})
+
+    assert is_dendritic(table, validate_data=np.bool_(False)) is True
+    assert is_dendritic(table, validate_data=np.bool_(True)) is False
+
+
 def test_validate_data_is_keyword_only():
     """`validate_data` is keyword-only, after `network` (A-16)."""
     table = pd.DataFrame({"id": [1, 2], "toid": [2, 0]})
