@@ -57,9 +57,9 @@ test_that("the Remedies table reader returns the key column", {
   on.exit(unlink(path))
 
   writeLines(c("## Remedies", "",
-    "| condition | what is wrong | which rows | the one call that fixes it | `remedies.json` key |",
-    "| --- | --- | --- | --- | --- |",
-    "| a | b | c | `fix()` | `needs_topo` |", "", "## References"), path)
+    "| condition | `remedies.json` key |",
+    "| --- | --- |",
+    "| a | `needs_topo` |", "", "## References"), path)
 
   expect_identical(remedies_table_keys(path), "needs_topo")
 })

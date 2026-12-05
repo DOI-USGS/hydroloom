@@ -209,7 +209,7 @@ Each function has an algorithm description at `inst/extdata/conformance/algorith
 | Algorithm | tie rules and sentinels only | the steps, which the Python may reorder or replace |
 | Postconditions | yes | invariants, each one a hypothesis property |
 | Edge cases, Remedies, Worked example | through the cases | behavior at the boundaries in plain words, error conditions keyed to `remedies.json`, one fixture worked by hand |
-| Complexity, References, Changes | no | time and space in rows and connections, sources, and dated changes tied to suite versions |
+| Complexity, References | no | time and space in rows and connections, and sources; the dated changes tied to suite versions are in `algorithms/changes/<function>.md` |
 
 The public functions take the shape of the scientific-Python packages they sit beside. Each is a module-level function, not a method on a class. It takes a frame and returns a frame of the same class, never mutated and with no `inplace=` argument (SPEC A-8). It keeps R's function and argument names, with `network` as the first argument and the rest keyword-only after `*` (A-9). Identifier columns are `str` on return (I-1), and every sort is stable (D-3). The full list a style review holds a function to is `.kiro/context/pr-checklist.md`, and the packages it copies from are in `.kiro/context/pattern-files.md`.
 

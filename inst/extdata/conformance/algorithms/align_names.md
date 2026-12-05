@@ -87,15 +87,15 @@ Time O(c + a) for c columns and a alias-map pairs with hashed lookup (R's `%in%`
 
 ## Remedies
 
-| condition | what is wrong | which rows | the one call that fixes it | `remedies.json` key |
-| --- | --- | --- | --- | --- |
-| alias beside its hydroloom name | An input column renames to a hydroloom name that another column already has, so two columns would carry one name. | none; the columns are named in the message | Drop or rename one of the two columns. | `name_alias_conflict` |
-| two aliases for one hydroloom name (warning) | Two input columns are aliases of one hydroloom name. The one later in the alias list (a registered alias comes after the vocabulary's) took the name, and the message gives it after "using"; the other column kept its input name. Registering the intended mapping (hydroloom_names() in R, register_names() in Python) is the alternative to dropping a column. | none; the columns are named in the message | Drop the column that should not carry the hydroloom name. | `name_alias_duplicate` |
-| three or more aliases for one hydroloom name | Three or more input columns are aliases of one hydroloom name. When aliases compete, the one earliest in the alias list is set aside: with two, the other takes the name (name_alias_duplicate); with three or more, two or more remain and none can be chosen to carry it. | none; the columns are named in the message | Drop all but one of the aliasing columns. | `name_alias_ambiguous` |
-| two column names equal ignoring case | Column names are compared lowercased, so two names equal ignoring case collide. | none; the columns are named in the message | Rename one column so the lowercased names differ. | `column_name_duplicate` |
-| empty column name | A column has no name. | none; the column position is in the message | Give the column a name. | `column_name_empty` |
-| uppercase geometry column name on sf input (R only) | On an sf table, sf cannot find the geometry column after its name is lowercased. | none | `hy(x)` | `sf_geometry_name_case` |
-| mixed-case attribute names on sf input (R only) | On an sf table with mixed-case attribute names, sf loses track of which attribute columns go with the geometry after the rename. | none | `hy(x)` | `sf_mixed_case_names` |
+| condition | `remedies.json` key |
+| --- | --- |
+| alias beside its hydroloom name | `name_alias_conflict` |
+| two aliases for one hydroloom name (warning) | `name_alias_duplicate` |
+| three or more aliases for one hydroloom name | `name_alias_ambiguous` |
+| two column names equal ignoring case | `column_name_duplicate` |
+| empty column name | `column_name_empty` |
+| uppercase geometry column name on sf input (R only) | `sf_geometry_name_case` |
+| mixed-case attribute names on sf input (R only) | `sf_mixed_case_names` |
 
 Python raises `KeyError` for the four stops `name_alias_conflict`, `name_alias_ambiguous`, `column_name_duplicate`, and `column_name_empty` (A-10, a vocabulary problem; D3-26) and warns with `HydroloomWarning` for `name_alias_duplicate` (A-11). The two sf keys carry no Python class.
 
@@ -128,13 +128,3 @@ Fixture `fixtures/hy_worked_example.gpkg` (shared with `hy`), aspatial, three ro
 | 103 | NA | c |
 
 `COMID` and `ToCOMID` lowercase to the aliases `comid` and `tocomid`; `Notes` lowercases to `notes`, not a hydroloom name, and gets its input name back. Values and types are unchanged: `id` and `toid` stay `double` in R, and the missing `toid` stays missing, where `hy()` would fill it.
-
-## Changes
-
-- 2026-10-25, suite 0.1.0: first description, recording R 1.3.0 behavior. No ROADMAP §4 change applies: I-2 and I-5 are `hy()`'s, and `align_names` raises no representation error, so the A-10 condition class does not reach it. Step 4 and the three-candidate stop in step 5 are stated more narrowly in `hy.md` step 2, which says `permanent_identifier` drops only from a set of candidates it belongs to and that the latest of several candidates always wins; this description records R. The two sf stops are R accidents captured as current behavior, not fixed here.
-- 2026-10-26, suite 0.1.0: hydrology review fix round. Edge cases add the `permanent_identifier`/`to_permanent_identifier` pair and the no-`id` outcome of the mixed table; References add the NHDPlusV2 user guide, the hydrofabric data theme, and the vocabulary `source` tags; the Remedies fix column gives one call per row. No behavior change.
-- 2026-10-28, suite 0.1.0: M3 close. `hydroloom_names()` lowercases an alias on registration (D3-65), so an uppercase registered alias matches; the alias map in Algorithm and the Edge case state this, and Python's `register_names()` does the same. It lands in R with a NEWS line. The Remedies table takes its condition, rows, and fix texts from `remedies.json` (D3-146), and the Python class sentence lists the four `KeyError` stops (D3-26).
-- 2026-10-28, suite 0.1.0: M3 close description sweep. The ROADMAP §4 S-2 rows carry D3-65 and the `clear = TRUE` reset. `hydroloom_names(clear = TRUE)` keeps the vocabulary pairs of the alias map and drops the registered ones (hydroloom_names H-03, D3-20); the alias map paragraph states it. The vocabulary makes 3DHP `hydrosequence` an alias of `topo_sort` (add_topo_sort H-04), so `align_names_new_hope_3dhp` renames it; Edge cases state it. `hy.md` step 2 matches steps 2 to 7 here (D3-24). Step 5 gives the warning-only case and the plain tie cases (D3-182); Edge cases give the `columns:` lists of the real-network cases (D3-163) and the sf route (D3-25). The `name_alias_duplicate` row of Remedies takes the registration sentence of its `remedies.json` condition (D3-146). No change to Signature, Preconditions, Postconditions, or a tie rule.
-- 2026-10-29, suite 0.1.0: M3 close run 3. D3-184: 3DHP `dnhydrosequence` and `uphydrosequence` are `dn_topo_sort` and `up_topo_sort` aliases, after the NHDPlus ones; the `new_hope_3dhp.gpkg` bullet names the `dnhydrosequence` rename. The `align_names_new_hope_3dhp` layer stores `id` and `toid` only and does not move.
-- 2026-11-03, suite 0.1.0, M5 run 3 unit 2, REVIEW_11032026 item 1: steps 3 and 4 trade places, so the `permanent_identifier` rule runs before the conflict check and counts a column already holding the name among its candidates; the order follows RULES B-1, and R, which runs the conflict check first, moves to it in M5 run 3 unit 3 (B-3). The idempotence Postcondition carries the two-way-tie exception: the losing alias sits beside the name it lost and a second pass raises `name_alias_conflict` (B-1). Preconditions, Edge cases (a `permanent_identifier`-beside-`id` bullet; step numbers), and the idempotence bullet follow. REVIEW_11032026 item 4 (B-4, REVIEW_11032026 item 4): step 2 resolves a registered alias that is the vocabulary alias of another term to the registered mapping.
-- 2026-11-03, suite 0.1.0, M5 run 3 unit 2 fix round, hydro H-01 (RULES B-1): step 2 states that a registered alias is never a hydroloom name other than its value, since registration refuses one (`register_alias_is_name`, `hydroloom_names.md` step 3), so the Postcondition that a column already holding a hydroloom name changes only to lowercase stays true.

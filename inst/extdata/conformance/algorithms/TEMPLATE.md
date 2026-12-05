@@ -65,12 +65,14 @@ returns, warns, or stops, and the value.
 
 ## Remedies
 
-| condition | what is wrong | which rows | the one call that fixes it | `remedies.json` key |
-| --- | --- | --- | --- | --- |
+| condition | `remedies.json` key |
+| --- | --- |
 
 One row per condition the function raises or warns on. Error text lives in
-`remedies.json` and is cited here by key, never typed in this file (A-10). Write "none"
-when the function raises nothing.
+`remedies.json` and is cited here by key, never typed in this file (A-10). The key's
+`condition`, `rows`, and `fix` fields say what is wrong, which rows, and the one call
+that fixes it; `pixi run remedy <key>` prints them. Write "none" when the function
+raises nothing.
 
 ## References
 
@@ -81,7 +83,6 @@ List the papers, data model documents, and R source files the description draws 
 Give one small synthetic fixture under `fixtures/` and its expected output, small
 enough to check by hand.
 
-## Changes
-
-One dated line per change, tied to the suite version. Where a ROADMAP §4 change
-applies, state the post-change behavior above and give the change here.
+The description's dated history is not here: one line per change, tied to the suite
+version, goes in `changes/<function>.md`. Where a ROADMAP §4 change applies, state the
+post-change behavior above and give the change there.

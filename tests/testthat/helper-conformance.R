@@ -69,8 +69,7 @@ manifest_problems <- function(manifest) {
 # Every section of the algorithm description template (SPEC S-8).
 description_headings <- c(
   "Signature", "Preconditions", "Definition", "Algorithm", "Postconditions",
-  "Complexity", "Edge cases", "Remedies", "References", "Worked example",
-  "Changes"
+  "Complexity", "Edge cases", "Remedies", "References", "Worked example"
 )
 
 # Checks one description file: YAML front matter that holds `requires`, and

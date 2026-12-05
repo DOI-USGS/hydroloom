@@ -94,14 +94,14 @@ O(n + m) time and O(n) space for n flowlines beyond the sort, which is O(n + m) 
 
 ## Remedies
 
-| condition | what is wrong | which rows | the one call that fixes it | `remedies.json` key |
-| --- | --- | --- | --- | --- |
-| no `toid` and no `fromnode`/`tonode` | The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the functions build toid themselves with add_toids(); where it has neither, it holds identifiers and no downstream connections. | all | Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again. | `needs_topo` |
-| a flownetwork (`id` repeated with `toid`) | The function follows one downstream flowline from each flowline, and the network is a flownetwork: it repeats id, one row per downstream connection below a divergence (a place where a river splits), so some flowlines have more than one toid. | the flowlines with more than one toid, by `id` | Keep each listed flowline's main path, its row with `downmain` TRUE, then call again. | `needs_one_toid` |
-| cycle | Some flowlines drain back into themselves: following their downstream connections (toid, or tonode to fromnode on a node table) from one of them returns to it. | the flowlines on each cycle, by id | Correct the connection that leads back, toid or the tonode and fromnode that join them, then call again; check_hy_graph() lists each cycle, through to_flownetwork() on a node table. | `network_cycle` |
-| repeated (`id`, `toid`) pair | Two or more rows give one flowline the same downstream flowline. | the rows that repeat an (id, toid) pair, by id | Drop the repeated rows, keeping the one that is correct, before the call. | `id_toid_pair_repeated` |
-| no `length_km` column | The function sums flowline lengths, and the table has no length column. | all | Add length_km from the source data. The source column is lengthkm in the 3DHP flowline specification and ENHD v3 and LENGTHKM in NHDPlusV2 and E2NHDPlusV2, and the vocabulary reads either as length_km. | none: R stops with its own text; Python raises KeyError (RULES B-2) |
-| a missing `length_km` value | The path length of a flowline adds up the length of every flowline downstream to the outlet, so a flowline with no length leaves every flowline upstream of it without a path length. | the flowlines with no `length_km` value, by `id` | Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again. | `length_missing` |
+| condition | `remedies.json` key |
+| --- | --- |
+| no `toid` and no `fromnode`/`tonode` | `needs_topo` |
+| a flownetwork (`id` repeated with `toid`) | `needs_one_toid` |
+| cycle | `network_cycle` |
+| repeated (`id`, `toid`) pair | `id_toid_pair_repeated` |
+| no `length_km` column | none: R stops with its own text; Python raises KeyError (RULES B-2) |
+| a missing `length_km` value | `length_missing` |
 
 `lengthkm` (the 3DHP flowline specification, beside `pathlength` and `arbolatesum`; the ENHD v3 network attributes) and `LENGTHKM` (NHDPlusV2, E2NHDPlusV2) are names of `length_km`: the vocabulary carries the alias `lengthkm`, and name alignment compares names in lowercase in both languages (R `align_names`, Python `as_hy`), so either spelling is read as `length_km`.
 
@@ -129,19 +129,3 @@ Fixture `fixtures/add_pathlength_worked_example.gpkg`, aspatial, INTEGER `id` an
 | 5 | 0 | 4 | 0 |
 
 `add_pathlength(x)`. 5 is the outlet: 0. 4 drains to 5: 0 + 4 = 4. 2 and 3 join at 4: each 4 + 3 = 7. 1 drains to 2: 7 + 2 = 9. 6 drains to 3: 7 + 0.5 = 7.5. Each value adds the downstream flowline's length, not the flowline's own. `add_pathlength_worked_example_shuffled` has the rows reversed and returns the same values in reversed order.
-
-## Changes
-
-- 2026-11-06, suite 0.1.0, M6b run 1 unit 5: first description. R changes that land with it, with NEWS:
-  - SPEC I-4, RULES B-1 ("a coding detail never silently cuts the network") and B-3 (an accident, fixed in R): a flowline whose `toid` is not an `id` in the table is an outlet with path length 0, whatever the `toid` value. R 1.3.0 treated only the reserved value (`0` or `""`) as an outlet and returned `NA` for a flowline draining outside the table and every flowline above it.
-  - RULES B-3 (accident: "an evaluation-depth error"): a flownetwork stops with `needs_topo`; R 1.3.0 recursed until "evaluation nested too deeply".
-  - SPEC A-3 and A-5 (`_route` converts a node table on demand; R `hy_node_to_topo`), the `requires` `via`, and RULES B-3 (the R source marked the conversion as intended, "TODO: support hy_node auto-convert via add_toids()"): a node table is converted with `add_toids()`, where R 1.3.0 stopped with advice to call it.
-  - A-4, BACKLOG M6 code-table row (D3-70): the `hy_capabilities()` row gains `length_km`, which the function reads.
-  - Captured, not changed: rows in input order (D-14), which R already kept; a missing `length_km` returned as missing path length upstream of it (RULES B-1); the R `length_km` stop text, which predates the catalog.
-- 2026-11-06, suite 0.1.0, M6b run 1 unit 5 fix round: "terminal" for a `toid` outside the table and "outlet" for the flowline in Definition, Algorithm step 4, Postconditions, and Edge cases (RULES B-4; hydro H-04). The Remedies row for a flownetwork split from the no-`toid` row, with the `downmain` fix (SPEC S-8; hydro H-03, style S-02). The missing-`length_km` Edge case says that no warning is given and no row named, departing from the S-6 weight stop (hydro H-02). Case `add_pathlength_divergence` pins the minor-path value on a node table (hydro H-06). No binding change.
-- 2026-11-06, suite 0.1.0, M6b run 2 unit 1 (REVIEW_11062026-M6b-run1 Citations needed, unit 5 H-05 and the References pages): Remedies lists `lengthkm` (3DHP flowline specification, ENHD v3) and `LENGTHKM` (NHDPlusV2, E2NHDPlusV2) as names of `length_km`, both read through the vocabulary alias `lengthkm`; References correct four PDF pages (PlusFlowlineVAA `PathLength` and `LengthKm` p. 55, NHDFlowline `LengthKM` p. 160, QA Check 21 p. 105, the river profile p. 90). No binding change.
-- 2026-11-06, suite 0.1.0, M6b run 2 unit 2: a missing `length_km` value stops with `length_missing`, listing the flowlines by `id` in input row order, where the path length of every flowline upstream of it was returned missing (binding: Signature return type, Preconditions, Algorithm steps 2 and 5, Postconditions, Edge cases, Remedies). The description is frozen (RULES P-4) and changes here by disposition (RULES P-1): REVIEW_11062026-M6b-run1 item 4, RULES B-1, SPEC S-6, ROADMAP §4. R changes with NEWS; `add_pathlength_missing_length` becomes a raise case and its expectation layer is removed. Key `length_missing` is drafted.
-- 2026-11-06, suite 0.1.0, M6b run 2 unit 2 fix round: Preconditions state which values count as missing, R `NA` or `NaN` and Python `NaN` or `None`, as `add_levelpaths.md` does (hydro H-02). The `length_missing` fix says to take each length in km from the source data, NHDPlus `LENGTHKM` or 3DHP `lengthkm` (hydro H-03). `add_pathlength_missing_length` also lacks the length of headwater 4, whose length no path length reads, so the case stops on 2 and 4 (hydro H-01). The H-02 clause is in a binding bullet and states what R `is.na()` already read as missing; no other binding change.
-- 2026-11-07, suite 0.1.0, M6b run 4 unit 1 (REVIEW_11072026-M6b-run3 Citations needed): References cite the NHDPlusV2 User Guide by section and attribute name (PlusFlowlineVAA, NHDFlowline, Appendix A heading, QA Check 21), with no page. No binding change.
-- 2026-11-07, suite 0.1.0, M6b run 5 unit 1 (REVIEW_11072026-M6b-run4 Citations needed): References cite "Example 3: Profile Plots" (Figure 19, the elevation profile of the Potomac River mainstem) for `PathLength` as the axis of a river profile, in place of the uncited locator. No binding change.
-- 2026-11-09, suite 0.1.0, M6c run 3 unit 4 (RULES P-1, P-2): Remedies aligned to `remedies.json` after the M6c run 3 read (D3-146; unit 3 spec SP-03). Binding-section key rename in Preconditions: a flownetwork stops with `needs_one_toid`, the key manifest case `add_pathlength_flownetwork` gives, in place of `needs_topo`. Algorithm step 1, Edge cases, and Remedies follow.

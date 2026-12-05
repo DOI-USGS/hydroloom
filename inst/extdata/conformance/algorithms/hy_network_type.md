@@ -183,18 +183,18 @@ uniqueness test.
 
 ## Remedies
 
-| condition | what is wrong | which rows | the one call that fixes it | `remedies.json` key |
-| --- | --- | --- | --- | --- |
-| alias beside its hy name (Python) | an input column renames to a hy name that another column already has, so two columns would carry one name | none; the columns are named in the message | drop or rename one of the two columns | `name_alias_conflict` |
-| two aliases for one hy name (Python, warning) | two input columns are aliases of one hy name; the one later in the alias list took the name and the other kept its input name | none; the columns are named in the message | drop the column that should not carry the hy name | `name_alias_duplicate` |
-| three or more aliases for one hy name (Python) | three or more input columns are aliases of one hy name, and none can be chosen to carry it | none; the columns are named in the message | drop all but one of the aliasing columns | `name_alias_ambiguous` |
-| two column names equal ignoring case (Python) | names are compared lowercased, so two names equal ignoring case collide | none; the columns are named in the message | rename one column so the lowercased names differ | `column_name_duplicate` |
-| empty column name (Python) | a column has no name | none; the column position is in the message | give the column a name | `column_name_empty` |
-| no `id` column (Python error, D3-130) | no input column is `id` or one of its aliases, so the catchments or flowlines have no identifier | all | rename the identifier column to `id`, or register its name as an alias of `id` (`hydroloom_names()` in R, `register_names()` in Python), then call again | `no_id_column` |
-| `id` column of mixed types (Python, I-3) | the `id` column holds both strings and numbers | the rows whose type differs from the first value's | cast the column to one type before the call | `identifier_mixed_type` |
-| non-whole floating-point identifier (R `hy()` on any identifier column; Python on `id`; D3-07) | the identifier column arrives as floating-point numbers and a value has a fractional part, so it cannot be read as a whole-number identifier without changing the value | the rows whose value has a fractional part | correct the values, or cast the column to text, before the call | `identifier_not_whole` |
-| infinite identifier (R `hy()` on any identifier column; Python on `id`; I2-3; key drafted, D3-180) | the identifier column arrives as floating-point numbers and a value is `Inf` or `-Inf`, which is neither a whole number nor text that names the same identifier | the rows whose value is infinite | correct the values before the call | `identifier_not_finite` |
-| missing `id` value (R `hy()`; Python, B-1; key drafted) | a row has no `id`, so the flowline or catchment on it cannot be identified | the row positions whose `id` is missing | give each of those rows its identifier (for catchments joined to flowlines, the catchment's own identifier) before the call; dropping the rows instead removes their area from accumulated values downstream | `id_missing` |
+| condition | `remedies.json` key |
+| --- | --- |
+| alias beside its hy name (Python) | `name_alias_conflict` |
+| two aliases for one hy name (Python, warning) | `name_alias_duplicate` |
+| three or more aliases for one hy name (Python) | `name_alias_ambiguous` |
+| two column names equal ignoring case (Python) | `column_name_duplicate` |
+| empty column name (Python) | `column_name_empty` |
+| no `id` column (Python error, D3-130) | `no_id_column` |
+| `id` column of mixed types (Python, I-3) | `identifier_mixed_type` |
+| non-whole floating-point identifier (R `hy()` on any identifier column; Python on `id`; D3-07) | `identifier_not_whole` |
+| infinite identifier (R `hy()` on any identifier column; Python on `id`; I2-3; key drafted, D3-180) | `identifier_not_finite` |
+| missing `id` value (R `hy()`; Python, B-1; key drafted) | `id_missing` |
 
 R's `hy_network_type` raises and warns on nothing; in R the `no_id_column` warning and the
 `identifier_not_whole`, `identifier_not_finite`, `id_missing`, and `id_toid_pair_repeated` raises come from `hy()` in `prepare`. Python's rows are the conditions `as_hy` raises or warns on in name
@@ -233,69 +233,3 @@ unique, and `toid` outranks `fromnode`/`tonode`. `representation(network)` is
 `"hy_topo"`. Expectation layer `hy_network_type_single_flowline` holds one row,
 `value = "hy_topo"`. On the table as read, without `hy()`, R gives
 `"not a hydroloom object"`.
-
-## Changes
-
-- 2026-10-25, suite 0.1.0: first description, recording hydroloom 1.3.0 behavior. Gap
-  with SPEC A-16 and A-2, which give "one of the four pattern names": R also returns
-  `"hy"` and `"not a hydroloom object"`; A-9 keeps R's values. Python returns `"hy"` for
-  a frame that matches no pattern and never `"not a hydroloom object"`, since it
-  computes the pattern from columns after the `as_hy` alignment rather than reading a
-  class. No ROADMAP §4 change alters the value: I-2 changes identifier types, not the
-  column set or `id` repetition, and the A-10 condition class applies to the
-  representation errors whose text quotes this value, not to this function.
-- 2026-10-26, suite 0.1.0: hydrology review round. Definition says what "dendritic"
-  and the optional `upmain`/`downmain` mean for the value, glosses a repeated `id` as a
-  divergence, and states that the value does not tell flowlines from catchments; the
-  divergence attribute pair and the 3DHP and NHDPlusHR cases are added; the
-  `name_alias_ambiguous` row is added (D3-60). Behavior is unchanged.
-- 2026-10-27, suite 0.1.0, M3 close: D3-28's plan edit gives `"hy"` in SPEC A-2 and the
-  A-16 table, which closes the gap the 2026-10-25 line records for that value; the sixth
-  R value stays R-only. D3-07 (ROADMAP §4 identifier-ingest row, I-2): a non-whole
-  floating-point identifier raises `identifier_not_whole` in `as_hy`, and so in
-  `representation` (Remedies). D3-130: Python raises `RepresentationError` on a table with
-  no `id` column, where R's `hy()` warns and gives `"hy"` (Preconditions, Postconditions,
-  Edge cases, Remedies). D3-146: Remedies texts aligned with `remedies.json`. H-08: the
-  NHDPlusV2 PlusFlow table is cited.
-- 2026-10-28, suite 0.1.0, M3 close unit 2: H-01, H-02 applied. Remedies says the R
-  warning and raise come from `hy()` in `prepare`, not from `hy_network_type`, and the
-  `identifier_not_whole` row covers R `hy()` too; the `identifier_mixed_type` fix reads
-  "before the call". Behavior is unchanged.
-- 2026-10-28, suite 0.1.0, M3 close run 2 sweep: the I-2 clause of the ROADMAP §4
-  identifier-ingest row has landed in R `hy()`: an infinite identifier raises
-  `identifier_not_finite` (I2-3, key drafted under D3-180), in `prepare` in R and in
-  `representation` in Python (Remedies row added); `hy_network_type` itself is unchanged.
-  Cases `hy_network_type_new_hope_shuffled` (D-7) and `hy_network_type_no_id` (H-03) are
-  named where the description states their rule. Remedies drops its dated wording
-  (D3-159, D3-172). H-05: under D3-147, R's `no_id_column` becomes an error in M6, with
-  the ROADMAP §4 row "Error text from the per-function `remedies` table" (A-10); R's
-  `hy()` then raises on a table with no `id`, as Python does, case
-  `hy_network_type_no_id` becomes an error case, and the Postconditions exclusion of
-  tables on which `hy()` warns `no_id_column` falls away.
-- 2026-11-03, suite 0.1.0, M5 run 2 unit 2, REVIEW_11022026 item 3 (SP-03, SP-04; P-1):
-  Preconditions are the section corrected. Python's `representation` aligns names and
-  types `id`, as Algorithm step 1 reads, and validates no edge: a repeated (`id`, `toid`)
-  pair, a non-whole, infinite, or mixed-type `toid`, `fromnode`, or `tonode`, the
-  `upmain`/`downmain` invariants, and a flag not coded 0/1 do not raise or warn here.
-  Remedies lists the name-alignment rows `column_name_duplicate` and `column_name_empty`,
-  narrows the identifier rows to `id`, and states which `as_hy` conditions are not
-  checked. Postconditions qualify `representation(as_hy(network))` by what `as_hy`
-  accepts; Edge cases add the non-whole node value. REVIEW_11022026 item 4 (SP-07,
-  SP-S3; B-1): a missing `id` value raises `id_missing` (Preconditions, Edge cases,
-  Remedies; key agent-drafted for the M6 read).
-- 2026-11-03, suite 0.1.0, M5 run 2 unit 2 fix round: S-01, the Definition sentence and
-  the R-equals-Python Postcondition hold when `id` has no missing value. S-02, the
-  Preconditions list of unvalidated edge values reads "non-whole, infinite, or of mixed
-  type", as the 2026-11-03 line above now does. S-06, the `identifier_not_whole` and
-  `identifier_not_finite` Remedies rows scope the column per language. H-02, the
-  `id_missing` fix leads with giving each row its identifier and says that dropping rows
-  removes their area from accumulated values (Remedies, mirroring the `remedies.json`
-  draft).
-- 2026-11-05, suite 0.1.0, M6a run 1 unit 2, ROADMAP §4 S-6 row and §4 `id_missing` row
-  (RULES B-1, D3-191, D3-57, D3-209): R's `hy()` raises `id_toid_pair_repeated` and
-  `id_missing`, so the duplicated-row and missing-`id` Edge cases say R has no value, and
-  the Remedies row and note name the R raise. Case `hy_network_type_duplicated_edge`,
-  whose `prepare: hy` neither harness can run, is dropped and its layer deleted (BACKLOG
-  M6 row); the raise is `hy_duplicated_edge_pair_repeated` under `hy`. No binding change.
-- 2026-11-09, suite 0.1.0, M6c run 3 unit 4 (D3-146; RULES P-2): Remedies aligned to
-  `remedies.json` after the M6c run 3 read; no binding change.
