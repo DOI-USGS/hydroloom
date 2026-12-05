@@ -9,7 +9,8 @@ Each subcommand replaces an agent dispatch or a whole-file read:
   bins and prints the VERDICT line (``.kiro/context/findings-format.md``).
 - ``record ...``: writes one Log entry file and commits nothing
   (``.kiro/context/orchestrator.md``, Recording).
-- ``spec <anchor>...``: prints the SPEC or RULES text of each anchor.
+- ``spec <anchor>...``: prints the SPEC or RULES text of each anchor; ``spec rules``
+  prints the heading and first paragraph of every RULES principle.
 - ``remedy <key>...``: prints the ``remedies.json`` entry of each key.
 - ``exemplar [kernel]``: prints the exemplar definitions named in
   ``.kiro/context/pattern-files.md`` from the current tree.
@@ -379,6 +380,12 @@ def spec(anchors: list[str]) -> int:
     )
     status = 0
     for anchor in anchors:
+        if anchor == "rules":
+            for i, line in enumerate(rules_lines):
+                if line.startswith("### "):
+                    spirit = next(text for text in rules_lines[i + 1 :] if text.strip())
+                    print(f"{line}\n\n{spirit}\n")
+            continue
         hit = [
             line
             for line in spec_lines

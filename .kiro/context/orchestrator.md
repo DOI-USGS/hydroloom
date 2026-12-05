@@ -5,6 +5,12 @@ the package are in `dev/plan/SPEC.md`; the maintainer's principles for what SPEC
 description leave open are in `dev/plan/RULES.md`. The orchestrator coordinates and keeps
 the record; it writes no code, description, or finding itself.
 
+RULES.md is read by index, then by id, not whole. At the start of a run, `pixi run spec
+rules` prints each principle's heading and its spirit. Before deciding a case under a
+principle, read that principle in full with `pixi run spec <id>`. Before writing a bin 3
+item, read in full every principle whose spirit touches the case, so a case RULES already
+decides is not elevated.
+
 ## Deciding
 
 The maintainer is not available during a run. Do not stop to ask. Every call an agent
