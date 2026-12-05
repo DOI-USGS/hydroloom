@@ -24,16 +24,31 @@ note("conformance and vocabulary tests green",
   if (nrow(bad)) paste(unique(bad$file), collapse = ", ") else
     sprintf("%d tests, %d skipped", nrow(res), sum(res$skipped)))
 
-# 2. No disposition cell left empty in the milestone's Log.
+# 2. No disposition cell left empty in the milestone's Log: the `## Log`
+#    section of M<n>.md, and from M6d on the per-unit entry files under
+#    M<n>/log/ that `pixi run record` writes (the .findings.md copies beside
+#    them hold no disposition column).
 record <- file.path("dev", "milestones", paste0(milestone, ".md"))
-if (file.exists(record)) {
-  lines <- readLines(record, warn = FALSE)
-  log_start <- grep("^## Log", lines)
-  body <- if (length(log_start)) lines[log_start[1]:length(lines)] else character()
-  empty <- grep("\\|\\s*—\\s*\\|\\s*$", body)
+entries <- list.files(file.path("dev", "milestones", milestone, "log"),
+  pattern = "\\.md$", full.names = TRUE)
+entries <- entries[!grepl("\\.findings\\.md$", entries)]
+if (file.exists(record) || length(entries)) {
+  empty <- character()
+  if (file.exists(record)) {
+    lines <- readLines(record, warn = FALSE)
+    log_start <- grep("^## Log", lines)
+    if (length(log_start)) {
+      at <- grep("\\|\\s*—\\s*\\|\\s*$", lines[log_start[1]:length(lines)])
+      if (length(at)) empty <- c(empty, paste0(basename(record), ":", log_start[1] - 1 + at))
+    }
+  }
+  for (f in entries) {
+    at <- grep("\\|\\s*—\\s*\\|\\s*$", readLines(f, warn = FALSE, encoding = "UTF-8"))
+    empty <- c(empty, if (length(at)) paste0(basename(f), ":", at))
+  }
   note("no empty disposition cell in the Log", length(empty) == 0,
-    if (length(empty)) sprintf("%d cells at lines %s", length(empty),
-      paste(log_start[1] - 1 + head(empty, 10), collapse = " ")) else "")
+    if (length(empty)) sprintf("%d cells at %s", length(empty),
+      paste(head(empty, 10), collapse = " ")) else "")
 } else {
   note("milestone record exists", FALSE, record)
 }

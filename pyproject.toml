@@ -182,6 +182,15 @@ install = "pixi reinstall hydroloom"
 lint = "ruff check . && ruff format --check . && lint-imports --no-cache && mypy src/hydroloom"
 format = "ruff format ."
 test = { cmd = "pytest", depends-on = ["install"] }
+# pytest with the output an agent reads: counts and one line per failure.
+test-summary = { cmd = "pytest -q --tb=line -rf --no-header --disable-warnings", depends-on = ["install"] }
+# Mechanical workflow steps and targeted reads (dev/hl.py explains each).
+gate = "python dev/hl.py gate"
+merge-findings = "python dev/hl.py merge"
+record = "python dev/hl.py record"
+spec = "python dev/hl.py spec"
+remedy = "python dev/hl.py remedy"
+exemplar = "python dev/hl.py exemplar"
 # Regenerates the Python-generated expectation layers (SPEC S-7); narrow it
 # with pytest arguments, e.g. `pixi run write-expected -k add_divergence`.
 write-expected = { cmd = "pytest tests/python/test_conformance.py", env = { HYDROLOOM_WRITE_EXPECTED = "1" }, depends-on = ["install"] }
@@ -252,6 +261,11 @@ r-base = "4.4.*"
 [tool.pixi.feature.r.tasks.validate]
 # dev/validate.R explains why the tests run in a callr child.
 cmd = "Rscript dev/validate.R"
+default-environment = "r"
+
+[tool.pixi.feature.r.tasks.r-test]
+# devtools::test() printing counts and failures only; an argument is the filter.
+cmd = "Rscript dev/r_test.R"
 default-environment = "r"
 
 [tool.pixi.feature.r.tasks.docstrings]

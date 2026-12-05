@@ -14,6 +14,8 @@ dev/*
 !dev/milestones/
 !dev/done_check.R
 !dev/check_manifest.py
+!dev/hl.py
+!dev/r_test.R
 !dev/FIXTURE_ARCHITECTURE.md
 vignettes/*.html
 docs/
