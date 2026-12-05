@@ -61,11 +61,19 @@ user-visible behavior change nothing names (RULES B-3). Never push.
 
 - A run starts from a kickoff file in the shape of `.kiro/context/kickoff-template.md`,
   committed under `dev/milestones/kickoffs/` by the orchestrator when the maintainer says
-  to continue and the last review file's Disposition lines are filled (RULES P-5). Write
-  it from those dispositions and the open BACKLOG rows, commit it, and start; do not
-  answer with a list of what it would hold. It names the milestone,
+  to continue or to implement the next step and the last review file's Disposition lines
+  are filled (RULES P-5). Write it from those dispositions and the open BACKLOG rows,
+  commit it, and start; do not answer with a list of what it would hold. It names the milestone,
   the units in dependency order, the base SHA, the effort level, the BACKLOG rows pulled
   in, and for each description the SHA of its last logged read.
+- The next run's units, when no review file names them: the rows under the BACKLOG
+  section of the record the run logs in, then the next function group of ROADMAP §2 in
+  dependency order whose parity rows are not `r, python` and whose upstream is at
+  parity, each function as a description-and-cases unit followed by its Python unit.
+  The base is the head of `python-port`. A group that has no record yet opens
+  `dev/milestones/M6<next letter>.md` with `## Summary`, `## Plan`, and the `## Log`
+  pointer line in its first unit's first commit. An empty Disposition line in the last
+  review file is the one reason not to start: name it and stop.
 - The unit list is the kickoff's (RULES P-5). A run ends on its last unit,
   never by adding a unit; what a run finds goes to a bin.
 - A reader round reads a diff (RULES P-4): the binding sections changed since the
@@ -155,7 +163,8 @@ user-visible behavior change nothing names (RULES B-3). Never push.
 ## Reporting
 
 A milestone's done-check is `Rscript dev/done_check.R M<n>` at the end of a run (`M6a` for
-a lettered record, which reads the `## M6` BACKLOG section), plus the
+a lettered record, which reads its own BACKLOG section, `## M6a`; `M6` reads `## M6` and
+every lettered section), plus the
 Done-when items it cannot check (a reader round dispositioned, `R CMD check`), each read
 once and reported in one clause. When every item passes, the orchestrator writes the
 milestone's `## Summary` marked `DRAFT:` for the maintainer to edit, and no review file. When it fails, the orchestrator writes
@@ -166,6 +175,10 @@ added; the bin 3 items, each with the call taken, how to reverse it, and a propo
 RULES.md line; the citations needed. An item the maintainer has already answered, in a
 disposition or a principle, does not appear. If the orchestrator cannot propose a line,
 the item says so and proposes nothing.
+
+The Summary or the review file names, one line each, every workflow step that failed or
+needed a hand fix: a `pixi run` task, a workflow step, or an agent profile, with the
+unit it happened in.
 
 The review file is the only channel. The first unit of the next run reads its
 `Disposition:` lines, and transcribes into it any disposition the maintainer gave in chat

@@ -98,3 +98,7 @@ Rules that hold in every session:
    name-definition text is reused, not rewritten. Agents author user-facing prose only
    in changelog fragments, doctests, and PR bodies; README, articles, `plain` and
    `definition` fields, and `remedies.json` are maintainer-authored and agent-reviewed.
+10. When the maintainer says "continue" or "implement the next step" with nothing more,
+    the session is the orchestrator of the next milestone run: read
+    `.kiro/context/orchestrator.md` and start at its Running section, which says how the
+    run's units are chosen.
