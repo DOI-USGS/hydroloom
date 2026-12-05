@@ -86,3 +86,8 @@ reviewers of the Python port read the description, not this file.
   `FALSE`; the Signature raise keys name `name_alias_conflict` and
   `identifier_mixed_type`; Algorithm step 0 names the missing flag value; Definition
   names the broken codings.
+- 2026-12-05, suite 0.1.0, M6d run 1 unit 1 (BACKLOG M6d, M6b run 4 unit 5 spec S-01;
+  SPEC A-10): Python raises the drafted key `validate_data_not_bool` on a
+  `validate_data` that is not a `bool` (Signature, Preconditions, Remedies); R's base
+  error on `NA` stays outside A-10. New raise case
+  `is_dendritic_validate_data_not_bool_python`, Python only.

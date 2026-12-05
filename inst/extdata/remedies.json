@@ -1437,6 +1437,20 @@
       ],
       "python_class": "HydroloomError"
     },
+    "validate_data_not_bool": {
+      "kind": "error",
+      "message": "validate_data must be True or False, and is_dendritic() received {value}. Read by its truth value, a string such as \"no\" or a nan would turn on the repeated-id and shared-fromnode checks, and None or 0 would turn them off. Pass validate_data=True to run those checks or validate_data=False to test the divergence column only, then call again.",
+      "placeholders": {
+        "value": "the value passed as validate_data, as repr() shows it"
+      },
+      "condition": "validate_data is not a bool. is_dendritic() would otherwise read it by its truth value, so the string \"no\" and nan would run the repeated-id and shared-fromnode checks, and None and 0 would skip them.",
+      "rows": "none",
+      "fix": "Pass validate_data=True or validate_data=False, then call again.",
+      "raised_by": ["is_dendritic"],
+      "languages": ["python"],
+      "r_text": [],
+      "python_class": "HydroloomError"
+    },
     "unnamed_name_mapping": {
       "kind": "error",
       "message": "input must be named. Give each hydroloom name the input column it applies to, as hydroloom_names(c(comid = \"id\")).",

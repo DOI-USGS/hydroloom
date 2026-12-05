@@ -416,3 +416,17 @@ cases:
     generator: [r]
     raises: error
     raises_key: flag_value_not_binary
+
+  # Python only: validate_data must be a bool; the string "no" would read as
+  # true, so validate_data_not_bool raises (BACKLOG M6d, M6b run 4 unit 5
+  # S-01, SPEC A-10). R's base error on NA stays outside A-10.
+  - id: is_dendritic_validate_data_not_bool_python
+    function: is_dendritic
+    fixture: is_dendritic_chain.gpkg
+    args: {validate_data: "no"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: validate_data_not_bool

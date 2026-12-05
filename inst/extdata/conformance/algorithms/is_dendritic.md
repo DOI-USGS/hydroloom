@@ -22,7 +22,8 @@ Python `bool`. The expectation is the S-7 scalar layer: one row, one column name
 `value`, compared `exact`. A case on a fixture that trips a Preconditions condition
 raises with its key (`id_toid_pair_repeated`, `id_missing`, `no_id_column`,
 `identifier_not_whole`, `identifier_not_finite`, `flag_value_not_binary`, and, from
-alignment, `name_alias_conflict`; Python also `identifier_mixed_type`) and stores no
+alignment, `name_alias_conflict`; Python also `identifier_mixed_type` and
+`validate_data_not_bool`) and stores no
 layer. Every other case stores a layer.
 
 Roxygen gives the argument and return prose: "Checks whether the network contains any
@@ -66,7 +67,10 @@ by their hydroloom names: `divergence`, `toid`, `id`, `fromnode`, and `tonode`.
 
 `validate_data` must be a single `TRUE` or `FALSE`. R stops with the base error
 "missing value where TRUE/FALSE needed" on `NA`, and only when the divergence test has
-not already returned; Python requires `bool`. Neither is a hydroloom condition.
+not already returned; that error is not a hydroloom condition and stays outside A-10.
+Python requires `bool` and raises `validate_data_not_bool` on any other value, such as
+`None`, `0`, `"no"`, or `nan`, which it would otherwise read by its truth value (SPEC
+A-10, BACKLOG M6d).
 
 ## Definition
 
@@ -225,9 +229,13 @@ O(n) time: one pass over `divergence`, one hash pass over `id`, and one over the
 
 ## Remedies
 
-none
+| condition | `remedies.json` key |
+| --- | --- |
+| Python: `validate_data` not a `bool` | `validate_data_not_bool` |
 
-The function raises and warns on nothing of its own. In R, the stops are `hy()`'s keys,
+`validate_data_not_bool` is Python only and was drafted in M6d run 1 unit 1 (BACKLOG
+M6d, SPEC A-10) for the M6 read (RULES P-4). Beyond it the function raises and warns on
+nothing of its own. In R, the stops are `hy()`'s keys,
 `identifier_not_whole`, `identifier_not_finite`, `id_missing`, `flag_value_not_binary`,
 and `id_toid_pair_repeated`, raised through `hy()`'s ingest helpers, and
 `no_id_column`, which `hy()` warns on and `is_dendritic()` raises as a representation
