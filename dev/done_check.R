@@ -54,21 +54,30 @@ if (file.exists(record) || length(entries)) {
 }
 
 # 3. No BACKLOG row under the milestone being closed. A lettered record
-#    (M6a.md, one per function group) reads the unlettered section (## M6).
+#    (M6a.md, one per function group) reads its own section (## M6d) if
+#    present; the unlettered section (## M6) holds rows that block the end of
+#    the milestone as a whole, read when M6 itself closes, with every lettered
+#    section under it.
 backlog <- readLines(file.path("dev", "plan", "BACKLOG.md"), warn = FALSE)
 heads <- grep("^## ", backlog)
-section <- sub("[a-z]$", "", milestone)
-this <- which(backlog[heads] == paste("##", section))
-if (length(this)) {
-  from <- heads[this] + 1
-  to <- if (this < length(heads)) heads[this + 1] - 1 else length(backlog)
-  rows <- backlog[from:to]
-  rows <- rows[grepl("^\\|", rows) & !grepl("^\\| Item \\||^\\| ---", rows) &
-    !grepl("^\\| none \\|", rows)]
-  note(sprintf("no BACKLOG row under %s", section), length(rows) == 0,
-    if (length(rows)) sprintf("%d rows", length(rows)) else "")
-} else {
-  note(sprintf("no BACKLOG row under %s", section), TRUE, "no section")
+sections <- milestone
+if (!grepl("[a-z]$", milestone)) {
+  lettered <- grep(sprintf("^## %s[a-z]$", milestone), backlog[heads], value = TRUE)
+  sections <- c(milestone, sub("^## ", "", lettered))
+}
+for (section in sections) {
+  this <- which(backlog[heads] == paste("##", section))
+  if (length(this)) {
+    from <- heads[this] + 1
+    to <- if (this < length(heads)) heads[this + 1] - 1 else length(backlog)
+    rows <- backlog[from:to]
+    rows <- rows[grepl("^\\|", rows) & !grepl("^\\| Item \\||^\\| ---", rows) &
+      !grepl("^\\| none \\|", rows)]
+    note(sprintf("no BACKLOG row under %s", section), length(rows) == 0,
+      if (length(rows)) sprintf("%d rows", length(rows)) else "")
+  } else {
+    note(sprintf("no BACKLOG row under %s", section), TRUE, "no section")
+  }
 }
 
 for (r in results) {
