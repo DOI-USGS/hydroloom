@@ -14,7 +14,7 @@ name, goes to exactly one of three bins:
 1. **Fix in scope.** A disposition, a ROADMAP §4 row, a SPEC anchor, or a RULES.md
    principle decides it, and the change lands in a unit the kickoff names. Apply it.
    Record it as one citation where the call lands: the commit message, the Log entry, or
-   the description's Changes line. No review item. A fix that changes no behavior is in
+   the description's `changes/<function>.md` line. No review item. A fix that changes no behavior is in
    scope whatever function it touches: a comment, a fixture-index entry, a plan or
    roxygen sentence that is wrong, a description sentence outside the binding sections,
    an R body edit under which every conformance case still passes and no expectation
@@ -73,14 +73,38 @@ user-visible behavior change nothing names (RULES B-3). Never push.
   `record` like a `verify` row, and the orchestrator lists it in the brief of the next
   unit that edits the function, where it is applied or answered in the response
   column. A `verify` row never opens a fix round.
-- `hl-style-reviewer` runs on a function's first Python unit. A follow-up Python unit,
-  one that changes a rule or a stop in an existing port, gets `hl-spec-reviewer` alone;
-  its lint gate stands in for the idiom read.
+- The reviewer follows the diff, not the unit's name:
+  - a function's first Python unit: `hl-style-reviewer` and `hl-spec-reviewer`;
+  - a follow-up Python unit, one that changes a rule or a stop in an existing port: no
+    reviewer when `pixi run lint` and `pixi run test` pass and the implementer's
+    "Description silent on" is empty; `hl-spec-reviewer` alone when the list is not
+    empty or the description names a kernel;
+  - a diff with no Python (R stops and bodies, `remedies.json`, manifest cases,
+    descriptions, plan files): `hl-diff-reviewer`, with the unit's text from the kickoff;
+  - a description's binding sections: `hl-hydro-reviewer` as RULES P-4 says, and
+    `hl-diff-reviewer` only for the R and case parts of the same unit;
+  - a record, `plan:`, housekeeping, or mechanical sync commit (a rename carried through
+    files, text copied from an accepted disposition): no reviewer; `pixi run validate`
+    and the test tasks are its gate.
+- Readiness is `pixi run gate <function>`, run by the implementer as its first command;
+  no agent is dispatched for it.
+- Model and effort follow the work, not the run. Opus at high effort: writing or
+  changing a description, an R behavior change, and `hl-hydro-reviewer`. Sonnet at
+  medium effort: `hl-implementer`, the reviewers, and a builder applying text a
+  disposition already gives, carrying a rename, aligning tables, or writing records.
+  The kickoff's "Who does what" names the model and effort of each builder.
 - A sub-agent reads the files its brief names and the parts of the suite that belong
   to its function: `manifest/<function>.yaml`, the fixtures the description names, and
   the Log entries of its unit. It does not open `manifest.yaml`'s full case list,
   `fixtures/index.yaml`, or a milestone record whole; the brief carries the lines it
-  needs.
+  needs. It reads SPEC and RULES by anchor with `pixi run spec <anchor> ...`, a catalog
+  key with `pixi run remedy <key> ...`, and the exemplar with `pixi run exemplar`, never
+  `SPEC.md`, `remedies.json`, `network.py`, or `_hy.py` whole. A description's
+  `algorithms/changes/<function>.md` is read only by the description-side session that
+  adds a line to it.
+- Test and check output is read through the filtered tasks only: `pixi run
+  test-summary` and `pixi run r-test [filter]`, which print counts and failures. No
+  agent writes a full test log to a file and reads it back, and no brief points at one.
 - Expectation layers a Python generator writes under `inst/extdata/conformance/expected/`
   are staged and committed by the unit's description-side builder, never by
   `hl-implementer`, whose profile cannot `git add inst/`. The kickoff's "Who does what"
@@ -95,21 +119,30 @@ user-visible behavior change nothing names (RULES B-3). Never push.
 
 - Plan edits only through a `plan:` commit, in the run that needs them (RULES P-2).
 - Every commit carries `--trailer "Assisted-by: <agent> (<model-id>)"`.
-- Log entries are appended by `hl-aggregator` in mode `record`, run before the unit's
-  last commit so the entry is in the unit's commit set, not a commit after it. A
-  description-review entry records the SHA the reader read. The disposition column is
-  filled by mapping (RULES P-2): an applied finding `accept`, a reported row `accept`, a
-  cell a Decisions row (M3 and earlier) settles `see D<n>-nn`, a BACKLOG row `backlog M<n>`,
-  a cell a principle settles its id (`B-2`, `P-3`), a `verify` row `record`. `—` stays only on a cell the review file carries, and
+- A Log entry is one file, `dev/milestones/<M>/log/run<n>-unit<k>.md`, written by
+  `pixi run record` (through `hl-aggregator` in mode `record`, or by the orchestrator's
+  builder) before the unit's last commit, so the entry is in the unit's commit set. The
+  script copies the merged findings beside it as `run<n>-unit<k>.findings.md`, which is
+  committed and is where the `verify` rows and the description-silent notes live; the
+  entry's table holds the `blocker` and `should` rows only, with `verify` as a count. A
+  description-review entry passes `--read <sha>`. No agent opens the milestone file to
+  append an entry. The disposition column is filled by mapping (RULES P-2): an applied
+  finding `accept`, a reported row `accept`, and by `--tie`: a cell a Decisions row (M3
+  and earlier) settles `see D<n>-nn`, a BACKLOG row `backlog M<n>`, a cell a principle
+  settles its id (`B-2`, `P-3`). `—` stays only on a cell the review file carries, and
   the review item names the cell.
 - The ledger `.kiro/workflow-output/<run>/state.md` holds one line per unit: status,
   commit SHA, decision ids. On restart, read it and `git log --oneline -20` first.
 - The record is one `dev/milestones/M6<letter>.md` per function group (ROADMAP M6
-  Record). A group's record opens with its first kickoff, holding `## Summary`,
-  `## Plan` and `## Log`; the earlier group's record is not read again except for a
-  cell a review file names. The attributes group through `add_return_divergence` is
-  `M6b.md`; `add_pfafstetter`, `accumulate_downstream` and `navigate_hydro_network`
-  are `M6c.md`.
+  Record), holding `## Summary` and `## Plan`, with its Log entries under
+  `dev/milestones/M6<letter>/log/` from M6d on; `## Log` in the file holds one line
+  pointing there. The earlier group's record is not read again except for a cell a
+  review file names. The attributes group through `add_return_divergence` is `M6b.md`;
+  `add_pfafstetter`, `accumulate_downstream` and `navigate_hydro_network` are `M6c.md`,
+  whose Logs stay in the file.
+- A builder's probe scripts and scratch files go under
+  `.kiro/workflow-output/<run>/<unit>/scratch/` and are never read back whole by
+  another agent; a builder's notes file (`builder.md`) is at most a screen.
 - Sub-agent output goes under `.kiro/workflow-output/<run>/<unit>/`; a final message is at
   most 15 lines; test and check output reaches the orchestrator through filters only.
 

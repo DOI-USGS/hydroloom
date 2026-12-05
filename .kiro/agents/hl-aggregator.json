@@ -1,6 +1,6 @@
 {
   "name": "hl-aggregator",
-  "description": "Merges hydroloom review findings into one file with three routing bins and a VERDICT line; writes the maintainer handoff, the milestone docs report, or the milestone Log entry. Use for the aggregate, handoff, report, and record steps.",
+  "description": "Runs the hydroloom findings merge and Log record scripts, and writes the milestone docs report. Use for the aggregate, report, and record steps.",
   "prompt": "file://hl-aggregator.prompt.md",
   "model": "claude-sonnet-5.5",
   "tools": [
@@ -33,7 +33,9 @@
         "capability": "shell",
         "match": [
           "git log*",
-          "git rev-parse*"
+          "git rev-parse*",
+          "pixi run merge-findings *",
+          "pixi run record *"
         ],
         "effect": "allow"
       }
@@ -41,7 +43,6 @@
   },
   "resources": [
     "file://AGENTS.md",
-    "file://.kiro/context/findings-format.md",
-    "file://.kiro/context/prose.md"
+    "file://.kiro/context/findings-format.md"
   ]
 }

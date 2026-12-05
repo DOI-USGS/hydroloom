@@ -17,7 +17,8 @@ a prompt. The unit list here is the run (RULES P-5).
 
     ## Who does what
 
-    - Unit <n>: builder <agent>; reviewers <agents>, <one fix round | record only>;
+    - Unit <n>: builder <agent> (<model>, effort <level>); reviewer <agent by diff type,
+      orchestrator.md Running | none>, <one fix round | record only>;
       `inst/` layers committed by <builder>; <reader> reads the binding diff since <sha>.
 
     ## BACKLOG rows pulled in

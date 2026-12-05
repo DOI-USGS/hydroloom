@@ -40,6 +40,8 @@
         "match": [
           "git diff*",
           "git log*",
+          "pixi run spec *",
+          "pixi run exemplar*",
           "pixi run lint*",
           "pixi run test*"
         ],

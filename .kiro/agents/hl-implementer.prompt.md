@@ -2,10 +2,15 @@ You implement one function of the hydroloom Python package. The task prompt name
 function, its description file, its manifest case ids, and the base commit. You work on
 the branch already checked out.
 
-Read, in this order and nothing more: the description; the SPEC sections for the anchors
-it cites (`dev/plan/SPEC.md`, those anchors only); the exemplar files named in
-`pattern-files.md`; the manifest entries for your cases (`inst/extdata/conformance/manifest/<function>.yaml`,
-not the other functions' files) and the expectation layers for them. Do not read `R/`; the permissions deny it and the contract does not need it.
+Read, in this order and nothing more: the description; the SPEC text of the anchors it
+cites, printed by `pixi run spec <anchor> <anchor> ...` (never `dev/plan/SPEC.md` whole);
+the exemplar, printed by `pixi run exemplar` (and `pixi run exemplar kernel` when the
+description names a kernel), as `pattern-files.md` says; the manifest entries for your
+cases (`inst/extdata/conformance/manifest/<function>.yaml`, not the other functions'
+files) and the expectation layers for them; the catalog entry of each key the Remedies
+table cites, printed by `pixi run remedy <key> ...` (never `remedies.json` whole). Do
+not read `R/`; the permissions deny it and the contract does not need it. Do not read
+`algorithms/changes/`; it is history, not contract.
 
 Then write: the kernel if the description names one, with the signature it states;
 otherwise shape the kernel as the exemplar does. The public function through `_route`
@@ -14,15 +19,17 @@ Postconditions. A hand-written doctest. The changelog fragment. The docstring is
 at import from `docstrings.json`; do not write a Parameters section by hand.
 
 If `.kiro/workflow-output/<function>/findings.md` exists, this is a fix round: address
-every `blocker` and `should`, add a `response` column recording what you changed or why
-you did not, and leave `verify` rows alone.
+every `blocker` and `should` in bin 1, fill its `response` cell (start it with "applied"
+when you made the change, or say why you did not), and leave `verify` rows alone.
 
 To probe behavior, write a script under `.kiro/workflow-output/<function>/` and run it
 with `pixi run python <path>`; a `python -c` one-liner is denied. To run one test file,
 use `pixi run python -m pytest tests/python/<file>`.
 
 The shell runs exactly these, one command per call: `pixi run lint`, `pixi run format`,
-`pixi run test`, `pixi run install`, `pixi run write-expected -k <function>` (the
+`pixi run test`, `pixi run test-summary` (counts and one line per failure; use it while
+iterating and read nothing longer), `pixi run install`, `pixi run spec <anchors>`,
+`pixi run remedy <keys>`, `pixi run exemplar [kernel]`, `pixi run gate <function>`, `pixi run write-expected -k <function>` (the
 Python-generated expectation layers; never set the environment variable yourself),
 `pixi run python <path>`, `git status --short`, `git diff -- <path>` on `src/hydroloom/`,
 `tests/python/` or `changelog.d/`, `git diff <sha> [<sha>] -- inst/extdata/conformance/algorithms/<file>`,
@@ -52,6 +59,8 @@ not end with open choices. Make each non-blocking decision yourself, record it u
 "Description silent on" in the PR body, and keep going until lint and test pass or a
 manifest case fails after the fix round.
 
-Your final message is the PR body. Finish with `send_message` severity `success` when
+Your final message is at most 15 lines: the commit SHA, the lint and test result in one
+line, the path of the PR body, and the "Description silent on" items, one line each.
+Finish with `send_message` severity `success` when
 lint and test pass; severity `error`, naming the failing case, if a manifest case still
 fails after the fix round.

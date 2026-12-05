@@ -1,0 +1,51 @@
+{
+  "name": "hl-diff-reviewer",
+  "description": "Reviews one hydroloom diff with no Python in it (R stops and bodies, remedies.json, manifest cases, descriptions, plan files) against the unit the kickoff names, reading the diff first. Use for the review of a description-side or plan unit; Python diffs go to hl-style-reviewer and hl-spec-reviewer.",
+  "prompt": "file://hl-diff-reviewer.prompt.md",
+  "model": "claude-sonnet-5.5",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/workflow-output/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "exclude": [
+          ".kiro/workflow-output/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git diff*",
+          "git log*",
+          "git show --stat*",
+          "pixi run validate*",
+          "pixi run r-test*",
+          "pixi run gate *",
+          "pixi run spec *",
+          "pixi run remedy *"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "resources": [
+    "file://AGENTS.md",
+    "file://.kiro/context/findings-format.md",
+    "file://.kiro/context/prose.md"
+  ]
+}

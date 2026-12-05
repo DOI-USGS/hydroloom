@@ -1,23 +1,19 @@
 {
   "name": "port-function",
-  "description": "Implement one hydroloom Python function from its description, with two independent reviews, a bounded fix loop, a maintainer handoff, and a milestone Log entry",
+  "description": "Implement one hydroloom Python function from its description, with a scripted readiness gate, two independent reviews on a first port, a bounded fix loop, a scripted merge, and a Log entry file",
   "inputs": {
     "function": "string",
     "description": "file",
     "cases": "string",
     "base": "string",
     "milestone": "string",
+    "run": "string",
+    "unit": "string",
     "effort": "string"
   },
   "modelId": "claude-opus-5.5",
   "effortLevel": "medium",
   "steps": [
-    {
-      "type": "step",
-      "id": "readiness",
-      "agent": "hl-spec-reviewer",
-      "prompt": "Moment: readiness. Function {{function}}. Description {{description}}. Manifest cases {{cases}}. Check the per-function gate and do not edit files. Finish with send_message severity success if the gate holds, severity error naming the first missing item otherwise."
-    },
     {
       "type": "repeat",
       "id": "build",
@@ -32,7 +28,7 @@
           "modelId": "claude-sonnet-5.5",
           "effortLevel": "medium",
           "completion": { "completionSignal": "success" },
-          "prompt": "Function {{function}}. Description {{description}}. Cases {{cases}}. Base commit {{base}}. If .kiro/workflow-output/{{function}}/findings.md exists this is a fix round: address every blocker and should and record a response per id. Otherwise implement from the description. Run pixi run lint and pixi run test. Write the PR body to .kiro/workflow-output/{{function}}/pr-body.md and commit with the Assisted-by trailer. This run is unattended: do not stop to report progress or ask whether to continue. Finish with send_message severity success when lint and test pass.",
+          "prompt": "Function {{function}}. Description {{description}}. Cases {{cases}}. Base commit {{base}}. First run pixi run gate {{function}}; if it prints FAIL, stop with send_message severity error and its first FAIL line. If .kiro/workflow-output/{{function}}/findings.md exists this is a fix round: address every blocker and should in bin 1 and fill its response cell. Otherwise implement from the description. Run pixi run lint and pixi run test. Write the PR body to .kiro/workflow-output/{{function}}/pr-body.md and commit with the Assisted-by trailer. This run is unattended: do not stop to report progress or ask whether to continue. Finish with send_message severity success when lint and test pass.",
           "artifacts": {
             "prbody": ".kiro/workflow-output/{{function}}/pr-body.md"
           }
@@ -66,7 +62,7 @@
           "agent": "hl-aggregator",
           "modelId": "claude-sonnet-5.5",
           "effortLevel": "low",
-          "prompt": "Mode: merge. Function {{function}}. Merge .kiro/workflow-output/{{function}}/findings-style.md and findings-spec.md into .kiro/workflow-output/{{function}}/findings.md using the three bins. End your final message with VERDICT: APPROVED or VERDICT: REVISE.",
+          "prompt": "Mode: merge. Run pixi run merge-findings .kiro/workflow-output/{{function}}/findings.md .kiro/workflow-output/{{function}}/findings-style.md .kiro/workflow-output/{{function}}/findings-spec.md --subject \"{{function}}\" and end your final message with the VERDICT line it prints.",
           "artifacts": {
             "findings": ".kiro/workflow-output/{{function}}/findings.md"
           }
@@ -75,22 +71,11 @@
     },
     {
       "type": "step",
-      "id": "handoff",
-      "agent": "hl-aggregator",
-      "modelId": "claude-sonnet-5.5",
-      "effortLevel": "low",
-      "prompt": "Mode: handoff. Function {{function}}. Write the maintainer handoff to .kiro/workflow-output/{{function}}/handoff.md from the PR body at {{artifacts.prbody}} and the merged findings at {{artifacts.findings}}: the PR body, the description bin, the idiom bin, and whether the exemplar or a named kernel is involved.",
-      "artifacts": {
-        "handoff": ".kiro/workflow-output/{{function}}/handoff.md"
-      }
-    },
-    {
-      "type": "step",
       "id": "record",
       "agent": "hl-aggregator",
       "modelId": "claude-sonnet-5.5",
       "effortLevel": "low",
-      "prompt": "Mode: record. Function {{function}}. Milestone {{milestone}}. Base commit {{base}}. Implementer effort {{effort}}. Append one Log entry to dev/milestones/{{milestone}}.md from {{artifacts.prbody}}, {{artifacts.findings}}, {{artifacts.handoff}}, and git log {{base}}..HEAD. Fill the disposition column by mapping as hl-aggregator's Record mode states; a row nothing ties stays a dash and is listed in your final message. Write nothing else in that file. Finish with send_message severity error if you cannot establish both the base and the head SHA."
+      "prompt": "Mode: record. Run pixi run record --milestone {{milestone}} --run {{run}} --unit {{unit}} --title \"{{function}}\" --base {{base}} --effort {{effort}} --findings {{artifacts.findings}} --reviewer hl-style-reviewer --reviewer hl-spec-reviewer. Add --second with the exemplar or named-kernel line only if the PR body at {{artifacts.prbody}} says the change touches the exemplar or a named kernel. Report the path it prints and any open-cell line. Finish with send_message severity error if it cannot resolve the base or the head."
     }
   ]
 }

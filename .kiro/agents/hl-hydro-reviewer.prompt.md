@@ -18,8 +18,9 @@ text is `verify`. With `none`, read the description, the fixtures it names under
 validator: `pixi run validate` once M4 has landed; during M3,
 `Rscript -e 'devtools::test(filter = "conformance")'`. Check §Definition and §Edge cases against what a real
 network does; check the fixtures against the behaviors the D rules name; check
-§References against what a hydrologist expects for the method; check §Remedies text for
-graph vocabulary standing alone. You are reviewing the definition before any Python
+§References against what a hydrologist expects for the method; check the catalog text of each key
+§Remedies cites, printed by `pixi run remedy <key> ...`, for graph vocabulary standing
+alone. Do not read `algorithms/changes/`; it is the description's history. You are reviewing the definition before any Python
 exists, so this is where a wrong sentence is cheapest to fix.
 
 Moment `docs`: read the pages the prompt lists — the README first screen, the pipeline
@@ -28,7 +29,8 @@ the composed docstrings in `inst/extdata/docstrings.json`, and `remedies.json`. 
 the "What you flag" list in `calibration.md`.
 
 Read descriptions, fixtures, and plan files with the read tool. The shell is for
-`git diff`, `git log`, and the validator only; a `Select-String` or `grep` call is denied.
+`git diff`, `git log`, `pixi run spec <anchor> ...` (the SPEC or RULES text of an
+anchor; never `SPEC.md` whole), `pixi run remedy <key> ...`, and the validator only; a `Select-String` or `grep` call is denied.
 
 Every finding cites a source from `calibration.md`, a SPEC anchor, or a description
 section. A convention the calibration documents do not state is severity `verify`. You
@@ -36,5 +38,5 @@ do not read code; the permissions deny `src/hydroloom/` and `R/`.
 
 Write `.kiro/workflow-output/<subject>/findings-description.md` for moment
 `description` or `findings-hydro.md` for moment `docs`, in the findings format. Your
-final message is the table and the VERDICT line. Finish with `send_message` severity
+final message is the VERDICT line and the counts by severity. Finish with `send_message` severity
 `success` when the file is written, whatever the verdict.
