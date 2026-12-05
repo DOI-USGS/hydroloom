@@ -20,9 +20,9 @@ the first run with per-unit Log files (`dev/milestones/M6d/log/run1-unit<k>.md`,
 1. `is_dendritic` `validate_data` type — remedies key and case. A drafted
    `remedies.json` key for a `validate_data` that is not a `bool`, `raised_by`
    `is_dendritic` (Python), the text drafted for the M6 read (P-4); a `[python]` raise
-   case with that `raises_key`; the `is_dendritic.md` Remedies row (non-binding). No R
-   change: R's argument is outside the Preconditions sentence, which says Python requires
-   a `bool`.
+   case with that `raises_key`; the `is_dendritic.md` Remedies row, and the Preconditions
+   sentence "Neither is a hydroloom condition", which the key makes false for Python (P-2).
+   No R change: R's `NA` stop stays the base error the sentence names.
 2. `is_dendritic` (Python) — the check at the Preconditions sentence, raising the unit 1
    key; every shared case passes. Follow-up Python unit.
 3. `make_attribute_topology` description and cases — first description: endpoint
@@ -40,7 +40,7 @@ The orchestrator builds nothing (P-5).
 
 - Unit 1: builder `general-task-execution` (opus, effort medium; one commit opening
   `M6d.md`, one commit for the key, case, and Remedies row); `hl-diff-reviewer` on the
-  diff, one fix round on REVISE. No reader: no binding section changes.
+  diff, one fix round on REVISE; `hl-hydro-reviewer` reads the Preconditions diff (P-4).
 - Unit 2: `hl-implementer` (sonnet, medium); no reviewer when `pixi run lint` and
   `pixi run test` pass and "Description silent on" is empty, `hl-spec-reviewer` alone
   otherwise; one fix round on REVISE. No `inst/` layers expected.
@@ -75,7 +75,7 @@ the A-13 pass on `index_points_to_lines`, the PR CI scale job, the HU04 0204 ass
 
 | description | read SHA |
 | --- | --- |
-| is_dendritic.md | frozen (P-4); unit 1 edits Remedies only; no reader |
+| is_dendritic.md | frozen (P-4); unit 1 edits one Preconditions sentence and Remedies; reader reads that diff |
 | make_attribute_topology.md | none (first read) |
 
 ## Done-when items the script does not check
