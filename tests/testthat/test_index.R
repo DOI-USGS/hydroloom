@@ -61,7 +61,7 @@ if (requireNamespace("hydrogeofetch", quietly = TRUE) &&
   sample_flines <- sf::st_cast(sample_flines, "LINESTRING", warn = FALSE)
 }
 
-test_that("point indexing to nearest existing node works as expected", {
+test_that("point indexing projects each point onto the nearest flowline", {
 
   if (!requireNamespace("hydrogeofetch", quietly = TRUE)) skip("Missing hydrogeofetch")
   skip_on_cran()
@@ -73,57 +73,64 @@ test_that("point indexing to nearest existing node works as expected", {
 
   point <- sf::st_sfc(sf::st_point(c(-76.86876, 39.49345)), crs = 4269)
 
-  expect_equal(index_points_to_lines(flines_in, point),
+  # geographic input warns and reads degrees for this release (SPEC G-4)
+  expect_warning(index_points_to_lines(flines_in, point),
+    "geographic coordinate reference system")
+
+  expect_equal(suppressWarnings(index_points_to_lines(flines_in, point)),
     data.frame(point_id = 1,
       COMID = 11688298,
-      id_measure = 34.6,
+      id_measure = 22.675,
       REACHCODE = "02060003000579",
-      REACHCODE_measure = 34.6,
-      offset = 0.000348), tolerance = 0.01)
+      REACHCODE_measure = 22.675,
+      offset = 1.30668e-05), tolerance = 0.001)
 
-  expect_equal(index_points_to_lines(flines_in, point)$REACHCODE,
+  expect_equal(suppressWarnings(index_points_to_lines(flines_in, point))$REACHCODE,
     index_points_to_lines(sf::st_transform(flines_in, 5070),
       sf::st_transform(point, 5070))$REACHCODE)
 
+  # offset in meters, the projection of the point onto the flowline
+  # (SPEC G-2, G-6)
   expect_equal(index_points_to_lines(sf::st_transform(flines_in, 5070),
     sf::st_transform(point, 5070)),
   data.frame(point_id = 1,
     COMID = 11688298,
-    id_measure = 33.8,
+    id_measure = 22.2695,
     REACHCODE = "02060003000579",
-    REACHCODE_measure = 33.8,
-    offset = 30.27), tolerance = 0.01)
+    REACHCODE_measure = 22.2695,
+    offset = 1.4265), tolerance = 0.001)
 
-  expect_equal(nrow(index_points_to_lines(flines_in, point, search_radius = sr,
-    max_matches = 5)),
+  expect_equal(nrow(suppressWarnings(index_points_to_lines(flines_in, point, search_radius = sr,
+    max_matches = 5))),
   5)
 
-  suppressMessages(
-    expect_equal(index_points_to_lines(flines_in, point, search_radius = sr,
-      precision = 30),
-    data.frame(point_id = 1,
-      COMID = 11688298,
-      id_measure = 25.9,
-      REACHCODE = "02060003000579",
-      REACHCODE_measure = 25.9,
-      offset = 0.0000959), tolerance = 0.001))
-
-  expect_equal(index_points_to_lines(dplyr::select(flines_in, -REACHCODE),
-    point),
+  # precision does not change offset or id_measure (SPEC G-8)
+  expect_equal(suppressWarnings(index_points_to_lines(flines_in, point, search_radius = sr,
+    precision = 30)),
   data.frame(point_id = 1,
     COMID = 11688298,
-    id_measure = 34.56,
-    offset = 0.00034), tolerance = 0.001)
+    id_measure = 22.675,
+    REACHCODE = "02060003000579",
+    REACHCODE_measure = 22.675,
+    offset = 1.30668e-05), tolerance = 0.001)
+
+  expect_equal(suppressWarnings(index_points_to_lines(dplyr::select(flines_in, -REACHCODE),
+    point)),
+  data.frame(point_id = 1,
+    COMID = 11688298,
+    id_measure = 22.675,
+    offset = 1.30668e-05), tolerance = 0.001)
 
   point_w <- sf::st_sfc(sf::st_point(c(-76.86934, 39.49328)), crs = 4326)
 
-  expect_warning(index_points_to_lines(flines_in, point_w,
-    search_radius = sr),
-  "crs of lines and points don't match. attempting st_transform of lines")
+  w <- capture_warnings(index_points_to_lines(flines_in, point_w,
+    search_radius = sr))
+
+  expect_true(any(grepl("the flowlines are transformed to the points' coordinate", w)))
 
   names(flines_in)[1] <- "broken"
-  expect_error(index_points_to_lines(flines_in, point, search_radius = sr),
-    "index_points_to_lines requires id hydroloom attributes.")
+  expect_error(suppressWarnings(index_points_to_lines(flines_in, point, search_radius = sr)),
+    "No column was recognized as id")
 })
 
 test_that("point indexing works without measures", {
@@ -140,12 +147,12 @@ test_that("point indexing works without measures", {
 
   point <- sf::st_sfc(sf::st_point(c(-76.86876, 39.49345)), crs = 4269)
 
-  expect_equal(index_points_to_lines(flines_in, point),
+  expect_equal(suppressWarnings(index_points_to_lines(flines_in, point)),
     data.frame(point_id = 1,
       COMID = 11688298,
-      id_measure = 34.56,
+      id_measure = 22.675,
       REACHCODE = "02060003000579",
-      offset = 0.000348), tolerance = 0.01)
+      offset = 1.30668e-05), tolerance = 0.001)
 })
 
 test_that("point indexing to for multiple points works", {
@@ -161,61 +168,56 @@ test_that("point indexing to for multiple points works", {
     sf::st_point(c(-76.91711, 39.40884)),
     sf::st_point(c(-76.88081, 39.36354))), crs = 4269)
 
-  expect_equal(index_points_to_lines(flines_in, point, search_radius = sr),
-    data.frame(point_id = c(1, 2, 3),
-      COMID = c(11688298, 11688808, 11688980),
-      id_measure = c(0, 53.58737, 75.37795),
-      REACHCODE = c("02060003000579",
-        "02060003000519",
-        "02060003000253"),
-      REACHCODE_measure = c(0, 53.58737, 75.37795),
-      offset = c(0.00006026811,
-        0.00056414104,
-        0.00031029699)), tolerance = 1e-2)
+  # geographic input reads search_radius in degrees for this release (G-4)
+  index <- function(...) suppressWarnings(index_points_to_lines(...))
 
-  expect_equal(index_points_to_lines(flines_in, point, search_radius = sr,
-    precision = 5),
-  data.frame(point_id = c(1, 2, 3),
+  expected <- data.frame(point_id = c(1, 2, 3),
     COMID = c(11688298, 11688808, 11688980),
-    id_measure = c(2.1599, 50.52674, 77.40798),
+    id_measure = c(2.0442, 50.833, 77.2922),
     REACHCODE = c("02060003000579",
       "02060003000519",
       "02060003000253"),
-    REACHCODE_measure = c(2.1599, 50.52674, 77.40798),
-    offset = c(0.0000602681,
-      0.0002523808,
-      0.0001566810)), tolerance = 1e-2)
+    REACHCODE_measure = c(2.0442, 50.833, 77.2922),
+    offset = c(6.80296e-06,
+      2.459846e-04,
+      1.558380e-04))
 
-  matches <- index_points_to_lines(flines_in, point, search_radius = sr, max_matches = 10)
+  expect_equal(index(flines_in, point, search_radius = sr), expected, tolerance = 1e-3)
+
+  # precision adds candidates only; the measures are those without it (G-8)
+  expect_equal(index(flines_in, point, search_radius = sr, precision = 5),
+    expected, tolerance = 1e-3)
+
+  matches <- index(flines_in, point, search_radius = sr, max_matches = 10)
   expect_true("point_id" %in% names(matches))
 
-  matches2 <- index_points_to_lines(flines_in, point, search_radius = sr,
+  matches2 <- index(flines_in, point, search_radius = sr,
     precision = 50, max_matches = 10)
 
   expect_equal(nrow(matches), nrow(matches2))
 
   expect_true(all(matches2$REACHCODE %in% matches$REACHCODE))
 
-  expect_equal(index_points_to_lines(flines_in, point,
+  expect_equal(index(flines_in, point,
     search_radius = units::set_units(0.2, "degrees"),
     ids = c(11689926, 11690110, 11688990))$COMID,
   c(11689926L, 11690110L, 11688990L))
 
   # check that a large search radius still works
-  expect_equal(suppressWarnings(index_points_to_lines(flines_in, point,
+  expect_equal(index(flines_in, point,
     search_radius = units::set_units(5, "degrees"),
-    ids = c(11689926, 11690110, 11688990))$COMID),
+    ids = c(11689926, 11690110, 11688990))$COMID,
   c(11689926L, 11690110L, 11688990L))
 
-  expect_error(index_points_to_lines(flines_in, point,
+  expect_error(index(flines_in, point,
     search_radius = units::set_units(0.2, "degrees"),
     ids = c(11689926, 11690110, 11688992)),
-  "not all ids are in the id field of x")
+  "These ids are not flowline ids in the network: 11688992")
 
-  expect_error(index_points_to_lines(flines_in, point,
+  expect_error(index(flines_in, point,
     search_radius = units::set_units(0.2, "degrees"),
     ids = c(11689926, 11690110)),
-  "ids input must be 1:1 with points")
+  "ids must hold one flowline id per point")
 
 })
 
@@ -226,12 +228,13 @@ test_that("multipart indexing", {
   lines <- sf::read_sf(list.files(pattern = "*flowline_index_reprex.gpkg",
     recursive = TRUE, full.names = TRUE), "reaches")
 
+  # a bare search_radius is meters (SPEC G-2); a multipart flowline warns
+  # (G-10)
   warn <- capture_warnings(index <- index_points_to_lines(lines, points,
     search_radius = 500))
 
-  expect_true(all(c("Attempting to combine multipart lines into single part lines. Check results!!",
-    "search_radius units not set, trying units of points CRS.")
-  %in% warn))
+  expect_length(warn, 1)
+  expect_match(warn, "These flowlines have more than one part")
 
   expect_true(all(index$COMID == 51664))
 
@@ -283,10 +286,10 @@ test_that("disambiguate", {
     totda = c(23.6, 7.3, 427.9),
     nameid = c("Patapsco", "", "Falls Run River"))
 
-  indexes <- index_points_to_lines(sample_flines,
+  indexes <- suppressWarnings(index_points_to_lines(sample_flines,
     hydro_location,
     search_radius = units::set_units(0.2, "degrees"),
-    max_matches = 10)
+    max_matches = 10))
 
   result <- disambiguate_indexes(indexes,
     dplyr::select(sample_flines, COMID, TotDASqKM),
@@ -365,6 +368,7 @@ test_that("aggregate_ids constrains placement to the named mainstem", {
 
   d <- sf::read_sf(sample_new_hope_3dhp)
   d <- suppressWarnings(sf::st_cast(d, "LINESTRING"))
+  d <- sf::st_transform(d, 5070)
 
   ne <- "https://geoconnex.us/ref/mainstems/2408627"
   nh <- "https://geoconnex.us/ref/mainstems/2408056"
@@ -406,18 +410,58 @@ test_that("aggregate_ids input errors", {
 
   point <- sf::st_sfc(sf::st_point(c(-76.86876, 39.49345)), crs = 4269)
 
-  expect_error(index_points_to_lines(flines_in, point,
-    ids = 11688298, aggregate_ids = "02060003000579"),
-  "aggregate_ids and ids are exclusive")
+  expect_error(suppressWarnings(index_points_to_lines(flines_in, point,
+    ids = 11688298, aggregate_ids = "02060003000579")),
+  "ids and aggregate_ids cannot both be given")
 
   points <- sf::st_sfc(list(sf::st_point(c(-76.86934, 39.49328)),
     sf::st_point(c(-76.91711, 39.40884))), crs = 4269)
 
-  expect_error(index_points_to_lines(flines_in, points,
-    aggregate_ids = "02060003000579"),
-  "aggregate_ids input must be 1:1 with points")
+  expect_error(suppressWarnings(index_points_to_lines(flines_in, points,
+    aggregate_ids = "02060003000579")),
+  "aggregate_ids must hold one aggregate_id per point")
 
-  expect_error(index_points_to_lines(flines_in, points,
-    aggregate_ids = c("02060003000579", NA)),
-  "aggregate_ids must not contain NA")
+  expect_error(suppressWarnings(index_points_to_lines(flines_in, points,
+    aggregate_ids = c("02060003000579", NA))),
+  "aggregate_ids holds missing values, at points 2")
+})
+
+test_that("project_point_to_line kernel", {
+
+  # pair 1: a two-segment line, the point projects onto the second segment;
+  # pair 2: a point equidistant from two segments takes the first; pair 3: a
+  # zero-length line has fraction NaN (SPEC G-6, K-6)
+  k <- project_point_to_line(
+    rbind(c(15, 5), c(5, 5), c(3, 4)),
+    rbind(c(0, 0), c(10, 0), c(20, 0),
+      c(0, 0), c(10, 0), c(10, 10), c(0, 10),
+      c(0, 0), c(0, 0)),
+    c(0, 3, 7, 9))
+
+  expect_equal(k$distance, c(5, 5, 5))
+  expect_equal(k$fraction[1:2], c(0.75, 5 / 30))
+  expect_true(is.nan(k$fraction[3]))
+
+  empty <- project_point_to_line(matrix(numeric(), ncol = 2),
+    matrix(numeric(), ncol = 2), 0)
+  expect_identical(empty, list(distance = double(), fraction = double()))
+})
+
+test_that("state plane indexes equal the EPSG:5070 indexes (SPEC G-4)", {
+  skip_if_no_conformance()
+
+  fx <- function(n) sf::read_sf(file.path(conformance_dir(), "fixtures", paste0(n, ".gpkg")))
+
+  albers <- index_points_to_lines(fx("new_hope"), fx("index_points_to_lines_new_hope_points"))
+  feet <- index_points_to_lines(fx("new_hope_state_plane"),
+    fx("index_points_to_lines_new_hope_points_state_plane"))
+
+  expect_identical(feet$COMID, albers$COMID)
+
+  # offsets in meters within 1 m; measures within 2 m along each flowline,
+  # since the two projections scale distances differently by direction
+  expect_true(all(abs(feet$offset - albers$offset) < 1))
+
+  len_m <- fx("new_hope")$LENGTHKM[match(albers$COMID, fx("new_hope")$COMID)] * 1000
+  expect_true(all(abs(feet$id_measure - albers$id_measure) * len_m / 100 < 2))
 })

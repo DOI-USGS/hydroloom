@@ -84,8 +84,8 @@ The nearest flowline to a point is not always the "right" one hydrologically.
 For example, a point near a confluence is near two rivers but can only measure
 one of them, and a point along a lake shore may be near a flowline that
 represents flow through the lake. This article works through those cases with
-the streamgages of an NHDPlusV2 sample dataset from `hydrogeofetch`: indexing to
-vertices and at higher precision, resolving ambiguity among nearby flowlines,
+the streamgages of an NHDPlusV2 sample dataset from `hydrogeofetch`: indexing
+with and without added vertices, resolving ambiguity among nearby flowlines,
 locating an index on its flowline, indexing to waterbodies, and measuring
 network distance between two indexes. This article is website-only and does
 not run on CRAN.
@@ -112,10 +112,11 @@ nrow(flowlines)
 nrow(gages)
 ```
 
-`search_radius` is in the units of the points' projection, so both layers are
-projected to Albers (meters) first. The search is a nearest neighbor search
-against flowline vertices; see the [nn2 function from the RANN
-package](https://cran.r-project.org/package=RANN) for how it works.
+`search_radius` is in meters, and the points' coordinates must be too, so both
+layers are projected to Albers (meters) first. A flowline is a candidate for a
+point when one of its vertices is within `search_radius`, and the point is
+placed at the nearest point along the nearest candidate: its projection onto
+the flowline.
 
 ```{r index}
 flowlines_5070 <- sf::st_transform(flowlines, 5070)
@@ -154,15 +155,18 @@ compare <- function(indexes, gages) {
 compare(indexes, gages)
 ```
 
-Of the 31 gages, 26 land on the same flowline, and the reachcode measures of
-those on the same reachcode differ by up to about 20 (percent of the reachcode
-length).
+Of the 31 gages, 28 land on the same flowline, and the reachcode measures of
+those on the same reachcode differ by less than 0.1 (percent of the reachcode
+length). The other three are not indexed, as the next section shows.
 
 # Higher precision
 
-Snapping to vertices limits a measure to the positions of the flowline
-vertices. `precision` densifies the flowlines near each point to the given
-spacing in meters (with `sf::st_segmentize()`) before the search.
+A candidate is found from flowline vertices, and a flowline with long straight
+segments can have no vertex within `search_radius` of a point that lies on it.
+`precision` adds vertices no more than the given spacing in meters apart
+before the search, so such a flowline is still found. It does not change the
+measure or the offset, which come from the projection onto the flowline's own
+geometry.
 
 ```{r precision}
 indexes <- index_points_to_lines(flowlines_5070, gages_5070,
@@ -171,10 +175,9 @@ indexes <- index_points_to_lines(flowlines_5070, gages_5070,
 compare(indexes, gages)
 ```
 
-All 31 gages now land on the gage layer's flowline, and the measure differences
-fall within 1. The flowline match improves along with the measure: with
-vertices alone, the nearest vertex can belong to a neighboring flowline,
-especially where two flowlines share an endpoint.
+All 31 gages now land on the gage layer's flowline, with the same measure
+differences. The three gages missing above lie on flowlines with no vertex
+within 200 m of them.
 
 The gage geometry in the NHDPlusV2 gage layer has already been placed on the
 flowlines, so this comparison shows that the index recovers NHDPlusV2's own
@@ -344,8 +347,8 @@ legend("topleft", bty = "n", cex = 0.8,
   col = c("black", "blue"), pch = c(1, 16))
 ```
 
-`offset` in the index is the distance from each point to its hydro location,
-in the units of the points' projection (meters here).
+`offset` in the index is the distance in meters from each point to its hydro
+location.
 
 ```{r offset}
 round(quantile(constrained$offset))

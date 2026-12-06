@@ -100,12 +100,16 @@ rename_indexed <- function(x, matched) {
 #' @inheritParams hy
 #' @param points sf or sfc of type POINT in analysis projection. NOTE: x will
 #' be projected to the projection of the points layer.
-#' @param search_radius units distance for the nearest neighbor search
-#' to extend in analysis projection. If missing or NULL, and points are in a lon
-#' lat projection, a default of 0.01 degree is used, otherwise 200 m is used.
-#' Conversion to the linear unit used by the provided crs of points is attempted.
-#' See RANN nn2 documentation for more details.
-#' @param precision numeric the resolution of measure precision in the output in meters.
+#' @param search_radius distance in meters within which flowlines are
+#' searched for each point. If missing or NULL, 200 m is used. In R, a units
+#' value is converted to meters. In R, if points are in a lon lat projection,
+#' for this release search_radius is read in degrees with a default of 0.01
+#' degree, with a warning; a later release will stop.
+#' @param precision numeric spacing in meters. If given, vertices no more
+#' than `precision` apart are added to the flowlines for the search, so a
+#' flowline whose vertices are all farther than `search_radius` from a point
+#' can still be found. It does not change `offset` or `id_measure`. A warning
+#' is given when `precision` is greater than `search_radius`.
 #' @param max_matches numeric the maximum number of matches to return if multiple are
 #' found in search_radius
 #' @param ids vector of ids corresponding to flowline ids from `x` of the same length
@@ -121,9 +125,12 @@ rename_indexed <- function(x, matched) {
 #' the receiving river. Exclusive with `ids`.
 #'
 #' @returns data.frame with up to six columns, point_id, id, id_measure,
-#' aggregate_id, aggregate_id_measure, and offset. point_id is the row or list
-#' element in the point input. id_measure is the interpolative measure along the
-#' matched flowline (0 at the outlet, 100 at the inlet) and is always returned.
+#' aggregate_id, aggregate_id_measure, and offset. point_id is the position of
+#' the point in `points`, counting from 1. id_measure is the interpolative
+#' measure along the matched flowline (0 at the outlet, 100 at the inlet) and
+#' is always returned. offset is the distance from the point to the matched
+#' flowline. Rows are in point order and, for one point, nearest flowline
+#' first; a point with no flowline within `search_radius` has no row.
 #' If an aggregate_id (e.g. mainstem or reachcode) is not included in x,
 #' it will not be included in the output. If from and to measures are not included
 #' for each id in x, aggregate measures will not be included in the output.
@@ -133,18 +140,19 @@ rename_indexed <- function(x, matched) {
 #' Required attributes: `id` and sf linestring geometry
 #'
 #' Note 1: Inputs are cast into LINESTRINGS. Because of this, the measure output
-#' of inputs that are true multipart lines may be in error.
+#' of inputs that are true multipart lines may be in error. A warning names
+#' the flowlines with more than one part.
 #'
-#' Note 2: This algorithm finds the nearest node in the input flowlines to
-#' identify which flowline the point should belong to. As a second pass,
-#' it can calculate the measure to greater precision than the nearest flowline
-#' geometry node.
+#' Note 2: A flowline is a candidate for a point when one of its vertices is
+#' within `search_radius` of the point. The point is placed at the nearest
+#' point along each candidate flowline. Candidates are ranked by that
+#' distance rounded to the meter, then by identifier compared as text.
 #'
-#' Note 3: Offset is returned in units consistent with the projection of
-#' the input points.
+#' Note 3: Offset is returned in meters. In R, if points are in a lon lat
+#' projection, offset is in degrees for this release.
 #'
-#' Note 4: See `dfMaxLength` input to sf::st_segmentize() for details of
-#' handling of precision parameter.
+#' Note 4: To add vertices for `precision`, each segment of a flowline is split
+#' into equal parts no longer than `precision`.
 #'
 #' Note 5: "from" is downstream -- 0 is the outlet "to" is upstream -- 100 is the inlet
 #'
@@ -152,6 +160,9 @@ rename_indexed <- function(x, matched) {
 #' aggregate feature. From and to aggregate id measures must be included for each
 #' flowline in order to have aggregate id measures (reachcode or mainstem
 #' measures) in the output.
+#'
+#' Note 7: A point indexed to a flowline of zero length is given id_measure 0,
+#' with a warning.
 #'
 #' @section Measures:
 #' `id_measure` is an interpolative measure along a single flowline: a percent
@@ -239,218 +250,461 @@ index_points_to_lines.hy <- function(x, points,
                                      ids = NULL,
                                      aggregate_ids = NULL) {
 
-  check_names(x, c(id), "index_points_to_lines")
+  if (!id %in% names(x)) {
+    hy_representation_error("No column was recognized as id, the identifier of each ",
+      "catchment or flowline. Rename the identifier column to id, or register its ",
+      "name as an alias of id with hydroloom_names(), and call again.", call. = FALSE)
+  }
+
+  check_index_lines(x)
+
+  points <- check_index_points(points)
+
+  check_index_arguments(search_radius, precision, max_matches)
+
+  check_index_ids(x, points, ids, aggregate_ids)
+
+  meters <- index_crs_meters(x, points)
+
+  if (st_crs(x) != st_crs(points)) {
+    warning("The flowlines are in ", crs_name(x), " and the points in ",
+      crs_name(points), ", so the flowlines are transformed to the points' ",
+      "coordinate reference system. Transform the flowlines first, as ",
+      "sf::st_transform(x, sf::st_crs(points)) does, to match them yourself.",
+      call. = FALSE)
+    x <- st_transform(x, st_crs(points))
+  }
+
+  radius <- index_search_radius(search_radius, meters)
+
+  if (!is.na(meters) && !is.null(precision) && !is.na(precision) &&
+    precision > radius * meters) {
+    warning("precision (", precision, " m) is greater than search_radius (",
+      radius * meters, " m), so a flowline within search_radius of a point ",
+      "can be missed where none of its vertices is. Pass a search_radius of ",
+      "at least precision, then call again.", call. = FALSE)
+  }
+
+  point_to_line_index(x, points, radius, precision, meters, max_matches,
+    ids, aggregate_ids)
+
+}
+
+# The candidate search and selection (algorithms/index_points_to_lines.md,
+# Algorithm). radius is in CRS units; meters is the CRS unit in meters, NA
+# on a geographic CRS, where distances are ranked unrounded (G-4 release).
+point_to_line_index <- function(x, points, radius, precision, meters,
+                                max_matches, ids, aggregate_ids) {
+
+  keep <- intersect(c(id, aggregate_id, aggregate_id_from_measure,
+    aggregate_id_to_measure), names(x))
+
+  atts <- st_drop_geometry(x)[, keep, drop = FALSE]
+
+  if (!all(c(aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure) %in% keep)) {
+    atts <- atts[, intersect(c(id, aggregate_id), keep), drop = FALSE]
+  }
+
+  lines <- index_line_coords(x)
+  pxy <- if (length(points)) {
+    unname(st_coordinates(points)[, 1:2, drop = FALSE])
+  } else {
+    matrix(numeric(), ncol = 2)
+  }
+
+  pairs <- candidate_pairs(x, lines, pxy, radius, precision, meters)
+
+  if (!is.null(ids)) {
+    pairs <- pairs[id_text(atts$id[pairs$line]) == id_text(ids)[pairs$point], ]
+    max_matches <- 1
+  }
 
   if (!is.null(aggregate_ids)) {
-    if (!is.null(ids)) stop("aggregate_ids and ids are exclusive")
-
-    if (!aggregate_id %in% names(x))
-      stop("aggregate_ids provided but x has no aggregate_id")
-
-    if (length(aggregate_ids) != length(st_geometry(points)))
-      stop("aggregate_ids input must be 1:1 with points")
-
-    if (anyNA(aggregate_ids)) stop("aggregate_ids must not contain NA")
-
-    point_ids <- seq_along(st_geometry(points))
-
-    present <- unique(aggregate_ids)
-
-    # split x once by aggregate_id, restricted to the values present in
-    # aggregate_ids, rather than filtering all of x once per value
-    groups <- split(x[x$aggregate_id %in% present, ],
-      x$aggregate_id[x$aggregate_id %in% present])
-
-    matched <- lapply(present, function(a) {
-      in_group <- aggregate_ids == a
-
-      group_matched <- index_points_to_lines(
-        groups[[as.character(a)]],
-        st_geometry(points)[in_group],
-        search_radius = search_radius,
-        precision = precision,
-        max_matches = max_matches)
-
-      group_matched$point_id <- point_ids[in_group][group_matched$point_id]
-
-      group_matched
-    })
-
-    matched <- bind_rows(matched)
-
-    return(matched[order(matched$point_id), , drop = FALSE])
+    pairs <- pairs[as.character(atts$aggregate_id[pairs$line]) ==
+      as.character(aggregate_ids)[pairs$point], ]
   }
 
-  in_crs <- st_crs(points)
+  first <- lines$first[pairs$line]
+  count <- lines$count[pairs$line]
 
-  search_radius <- check_search_radius(search_radius, points)
+  proj <- project_point_to_line(
+    pxy[pairs$point, , drop = FALSE],
+    lines$xy[sequence(count, from = first), , drop = FALSE],
+    c(0, cumsum(count)))
 
-  if (!is.na(precision)) {
-    if (requireNamespace("geos", quietly = TRUE)) {
-      point_buffer <- geos::geos_buffer(geos::as_geos_geometry(sf::st_geometry(points)),
-        distance = search_radius)
+  offset <- if (is.na(meters)) proj$distance else proj$distance * meters
+  rank <- if (is.na(meters)) offset else round(offset / index_tie_tol)
 
-      point_buffer <- sf::st_as_sfc(point_buffer)
+  o <- order(pairs$point, rank, id_text(atts$id[pairs$line]), method = "radix")
+
+  pairs <- pairs[o, , drop = FALSE]
+  offset <- offset[o]
+  fraction <- proj$fraction[o]
+
+  within <- sequence(rle(pairs$point)$lengths) <= max_matches
+
+  pairs <- pairs[within, , drop = FALSE]
+  offset <- offset[within]
+  fraction <- fraction[within]
+
+  zero <- is.nan(fraction)
+
+  if (any(zero)) {
+    warning("These flowlines have zero length, so a point indexed to them is ",
+      "given id_measure 0: ", paste(unique(atts$id[pairs$line[zero]]), collapse = ", "),
+      ". Remove or merge the zero-length flowlines before indexing to place ",
+      "the points on the flowlines beside them.", call. = FALSE)
+  }
+
+  measure <- ifelse(zero, 0, 100 - 100 * fraction)
+
+  out <- data.frame(point_id = as.integer(pairs$point))
+  out$id <- atts$id[pairs$line]
+  out$id_measure <- measure
+
+  if (aggregate_id %in% names(atts)) out$aggregate_id <- atts$aggregate_id[pairs$line]
+
+  if (aggregate_id_from_measure %in% names(atts)) {
+    from <- atts$aggregate_id_from_measure[pairs$line]
+    to <- atts$aggregate_id_to_measure[pairs$line]
+    out$aggregate_id_measure <- round(from + (to - from) * (measure / 100), digits = 4)
+  }
+
+  out$offset <- offset
+  rownames(out) <- NULL
+
+  out
+}
+
+# tie_tol, 1 m: the D-10 tie tolerance for point-to-line distances.
+index_tie_tol <- 1
+
+# Identifier as text for byte-order comparison (D-1, I-1): an integer or a
+# whole double as its decimal string.
+id_text <- function(x) {
+
+  if (is.double(x)) return(format(x, scientific = FALSE, trim = TRUE))
+
+  as.character(x)
+}
+
+crs_name <- function(x) {
+
+  crs <- st_crs(x)
+
+  if (is.na(crs)) return("no coordinate reference system")
+
+  crs$input
+}
+
+# Each flowline's coordinates, x and y, in digitized order; the parts of a
+# multipart flowline joined end to end in stored order, with a warning naming
+# them (G-10). first is the 1-based row of each flowline's first vertex.
+index_line_coords <- function(x) {
+
+  g <- st_geometry(x)
+
+  if (inherits(g, "sfc_GEOMETRY")) g <- st_cast(g, "MULTILINESTRING")
+
+  xy <- st_coordinates(g)
+  feature <- xy[, ncol(xy)]
+
+  if ("L2" %in% colnames(xy)) {
+    parts <- tapply(xy[, "L1"], feature, function(p) length(unique(p)))
+    multi <- as.integer(names(parts)[parts > 1])
+
+    if (length(multi)) {
+      warning("These flowlines have more than one part, which are joined end ",
+        "to end in their stored order to measure along them, so a measure on ",
+        "them can be wrong where the parts are not in flow order: ",
+        paste(unique(x$id[multi]), collapse = ", "), ". Cast the flowlines to ",
+        "single-part lines, as sf::st_cast(x, \"LINESTRING\") does, or merge ",
+        "their parts, then call again.", call. = FALSE)
+    }
+  }
+
+  count <- tabulate(feature, nbins = nrow(x))
+
+  list(xy = unname(xy[, c("X", "Y"), drop = FALSE]),
+    feature = feature,
+    count = count,
+    first = cumsum(c(1, count))[seq_len(nrow(x))])
+}
+
+# Point-flowline pairs where a vertex of the flowline, densified to precision
+# (in meters) when given, is within radius of the point (SPEC G-6, G-8). A
+# geographic CRS densifies with sf::st_segmentize() in meters, as 1.3.0 did.
+candidate_pairs <- function(x, lines, pxy, radius, precision, meters) {
+
+  empty <- data.frame(point = integer(), line = integer())
+
+  if (nrow(pxy) == 0) return(empty)
+
+  vxy <- lines$xy
+  vline <- lines$feature
+
+  if (!is.null(precision) && !is.na(precision)) {
+    if (is.na(meters)) {
+      d <- st_coordinates(st_segmentize(st_geometry(x),
+        dfMaxLength = as_units(precision, "m")))
+      vxy <- unname(d[, c("X", "Y"), drop = FALSE])
+      vline <- d[, ncol(d)]
     } else {
-      point_buffer <- st_buffer(points, search_radius)
+      d <- densify_vertices(vxy, vline, precision / meters)
+      vxy <- d$xy
+      vline <- d$line
     }
-
   }
 
-  if (units(search_radius) == units(as_units("degrees"))) {
-    if (st_is_longlat(in_crs) && search_radius > set_units(1, "degree")) {
+  k <- min(nrow(vxy), 64L)
+
+  repeat {
+    nn <- nn2(vxy, pxy, k = k, searchtype = "radius", radius = radius * (1 + 1e-9))
+    if (k == nrow(vxy) || !any(nn$nn.idx[, k] > 0)) break
+    k <- min(nrow(vxy), k * 4L)
+  }
+
+  idx <- nn$nn.idx
+  hit <- idx > 0
+
+  if (!any(hit)) return(empty)
+
+  point <- row(idx)[hit]
+  v <- idx[hit]
+
+  d <- sqrt((vxy[v, 1] - pxy[point, 1])^2 + (vxy[v, 2] - pxy[point, 2])^2)
+  ok <- d <= radius
+
+  pairs <- unique(data.frame(point = point[ok], line = vline[v][ok]))
+
+  pairs[order(pairs$point, pairs$line), , drop = FALSE]
+}
+
+# Vertices added so no segment is longer than step: a segment of length L is
+# split into ceiling(L / step) equal parts (SPEC G-8). Original vertices are
+# kept; only the vertex-to-line map matters to the search.
+densify_vertices <- function(xy, line, step) {
+
+  n <- nrow(xy)
+
+  if (n < 2) return(list(xy = xy, line = line))
+
+  seg <- which(line[-n] == line[-1])
+
+  dx <- xy[seg + 1, 1] - xy[seg, 1]
+  dy <- xy[seg + 1, 2] - xy[seg, 2]
+  parts <- pmax(1, ceiling(sqrt(dx^2 + dy^2) / step))
+
+  add <- parts - 1
+  s <- rep(seq_along(seg), add)
+  j <- sequence(add)
+
+  new <- cbind(xy[seg[s], 1] + dx[s] * j / parts[s],
+    xy[seg[s], 2] + dy[s] * j / parts[s])
+
+  list(xy = rbind(xy, new), line = c(line, line[seg[s]]))
+}
+
+# search_radius in CRS units (SPEC G-2, G-4): meters, default 200, a units
+# value converted to meters. On a geographic CRS (meters NA), for this
+# release, degrees with a default of 0.01, and a units value that is not an
+# angle read as its number, as 1.3.0 read it.
+index_search_radius <- function(search_radius, meters) {
+
+  if (is.na(meters)) {
+    if (is.null(search_radius)) return(0.01)
+
+    if (inherits(search_radius, "units"))
+      search_radius <- tryCatch(set_units(search_radius, "degrees"),
+        error = function(e) search_radius)
+
+    search_radius <- as.numeric(search_radius)
+
+    if (search_radius > 1)
       warning("search radius is large for lat/lon input, are you sure?")
-    }
+
+    return(search_radius)
   }
 
-  # filter x to ids we need
-  if (!is.null(ids)) {
-    if (!all(ids %in% x$id)) stop("ids is not NULL and not all ids are in the id field of x")
+  if (is.null(search_radius)) search_radius <- 200
 
-    if (!length(ids) == length(points)) stop("ids input must be 1:1 with points")
+  if (inherits(search_radius, "units")) search_radius <- set_units(search_radius, "m")
 
-    x <- filter(x, .data$id %in% ids)
+  as.numeric(search_radius) / meters
+}
 
-    max_matches <- 50
+# Meters per CRS unit of the points (SPEC G-4, G-5). A geographic CRS warns
+# (remedies.json key points_crs_geographic_degrees) and returns NA for this
+# release. Neither input with a CRS reads the coordinates as meters, as 1.3.0
+# did; one with and one without stops (index_crs_missing).
+index_crs_meters <- function(x, points) {
+
+  if (is.na(st_crs(points)) != is.na(st_crs(x))) {
+    stop("The points or the flowlines have no coordinate reference system ",
+      "with a unit of length, so search_radius, in meters, cannot be compared ",
+      "with their coordinates. Set the coordinate reference system the ",
+      "coordinates are in on both, as sf::st_set_crs(points, 5070) does, then ",
+      "call again.", call. = FALSE)
   }
 
-  x <- match_crs(x, points,
-    paste("crs of lines and points don't match.",
-      "attempting st_transform of lines"))
+  if (is.na(st_crs(points))) return(1)
 
-  search_radius <- as.numeric(search_radius) # everything in same units now
-
-  if (!is.na(precision)) {
-
-    x <- x[lengths(st_intersects(x, point_buffer, sparse = TRUE)) > 0, ]
-
+  if (isTRUE(st_is_longlat(points))) {
+    warning("The points are in ", crs_name(points), ", a geographic coordinate ",
+      "reference system in degrees, and search_radius is in meters. For this ",
+      "release search_radius and offset are read in degrees, with a default ",
+      "of 0.01 degree; a later release will stop. Project the points first, ",
+      "as sf::st_transform(points, 5070) does for the conterminous United ",
+      "States, then call again.", call. = FALSE)
+    return(NA_real_)
   }
 
-  x <- select(x, any_of(c(id, aggregate_id,
-    aggregate_id_from_measure, aggregate_id_to_measure))) |>
-    mutate(index = seq_len(nrow(x)))
+  meters <- tryCatch(
+    as.numeric(set_units(st_crs(points, parameters = TRUE)$ud_unit, "m")),
+    error = function(e) NULL)
 
-  fline_atts <- st_drop_geometry(x)
+  if (length(meters) != 1 || !is.finite(meters) || meters <= 0) return(1)
 
-  x <- force_linestring(x)
+  meters
+}
 
-  if (nrow(x) != nrow(fline_atts)) {
+# Flowline geometry (SPEC G-10, G-13; remedies.json keys
+# index_lines_geometry_required, index_lines_geometry_invalid).
+check_index_lines <- function(x) {
 
-    x <- summarise(group_by(select(x, "index"),
-      .data$index),
-    do_union = FALSE)
-
-    x <- left_join(x, fline_atts, by = "index")
-
-    multi <- lengths(st_geometry(x)) > 1
-
-    if (any(multi)) {
-      warning(paste0("Attempting to combine multipart lines into single ",
-        "part lines. Check results!!"))
-
-      st_geometry(x)[multi] <- lapply(st_geometry(x)[multi], function(x) {
-        st_linestring(do.call(rbind, x))
-      })
-
-      x <- st_zm(st_cast(x, "LINESTRING", warn = FALSE))
-    }
+  if (!inherits(x, "sf")) {
+    hy_representation_error("index_points_to_lines() measures along each ",
+      "flowline's geometry, and the table has no geometry column. Read the ",
+      "flowlines with their geometry, as sf::read_sf() does, then call again.",
+      call. = FALSE)
   }
 
-  points <- st_coordinates(points)
+  bad <- st_is_empty(x) |
+    !as.character(st_geometry_type(x)) %in% c("LINESTRING", "MULTILINESTRING")
 
-  if (!is.na(precision)) {
+  if (any(bad)) {
+    stop("These flowlines have no line geometry: ",
+      paste(unique(x$id[bad]), collapse = ", "), ". index_points_to_lines() ",
+      "measures along each flowline, so every feature must be a non-empty ",
+      "LINESTRING or MULTILINESTRING. Remove the listed features, or give them ",
+      "their line geometry, then call again.", call. = FALSE)
+  }
 
-    # upstream to downstream order.
-    x <- st_coordinates(x)
+  invisible(NULL)
+}
 
-    # Geometry nodes are in downstream to upstream order.
-    x <- as.data.frame(x) |>
-      st_as_sf(coords = c("X", "Y"),
-        crs = in_crs) |>
-      group_by(.data$L1) |>
-      summarise(do_union = FALSE)
+# Point geometry (SPEC G-10, G-13; remedies.json key points_geometry_invalid),
+# returned as sfc.
+check_index_points <- function(points) {
 
-    x <- x |>
-      mutate(index = seq_len(nrow(x))) |>
-      st_cast("LINESTRING", warn = FALSE) |>
-      st_segmentize(dfMaxLength = as_units(precision, "m"))
+  if (inherits(points, "sf")) points <- st_geometry(points)
 
-    fline_atts <- right_join(fline_atts,
-      select(st_drop_geometry(x),
-        "L1", precision_index = "index"),
-      by = c("index" = "L1"))
-
-    # downstream to upstream order
-    x <- st_coordinates(x)
-
-    matched <- matcher_dt(x, points, search_radius, max_matches = max_matches) |>
-      left_join(select(fline_atts, id, "precision_index"),
-        by = c("L1" = "precision_index"))
-
-    matched <- mutate(matched, nn.dists = ifelse(.data$nn.dists > search_radius,
-      NA, .data$nn.dists))
+  bad <- if (inherits(points, "sfc")) {
+    st_is_empty(points) | as.character(st_geometry_type(points)) != "POINT"
   } else {
+    rep(TRUE, max(1, NROW(points)))
+  }
 
-    x <- st_coordinates(x)
+  if (any(bad)) {
+    stop("These points are not points: ", paste(which(bad), collapse = ", "),
+      ", by position in points. index_points_to_lines() indexes each POINT, so ",
+      "points must be POINT geometry, none empty. Remove the listed features, ",
+      "or give them point geometry, then call again.", call. = FALSE)
+  }
 
-    matched <- matcher_dt(x, points, search_radius, max_matches = max_matches) |>
-      left_join(select(fline_atts, id, "index"),
-        by = c("L1" = "index"))
+  points
+}
 
-    matched <- mutate(matched, nn.dists = ifelse(.data$nn.dists > search_radius,
-      NA, .data$nn.dists))
+# search_radius, precision, max_matches (RULES B-1, B-2; remedies.json keys
+# search_radius_invalid, precision_invalid, max_matches_invalid).
+check_index_arguments <- function(search_radius, precision, max_matches) {
 
+  one_number <- function(v) {
+    length(v) == 1 && is.numeric(unclass(v)) && !is.na(v)
+  }
+
+  if (!is.null(search_radius) && !(one_number(search_radius) && as.numeric(search_radius) > 0)) {
+    stop("search_radius must be one number greater than 0, in meters: ",
+      "index_points_to_lines() looks for flowlines within search_radius of ",
+      "each point. Pass search_radius = 200 or another distance in meters, ",
+      "then call again.", call. = FALSE)
+  }
+
+  no_precision <- is.null(precision) ||
+    (length(precision) == 1 && is.na(precision) && !is.nan(precision))
+
+  if (!no_precision && !(one_number(precision) && precision > 0)) {
+    stop("precision must be one number greater than 0, in meters, or missing ",
+      "for no added vertices: index_points_to_lines() adds vertices no farther ",
+      "apart than precision to the flowlines for the search. Pass precision = ",
+      "10 or another spacing in meters, or leave it out, then call again.",
+      call. = FALSE)
+  }
+
+  if (!(one_number(max_matches) && is.finite(max_matches) && max_matches >= 1 &&
+    max_matches == round(max_matches))) {
+    stop("max_matches must be one whole number of 1 or more: the most ",
+      "flowlines index_points_to_lines() returns for each point. Pass ",
+      "max_matches = 1 for the nearest flowline, then call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
+}
+
+# ids and aggregate_ids (remedies.json keys aggregate_ids_with_ids,
+# aggregate_id_required, aggregate_ids_length, aggregate_ids_missing,
+# index_ids_length, index_ids_unknown).
+check_index_ids <- function(x, points, ids, aggregate_ids) {
+
+  n <- length(points)
+
+  if (!is.null(aggregate_ids)) {
+    if (!is.null(ids)) {
+      stop("ids and aggregate_ids cannot both be given: ids names the one ",
+        "flowline for each point and aggregate_ids the aggregate flowpath. Pass ",
+        "one of them, then call again.", call. = FALSE)
+    }
+
+    if (!aggregate_id %in% names(x)) {
+      stop("aggregate_ids was given but the network has no aggregate_id column, ",
+        "such as a reachcode or mainstem identifier. Add the column, or register ",
+        "its name as an alias of aggregate_id with hydroloom_names(), then call ",
+        "again.", call. = FALSE)
+    }
+
+    if (length(aggregate_ids) != n) {
+      stop("aggregate_ids must hold one aggregate_id per point, in point order: ",
+        length(aggregate_ids), " values for ", n, " points. Pass one value for ",
+        "each point, then call again.", call. = FALSE)
+    }
+
+    if (anyNA(aggregate_ids)) {
+      stop("aggregate_ids holds missing values, at points ",
+        paste(which(is.na(aggregate_ids)), collapse = ", "), ". Each point needs ",
+        "the aggregate_id of the flowlines it can be indexed to. Give each point ",
+        "a value, or index those points without aggregate_ids, then call again.",
+        call. = FALSE)
+    }
   }
 
   if (!is.null(ids)) {
-    ids <- data.frame(point_id = seq_along(ids), check_ids = ids)
+    if (length(ids) != n) {
+      stop("ids must hold one flowline id per point, in point order: ",
+        length(ids), " ids for ", n, " points. Pass one id for each point, then ",
+        "call again.", call. = FALSE)
+    }
 
-    matched <- left_join(matched, ids, by = "point_id") |>
-      filter(.data$id == .data$check_ids) |>
-      select(-all_of("check_ids"))
+    unknown <- unique(ids[is.na(ids) | !id_text(ids) %in% id_text(x$id)])
+
+    if (length(unknown)) {
+      stop("These ids are not flowline ids in the network: ",
+        paste(unknown, collapse = ", "), ". ids names the one flowline each ",
+        "point is indexed to. Pass ids found in the network's id, then call ",
+        "again.", call. = FALSE)
+    }
   }
 
-  x <- x |>
-    add_index() |>
-    filter(.data$L1 %in% matched$L1) |>
-    left_join(select(matched, all_of(c("L1", id))), by = "L1", relationship = "many-to-many") |>
-    left_join(select(fline_atts, -"index"), by = id, relationship = "many-to-many")
-
-  matched <- select(matched, point_id, node = "nn.idx", offset = "nn.dists", id)
-
-  x <- x |>
-    group_by(.data$L1) |>
-    add_len() |>
-    ungroup()
-
-  select_vec <- c("index", id_measure)
-  select_vec2 <- c(point_id, id, id_measure, offset)
-
-  if (all(c(aggregate_id_from_measure, aggregate_id) %in% names(fline_atts))) {
-    x <- x |>
-      mutate(aggregate_id_measure = round(
-        .data$aggregate_id_from_measure +
-          (.data$aggregate_id_to_measure - .data$aggregate_id_from_measure) *
-            (.data$id_measure / 100),
-        digits = 4)) |>
-      distinct()
-
-    select_vec <- c("index", id_measure, aggregate_id, aggregate_id_measure)
-    select_vec2 <- c(point_id, id, id_measure, aggregate_id, aggregate_id_measure, offset)
-
-  } else if (aggregate_id %in% names(x)) {
-
-    select_vec <- c("index", id_measure, aggregate_id)
-    select_vec2 <- c(point_id, id, id_measure, aggregate_id, offset)
-
-  }
-
-  matched <- left_join(matched,
-    distinct(select(x, all_of(select_vec))),
-    by = c("node" = "index")) |>
-    select(all_of(select_vec2))
-
-  matched
+  invisible(NULL)
 }
 
 #' @title Index Points to Waterbodies

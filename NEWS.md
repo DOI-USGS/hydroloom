@@ -434,6 +434,41 @@ Changes to behavior:
   an `id` given to more than one
   feature, where it returned repeated rows. Zero rows return a zero-row
   `id` and `toid`, where it raised an internal error.
+- `index_points_to_lines()` places each point at its projection onto the
+  nearest candidate flowline, in place of the nearest flowline vertex, so
+  `id_measure`, `aggregate_id_measure`, and `offset` are the position and
+  distance of the nearest point along the line. A flowline is a candidate
+  when one of its vertices is within `search_radius`; `precision` adds
+  vertices, each segment split into equal parts no longer than `precision`,
+  for that search only and no longer changes the measures, and a warning is
+  given when `precision` is greater than `search_radius`. Candidates whose
+  distances round to the same meter are ties, taken in identifier order
+  compared as text. In the indexing article, 28 of 31 gages land on their gage-layer
+  flowline without `precision` (26 before) and 31 with it, and the
+  reachcode measures differ from the gage layer's by less than 0.1 (up to
+  20 before).
+- `index_points_to_lines()` takes `search_radius` in meters, a bare number
+  included, and returns `offset` in meters, converting by the projection's
+  exact factor, so points and flowlines in a feet-based state plane zone
+  give the indexes they give in EPSG:5070; it read a bare `search_radius`
+  in the projection's units with a warning and returned `offset` in them.
+  On points in a geographic coordinate reference system it warns and, for
+  this release, reads `search_radius` and returns `offset` in degrees, with
+  the 0.01 degree default, as before; a later release will stop.
+- `index_points_to_lines()` gives a point on a zero-length flowline
+  `id_measure` 0 with a warning, where it returned `NaN`.
+- `index_points_to_lines()` stops, with text from the shared remedies
+  catalog, on a `search_radius`, `precision`, or `max_matches` that is not
+  one number in range (`max_matches = 0` returned no rows); on flowlines
+  with empty geometry or geometry that is not LINESTRING or
+  MULTILINESTRING, and points that are not POINT geometry, where it
+  returned rows; on a table with no geometry, and on points or flowlines
+  with no coordinate reference system when the other has one, where it
+  raised internal errors. The `ids` and `aggregate_ids` stops are reworded,
+  and `ids` no longer stops on an sf points table, whose column count it
+  read as its length, nor misses a named flowline that was not among the
+  50 nearest. Zero points return zero rows, where it raised an internal
+  error. The CRS and multipart-flowline warnings are reworded.
 
 hydroloom 1.3.0
 ==========

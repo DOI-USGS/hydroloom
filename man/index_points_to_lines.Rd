@@ -45,13 +45,17 @@ source names hydroloom knows.}
 \item{points}{sf or sfc of type POINT in analysis projection. NOTE: x will
 be projected to the projection of the points layer.}
 
-\item{search_radius}{units distance for the nearest neighbor search
-to extend in analysis projection. If missing or NULL, and points are in a lon
-lat projection, a default of 0.01 degree is used, otherwise 200 m is used.
-Conversion to the linear unit used by the provided crs of points is attempted.
-See RANN nn2 documentation for more details.}
+\item{search_radius}{distance in meters within which flowlines are
+searched for each point. If missing or NULL, 200 m is used. In R, a units
+value is converted to meters. In R, if points are in a lon lat projection,
+for this release search_radius is read in degrees with a default of 0.01
+degree, with a warning; a later release will stop.}
 
-\item{precision}{numeric the resolution of measure precision in the output in meters.}
+\item{precision}{numeric spacing in meters. If given, vertices no more
+than \code{precision} apart are added to the flowlines for the search, so a
+flowline whose vertices are all farther than \code{search_radius} from a point
+can still be found. It does not change \code{offset} or \code{id_measure}. A warning
+is given when \code{precision} is greater than \code{search_radius}.}
 
 \item{max_matches}{numeric the maximum number of matches to return if multiple are
 found in search_radius}
@@ -70,9 +74,12 @@ the receiving river. Exclusive with \code{ids}.}
 }
 \value{
 data.frame with up to six columns, point_id, id, id_measure,
-aggregate_id, aggregate_id_measure, and offset. point_id is the row or list
-element in the point input. id_measure is the interpolative measure along the
-matched flowline (0 at the outlet, 100 at the inlet) and is always returned.
+aggregate_id, aggregate_id_measure, and offset. point_id is the position of
+the point in \code{points}, counting from 1. id_measure is the interpolative
+measure along the matched flowline (0 at the outlet, 100 at the inlet) and
+is always returned. offset is the distance from the point to the matched
+flowline. Rows are in point order and, for one point, nearest flowline
+first; a point with no flowline within \code{search_radius} has no row.
 If an aggregate_id (e.g. mainstem or reachcode) is not included in x,
 it will not be included in the output. If from and to measures are not included
 for each id in x, aggregate measures will not be included in the output.
@@ -85,18 +92,19 @@ given an sf point geometry column, return id, aggregate_id
 Required attributes: \code{id} and sf linestring geometry
 
 Note 1: Inputs are cast into LINESTRINGS. Because of this, the measure output
-of inputs that are true multipart lines may be in error.
+of inputs that are true multipart lines may be in error. A warning names
+the flowlines with more than one part.
 
-Note 2: This algorithm finds the nearest node in the input flowlines to
-identify which flowline the point should belong to. As a second pass,
-it can calculate the measure to greater precision than the nearest flowline
-geometry node.
+Note 2: A flowline is a candidate for a point when one of its vertices is
+within \code{search_radius} of the point. The point is placed at the nearest
+point along each candidate flowline. Candidates are ranked by that
+distance rounded to the meter, then by identifier compared as text.
 
-Note 3: Offset is returned in units consistent with the projection of
-the input points.
+Note 3: Offset is returned in meters. In R, if points are in a lon lat
+projection, offset is in degrees for this release.
 
-Note 4: See \code{dfMaxLength} input to sf::st_segmentize() for details of
-handling of precision parameter.
+Note 4: To add vertices for \code{precision}, each segment of a flowline is split
+into equal parts no longer than \code{precision}.
 
 Note 5: "from" is downstream -- 0 is the outlet "to" is upstream -- 100 is the inlet
 
@@ -104,6 +112,9 @@ Note 6: This function does not assume that it has access to the complete
 aggregate feature. From and to aggregate id measures must be included for each
 flowline in order to have aggregate id measures (reachcode or mainstem
 measures) in the output.
+
+Note 7: A point indexed to a flowline of zero length is given id_measure 0,
+with a warning.
 }
 \section{Measures}{
 
