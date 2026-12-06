@@ -133,7 +133,10 @@ user-visible behavior change nothing names (RULES B-3). Never push.
   `hl-implementer`, whose profile cannot `git add inst/`. The kickoff's "Who does what"
   names that builder. In a unit with no description-side builder, the orchestrator
   stages them into the implementer's commit and the Log entry says so (M6a run 1
-  units 3 and 5).
+  units 3 and 5). A Python unit plans no follow-up agent for this or for parity: the
+  description unit's R regeneration set the parity row, and the Python unit's
+  `pixi run validate` reads it (M6e run 1 units 2, 4, and 6, where the planned
+  follow-up changed nothing).
 - The description-side builder does not edit `src/` or `tests/python/`. A composer,
   registry, or test change a description unit needs goes to `hl-implementer` in the same
   unit, as its own commit.

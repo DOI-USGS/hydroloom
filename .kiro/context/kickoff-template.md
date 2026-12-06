@@ -20,6 +20,9 @@ else is restated in a prompt. The unit list here is the run (RULES P-5).
     - Unit <n>: builder <agent> (<model>, effort <level>); reviewer <agent by diff type,
       orchestrator.md Running | none>, <one fix round | record only>;
       `inst/` layers committed by <builder>; <reader> reads the binding diff since <sha>.
+    - Unit <n> (Python): builder `hl-implementer` (<model>, effort <level>); reviewer
+      `hl-spec-reviewer` alone, one fix round on REVISE; `inst/` layers staged by the
+      orchestrator into the implementer's commit; no follow-up agent.
     - Unit <n> (follow-up): builders <description-side agent> (<model>, effort <level>),
       then `hl-implementer`; reviewer <by orchestrator.md Running | none>; one Log entry.
 
