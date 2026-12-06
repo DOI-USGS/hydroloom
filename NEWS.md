@@ -523,15 +523,19 @@ Changes to behavior:
 - `disambiguate_indexes()` returns at most one row per point: a tie, in
   difference or in name match and distance, goes to the flowline whose
   identifier comes first compared as text, where every tied row was
-  returned. By a numeric value, a candidate with no value is left out, where
-  one such candidate dropped the point; a point with no value still has no
-  row. It no longer requires `aggregate_id` and `aggregate_id_measure`,
-  reads `flowpath` by position without `hy()` and its warning, joins
-  identifiers as text, and returns the rows of `indexes` in its class rather
-  than a tibble. It stops, with text from the shared remedies catalog, on an
-  identifier repeated in `flowpath` or `hydro_location`, where it returned a
-  row for each, and on a row of `indexes` with no `point_id`, `id`, or
-  `offset`; the two-column and value-type messages are reworded.
+  returned. At a confluence, where the tied candidates include a flowline
+  starting at the point's position (`id_measure` 100) and one ending there
+  (`id_measure` 0), the point goes on the one starting there, the lower
+  flowline, never the tributary. By a numeric value, a candidate with no
+  value is left out, where one such candidate dropped the point; a point
+  with no value still has no row. It no longer requires `aggregate_id` and
+  `aggregate_id_measure`, reads `flowpath` by position without `hy()` and
+  its warning, joins identifiers as text, and returns the rows of `indexes`
+  in its class rather than a tibble. It stops, with text from the shared
+  remedies catalog, on an identifier repeated in `flowpath` or
+  `hydro_location`, where it returned a row for each, and on a row of
+  `indexes` with no `point_id`, `id`, or `offset`; the two-column and
+  value-type messages are reworded.
 
 hydroloom 1.3.0
 ==========

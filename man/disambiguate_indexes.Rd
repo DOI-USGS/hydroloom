@@ -21,7 +21,10 @@ area or GNIS Name. Names of this data.frame are not used.}
 \value{
 data.frame indexes deduplicated according to the minimum difference
 between the values in the metric columns. If two or more result in the same "minimum"
-value, the index whose flowline id comes first compared as text is returned.
+value, the index whose flowline id comes first compared as text is returned,
+except that where the tied indexes include one at the start of its flowline
+(id_measure 100) and one at the end of another (id_measure 0), as at a
+confluence, the one at the start is returned.
 }
 \description{
 Given a set of flowline indexes and numeric or ascii criteria,

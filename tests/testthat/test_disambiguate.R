@@ -71,6 +71,29 @@ test_that("disambiguate_indexes by magnitude leaves out a missing value and brea
   expect_false(any(c("aggregate_id", "aggregate_id_measure") %in% names(r)))
 })
 
+test_that("disambiguate_indexes puts a point at a confluence on the lower flowline (SPEC G-9)", {
+
+  # 120 tributary and 121 upper end at the point's vertex, 122 starts there
+  idx <- data.frame(point_id = c(1L, 1L, 1L, 2L, 2L), id = c(120L, 121L, 122L, 7L, 8L),
+    id_measure = c(0, 0, 100, 0, 100), offset = c(10, 10, 10, 3, 9))
+
+  nm_fp <- data.frame(id = c(120L, 121L, 122L, 7L, 8L), nm = c("", "Big River", "Big River", "A", "A"))
+  nm_hl <- data.frame(id = 1:2, nm = c("Big River", "A"))
+
+  expect_identical(disambiguate_indexes(idx, nm_fp, nm_hl)$id, c(122L, 7L))
+
+  # the fallback below 0.6 and a tie in difference
+  expect_identical(disambiguate_indexes(idx, nm_fp, transform(nm_hl, nm = "Zzz"))$id, c(122L, 7L))
+
+  da_fp <- data.frame(id = c(120L, 121L, 122L, 7L, 8L), da = c(10, 90, 110, 5, 5))
+  da_hl <- data.frame(id = 1:2, da = c(100, 5))
+
+  expect_identical(disambiguate_indexes(idx, da_fp, da_hl)$id, c(122L, 7L))
+
+  # without id_measure, byte order alone
+  expect_identical(disambiguate_indexes(idx[, -3], nm_fp, nm_hl)$id, c(121L, 7L))
+})
+
 test_that("disambiguate_indexes stops with the catalog texts", {
 
   idx <- data.frame(point_id = c(1L, 1L), id = c(1L, 2L), offset = c(1, 2))

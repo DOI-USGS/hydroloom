@@ -2151,17 +2151,17 @@
     },
     "disambiguate_indexes_columns_missing": {
       "kind": "error",
-      "message": "indexes must carry point_id, id, and offset to choose among each point's flowlines, and it lacks {columns}. Pass the output of index_points_to_lines(), or rename the columns, then call again.",
+      "message": "indexes must carry point_id, id, and offset to choose among each point's flowlines, and it lacks {columns}. Pass the output of index_points_to_lines(), then call again.",
       "placeholders": {
         "columns": "the hydroloom names among point_id, id, and offset that indexes lacks after its names are aligned, in that order, comma separated"
       },
       "condition": "indexes lacks point_id, id, or offset under a hydroloom name or an alias (NHDPlus COMID for id). Each point's candidates are grouped by point_id, joined to flowpath by id, and ranked by offset, so all three are read. R 1.3.0 also required aggregate_id and aggregate_id_measure, which index_points_to_lines() returns only for a network that carries them.",
       "rows": "all",
-      "fix": "Pass the output of index_points_to_lines(), or rename the columns, then call again.",
+      "fix": "Pass the output of index_points_to_lines(), then call again.",
       "raised_by": ["disambiguate_indexes"],
       "languages": ["r", "python"],
       "r_text": [
-        "indexes must carry point_id, id, and offset to choose among each point's flowlines, and it lacks <columns>. Pass the output of index_points_to_lines(), or rename the columns, then call again."
+        "indexes must carry point_id, id, and offset to choose among each point's flowlines, and it lacks <columns>. Pass the output of index_points_to_lines(), then call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -2215,7 +2215,7 @@
       "kind": "error",
       "message": "These flowlines appear more than once in flowpath: {ids}. Each flowline needs one value to compare. Keep one row per flowline, then call again.",
       "placeholders": {
-        "ids": "the identifiers in the first column of flowpath that appear on more than one row, compared as text, each once, in input row order"
+        "ids": "the identifiers in the first column of flowpath that appear on more than one row, compared as text, each once, in the order of each one's second row in the input"
       },
       "condition": "An identifier appears on more than one row of flowpath, so a flowline has more than one value to compare (RULES B-2: a coding with several readings is refused). R 1.3.0 joined every row and could return a candidate twice.",
       "rows": "the repeated identifiers",
@@ -2231,7 +2231,7 @@
       "kind": "error",
       "message": "These points appear more than once in hydro_location: {ids}. Each point needs one value to compare. Keep one row per point, then call again.",
       "placeholders": {
-        "ids": "the identifiers in the first column of hydro_location that appear on more than one row, compared as text, each once, in input row order"
+        "ids": "the identifiers in the first column of hydro_location that appear on more than one row, compared as text, each once, in the order of each one's second row in the input"
       },
       "condition": "An identifier appears on more than one row of hydro_location, so a point has more than one value to compare (RULES B-2: a coding with several readings is refused). R 1.3.0 joined every row and could return a candidate twice.",
       "rows": "the repeated identifiers",

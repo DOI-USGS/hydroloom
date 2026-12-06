@@ -18,7 +18,10 @@
 #' area or GNIS Name. Names of this data.frame are not used.
 #' @returns data.frame indexes deduplicated according to the minimum difference
 #' between the values in the metric columns. If two or more result in the same "minimum"
-#' value, the index whose flowline id comes first compared as text is returned.
+#' value, the index whose flowline id comes first compared as text is returned,
+#' except that where the tied indexes include one at the start of its flowline
+#' (id_measure 100) and one at the end of another (id_measure 0), as at a
+#' confluence, the one at the start is returned.
 #' @export
 #' @examples
 #' \donttest{
@@ -65,8 +68,7 @@ disambiguate_indexes <- function(indexes, flowpath, hydro_location) {
   if (length(lacking)) {
     stop("indexes must carry point_id, id, and offset to choose among each ",
       "point's flowlines, and it lacks ", paste(lacking, collapse = ", "), ". ",
-      "Pass the output of index_points_to_lines(), or rename the columns, ",
-      "then call again.", call. = FALSE)
+      "Pass the output of index_points_to_lines(), then call again.", call. = FALSE)
   }
 
   # 1.3.0: an hy flowpath returns the hydroloom names of indexes
@@ -120,19 +122,24 @@ disambiguate_indexes <- function(indexes, flowpath, hydro_location) {
   fp_value <- fp_value[match(line_key, fp_key, incomparables = NA)]
   hl_value <- hl_value[match(point_key, hl_key, incomparables = NA)]
 
+  rank <- round(aligned$offset / index_tie_tol)
+  measure <- if (id_measure %in% names(aligned)) aligned$id_measure else NULL
+
   # SPEC G-16: candidates are ordered, and the first of each point kept; rows
-  # equal on every key keep input order (radix order is stable).
+  # equal on every key keep input order (radix order is stable). SPEC G-9:
+  # at a shared vertex the inlet candidate comes before the outlet one.
   if (by_number) {
 
     diff <- abs(fp_value - hl_value)
     rows <- which(!is.na(diff))
-    rows <- rows[order(diff[rows], line_key[rows], method = "radix")]
+    b <- inlet_first(list(point_key[rows], diff[rows], rank[rows]), measure[rows], line_key[rows])
+    rows <- rows[order(diff[rows], b$key, b$after, line_key[rows], method = "radix")]
 
   } else {
 
     score <- string_score(normalize_names(fp_value), normalize_names(hl_value))
-    rank <- round(aligned$offset / index_tie_tol)
-    rows <- order(score < 0.6, rank, line_key, method = "radix")
+    b <- inlet_first(list(point_key, score < 0.6, rank), measure, line_key)
+    rows <- order(score < 0.6, rank, b$key, b$after, line_key, method = "radix")
 
   }
 
@@ -153,6 +160,61 @@ key_text <- function(x) {
   key[is.na(x)] <- NA_character_
 
   key
+}
+
+# SPEC G-9 at an exact tie on a shared vertex, read from id_measure since
+# indexes carry no geometry: a candidate at its flowline's outlet
+# (id_measure 0) tied with a candidate of the same point at its flowline's
+# inlet (id_measure 100), on every key before byte order and on rank, sorts
+# just after that inlet candidate, the first in byte order where more than one
+# ties. Every other candidate keeps its own key.
+inlet_first <- function(tie, measure, key) {
+
+  after <- integer(length(key))
+  sort_key <- key
+
+  if (is.null(measure)) return(list(key = sort_key, after = after))
+
+  inlet <- which(!is.na(measure) & measure == 100)
+  outlet <- which(!is.na(measure) & measure == 0)
+
+  if (length(inlet) == 0 || length(outlet) == 0) {
+    return(list(key = sort_key, after = after))
+  }
+
+  group <- tie_group(tie)
+
+  m <- merge(data.frame(b = outlet, g = group[outlet]),
+    data.frame(g = group[inlet], key = key[inlet]), by = "g")
+
+  if (nrow(m) == 0) return(list(key = sort_key, after = after))
+
+  m <- m[order(m$b, m$key, method = "radix"), , drop = FALSE]
+  m <- m[!duplicated(m$b), , drop = FALSE]
+
+  sort_key[m$b] <- m$key
+  after[m$b] <- 1L
+
+  list(key = sort_key, after = after)
+}
+
+# Group number of each row, rows equal on every vector of tie sharing one.
+tie_group <- function(tie) {
+
+  o <- do.call(order, c(unname(tie), list(method = "radix")))
+  n <- length(o)
+
+  new <- rep(TRUE, n)
+
+  if (n > 1) {
+    same <- Reduce(`&`, lapply(tie, function(k) k[o][-1] == k[o][-n]))
+    new[-1] <- !same
+  }
+
+  group <- integer(n)
+  group[o] <- cumsum(new)
+
+  group
 }
 
 stop_repeated <- function(key, lead, fix) {
