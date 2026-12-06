@@ -1,0 +1,198 @@
+# hydroloom conformance cases for disambiguate_indexes (SPEC S-4); one file
+# per function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the indexes, rows of
+# index_points_to_lines() output (point_id, COMID, id_measure, offset); the
+# `flowpath` argument names a flowline table (COMID and GNIS_NAME or
+# TotDASqKM) and `hydro_location` a point table (site and station_name or
+# da_sqkm), both read by position. The layer is the rows of the indexes kept,
+# one per point at most, with the indexes' columns under their names, in the
+# order of the indexes (algorithms/disambiguate_indexes.md Signature). Every
+# value is passed through from the fixture, so the cases compare exact.
+# fixtures/make/disambiguate_indexes.R tabulates every point, flowline, name,
+# drainage area, and offset.
+cases:
+  # disambiguate_indexes ---------------------------------------------------
+  # G-16 worked example, by name. Point 1, "Big Rv.", normalized "big river",
+  # scores 1 on Big River (12, 30 m) and 0.3 on Mill Creek (11, 10 m): 12.
+  # Point 2, "Deer Creek", scores 1 on 30 and on 4, both 20 m, and 0.2 on Fox
+  # Run (23, 5 m): the tie goes to 30, first in byte order though the input
+  # lists 4 first. Point 3, "Elk Creek", scores below 0.6 on Elk Fork (32,
+  # 15 m, 0.56) and Fox Run (31, 8 m): the nearest, 31. The rows come back in
+  # input order, 12, 30, 31. R 1.3.0 returned the highest score, with both of
+  # point 2's Deer Creeks, and 32 for point 3.
+  - id: disambiguate_indexes_worked_example
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_worked_example.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # The worked example by drainage area. Point 1, 190 km2: 12 (200) over 11
+  # (5). Point 2, 50 km2: 30 (60) and 4 (40) differ by 10, a tie that goes to
+  # 30 in byte order; R 1.3.0 returned both. Point 3, 20 km2: 31 (21) over 32
+  # (30).
+  - id: disambiguate_indexes_worked_example_magnitude
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_worked_example.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_areas.gpkg, hydro_location: disambiguate_indexes_point_areas.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6, G-16: an empty name scores 0. Point 4, an empty name, and point 6, a
+  # missing one, score 0 on both flowlines and take the nearest, 41 (3 m),
+  # whose own name is empty. Point 5, "Clear Ck", normalized "clear creek",
+  # scores 1 on Clear Creek (42, 6 m) and 0 on 41: 42. R 1.3.0 dropped points
+  # 4 and 6 (a score of 0/0) and returned 42 for point 5.
+  - id: disambiguate_indexes_empty_name
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_empty_name.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-16: 0.6 is a match. Point 7, "Pine Creek", scores 1 - 4/10 = 0.6 on
+  # Pine Fork (72, 10 m) and 0.2 on Dry Run (71, 4 m): 72.
+  - id: disambiguate_indexes_threshold
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_threshold.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Missing values by drainage area. Point 8 has no drainage area: no row.
+  # Point 9, 11 km2: 91 has none and is left out; 92 (12). Point 10 is not in
+  # the fixture. Point 11 is not in hydro_location: no row. R 1.3.0 dropped
+  # point 9 too.
+  - id: disambiguate_indexes_missing_value
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_missing_value.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_areas.gpkg, hydro_location: disambiguate_indexes_point_areas.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Missing values by name. Points 8 and 9 score 1 on both their flowlines,
+  # same-named, and take the nearest, 81 and 91. Point 11, not in
+  # hydro_location, has no name and scores 0 on 111 and on 112, which is not in
+  # flowpath: the nearest, 111.
+  - id: disambiguate_indexes_missing_value_names
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_missing_value.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # One candidate: point 10, "Big Rv.", 500 km2, has only Spring Run (101,
+  # 3 km2, 50 m), which scores below 0.6 and differs by 497; it is returned
+  # in both modes.
+  - id: disambiguate_indexes_one_candidate
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_one_candidate.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: disambiguate_indexes_one_candidate_magnitude
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_one_candidate.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_areas.gpkg, hydro_location: disambiguate_indexes_point_areas.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero indexes, zero rows, typed
+  - id: disambiguate_indexes_zero_rows
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_zero_rows.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Stops (A-10). indexes lacking offset.
+  - id: disambiguate_indexes_no_offset
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_no_offset.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: disambiguate_indexes_columns_missing
+
+  # A candidate with no offset, row 2.
+  - id: disambiguate_indexes_offset_missing
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_offset_missing.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: disambiguate_indexes_value_missing
+
+  # flowpath with three columns.
+  - id: disambiguate_indexes_three_columns
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_worked_example.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_three_columns.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: disambiguate_two_columns
+
+  # Names on the flowlines, drainage areas on the points.
+  - id: disambiguate_indexes_metric_types
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_worked_example.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_areas.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: disambiguate_metric_types
+
+  # Flowline 12 twice in flowpath, with two names. R 1.3.0 returned a row
+  # for each.
+  - id: disambiguate_indexes_flowpath_id_repeated
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_worked_example.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names_repeated.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: disambiguate_flowpath_id_repeated
+
+  # Site 1 twice in hydro_location, with two names.
+  - id: disambiguate_indexes_hydro_location_id_repeated
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_worked_example.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names_repeated.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: disambiguate_hydro_location_id_repeated

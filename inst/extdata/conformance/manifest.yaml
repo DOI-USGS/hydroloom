@@ -149,5 +149,10 @@ functions:
   index_points_to_waterbodies:
     requires: algorithms/index_points_to_waterbodies.md#requires
     returns: frame
+  # The rows of the indexes kept, in their order, so the cases compare under
+  # order: exact.
+  disambiguate_indexes:
+    requires: algorithms/disambiguate_indexes.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

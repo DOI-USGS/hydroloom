@@ -2528,6 +2528,206 @@ fixtures:
   rules:
   - D-6
   bytes: 73728
+- file: disambiguate_indexes_empty_name.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    points 4 to 6
+  rows: 6
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: an empty site name, a missing site name, and an empty flowline name,
+    each scoring 0; an abbreviation (Ck) that expands
+  rules:
+  - G-16
+  - D-10
+  bytes: 73728
+- file: disambiguate_indexes_flowline_areas.gpkg
+  source: synthetic; COMID and TotDASqKM of the flowlines in make/disambiguate_indexes.R,
+    112 left out
+  rows: 17
+  geometry: none
+  columns:
+  - COMID
+  - TotDASqKM
+  exercises: 'flowpath by drainage area: a missing value on 91; no row for 112'
+  rules:
+  - G-16
+  bytes: 73728
+- file: disambiguate_indexes_flowline_names.gpkg
+  source: synthetic; COMID and GNIS_NAME of the flowlines in make/disambiguate_indexes.R,
+    112 left out
+  rows: 17
+  geometry: none
+  columns:
+  - COMID
+  - GNIS_NAME
+  exercises: 'flowpath by name: an empty name on 41; no row for 112'
+  rules:
+  - G-16
+  bytes: 73728
+- file: disambiguate_indexes_flowline_names_repeated.gpkg
+  source: disambiguate_indexes_flowline_names with a second row for 12
+  rows: 18
+  geometry: none
+  columns:
+  - COMID
+  - GNIS_NAME
+  exercises: 'a flowline twice in flowpath: raises disambiguate_flowpath_id_repeated
+    naming 12'
+  rules: []
+  bytes: 73728
+- file: disambiguate_indexes_flowline_three_columns.gpkg
+  source: synthetic; COMID, GNIS_NAME, and TotDASqKM of the flowlines in make/disambiguate_indexes.R
+  rows: 17
+  geometry: none
+  columns:
+  - COMID
+  - GNIS_NAME
+  - TotDASqKM
+  exercises: 'flowpath with three columns: raises disambiguate_two_columns'
+  rules: []
+  bytes: 73728
+- file: disambiguate_indexes_missing_value.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    points 8, 9, and 11
+  rows: 6
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: a site with no drainage area, a candidate flowline with none, a flowline
+    absent from flowpath, and a point absent from hydro_location
+  rules:
+  - G-16
+  - D-10
+  bytes: 73728
+- file: disambiguate_indexes_no_offset.gpkg
+  source: disambiguate_indexes_worked_example without its offset column
+  rows: 7
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  exercises: 'indexes lacking offset: raises disambiguate_indexes_columns_missing'
+  rules: []
+  bytes: 73728
+- file: disambiguate_indexes_offset_missing.gpkg
+  source: disambiguate_indexes_worked_example with the offset of its second row missing
+  rows: 7
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'a candidate with no offset: raises disambiguate_indexes_value_missing
+    naming row 2'
+  rules: []
+  bytes: 73728
+- file: disambiguate_indexes_one_candidate.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    point 10
+  rows: 1
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: a point with one candidate flowline, returned whatever its name score
+    or drainage-area difference
+  rules:
+  - G-16
+  bytes: 73728
+- file: disambiguate_indexes_point_areas.gpkg
+  source: synthetic; site and da_sqkm of the points in make/disambiguate_indexes.R,
+    11 left out
+  rows: 10
+  geometry: none
+  columns:
+  - site
+  - da_sqkm
+  exercises: 'hydro_location by drainage area: a missing value on point 8; no row
+    for point 11'
+  rules:
+  - G-16
+  bytes: 73728
+- file: disambiguate_indexes_point_names.gpkg
+  source: synthetic; site and station_name of the points in make/disambiguate_indexes.R,
+    11 left out
+  rows: 10
+  geometry: none
+  columns:
+  - site
+  - station_name
+  exercises: 'hydro_location by name: abbreviations, an empty and a missing name;
+    no row for point 11'
+  rules:
+  - G-16
+  bytes: 73728
+- file: disambiguate_indexes_point_names_repeated.gpkg
+  source: disambiguate_indexes_point_names with a second row for site 1
+  rows: 11
+  geometry: none
+  columns:
+  - site
+  - station_name
+  exercises: 'a point twice in hydro_location: raises disambiguate_hydro_location_id_repeated
+    naming 1'
+  rules: []
+  bytes: 73728
+- file: disambiguate_indexes_threshold.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    point 7
+  rows: 2
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'a name scoring exactly 0.6 (Pine Creek, Pine Fork) farther than a name
+    below it: 0.6 is a match'
+  rules:
+  - G-16
+  bytes: 73728
+- file: disambiguate_indexes_worked_example.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    points 1 to 3, each point's rows reversed; the worked example in algorithms/disambiguate_indexes.md
+  rows: 7
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: a name match farther than the nearest flowline, an abbreviation (Rv.)
+    that expands, two flowlines tied on name and distance and on drainage-area difference,
+    names all below 0.6 where the nearest wins over the higher score
+  rules:
+  - G-16
+  - D-1
+  - D-10
+  bytes: 73728
+- file: disambiguate_indexes_zero_rows.gpkg
+  source: disambiguate_indexes_worked_example with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'zero indexes: zero rows, typed'
+  rules:
+  - I-11
+  bytes: 73728
 - file: divergence_at_split.gpkg
   source: synthetic (test_check_hy_graph.R "divergence coding problems are found",
     at_split)
