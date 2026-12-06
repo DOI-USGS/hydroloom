@@ -38,6 +38,10 @@
 #                       Ash Creek, 10
 #   18     (14000, 50)  181: 14020.5, 20.5 m, Ash Creek, 10; 182: 13980.4,
 #                       19.6 m, Ash Creek, 10
+#   19     (15021, 70)  a confluence at (15000, 50): 192 Mill Creek from
+#                       (15100, 50), 20 m, Mill Creek, 20; 191 upper Bear
+#                       Creek from (15000, 100), 21 m, Bear Creek, 30; 193
+#                       lower Bear Creek to (15000, 0), 29 m, Bear Creek, 50
 #
 #   point  site name (hydro_location)    drainage area (hydro_location)
 #   1      Big Rv.                       190
@@ -57,6 +61,7 @@
 #   15     "O'Hara \t Br." (space, tab, space)  10
 #   16     UNT (Elm)                     10
 #   17-18  Ash Creek                     10
+#   19     Bear Creek                    50
 
 di_groups <- list(
   list(points = 1:3, ids = c(11L, 12L, 23L, 30L, 4L, 31L, 32L)),
@@ -70,40 +75,45 @@ di_groups <- list(
   list(points = 15L, ids = c(151L, 152L)),
   list(points = 16L, ids = c(161L, 162L)),
   list(points = 17L, ids = c(171L, 172L)),
-  list(points = 18L, ids = c(181L, 182L)))
+  list(points = 18L, ids = c(181L, 182L)),
+  list(points = 19L, ids = c(191L, 192L, 193L)))
 
 di_lines <- data.frame(
   COMID = c(11L, 12L, 23L, 30L, 4L, 31L, 32L, 41L, 42L, 71L, 72L, 81L, 82L,
     91L, 92L, 101L, 111L, 112L, 120L, 121L, 122L, 141L, 142L, 151L, 152L,
-    161L, 162L, 171L, 172L, 181L, 182L),
+    161L, 162L, 171L, 172L, 181L, 182L, 191L, 192L, 193L),
   x = c(10, -30, 1005, 1020, 980, 2008, 1985, 3003, 3006, 4004, 4010, 5004,
     5009, 6002, 6007, 7050, 8001, 8005, NA, NA, NA, 10012, 10006, 11004, 11012,
-    12004, 12012, 12979.6, 13020, 14020.5, 13980.4),
+    12004, 12012, 12979.6, 13020, 14020.5, 13980.4, NA, NA, NA),
   GNIS_NAME = c("Mill Creek", "Big River", "Fox Run", "Deer Creek", "Deer Creek",
     "Fox Run", "Elk Fork", "", "Clear Creek", "Dry Run", "Pine Fork",
     "Rock Creek", "Rock Creek", "Sand Creek", "Sand Creek", "Spring Run",
     "Mud Run", NA, "", "Big River", "Big River", "Yahara River", "Token Creek",
     "Hay Creek", "Unnamed O Hara Branch", "Elm Creek", "Unnamed Tributary Elm Run",
-    "Ash Creek", "Ash Creek", "Ash Creek", "Ash Creek"),
+    "Ash Creek", "Ash Creek", "Ash Creek", "Ash Creek", "Bear Creek", "Mill Creek",
+    "Bear Creek"),
   TotDASqKM = c(5, 200, 5, 60, 40, 21, 30, 1, 2, 1, 2, 10, 12, NA, 12, 3, 4, NA,
-    10, 90, 110, 180, 20, 5, 10, 5, 10, 10, 10, 10, 10))
+    10, 90, 110, 180, 20, 5, 10, 5, 10, 10, 10, 10, 10, 30, 20, 50))
 
-# Each flowline runs down x from y = 100 to y = 0, but for the confluence.
+# Each flowline runs down x from y = 100 to y = 0, but for the confluences.
 di_coords <- lapply(di_lines$x, function(x) c(x, 100, x, 0))
 di_coords[match(c(120L, 121L, 122L), di_lines$COMID)] <- list(
   c(9050, 100, 9000, 50), c(9000, 100, 9000, 50), c(9000, 50, 9000, 0))
+di_coords[match(c(191L, 192L, 193L), di_lines$COMID)] <- list(
+  c(15000, 100, 15000, 50), c(15100, 50, 15000, 50), c(15000, 50, 15000, 0))
 
 di_points <- data.frame(
-  site = 1:18,
+  site = 1:19,
   x = c(0, 1000, 2000, 3000, 3000, 3000, 4000, 5000, 6000, 7000, 8000, 8990,
-    8990, 10000, 11000, 12000, 13000, 14000),
-  y = c(50, 50, 50, 40, 50, 60, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50),
+    8990, 10000, 11000, 12000, 13000, 14000, 15021),
+  y = c(50, 50, 50, 40, 50, 60, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+    70),
   station_name = c("Big Rv.", "Deer Creek", "Elk Creek", "", "Clear Ck", NA,
     "Pine Creek", "Rock Creek", "Sand Creek", "Big Rv.", NA, "Big River",
     "BIG RIVER NEAR FORKS, WI", "YAHARA RIVER AT WINDSOR, WI", "O'Hara \t Br.",
-    "UNT (Elm)", "Ash Creek", "Ash Creek"),
+    "UNT (Elm)", "Ash Creek", "Ash Creek", "Bear Creek"),
   da_sqkm = c(190, 50, 20, 1, 2, 1, 2, NA, 11, 500, NA, 100, 100, 190, 10, 10,
-    10, 10))
+    10, 10, 50))
 
 # index_points_to_lines() output for every point, up to five flowlines each,
 # in its row order (point order, then rank), with the package source loaded.
@@ -113,7 +123,8 @@ di_indexes <- local({
     "disambiguate_indexes_one_candidate", "disambiguate_indexes_zero_rows",
     "disambiguate_indexes_no_offset", "disambiguate_indexes_offset_missing",
     "disambiguate_indexes_confluence", "disambiguate_indexes_station_name",
-    "disambiguate_indexes_normalization", "disambiguate_indexes_rank_rounding")
+    "disambiguate_indexes_normalization", "disambiguate_indexes_rank_rounding",
+    "disambiguate_indexes_exact_match")
 
   if (!any(vapply(need, build, TRUE))) return(NULL)
 
@@ -128,11 +139,14 @@ di_indexes <- local({
 
   whole <- !out$point_id %in% c(17L, 18L)
   conf <- out$point_id %in% c(12L, 13L)
+  exact <- out$point_id == 19L
 
   stopifnot(setequal(out$COMID, di_lines$COMID),
     all(out$offset[whole] == round(out$offset[whole])),
     all(out$offset[conf] == 10),
-    all(out$id_measure[conf] == ifelse(out$COMID[conf] == 122L, 100, 0)))
+    all(out$id_measure[conf] == ifelse(out$COMID[conf] == 122L, 100, 0)),
+    identical(out$COMID[exact], c(192L, 191L, 193L)),
+    identical(out$offset[exact], c(20, 21, 29)))
 
   for (g in di_groups) stopifnot(setequal(out$COMID[out$point_id %in% g$points], g$ids))
 
@@ -213,6 +227,11 @@ fixture(di_rows(17:18), "disambiguate_indexes_rank_rounding",
   "index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R, points 17 and 18",
   "offsets with fractions: 20.4 and 20 m share rank 20 and byte order decides; 20.5 m rounds half to even to rank 20, with 19.6 m, and byte order decides",
   c("G-16", "D-1", "D-10"))
+
+fixture(di_rows(19), "disambiguate_indexes_exact_match",
+  "index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R, point 19",
+  "a Bear Creek point at the Bear Creek and Mill Creek confluence: Mill Creek, scoring 0.6, is a meter nearer than the upper Bear Creek, scoring 1, an exact match, which is kept",
+  c("G-16", "D-10"))
 
 # flowpath and hydro_location: the identifier, then the value compared, under
 # names the function does not read.

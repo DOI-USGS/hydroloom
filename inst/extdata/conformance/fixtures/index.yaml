@@ -2564,10 +2564,27 @@ fixtures:
   - G-16
   - D-10
   bytes: 73728
+- file: disambiguate_indexes_exact_match.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    point 19
+  rows: 3
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'a Bear Creek point at the Bear Creek and Mill Creek confluence: Mill
+    Creek, scoring 0.6, is a meter nearer than the upper Bear Creek, scoring 1, an
+    exact match, which is kept'
+  rules:
+  - G-16
+  - D-10
+  bytes: 73728
 - file: disambiguate_indexes_flowline_areas.gpkg
   source: synthetic; COMID and TotDASqKM of the flowlines in make/disambiguate_indexes.R,
     112 left out
-  rows: 30
+  rows: 33
   geometry: none
   columns:
   - COMID
@@ -2579,7 +2596,7 @@ fixtures:
 - file: disambiguate_indexes_flowline_names.gpkg
   source: synthetic; COMID and GNIS_NAME of the flowlines in make/disambiguate_indexes.R,
     112 left out
-  rows: 30
+  rows: 33
   geometry: none
   columns:
   - COMID
@@ -2590,7 +2607,7 @@ fixtures:
   bytes: 73728
 - file: disambiguate_indexes_flowline_names_repeated.gpkg
   source: disambiguate_indexes_flowline_names with a second row for 12
-  rows: 31
+  rows: 34
   geometry: none
   columns:
   - COMID
@@ -2601,7 +2618,7 @@ fixtures:
   bytes: 73728
 - file: disambiguate_indexes_flowline_three_columns.gpkg
   source: synthetic; COMID, GNIS_NAME, and TotDASqKM of the flowlines in make/disambiguate_indexes.R
-  rows: 30
+  rows: 33
   geometry: none
   columns:
   - COMID
@@ -2685,7 +2702,7 @@ fixtures:
 - file: disambiguate_indexes_point_areas.gpkg
   source: synthetic; site and da_sqkm of the points in make/disambiguate_indexes.R,
     11 left out
-  rows: 17
+  rows: 18
   geometry: none
   columns:
   - site
@@ -2698,7 +2715,7 @@ fixtures:
 - file: disambiguate_indexes_point_names.gpkg
   source: synthetic; site and station_name of the points in make/disambiguate_indexes.R,
     11 left out
-  rows: 17
+  rows: 18
   geometry: none
   columns:
   - site
@@ -2710,7 +2727,7 @@ fixtures:
   bytes: 73728
 - file: disambiguate_indexes_point_names_repeated.gpkg
   source: disambiguate_indexes_point_names with a second row for site 1
-  rows: 18
+  rows: 19
   geometry: none
   columns:
   - site

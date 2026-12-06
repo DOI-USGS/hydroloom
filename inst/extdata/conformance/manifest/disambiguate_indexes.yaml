@@ -162,6 +162,20 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # G-16 exact match first. Point 19, "Bear Creek", near the confluence of
+  # Mill Creek (192, 20 m) with Bear Creek (191 above, 21 m; 193 below,
+  # 29 m). Mill Creek scores 0.6 and is a meter nearer; 191 scores
+  # 1, an exact match, and is kept. Without the exact-match class 192 would
+  # be.
+  - id: disambiguate_indexes_exact_match
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_exact_match.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # One candidate: point 10, "Big Rv.", 500 km2, has only Spring Run (101,
   # 3 km2, 50 m), which scores below 0.6 and differs by 497; it is returned
   # in both modes.
