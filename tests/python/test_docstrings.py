@@ -355,9 +355,14 @@ def test_index_points_to_waterbodies_reads_language_neutral():
     for phrase in ("units", "degree", "In R,", "NULL", "data.frame", "sfc"):
         assert phrase not in text
     assert not re.search(r"\bsf\b", text)
-    # The COMID names are stated, and the distance is in meters.
-    assert "`near_wb_COMID`" in value
-    assert "`outlet_fline_COMID`" in value
+    # The result columns carry the hydroloom names, and the waterbodies'
+    # identifier may be named as a source names it (B-4, B-5).
+    assert "`near_wbid`" in value
+    assert "`wb_outlet_id`" in value
+    assert "COMID`" not in value
+    assert "`near_wb_COMID`" not in text
+    assert "NHDPlus COMID" in desc["waterbodies"]
+    assert "which is read as wbid" in desc["waterbodies"]
     assert "Distance is in meters." in value
 
 

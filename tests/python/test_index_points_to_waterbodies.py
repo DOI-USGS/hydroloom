@@ -102,8 +102,8 @@ def test_no_geometry_stops_with_a_representation_error():
         assert str(info.value) == msg("waterbodies_geometry_required")
 
 
-def test_no_wbid_or_comid_stops():
-    """A table with neither identifier column stops."""
+def test_no_identifier_column_stops():
+    """A table with no wbid or waterbody alias column stops."""
     _, points = _worked()
     waterbodies = _waterbodies([1], [box(0, 0, 1, 1)], column="name")
 
@@ -335,40 +335,66 @@ def test_points_may_be_a_geoseries():
     )
 
 
-def test_comid_names_come_back_for_comid_waterbodies():
-    """COMID waterbodies give the NHDPlus column names, with and without flines."""
+def test_comid_waterbodies_keep_the_hydroloom_names():
+    """COMID is read as wbid and the result keeps the hydroloom names (B-4, B-5)."""
     waterbodies, points = _worked()
     comid = waterbodies.rename(columns={"wbid": "COMID"})
     flines = _flines([1, 2], [10, 9], [2, 1])
 
     assert list(index_points_to_waterbodies(comid, points).columns) == [
-        "near_wb_COMID",
+        "near_wbid",
         "near_wb_dist",
-        "in_wb_COMID",
+        "in_wbid",
     ]
     out = index_points_to_waterbodies(comid, points, flines)
-    assert list(out.columns) == [
-        "near_wb_COMID",
-        "near_wb_dist",
-        "in_wb_COMID",
-        "outlet_fline_COMID",
-    ]
+    assert list(out.columns) == ["near_wbid", "near_wb_dist", "in_wbid", "wb_outlet_id"]
     pd.testing.assert_frame_equal(
-        out.set_axis(["near_wbid", "near_wb_dist", "in_wbid", "wb_outlet_id"], axis=1),
-        index_points_to_waterbodies(waterbodies, points, flines),
+        out, index_points_to_waterbodies(waterbodies, points, flines)
     )
 
 
-def test_wbid_is_read_beside_a_different_comid():
-    """Both columns present: wbid is read and the hydroloom names are kept (D-01)."""
+@pytest.mark.parametrize("alias", ["comid", "Permanent_Identifier", "id3dhp", "WBID"])
+def test_waterbody_aliases_are_read_as_wbid(alias):
+    """Each waterbody alias, in any case, is the identifier column (B-4)."""
+    waterbodies, points = _worked()
+
+    pd.testing.assert_frame_equal(
+        index_points_to_waterbodies(
+            waterbodies.rename(columns={"wbid": alias}), points
+        ),
+        index_points_to_waterbodies(waterbodies, points),
+    )
+
+
+def test_two_identifier_columns_stop_naming_them_in_column_order():
+    """Two identifier columns, wbid and COMID, stop and are named as the input names them."""
     waterbodies, points = _worked()
     both = waterbodies.assign(COMID=[501, 502])
 
-    pd.testing.assert_frame_equal(
-        index_points_to_waterbodies(both, points),
-        index_points_to_waterbodies(waterbodies, points),
-    )
-    assert list(index_points_to_waterbodies(both, points).columns)[0] == "near_wbid"
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(both, points)
+
+    assert str(info.value) == msg("waterbodies_wbid_conflict", columns="wbid, COMID")
+
+
+def test_waterbody_identifier_is_ingested_as_as_hy_does():
+    """A fractional or infinite number stops by row (I-2); a flowline alias is not one."""
+    waterbodies, points = _worked()
+
+    for values, key in (
+        ([1.0, 2.5], "identifier_not_whole"),
+        ([1.0, np.inf], "identifier_not_finite"),
+    ):
+        bad = waterbodies.assign(wbid=values)
+        with pytest.raises(HydroloomError) as info:
+            index_points_to_waterbodies(bad, points)
+        assert str(info.value) == msg(key, column="wbid", rows="2")
+
+    # NHDPlus WBAreaComI is a flowline alias of wbid, not a waterbody one.
+    other = waterbodies.rename(columns={"wbid": "WBAreaComI"})
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(other, points)
+    assert str(info.value) == msg("waterbodies_wbid_required")
 
 
 def test_single_part_multipolygon_is_read_as_its_polygon():

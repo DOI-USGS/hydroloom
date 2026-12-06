@@ -69,9 +69,6 @@ WATERBODY_TYPES = {
     "near_wbid": "id",
     "in_wbid": "id",
     "wb_outlet_id": "id",
-    "near_wb_COMID": "id",
-    "in_wb_COMID": "id",
-    "outlet_fline_COMID": "id",
 }
 
 TEXT_TYPES = {"id", "text"}

@@ -1,0 +1,1 @@
+`index_points_to_waterbodies()` reads the waterbody identifier from a column named `wbid` or as a source names it (NHDPlus `COMID`, NHDPlusHR `Permanent_Identifier`, 3DHP `id3dhp`), and the result columns are always `near_wbid`, `near_wb_dist`, `in_wbid`, and `wb_outlet_id`. A table with two such columns stops with `waterbodies_wbid_conflict`.

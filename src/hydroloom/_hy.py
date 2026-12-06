@@ -74,6 +74,21 @@ def _vocab_alias_map() -> tuple[tuple[str, str], ...]:
     )
 
 
+@functools.cache
+def _waterbody_alias_names() -> frozenset[str]:
+    # The lowercased names a waterbody table's identifier column may carry: wbid
+    # and its waterbody aliases (hy_vocab.json "waterbody_aliases"; RULES B-4).
+    # The flowline alias map above does not read this key.
+    resource = files("hydroloom.data").joinpath("hy_vocab.json")
+    table: dict[str, list[dict[str, str]]]
+    table = json.loads(resource.read_text(encoding="utf-8"))["waterbody_aliases"]
+
+    return frozenset(
+        {name.lower() for name in table}
+        | {alias["name"].lower() for aliases in table.values() for alias in aliases}
+    )
+
+
 # The (alias, hy name) pairs register_names() adds, aliases lowercased, in
 # registration order; one list per process (hydroloom_names.md Signature).
 _REGISTERED: list[tuple[str, str]] = []

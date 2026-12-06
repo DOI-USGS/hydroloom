@@ -22,9 +22,11 @@ from hydroloom._docstrings import doc
 from hydroloom._hy import (
     Representation,
     _as_hy,
+    _identifier_values,
     _join,
     _repeated_ids,
     _route,
+    _waterbody_alias_names,
     requires,
 )
 from hydroloom._kernels import geom, match
@@ -733,23 +735,30 @@ def _require_geometry(waterbodies: Any) -> None:
 
 def _waterbody_table(
     waterbodies: Any,
-) -> tuple[gpd.GeoSeries, str, NDArray[np.object_]]:
-    """Check the waterbodies and return geometry, identifier column, identifiers.
+) -> tuple[gpd.GeoSeries, NDArray[np.object_]]:
+    """Check the waterbodies and return geometry and identifiers.
 
-    The identifier is read as text (I-1); a failure names the waterbodies by
-    position where the identifier is the problem and by identifier otherwise
-    (index_points_to_waterbodies.md Preconditions).
+    The identifier column is found through the waterbody alias map, not the
+    flowline one (RULES B-4), and ingested as ``as_hy`` ingests one (I-2); a
+    failure names the waterbodies by position where the identifier is the
+    problem and by identifier otherwise (index_points_to_waterbodies.md
+    Preconditions).
     """
     _require_geometry(waterbodies)
 
-    if "wbid" in waterbodies.columns:
-        column = "wbid"
-    elif "COMID" in waterbodies.columns:
-        column = "COMID"
-    else:
+    aligned = _waterbody_alias_names()
+    geometry_name = waterbodies.geometry.name
+    found = [
+        c
+        for c in waterbodies.columns
+        if c != geometry_name and str(c).lower() in aligned
+    ]
+    if not found:
         raise HydroloomError(msg("waterbodies_wbid_required"))
+    if len(found) > 1:
+        raise HydroloomError(msg("waterbodies_wbid_conflict", columns=_join(found)))
 
-    text = _text_values(waterbodies[column].tolist())
+    text = _identifier_values(waterbodies[found[0]], found[0])
     absent = [str(i + 1) for i, v in enumerate(text) if v is None]
     if absent:
         raise HydroloomError(msg("waterbodies_wbid_missing", rows=_join(absent)))
@@ -769,7 +778,7 @@ def _waterbody_table(
         rows = _join(list(dict.fromkeys(names[multi].tolist())))
         raise HydroloomError(msg("waterbodies_multipart", rows=rows))
 
-    return geometry, column, names
+    return geometry, names
 
 
 def _boundary_distances(
@@ -863,7 +872,7 @@ def _index_points_to_waterbodies_impl(
     Checks, the in test, the boundary candidates, the projection kernel, the
     ranking, and the outlet join.
     """
-    geometry, column, names = _waterbody_table(waterbodies)
+    geometry, names = _waterbody_table(waterbodies)
 
     pts = _point_geometry(points)
     if pts is None:
@@ -959,19 +968,18 @@ def _index_points_to_waterbodies_impl(
     near_id = known[near_wb]
     in_id = known[in_wb]
 
-    # Step 8: the columns, renamed for COMID.
-    comid = column == "COMID"
+    # Step 8: the columns, under hydroloom names whatever the identifier column
+    # is called (B-5).
     out: dict[str, Any] = {
-        "near_wb_COMID" if comid else "near_wbid": pd.Series(near_id, dtype=object),
+        "near_wbid": pd.Series(near_id, dtype=object),
         "near_wb_dist": pd.Series(near_dist, dtype=np.float64),
-        "in_wb_COMID" if comid else "in_wbid": pd.Series(in_id, dtype=object),
+        "in_wbid": pd.Series(in_id, dtype=object),
     }
     if fl is not None:
         # Step 7: the point's waterbody, then its outlet flowline.
         target = known[np.where(in_wb >= 0, in_wb, near_wb)]
         outlet = _outlets(fl, target)
-        label = "outlet_fline_COMID" if comid else "wb_outlet_id"
-        out[label] = pd.Series(outlet, dtype=object)
+        out["wb_outlet_id"] = pd.Series(outlet, dtype=object)
 
     return pd.DataFrame(out)
 
