@@ -660,5 +660,21 @@
       "tier": "standard",
       "plain": "A river traced from its source to where it ends, represented in one table by the flowlines that share a levelpath, and the only kind of river feature that can carry a lasting identifier from one dataset to the next."
     }
+  },
+  "waterbody_aliases": {
+    "wbid": [
+      {
+        "name": "comid",
+        "source": "nhdplus"
+      },
+      {
+        "name": "permanent_identifier",
+        "source": "nhdplushr"
+      },
+      {
+        "name": "id3dhp",
+        "source": "3dhp"
+      }
+    ]
   }
 }

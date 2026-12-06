@@ -19,6 +19,15 @@
           { "$ref": "#/definitions/concept_term" }
         ]
       }
+    },
+    "waterbody_aliases": {
+      "description": "Input column names that rename to a term on a waterbody table only, keyed by hy name; a table that is not a network is aligned by its own alias map, not the term aliases (RULES B-4).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "type": "array",
+        "items": { "$ref": "#/definitions/alias" }
+      }
     }
   },
   "definitions": {
