@@ -15,20 +15,24 @@ field of the indexes and the second should be the numeric or ascii metric such a
 area or Name. Names of this data.frame are not used.}
 
 \item{hydro_location}{data.frame with two columns. The first should join to the
-id field of the indexes and the second should be the numeric or ascii metric such as drainage
+point_id field of the indexes and the second should be the numeric or ascii metric such as drainage
 area or GNIS Name. Names of this data.frame are not used.}
 }
 \value{
 data.frame indexes deduplicated according to the minimum difference
 between the values in the metric columns. If two or more result in the same "minimum"
-value, duplicates will be returned.
+value, the index whose flowline id comes first compared as text is returned.
 }
 \description{
 Given a set of flowline indexes and numeric or ascii criteria,
 return closest match. If numeric criteria are used, the minimum difference
 in the numeric attribute is used for disambiguation. If ascii criteria are used,
-the \link[utils]{adist} function is used with the following algorithm:
-\code{1 - adist_score / max_string_length}. Comparisons ignore case.
+names are lowercased, punctuation is replaced by spaces, white space is
+collapsed, and common abbreviations (such as "ck" for creek) are expanded;
+the \link[utils]{adist} function is then used with the following algorithm:
+\code{1 - adist_score / max_string_length}, and an empty name scores 0. The
+nearest index scoring 0.6 or more is returned, or the nearest index if none
+does.
 }
 \examples{
 \donttest{

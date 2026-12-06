@@ -335,21 +335,21 @@ test_that("disambiguate", {
     dplyr::select(sample_flines, COMID, GNIS_NAME),
     dplyr::select(hydro_location, point_id, nameid))
 
-  expect_equal(nrow(result[result$point_id == 1, ]), 3)
+  expect_equal(nrow(result[result$point_id == 1, ]), 1)
 
-  expect_equal(nrow(result[result$point_id == 2, ]), 10)
+  expect_equal(nrow(result[result$point_id == 2, ]), 1)
 
   expect_equal(nrow(result[result$point_id == 3, ]), 1)
 
   expect_error(disambiguate_indexes(indexes,
     dplyr::select(sample_flines, COMID, GNIS_NAME),
     hydro_location),
-  "flowpath and hydrolocation must be two-column data.frames")
+  "^hydro_location must have two columns besides any geometry")
 
   expect_error(disambiguate_indexes(indexes,
     dplyr::select(sample_flines, COMID, GNIS_NAME),
     dplyr::select(hydro_location, point_id, totda)),
-  "flowpath and hydrolocation metrics must both be numeric or character")
+  "must both be numbers or both be text")
 })
 
 test_that("3dhp", {

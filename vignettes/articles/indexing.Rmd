@@ -212,10 +212,14 @@ layer's flowline. Twelve sites have more than one candidate.
 
 `disambiguate_indexes()` picks among the candidates for each point by comparing
 an attribute of the flowline with an attribute of the point. Numeric attributes
-pick the smallest difference. Character attributes pick the highest string
-similarity (`utils::adist()`, ignoring case). The names of the two data frames
-are not used; the first column of each joins to the index and the second holds
-the attribute.
+pick the smallest difference. Character attributes are names: both names are
+lowercased, stripped of punctuation, and have common abbreviations (such as
+"Ck" for creek) spelled out, then scored by how few single-character edits turn
+one into the other (`utils::adist()`), from 0 to 1. The nearest candidate
+scoring 0.6 or more is picked, or the nearest candidate if none scores that
+well. Ties go to the flowline identifier that comes first compared as text. The
+names of the two data frames are not used; the first column of each joins to
+the index and the second holds the attribute.
 
 Drainage area is the usual numeric choice. The gage layer uses -999999 for a
 missing drainage area, which has to be set to `NA` first; a point with no
@@ -238,8 +242,12 @@ by_name <- disambiguate_indexes(candidates,
 compare(by_name, sites)
 ```
 
-Both do worse against the gage layer than the nearest candidate: 15 of 30 by
-drainage area and 19 by name. The table shows where they differ.
+Drainage area does worse against the gage layer than the nearest candidate,
+15 of 30. Name does as well as the nearest candidate, 22, because it picks the
+nearest candidate at every site: the station names carry the place of the gage
+("Yahara River at Windsor, WI"), and none scores 0.6 against a flowline name
+such as "Yahara River". A column holding only the stream name would be compared
+directly. The table shows where drainage area and the nearest candidate differ.
 
 ```{r disambiguate-table}
 multi <- as.integer(names(n_candidates[n_candidates > 1]))
@@ -284,8 +292,8 @@ by_area[by_area$point_id == windsor, ]
 The gage reports 190.6 km². The nearest flowline, about 33 m from the reported
 site, is an unnamed channel draining 63 km² that is coded as the minor path of
 a divergence, and it is also the flowline the gage layer assigns. The Yahara
-River flowline draining 191 km² is about 67 m away, and drainage area (and
-name) pick it. For a question about what the gage drains, the Yahara River
+River flowline draining 191 km² is about 67 m away, and drainage area picks
+it. For a question about what the gage drains, the Yahara River
 flowline is the fit-for-purpose index even though it is neither the nearest
 flowline nor the gage layer's.
 

@@ -509,6 +509,29 @@ Changes to behavior:
   reference system when the other has one. Neither with one reads the
   coordinates as meters, and zero points return zero rows, where both
   raised internal errors. The multipart and CRS messages are reworded.
+- `disambiguate_indexes()` by name normalizes both names before scoring
+  them: lowercased, punctuation replaced by spaces, white space collapsed,
+  and the abbreviations of USGS hydrolink (`ck` for creek, `rv` for river,
+  `br` for branch, `st` for stream, and others, in
+  `inst/extdata/abbreviations.json`) expanded. An empty or missing name
+  scores 0. Of each point's candidates it keeps the nearest scoring 0.6 or
+  more, or the nearest if none does, where it kept every candidate with the
+  highest score. In the indexing article the reported gage sites, whose
+  station names carry location words and score below 0.6, each keep their
+  nearest candidate: 22 of 30 land on the gage layer's flowline, where 19
+  did.
+- `disambiguate_indexes()` returns at most one row per point: a tie, in
+  difference or in name match and distance, goes to the flowline whose
+  identifier comes first compared as text, where every tied row was
+  returned. By a numeric value, a candidate with no value is left out, where
+  one such candidate dropped the point; a point with no value still has no
+  row. It no longer requires `aggregate_id` and `aggregate_id_measure`,
+  reads `flowpath` by position without `hy()` and its warning, joins
+  identifiers as text, and returns the rows of `indexes` in its class rather
+  than a tibble. It stops, with text from the shared remedies catalog, on an
+  identifier repeated in `flowpath` or `hydro_location`, where it returned a
+  row for each, and on a row of `indexes` with no `point_id`, `id`, or
+  `offset`; the two-column and value-type messages are reworded.
 
 hydroloom 1.3.0
 ==========
