@@ -141,7 +141,8 @@ user-visible behavior change nothing names (RULES B-3). Never push.
   entry's table holds the `blocker` and `should` rows only, with `verify` as a count. A
   description-review entry passes `--read <sha>`. No agent opens the milestone file to
   append an entry. The disposition column is filled by mapping (RULES P-2): an applied
-  finding `accept`, a reported row `accept`, and by `--tie`: a cell a Decisions row (M3
+  finding `accept`, a reported row `accept`, and by a tie, the disposition cell of the
+  `responses.md` that `pixi run record --responses` reads: a cell a Decisions row (M3
   and earlier) settles `see D<n>-nn`, a BACKLOG row `backlog M<n>`, a cell a principle
   settles its id (`B-2`, `P-3`). `—` stays only on a cell the review file carries, and
   the review item names the cell.

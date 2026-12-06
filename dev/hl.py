@@ -228,6 +228,8 @@ def merge(out: str, files: list[str], subject: str) -> int:
     silent: list[str] = []
     for f in files:
         text = Path(f).read_text(encoding="utf-8")
+        stem = Path(f).stem
+        earlier = {i.strip() for x in rows for i in x["id"].split(",")}
         for r in _finding_rows(text):
             same = next(
                 (
@@ -242,6 +244,13 @@ def merge(out: str, files: list[str], subject: str) -> int:
                 same["anchor"] = f"{same.get('anchor', '')}; {r.get('anchor', '')}"
                 same["id"] = f"{same['id']}, {r['id']}"
             else:
+                if r["id"] in earlier:
+                    # Two reviewers numbered alike: S-01 in spec.md becomes SP-01.
+                    number = r["id"].rsplit("-", 1)[-1]
+                    used = earlier | {x["id"] for x in rows}
+                    r["id"] = f"{stem[:2].upper()}-{number}"
+                    if r["id"] in used:
+                        r["id"] = f"{stem.upper()}-{number}"
                 rows.append(r)
         silent += _silent(text)
 
@@ -319,6 +328,28 @@ def record(args: argparse.Namespace) -> int:
         if "VERDICT: REVISE" in text:
             verdict = "REVISE"
     ties = dict(t.split("=", 1) for t in args.tie)
+    responses: dict[str, str] = {}
+    if args.responses:
+        ids = {i.strip() for r in rows for i in r["id"].split(",")}
+        header: list[str] | None = None
+        for line in Path(args.responses).read_text(encoding="utf-8").splitlines():
+            if not line.lstrip().startswith("|"):
+                continue
+            cells = _cells(line)
+            if header is None:
+                header = cells
+                continue
+            if set("".join(cells)) <= set("-: "):
+                continue
+            row = dict(zip(header, cells + [""] * len(header), strict=False))
+            if row["id"] not in ids:
+                print(f"{args.responses}: id {row['id']} is not in the findings")
+                return 1
+            if row.get("response"):
+                responses[row["id"]] = row["response"]
+            if row.get("disposition"):
+                ties[row["id"]] = row["disposition"]
+    ties = {k: "—" if v.strip() == "open" else v for k, v in ties.items()}
 
     folder = MILESTONES / args.milestone / "log"
     folder.mkdir(parents=True, exist_ok=True)
@@ -330,6 +361,8 @@ def record(args: argparse.Namespace) -> int:
     counts = {s: sum(r.get("severity") == s for r in rows) for s in SEVERITIES}
     table = [r for r in rows if r.get("severity") in ("blocker", "should")]
     for r in table:
+        for rid in (i.strip() for i in r["id"].split(",")):
+            r["response"] = responses.get(rid, r.get("response", ""))
         r["disposition"] = _disposition(r, ties, verdict == "APPROVED")
         r["response"] = r.get("response") or "—"
     open_cells = [r["id"] for r in table if r["disposition"] == "—"]
@@ -350,8 +383,9 @@ def record(args: argparse.Namespace) -> int:
             f"{counts['blocker']} blocker, {counts['should']} should, "
             f"{counts['verify']} verify (`record`), {len(silent)} description-silent notes"
         )
-    if args.summary:
-        lines += ["", args.summary]
+    if args.summary_file:
+        summary = Path(args.summary_file).read_text(encoding="utf-8").strip()
+        lines += ["", " ".join(summary.split())]
     if table:
         lines += [""] + _table(
             table, ["id", "severity", "anchor", "response", "disposition"]
@@ -475,7 +509,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reviewer", action="append", default=[])
     p.add_argument("--rounds", default="1 review")
     p.add_argument("--read")
-    p.add_argument("--summary")
+    p.add_argument("--summary-file", help="file holding the one-paragraph summary")
+    p.add_argument(
+        "--responses",
+        help="file holding a table | id | response | disposition |; "
+        "a disposition is a tie, `open` writes —",
+    )
     p.add_argument("--tie", action="append", default=[], help="ID=disposition")
     p.add_argument("--second", default="not required")
 
