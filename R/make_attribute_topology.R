@@ -52,10 +52,11 @@ make_attribute_topology.hy <- function(x, min_distance) {
 
   check_min_distance(min_distance)
 
-  if (!id %in% names(x))
+  if (!id %in% names(x)) {
     hy_representation_error("No column was recognized as id, the identifier of each ",
       "catchment or flowline. Rename the identifier column to id, or register its ",
       "name as an alias of id with hydroloom_names(), and call again.", call. = FALSE)
+  }
 
   check_line_geometry(x)
 
@@ -163,30 +164,33 @@ check_min_distance <- function(min_distance) {
 # (geometry_empty), LINESTRING or MULTILINESTRING only (geometry_type_invalid).
 check_line_geometry <- function(x) {
 
-  if (!inherits(x, "sf"))
+  if (!inherits(x, "sf")) {
     hy_representation_error("make_attribute_topology() reads the end points of ",
       "each flowline's geometry, and the table has no geometry column. Read the ",
       "flowlines with their geometry, as sf::read_sf() does, then call again.",
       call. = FALSE)
+  }
 
   empty <- st_is_empty(x)
 
-  if (any(empty))
+  if (any(empty)) {
     stop("These flowlines have no geometry, so they have no end points to ",
       "connect: ", paste(unique(x$id[empty]), collapse = ", "), ". Give each ",
       "listed flowline its line geometry, or remove it, then call again.",
       call. = FALSE)
+  }
 
   type <- as.character(st_geometry_type(x))
   bad <- !type %in% c("LINESTRING", "MULTILINESTRING")
 
-  if (any(bad))
+  if (any(bad)) {
     stop("These features are not lines: ", paste(unique(x$id[bad]), collapse = ", "),
       ". make_attribute_topology() connects the end of each flowline to the ",
       "start of another, so every feature must be a LINESTRING or ",
       "MULTILINESTRING. Remove the listed features, or give them their line ",
       "geometry, then call again.",
       call. = FALSE)
+  }
 
   invisible(NULL)
 }
