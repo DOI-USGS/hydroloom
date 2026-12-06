@@ -125,8 +125,8 @@ fixtures:
   - toid
   - divergence
   - da_sqkm
-  exercises: 'S-6 missing divergence on a flownetwork: raises naming flowline 3
-    with total = FALSE; not read with total = TRUE'
+  exercises: 'S-6 missing divergence on a flownetwork: raises naming flowline 3 with
+    total = FALSE; not read with total = TRUE'
   rules:
   - S-6
   bytes: 73728
@@ -3566,6 +3566,172 @@ fixtures:
   rules:
   - D-8
   bytes: 131072
+- file: make_attribute_topology_character.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'character identifiers: toid order by byte order, the outlet value ""'
+  rules:
+  - D-1
+  - I-5
+  bytes: 98304
+- file: make_attribute_topology_empty_geometry.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'flowline 2 has empty geometry: raises geometry_empty naming 2'
+  rules:
+  - G-13
+  bytes: 102400
+- file: make_attribute_topology_feet.gpkg
+  source: synthetic, in EPSG:2264, NAD83 / North Carolina (ftUS)
+  rows: 4
+  geometry: EPSG:2264
+  columns: id
+  exercises: 'min_distance in meters converted to US survey feet: a start 9.144 m
+    away connects at 10 m, one 10.668 m away does not'
+  rules:
+  - G-2
+  - G-4
+  bytes: 98304
+- file: make_attribute_topology_geographic.gpkg
+  source: make_attribute_topology_worked_example transformed to EPSG:4326, WGS 84
+  rows: 7
+  geometry: EPSG:4326
+  columns: id
+  exercises: 'a geographic CRS: R warns crs_geographic and reads min_distance in degrees;
+    Python raises crs_geographic'
+  rules:
+  - G-4
+  bytes: 98304
+- file: make_attribute_topology_id_repeated.gpkg
+  source: make_attribute_topology_worked_example rows 1 to 3 with id 9 given as 1
+  rows: 3
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'an id on two features: raises lines_id_repeated naming 1'
+  rules: []
+  bytes: 98304
+- file: make_attribute_topology_min_distance.gpkg
+  source: synthetic
+  rows: 4
+  geometry: EPSG:5070
+  columns: id
+  exercises: a start exactly min_distance (10 m) from an end, which connects, and
+    one 11 m away, which does not
+  rules:
+  - I-5
+  bytes: 98304
+- file: make_attribute_topology_multilinestring.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'MULTILINESTRING flowlines: ends read from the first point of the first
+    part and the last point of the last part'
+  rules:
+  - G-10
+  bytes: 102400
+- file: make_attribute_topology_no_crs.gpkg
+  source: make_attribute_topology_worked_example with no CRS
+  rows: 7
+  geometry: no CRS
+  columns: id
+  exercises: 'no CRS: R reads the coordinates as meters; Python raises crs_missing'
+  rules:
+  - G-4
+  bytes: 98304
+- file: make_attribute_topology_no_geometry.gpkg
+  source: make_attribute_topology_worked_example without its geometry
+  rows: 7
+  geometry: none
+  columns: id
+  exercises: 'a table with no geometry column: raises geometry_required'
+  rules: []
+  bytes: 73728
+- file: make_attribute_topology_no_id.gpkg
+  source: make_attribute_topology_worked_example with id renamed line
+  rows: 7
+  geometry: EPSG:5070
+  columns: line
+  exercises: 'no column read as id: raises no_id_column'
+  rules: []
+  bytes: 98304
+- file: make_attribute_topology_own_start.gpkg
+  source: synthetic
+  rows: 6
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'a short flowline, a closed loop, and a zero-length line whose own start
+    is nearer than, or as near as, the start of the flowline below: each drains to
+    that flowline'
+  rules: []
+  bytes: 98304
+- file: make_attribute_topology_points.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'points in place of lines: raises geometry_type_invalid naming 1, 2'
+  rules:
+  - G-10
+  bytes: 98304
+- file: make_attribute_topology_single_flowline.gpkg
+  source: synthetic
+  rows: 1
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'one flowline: an outlet'
+  rules:
+  - S-6
+  - I-5
+  bytes: 102400
+- file: make_attribute_topology_ties.gpkg
+  source: synthetic (SPEC G-7 ties for endpoint matching)
+  rows: 9
+  geometry: EPSG:5070
+  columns: id
+  exercises: an exact tie at 5 m where row order and byte order disagree; a near tie
+    (5 m and 5.385 m) inside tie_tol; two starts 5 m and 6 m away, outside tie_tol
+  rules:
+  - D-1
+  - D-10
+  bytes: 98304
+- file: make_attribute_topology_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/make_attribute_topology.md
+  rows: 7
+  geometry: EPSG:5070
+  columns: id
+  exercises: a split whose two flowlines start at the end of the one above, in row
+    order 9, 10 and byte order 10, 9; a confluence; an outlet; a flowline on its own
+  rules:
+  - D-1
+  - D-10
+  - D-14
+  - I-5
+  bytes: 102400
+- file: make_attribute_topology_worked_example_shuffled.gpkg
+  source: make_attribute_topology_worked_example with its rows reversed
+  rows: 7
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'the same lines in another row order: the same connections, in the new
+    input order'
+  rules:
+  - D-7
+  - D-14
+  bytes: 102400
+- file: make_attribute_topology_zero_rows.gpkg
+  source: make_attribute_topology_worked_example with no rows
+  rows: 0
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'zero rows: zero rows, typed'
+  rules:
+  - I-11
+  bytes: 98304
 - file: make_index_ids_conflicting_downmain.gpkg
   source: synthetic (duplicated_edge with a downmain column; the repeated 1 -> 2 row
     is FALSE)

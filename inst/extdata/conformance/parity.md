@@ -37,3 +37,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_pfafstetter` | `add_pfafstetter` | r, python | 23 | 0 | 0 |
 | `accumulate_downstream` | `accumulate_downstream` | r, python | 37 | 0 | 0 |
 | `navigate_hydro_network` | `navigate_hydro_network` | r, python | 61 | 2 | 1 |
+| `make_attribute_topology` | `make_attribute_topology` | r, python | 25 | 2 | 2 |

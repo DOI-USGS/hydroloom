@@ -1,0 +1,298 @@
+# hydroloom conformance cases for make_attribute_topology (SPEC S-4); one file
+# per function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The layer is the returned id and toid, one row per
+# connection, in input row order and, within a flowline, toid byte order
+# (algorithms/make_attribute_topology.md Signature); attributes only, the
+# fixture holds the geometry (S-5). Every fixture is in EPSG:5070 with integer
+# coordinates unless its name says otherwise.
+cases:
+  # make_attribute_topology -------------------------------------------------
+  # worked example: 1 drains to 10 and 9, in that order (byte order, D-1,
+  # D-10); 9 to 3, 10 to 4, 3 and 4 to 5; 5 and 6 are outlets, toid 0 (I-5)
+  - id: make_attribute_topology_worked_example
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # min_distance 0: the ends and starts that coincide still connect, since a
+  # start no farther than min_distance is a candidate; the same rows
+  - id: make_attribute_topology_worked_example_zero_distance
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: 0}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same
+  # connections in the new input order, 1's still 10 then 9
+  - id: make_attribute_topology_worked_example_shuffled
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example_shuffled.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-10, G-7: an exact tie at 5 m (1 to 10 then 9, byte order against row
+  # order); a near tie, 5 m and 5.385 m, both 5 rounded to tie_tol (11 to 70
+  # then 8); 5 m and 6 m, outside tie_tol (12 to 21 alone)
+  - id: make_attribute_topology_ties
+    function: make_attribute_topology
+    fixture: make_attribute_topology_ties.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a start 10 m from an end connects at min_distance 10 (1 to 2); one 11 m
+  # away does not (3 is an outlet)
+  - id: make_attribute_topology_min_distance
+    function: make_attribute_topology
+    fixture: make_attribute_topology_min_distance.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a flowline's own start is never a candidate: the 2 m flowline 1 drains to
+  # 2, 3 m beyond its end; the closed loop 3 to 4; the zero-length 5 to 6.
+  # R 1.3.0 made 1 and 3 outlets.
+  - id: make_attribute_topology_own_start
+    function: make_attribute_topology
+    fixture: make_attribute_topology_own_start.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # character identifiers: up drains to B then b (byte order); the outlets
+  # take "" (I-5)
+  - id: make_attribute_topology_character
+    function: make_attribute_topology
+    fixture: make_attribute_topology_character.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-10: MULTILINESTRING flowlines, the start the first point of the first
+  # part and the end the last point of the last part: 1 and 3 drain to 2
+  - id: make_attribute_topology_multilinestring
+    function: make_attribute_topology
+    fixture: make_attribute_topology_multilinestring.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: one flowline, an outlet
+  - id: make_attribute_topology_single_flowline
+    function: make_attribute_topology
+    fixture: make_attribute_topology_single_flowline.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, id and toid typed
+  - id: make_attribute_topology_zero_rows
+    function: make_attribute_topology
+    fixture: make_attribute_topology_zero_rows.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network: New Hope in EPSG:5070, 832 connections, the connections of
+  # add_toids(return_dendritic = FALSE) from NHDPlus FromNode and ToNode
+  - id: make_attribute_topology_new_hope
+    function: make_attribute_topology
+    fixture: new_hope.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2, G-4: the same network in EPSG:2264 (US survey feet); min_distance is
+  # 10 m in both, so the connections are the same
+  - id: make_attribute_topology_new_hope_state_plane
+    function: make_attribute_topology
+    fixture: new_hope_state_plane.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2, G-4: EPSG:2264, coordinates in US survey feet; min_distance 10 m is
+  # 32.8 ft, so 1 drains to 2, 30 ft (9.144 m) away, and 3 is an outlet, 35 ft
+  # (10.668 m) from 4. R 1.3.0 read 10 ft and made both outlets.
+  - id: make_attribute_topology_feet
+    function: make_attribute_topology
+    fixture: make_attribute_topology_feet.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: New Hope with its rows permuted; the same connections in the new
+  # input order
+  - id: make_attribute_topology_new_hope_shuffled
+    function: make_attribute_topology
+    fixture: new_hope_shuffled.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1: id 1 on two features; raises naming 1
+  - id: make_attribute_topology_id_repeated
+    function: make_attribute_topology
+    fixture: make_attribute_topology_id_repeated.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: lines_id_repeated
+
+  # no column read as id
+  - id: make_attribute_topology_no_id
+    function: make_attribute_topology
+    fixture: make_attribute_topology_no_id.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: no_id_column
+
+  # G-13: flowline 2 has empty geometry; raises naming 2
+  - id: make_attribute_topology_empty_geometry
+    function: make_attribute_topology
+    fixture: make_attribute_topology_empty_geometry.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_empty
+
+  # G-10: points in place of lines; raises naming 1, 2
+  - id: make_attribute_topology_points
+    function: make_attribute_topology
+    fixture: make_attribute_topology_points.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_type_invalid
+
+  # no geometry column
+  - id: make_attribute_topology_no_geometry
+    function: make_attribute_topology
+    fixture: make_attribute_topology_no_geometry.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_required
+
+  # G-4: no CRS (the GeoPackage reads back with GDAL's undefined Cartesian
+  # CRS, which has no unit of length). R reads the coordinates as meters, as
+  # 1.3.0 did: the worked example's connections
+  - id: make_attribute_topology_no_crs
+    function: make_attribute_topology
+    fixture: make_attribute_topology_no_crs.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: make_attribute_topology.md §Preconditions
+
+  # G-4, B-5: Python raises
+  - id: make_attribute_topology_no_crs_python
+    function: make_attribute_topology
+    fixture: make_attribute_topology_no_crs.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: crs_missing
+
+  # G-4, ROADMAP §4: a geographic CRS; R warns for one minor release and
+  # reads min_distance in degrees, then raises
+  - id: make_attribute_topology_geographic
+    function: make_attribute_topology
+    fixture: make_attribute_topology_geographic.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: make_attribute_topology.md §Preconditions
+    raises: warning
+    raises_key: crs_geographic_degrees
+
+  # G-4, B-5: Python raises from its first release
+  - id: make_attribute_topology_geographic_python
+    function: make_attribute_topology
+    fixture: make_attribute_topology_geographic.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: crs_geographic
+
+  # B-2: a negative min_distance has no reading
+  - id: make_attribute_topology_min_distance_negative
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: -1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: min_distance_invalid
+
+  # B-2: min_distance as text; R 1.3.0 compared it with the distances as text
+  - id: make_attribute_topology_min_distance_text
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: "10"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: min_distance_invalid

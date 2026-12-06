@@ -135,5 +135,9 @@ functions:
     requires: algorithms/navigate_hydro_network.md#requires
     returns: frame
     key: [id]
+  # One row per connection, id and toid, from flowline geometry (phase 3).
+  make_attribute_topology:
+    requires: algorithms/make_attribute_topology.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).
