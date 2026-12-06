@@ -34,8 +34,8 @@ names are lowercased, punctuation is replaced by spaces, white space is
 collapsed, and common abbreviations (such as "ck" for creek) are expanded;
 the \link[utils]{adist} function is then used with the following algorithm:
 \code{1 - adist_score / max_string_length}, and an empty name scores 0. The
-nearest index scoring 0.6 or more is returned, or the nearest index if none
-does.
+nearest index whose name matches exactly (a score of 1) is returned, else
+the nearest scoring 0.6 or more, or the nearest index if none does.
 }
 \examples{
 \donttest{

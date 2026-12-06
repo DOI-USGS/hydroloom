@@ -216,8 +216,8 @@ pick the smallest difference. Character attributes are names: both names are
 lowercased, stripped of punctuation, and have common abbreviations (such as
 "Ck" for creek) spelled out, then scored by how few single-character edits turn
 one into the other (`utils::adist()`), from 0 to 1. The nearest candidate
-scoring 0.6 or more is picked, or the nearest candidate if none scores that
-well. Ties go to the flowline identifier that comes first compared as text. The
+whose name matches exactly is picked, else the nearest candidate scoring 0.6
+or more, or the nearest candidate if none scores that well. Ties go to the flowline identifier that comes first compared as text. The
 names of the two data frames are not used; the first column of each joins to
 the index and the second holds the attribute.
 

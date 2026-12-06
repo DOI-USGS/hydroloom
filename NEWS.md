@@ -517,9 +517,11 @@ Changes to behavior:
   and the abbreviations of USGS hydrolink (`ck` for creek, `rv` for river,
   `br` for branch, `st` for stream, and others, in
   `inst/extdata/abbreviations.json`) expanded. An empty or missing name
-  scores 0. Of each point's candidates it keeps the nearest scoring 0.6 or
-  more, or the nearest if none does, where it kept every candidate with the
-  highest score. In the indexing article the reported gage sites, whose
+  scores 0. Of each point's candidates it keeps the nearest whose normalized
+  name matches exactly, else the nearest scoring 0.6 or more, or the nearest
+  if none does, where it kept every candidate with the highest score, so a
+  "Bear Creek" point keeps Bear Creek over a nearer Mill Creek, which scores
+  0.6. In the indexing article the reported gage sites, whose
   station names carry location words and score below 0.6, each keep their
   nearest candidate: 22 of 30 land on the gage layer's flowline, where 19
   did.

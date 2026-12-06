@@ -6,8 +6,8 @@
 #' collapsed, and common abbreviations (such as "ck" for creek) are expanded;
 #' the \link[utils]{adist} function is then used with the following algorithm:
 #' `1 - adist_score / max_string_length`, and an empty name scores 0. The
-#' nearest index scoring 0.6 or more is returned, or the nearest index if none
-#' does.
+#' nearest index whose name matches exactly (a score of 1) is returned, else
+#' the nearest scoring 0.6 or more, or the nearest index if none does.
 #' @param indexes data.frame as output from \link{index_points_to_lines} with more than
 #' one hydrologic location per indexed point.
 #' @param flowpath data.frame with two columns. The first should join to the id
@@ -138,8 +138,11 @@ disambiguate_indexes <- function(indexes, flowpath, hydro_location) {
   } else {
 
     score <- string_score(normalize_names(fp_value), normalize_names(hl_value))
-    b <- inlet_first(list(point_key, score < 0.6, rank), measure, line_key)
-    rows <- order(score < 0.6, rank, b$key, b$after, line_key, method = "radix")
+    # 0 an exact match, 1 a score of 0.6 or more, 2 the rest. string_score
+    # returns exactly 1 only for equal names that are not empty.
+    match_class <- ifelse(score == 1, 0L, ifelse(score >= 0.6, 1L, 2L))
+    b <- inlet_first(list(point_key, match_class, rank), measure, line_key)
+    rows <- order(match_class, rank, b$key, b$after, line_key, method = "radix")
 
   }
 
