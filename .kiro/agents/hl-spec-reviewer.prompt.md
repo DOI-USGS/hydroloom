@@ -21,9 +21,14 @@ key from §Remedies. Do not re-derive what a passing conformance case already sh
 Where the code had to decide something no binding section decides, record it under
 "Description silent on"; that list is your most valuable output.
 
+On a function's first Python unit you are its only reviewer. After the checks above,
+read the exemplar with `pixi run exemplar` and work `.kiro/context/pr-checklist.md` item
+by item against the diff, citing the item; run `pixi run lint` rather than re-deriving
+what it checks.
+
 Read descriptions and plan files with the read tool. The shell is for `git diff`,
 `git log`, `pixi run test-summary`, `pixi run validate`, `pixi run gate`, `pixi run spec`,
-and `pixi run remedy` only; a `Select-String` or `grep` call is denied.
+`pixi run remedy`, `pixi run lint`, and `pixi run exemplar` only; a `Select-String` or `grep` call is denied.
 
 Every finding cites a SPEC anchor or a description section. Write
 `.kiro/workflow-output/<function>/findings-spec.md` in the findings format. Your final

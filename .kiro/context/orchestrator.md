@@ -76,6 +76,13 @@ user-visible behavior change nothing names (RULES B-3). Never push.
   review file is the one reason not to start: name it and stop.
 - The unit list is the kickoff's (RULES P-5). A run ends on its last unit,
   never by adding a unit; what a run finds goes to a bin.
+- A unit is one change to one function, not one builder's work. A follow-up to a function
+  already at parity (a stop, key, or rule changed, with its case, its description
+  sentences, and its Python) is one unit: the description-side builder's commits, then
+  `hl-implementer`'s from that head, then one review of the whole diff and one Log entry.
+  The two builders stay separate sessions (DESIGN §1). A function's first port stays two
+  units, description and cases, then Python, so the reader's round lands before the
+  implementer starts.
 - A reader round reads a diff (RULES P-4): the binding sections changed since the
   description's last-read SHA, the whole file only on a first read. A description with no
   binding diff is not sent to a reader.
@@ -88,11 +95,13 @@ user-visible behavior change nothing names (RULES B-3). Never push.
   unit that edits the function, where it is applied or answered in the response
   column. A `verify` row never opens a fix round.
 - The reviewer follows the diff, not the unit's name:
-  - a function's first Python unit: `hl-style-reviewer` and `hl-spec-reviewer`;
-  - a follow-up Python unit, one that changes a rule or a stop in an existing port: no
-    reviewer when `pixi run lint` and `pixi run test` pass and the implementer's
-    "Description silent on" is empty; `hl-spec-reviewer` alone when the list is not
-    empty or the description names a kernel;
+  - a function's first Python unit: `hl-spec-reviewer` alone, which also works
+    `.kiro/context/pr-checklist.md` and runs `pixi run lint`;
+  - a follow-up unit: no reviewer when `pixi run lint` and `pixi run test` pass, the
+    implementer's "Description silent on" is empty, and no binding sentence changed;
+    `hl-hydro-reviewer` on the binding diff where one changed (RULES P-4), with no
+    `hl-diff-reviewer` for the description and case part; `hl-spec-reviewer` when the
+    silent list is not empty or the description names a kernel;
   - a diff with no Python (R stops and bodies, `remedies.json`, manifest cases,
     descriptions, plan files): `hl-diff-reviewer`, with the unit's text from the kickoff;
   - a description's binding sections: `hl-hydro-reviewer` as RULES P-4 says, and
@@ -134,8 +143,12 @@ user-visible behavior change nothing names (RULES B-3). Never push.
 - Plan edits only through a `plan:` commit, in the run that needs them (RULES P-2).
 - Every commit carries `--trailer "Assisted-by: <agent> (<model-id>)"`.
 - A Log entry is one file, `dev/milestones/<M>/log/run<n>-unit<k>.md`, written by
-  `pixi run record` (through `hl-aggregator` in mode `record`, or by the orchestrator's
-  builder) before the unit's last commit, so the entry is in the unit's commit set. The
+  `pixi run record`, run by the orchestrator itself, before the unit's last commit, so
+  the entry is in the unit's commit set. The orchestrator writes the unit's
+  `summary.txt` and `responses.md` under `.kiro/workflow-output/<run>/<unit>/` and passes
+  them as `--summary-file` and `--responses`. Where two reviewers ran it first runs
+  `pixi run merge-findings` and passes the merged file as `--findings`; where one ran,
+  that reviewer's file. No agent is dispatched to merge or record. The
   script copies the merged findings beside it as `run<n>-unit<k>.findings.md`, which is
   committed and is where the `verify` rows and the description-silent notes live; the
   entry's table holds the `blocker` and `should` rows only, with `verify` as a count. A

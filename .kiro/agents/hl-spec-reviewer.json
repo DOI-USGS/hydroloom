@@ -44,7 +44,9 @@
           "pixi run gate *",
           "pixi run remedy *",
           "pixi run test*",
-          "pixi run validate*"
+          "pixi run validate*",
+          "pixi run lint*",
+          "pixi run exemplar*"
         ],
         "effect": "allow"
       }
