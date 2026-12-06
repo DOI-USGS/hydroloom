@@ -18,12 +18,67 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from shapely.geometry import LineString, Point
 
-from conformance import run_doctest
-from hydroloom import make_attribute_topology
+from conformance import (
+    assert_layer_equal,
+    case_args,
+    load_manifest,
+    read_expected,
+    read_fixture,
+    result_to_layer,
+    run_doctest,
+)
+from hydroloom import align_names, make_attribute_topology
 from hydroloom._kernels.match import match_endpoints
 from hydroloom.errors import CRSError, HydroloomError, RepresentationError, msg
 
 PROPERTY = settings(derandomize=True, max_examples=200, deadline=None)
+
+MANIFEST = load_manifest()
+OUTLET_FILL = "make_attribute_topology.md §Signature"
+FILL_CASES = [
+    c
+    for c in MANIFEST["cases"]
+    if c["function"] == "make_attribute_topology" and c.get("r_only") == OUTLET_FILL
+]
+
+
+# Outlet fill ---------------------------------------------------------------
+#
+# The manifest marks 14 integer-id cases r_only because R writes the outlet
+# toid of an integer id as 0 where Python writes "" (make_attribute_topology.md
+# Signature, I-5). Each is run here against its stored layer with that one
+# value replaced (P-3); the expectation stays in the GeoPackage (S-7).
+
+
+def _outlet_as_text(layer: pd.DataFrame) -> pd.DataFrame:
+    """Replace R's integer outlet ``"0"`` with Python's ``""`` in toid (I-5)."""
+    out = layer.copy()
+    names = dict(zip(align_names(out).columns, out.columns, strict=True))
+    assert "0" not in set(out[names["id"]].astype(str)), (
+        "an id 0 would make the outlet replacement ambiguous"
+    )
+    toid = out["toid"].astype(str)
+    out["toid"] = toid.where(toid != "0", "")
+
+    return out
+
+
+def test_fill_cases_are_the_marked_fourteen():
+    """The parametrized set below is every case the outlet fill keeps R-only."""
+    assert len(FILL_CASES) == 14
+
+
+@pytest.mark.parametrize("case", FILL_CASES, ids=[c["id"] for c in FILL_CASES])
+def test_outlet_fill_layers(case):
+    """Each R-only layer matches once its outlet is written ``""``."""
+    result = make_attribute_topology(read_fixture(case["fixture"]), **case_args(case))
+
+    assert_layer_equal(
+        result_to_layer(result, case, "frame"),
+        _outlet_as_text(read_expected(case)),
+        compare=case["compare"],
+        order=case["order"],
+    )
 
 
 def _lines(ids, ends, crs=5070):
