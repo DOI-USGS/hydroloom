@@ -20,7 +20,7 @@ from hydroloom._docstrings import (
 # docstrings.json, keyed by pattern. Regenerating docstrings.json can change
 # these; the table and these counts are reviewed together (VERIFICATION 6).
 EXPECTED_FIRES = {
-    r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 22,
+    r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 25,
     r" In R,[^\n]*?[.?!](?=\s|\Z)": 167,
     r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
     r"logical if TRUE": 43,

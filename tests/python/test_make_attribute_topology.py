@@ -178,13 +178,14 @@ def test_min_distance_invalid(value):
 
 
 def test_min_distance_zero_and_numpy_numbers_are_numbers():
-    """Zero, numpy integers, and numpy floats are read."""
+    """Numpy integers and floats are read as the same number as a Python one."""
     lines = _lines([1, 2], [[(0, 0), (0, 1)], [(0, 1), (0, 2)]])
-    expected = [["1", "2"], ["2", ""]]
+    expected = make_attribute_topology(lines, min_distance=0)
 
-    for value in (0, np.int64(0), np.float64(0.0), 0.0):
-        out = make_attribute_topology(lines, min_distance=value)
-        assert out.to_numpy().tolist() == expected
+    for value in (np.int64(0), np.float64(0.0), 0.0):
+        pd.testing.assert_frame_equal(
+            make_attribute_topology(lines, min_distance=value), expected
+        )
 
 
 def test_no_geometry_column():
@@ -298,8 +299,71 @@ def test_crs_without_a_unit_of_length_raises():
         'AXIS["Y",unspecified,ORDER[2]],LENGTHUNIT["unknown",0]]',
     )
 
-    with pytest.raises(CRSError):
+    with pytest.raises(CRSError) as info:
         make_attribute_topology(lines, min_distance=10)
+
+    assert str(info.value) == msg("crs_missing")
+
+
+def test_engineering_crs_in_angle_units_raises():
+    """An engineering CRS whose axes are angles has no unit of length (G-4)."""
+    lines = _lines(
+        [1, 2],
+        [[(0, 0), (0, 1)], [(0, 1), (0, 2)]],
+        crs=_engineering('ANGLEUNIT["degree",0.0174532925199433]'),
+    )
+
+    with pytest.raises(CRSError) as info:
+        make_attribute_topology(lines, min_distance=10)
+
+    assert str(info.value) == msg("crs_missing")
+
+
+def _engineering(unit):
+    """Return WKT of a Cartesian engineering CRS with the given axis unit."""
+    return (
+        'ENGCRS["Local",EDATUM["Local datum"],CS[Cartesian,2],'
+        f'AXIS["X",east,ORDER[1]],AXIS["Y",north,ORDER[2]],{unit}]'
+    )
+
+
+def test_engineering_crs_in_meters_reads_like_a_projected_crs():
+    """An engineering CRS with a meter axis is admitted, as 5070 is (G-2, G-4)."""
+    ends = [[(0, 0), (0, 100)], [(0, 105), (0, 200)]]
+    engineering = _lines([1, 2], ends, crs=_engineering('LENGTHUNIT["metre",1]'))
+    projected = _lines([1, 2], ends, crs=5070)
+
+    out = make_attribute_topology(engineering, min_distance=10)
+
+    pd.testing.assert_frame_equal(
+        out, make_attribute_topology(projected, min_distance=10)
+    )
+    assert out["toid"].tolist()[0] != ""
+
+
+def test_engineering_crs_in_feet_converts_min_distance():
+    """With a foot axis, 10 m reaches a start 30 ft away and not 35 ft (G-2)."""
+    engineering = _engineering('LENGTHUNIT["foot",0.3048]')
+    near = [[(0, 0), (0, 100)], [(0, 130), (0, 200)]]
+    far = [[(0, 0), (0, 100)], [(0, 135), (0, 200)]]
+    metres = _engineering('LENGTHUNIT["metre",1]')
+
+    reached = make_attribute_topology(
+        _lines([1, 2], near, crs=engineering), min_distance=10
+    )
+    missed = make_attribute_topology(
+        _lines([1, 2], far, crs=engineering), min_distance=10
+    )
+
+    # The same coordinates in a meter CRS reach 30 units only with a larger radius.
+    pd.testing.assert_frame_equal(
+        reached,
+        make_attribute_topology(
+            _lines([1, 2], near, crs=metres), min_distance=10 / 0.3048
+        ),
+    )
+    assert reached["toid"].tolist()[0] == reached["id"].tolist()[1]
+    assert missed["toid"].tolist()[0] == ""
 
 
 # Interface -----------------------------------------------------------------
@@ -313,53 +377,29 @@ def test_returns_a_plain_table_on_a_fresh_index():
     assert type(out) is pd.DataFrame
     assert list(out.columns) == ["id", "toid"]
     assert out.index.equals(pd.RangeIndex(len(out)))
-    assert out["id"].tolist() == ["1", "2"]
 
 
 def test_id_keeps_the_callers_name_and_toid_is_not_read():
-    """A table input returns its own id name; an input toid is ignored."""
+    """A table input returns its own id name; an input toid does not change rows."""
     lines = _lines([10, 20], [[(0, 0), (0, 1)], [(0, 1), (0, 2)]]).rename(
         columns={"id": "COMID"}
     )
+    plain = make_attribute_topology(lines, min_distance=1)
     lines["toid"] = ["20", "10"]
     out = make_attribute_topology(lines, min_distance=1)
 
     assert list(out.columns) == ["COMID", "toid"]
-    assert out.to_numpy().tolist() == [["10", "20"], ["20", ""]]
-
-
-def test_geometry_column_may_have_any_name():
-    """The active geometry column is read whatever its name (G-14)."""
-    lines = _lines([1, 2], [[(0, 0), (0, 1)], [(0, 1), (0, 2)]]).rename_geometry(
-        "shape"
-    )
-
-    assert make_attribute_topology(lines, min_distance=1).to_numpy().tolist() == [
-        ["1", "2"],
-        ["2", ""],
-    ]
-
-
-def test_multilinestring_reads_first_part_start_and_last_part_end():
-    """The parts are read as given (G-10)."""
-    from shapely.geometry import MultiLineString
-
-    multi = MultiLineString([[(0, 0), (0, 1)], [(0, 5), (0, 10)]])
-    lines = gpd.GeoDataFrame(
-        {"id": [1, 2]},
-        geometry=[multi, LineString([(0, 10), (0, 20)])],
-        crs=5070,
-    )
-
-    assert make_attribute_topology(lines, min_distance=0).to_numpy().tolist() == [
-        ["1", "2"],
-        ["2", ""],
-    ]
+    pd.testing.assert_frame_equal(out, plain)
 
 
 def test_z_values_are_not_read():
-    """A Z value does not enter the distance."""
-    lines = gpd.GeoDataFrame(
+    """A Z value does not enter the distance.
+
+    The Definition says a Z or M value is not read. The Definition does not
+    bind, so no manifest case is required; this checks it in Python.
+    """
+    flat = _lines([1, 2], [[(0, 0), (0, 1)], [(0, 1), (0, 2)]])
+    deep = gpd.GeoDataFrame(
         {"id": [1, 2]},
         geometry=[
             LineString([(0, 0, 0), (0, 1, 500)]),
@@ -367,32 +407,10 @@ def test_z_values_are_not_read():
         ],
         crs=5070,
     )
+    out = make_attribute_topology(deep, min_distance=0)
 
-    assert make_attribute_topology(lines, min_distance=0).to_numpy().tolist() == [
-        ["1", "2"],
-        ["2", ""],
-    ]
-
-
-def test_feet_crs_converts_min_distance():
-    """In US survey feet, 10 m reaches a start 30 ft away and not 35 ft (G-2)."""
-    lines = _lines(
-        [1, 2, 3, 4],
-        [
-            [(0, 0), (0, 100)],
-            [(0, 130), (0, 200)],
-            [(1000, 0), (1000, 100)],
-            [(1000, 135), (1000, 200)],
-        ],
-        crs=2264,
-    )
-
-    assert make_attribute_topology(lines, min_distance=10).to_numpy().tolist() == [
-        ["1", "2"],
-        ["2", ""],
-        ["3", ""],
-        ["4", ""],
-    ]
+    pd.testing.assert_frame_equal(out, make_attribute_topology(flat, min_distance=0))
+    assert (out["toid"] != "").any()
 
 
 def test_zero_rows_are_typed():

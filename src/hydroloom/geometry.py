@@ -44,20 +44,40 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, int | float | np.integer | np.floating)
 
 
+def _has_length_axes(crs: Any) -> bool:
+    # PROJJSON gives a metre axis as the string "metre" and any other unit as a
+    # dict; an angle or scale unit is not a unit of length.
+    cs = crs.to_json_dict().get("coordinate_system")
+    if not cs:
+        return False
+    units = [axis["unit"] for axis in cs["axis"]]
+
+    return all(
+        u == "metre" or (isinstance(u, dict) and u.get("type") == "LinearUnit")
+        for u in units
+    )
+
+
 def _meters_per_unit(crs: Any) -> float:
     """Return the meters in one axis unit of ``crs`` (G-4).
 
     A geographic CRS raises ``crs_geographic``; none, or one with no axis unit
-    of length, raises ``crs_missing``. A projected CRS has a unit of length.
+    of length and a known factor, raises ``crs_missing``. A projected CRS, or
+    an engineering CRS whose axes carry a unit of length, converts by the
+    factor of that unit (G-2).
     """
     if crs is None:
         raise CRSError(msg("crs_missing"))
     if crs.is_geographic:
         raise CRSError(msg("crs_geographic", crs=crs.name))
-    if not crs.is_projected:
+    if not crs.is_projected and not _has_length_axes(crs):
         raise CRSError(msg("crs_missing"))
 
-    return float(crs.axis_info[0].unit_conversion_factor)
+    factor = float(crs.axis_info[0].unit_conversion_factor)
+    if not factor > 0:
+        raise CRSError(msg("crs_missing"))
+
+    return factor
 
 
 def _endpoints(
