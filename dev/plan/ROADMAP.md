@@ -187,6 +187,7 @@ Each is a NEWS entry and new expectations, landed on `python-port` in the milest
 | Zero-length geometry yields measure 0 with a warning | S-6 | M6 |
 | Projection-based point indexing in place of nearest vertex | G-6 | M6 |
 | Geographic input to distance functions: warn one minor release, then raise; 0.01° default dropped | G-4 | M6 |
+| `make_attribute_topology` takes `min_distance` in meters and converts it to the projection's unit by the CRS's exact factor, in place of reading it in the projection's unit (`make_attribute_topology_feet`: 1 drains to 2, 30 ft away, at `min_distance = 10`, where 1.3.0 made it an outlet; `new_hope` and its EPSG:2264 copy unchanged); on a geographic CRS it warns (`crs_geographic_degrees`) and reads degrees under the G-4 row. Landed (M6d run 1 unit 3; SPEC G-2, G-4; RULES B-3; the self-match, tie, and stop changes that land with it are accidents, B-1 and D-16, NEWS only) | G-2, G-4 | M6 |
 | `work_crs` default in `dissolve_polygons` deprecated, then required | G-5 | M6 |
 | Error text from the per-function `remedies` table | A-10 | M6, per function |
 
