@@ -3,7 +3,8 @@
 # fixture(), build(), lines_5070(), and the new_hope table nh in scope. Each
 # case reads a lines fixture as the network and a points fixture, named in
 # the case's `points` argument, as the points. Every fixture is in EPSG:5070
-# with integer coordinates in meters unless its name says otherwise, so every
+# in meters unless its name says otherwise, with integer coordinates except
+# flowline 110 of index_points_to_lines_ties at x = 994.6, so every
 # perpendicular distance and measure is known by hand. Lines are digitized
 # upstream to downstream, so a measure is 100 at the first vertex and 0 at
 # the last.
@@ -93,8 +94,9 @@ fixture(ipl_points(list(c(625, 10))),
 # (0, 100) to (0, 0) carry reachcode A, measures 50 to 100 and 0 to 50; 3
 # (100, 100) to (0, 100), a tributary joining at (0, 100), carries B, 0 to
 # 100. The first point (10, 95) is 5 m from 3, 10 m from 2, and 11.18 m from
-# 1; the second (50, 110) is 10 m from 3 and 50.99 m from 1 and from 2, both
-# at their shared vertex (0, 100).
+# 1; the second (-10, 100) is 10 m from the confluence vertex (0, 100), the
+# outlet of 1 and of 3 and the inlet of 2, and nearer no interior: an exact
+# tie at a shared vertex, which SPEC G-9 gives to 2 at id_measure 100.
 fixture(sf::st_sf(COMID = 1:3, REACHCODE = c("A", "A", "B"),
   FromMeas = c(50, 0, 0), ToMeas = c(100, 50, 100),
   geom = lines_5070(list(
@@ -103,14 +105,35 @@ fixture(sf::st_sf(COMID = 1:3, REACHCODE = c("A", "A", "B"),
     c(100, 100, 0, 100)))),
   "index_points_to_lines_aggregate",
   "synthetic, NHDPlus column names (COMID, REACHCODE, FromMeas, ToMeas)",
-  "a tributary joining a two-flowline reachcode: a point nearer the tributary that aggregate_ids places on the reachcode; reachcode measures; a point equidistant from the two flowlines that share a vertex",
+  "a tributary joining a two-flowline reachcode: a point nearer the tributary that aggregate_ids places on the reachcode; reachcode measures; a point equidistant from the confluence vertex on all three flowlines",
   c("G-6", "G-9", "D-10"))
 
-fixture(ipl_points(list(c(10, 95), c(50, 110))),
+fixture(ipl_points(list(c(10, 95), c(-10, 100))),
   "index_points_to_lines_aggregate_points",
   "synthetic; the points of index_points_to_lines_aggregate",
-  "a point nearest a tributary near a confluence; a point nearest the tributary and equidistant from the two flowlines below and above the confluence",
-  c("G-6", "D-10"))
+  "a point nearest a tributary near a confluence; a point whose nearest position on each of the three flowlines is the confluence vertex",
+  c("G-6", "G-9", "D-10"))
+
+# A divergence (SPEC D-10; algorithms/index_points_to_lines.md Edge cases):
+# 1 runs from (0, 200) to (0, 100), where the minor channel 2 (divergence 2)
+# leaves toward (-100, 0) and the main channel 3 (divergence 1) toward
+# (100, 0). The point (0, 90), just below the split, is 7.07 m from each
+# channel at id_measure 95, an exact tie in the float64 arithmetic, and 10 m
+# from 1; byte order, not divergence, puts it on 2.
+fixture(ipl_lines(1:3, list(
+  c(0, 200, 0, 100),
+  c(0, 100, -100, 0),
+  c(0, 100, 100, 0)), divergence = c(0L, 2L, 1L)),
+  "index_points_to_lines_divergence",
+  "synthetic; a flowline splitting into a main and a minor channel at one vertex",
+  "two flowlines leaving one vertex: a point just below it is an exact tie, decided by byte order, not divergence",
+  c("D-1", "D-10"))
+
+fixture(ipl_points(list(c(0, 90))),
+  "index_points_to_lines_divergence_points",
+  "synthetic; the point of index_points_to_lines_divergence",
+  "one point equidistant from two channels just below a divergence",
+  c("D-10"))
 
 # S-6, ROADMAP §4: 2 is a zero-length line at (50, 50), 5 m from the point
 # (45, 50); 1 runs down x = 0, 45 m away. The point is placed on 2 at
@@ -184,12 +207,45 @@ fixture(sf::st_sf(geom = sf::st_geometry(ipl_worked)),
   "lines given as points: raises points_geometry_invalid",
   "G-10")
 
+# Points stored as MULTIPOINT (G-10): the worked example's points, each a
+# MULTIPOINT of one point, as GDAL also reads back a GeoPackage layer that
+# mixes POINT and MULTIPOINT.
+fixture(sf::st_cast(ipl_points(list(c(10, 25), c(60, 50), c(1000, 1000))), "MULTIPOINT"),
+  "index_points_to_lines_points_multipoint",
+  "index_points_to_lines_worked_example_points cast to MULTIPOINT",
+  "MULTIPOINT given as points: raises points_geometry_invalid naming every position",
+  "G-10")
+
 # Real network (SPEC G-4, ROADMAP M6): thirteen points beside new_hope
 # flowlines, every 60th row from row 10, each 30 m to the left of the
 # midpoint of the segment that starts at its flowline's middle vertex (so
 # away from the flowline's ends), rounded to the meter, in EPSG:5070; the same
 # points in EPSG:2264, NAD83 / North Carolina (ftUS), for the state-plane
-# case against new_hope_state_plane.
+# case against index_points_to_lines_new_hope_state_plane.
+#
+# The network is inst/extdata/new_hope.gpkg with REACHCODE as aggregate_id, so
+# FromMeas and ToMeas are measures along the aggregate_id the function reads
+# (NHDPlus V2 User Guide); the new_hope fixture carries mainstemid with the
+# reachcode measures, which would label reach percents as mainstem measures.
+# Its rows and geometry are those of new_hope, in the same order.
+ipl_nh <- local({
+  x <- sf::read_sf(file.path("inst", "extdata", "new_hope.gpkg"))
+  x <- x[, c("COMID", "REACHCODE", "LENGTHKM", "FromMeas", "ToMeas")]
+  x <- sf::st_zm(sf::st_cast(x, "LINESTRING", warn = FALSE))
+  sf::st_transform(x, 5070)
+})
+
+stopifnot(identical(ipl_nh$COMID, nh$COMID))
+
+fixture(ipl_nh, "index_points_to_lines_new_hope",
+  "inst/extdata/new_hope.gpkg, columns COMID, REACHCODE, LENGTHKM, FromMeas, ToMeas, LINESTRING with no Z or M, EPSG:5070; the rows of new_hope in its order",
+  "a real network whose aggregate_id, REACHCODE, is the one FromMeas and ToMeas measure along",
+  c("G-6", "G-9"))
+
+fixture(sf::st_transform(ipl_nh, 2264), "index_points_to_lines_new_hope_state_plane",
+  "index_points_to_lines_new_hope transformed to EPSG:2264, NAD83 / North Carolina (ftUS)",
+  "the same network in a feet-based state plane zone; exact-factor unit conversion against the EPSG:5070 copy",
+  c("G-2", "G-4"))
 ipl_nh_points <- local({
   rows <- seq(10, nrow(nh), by = 60)
 

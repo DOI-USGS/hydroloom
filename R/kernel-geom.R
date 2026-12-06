@@ -14,8 +14,10 @@
 # along the line from its first vertex as a fraction of the line's length.
 # Per segment a-b the scalar projection t = dot(p - a, b - a) / |b - a|^2 is
 # clamped to [0, 1] (t = 0 where |b - a| = 0); the segment with the smallest
-# squared distance wins, the first in digitized order on a tie. A line of zero
-# length has fraction NaN. A line of one vertex is a zero-length line.
+# squared distance wins, the first in digitized order on a tie. A projection
+# onto the first vertex has fraction 0 and onto the last fraction 1, exactly.
+# A line of zero length has fraction NaN. A line of one vertex is a
+# zero-length line.
 #' @importFrom data.table data.table
 #' @noRd
 project_point_to_line <- function(point_xy, line_xy, line_start) {
@@ -50,9 +52,12 @@ project_point_to_line <- function(point_xy, line_xy, line_start) {
 
   d2 <- (px - (ax + t * dx))^2 + (py - (ay + t * dy))^2
 
+  # before is the running length through the previous segment, so a
+  # projection onto the last vertex has fraction exactly 1 and onto the first
+  # exactly 0 (SPEC G-9 boundary rule in point_to_line_index)
   seg_len <- sqrt(l2)
   seg_end <- unname(stats::ave(seg_len, pair, FUN = cumsum))
-  before <- seg_end - seg_len
+  before <- unname(stats::ave(seg_len, pair, FUN = function(s) c(0, cumsum(s)[-length(s)])))
   total <- seg_end[cumsum(n_seg)]
 
   seg <- data.table(i = seq_along(d2), pair = pair, d2 = d2)

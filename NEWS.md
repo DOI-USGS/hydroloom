@@ -443,7 +443,9 @@ Changes to behavior:
   for that search only and no longer changes the measures, and a warning is
   given when `precision` is greater than `search_radius`. Candidates whose
   distances round to the same meter are ties, taken in identifier order
-  compared as text. In the indexing article, 28 of 31 gages land on their gage-layer
+  compared as text, except that a point as near the end of one flowline as
+  the start of the next, at the vertex they share, goes on the lower
+  flowline at `id_measure` 100. In the indexing article, 28 of 31 gages land on their gage-layer
   flowline without `precision` (26 before) and 31 with it, and the
   reachcode measures differ from the gage layer's by less than 0.1 (up to
   20 before).
@@ -454,7 +456,9 @@ Changes to behavior:
   in the projection's units with a warning and returned `offset` in them.
   On points in a geographic coordinate reference system it warns and, for
   this release, reads `search_radius` and returns `offset` in degrees, with
-  the 0.01 degree default, as before; a later release will stop.
+  the 0.01 degree default, as before; a later release will stop. The
+  separate warning that a `search_radius` over 1 degree is large is gone,
+  since every call on geographic points now warns.
 - `index_points_to_lines()` gives a point on a zero-length flowline
   `id_measure` 0 with a warning, where it returned `NaN`.
 - `index_points_to_lines()` stops, with text from the shared remedies

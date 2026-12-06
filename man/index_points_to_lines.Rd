@@ -74,12 +74,9 @@ the receiving river. Exclusive with \code{ids}.}
 }
 \value{
 data.frame with up to six columns, point_id, id, id_measure,
-aggregate_id, aggregate_id_measure, and offset. point_id is the position of
-the point in \code{points}, counting from 1. id_measure is the interpolative
-measure along the matched flowline (0 at the outlet, 100 at the inlet) and
-is always returned. offset is the distance from the point to the matched
-flowline. Rows are in point order and, for one point, nearest flowline
-first; a point with no flowline within \code{search_radius} has no row.
+aggregate_id, aggregate_id_measure, and offset. point_id is the row or list
+element in the point input. id_measure is the interpolative measure along the
+matched flowline (0 at the outlet, 100 at the inlet) and is always returned.
 If an aggregate_id (e.g. mainstem or reachcode) is not included in x,
 it will not be included in the output. If from and to measures are not included
 for each id in x, aggregate measures will not be included in the output.
@@ -98,7 +95,9 @@ the flowlines with more than one part.
 Note 2: A flowline is a candidate for a point when one of its vertices is
 within \code{search_radius} of the point. The point is placed at the nearest
 point along each candidate flowline. Candidates are ranked by that
-distance rounded to the meter, then by identifier compared as text.
+distance rounded to the meter, then by identifier compared as text, except
+that at a vertex where one candidate ends and another starts, the one that
+starts there comes first.
 
 Note 3: Offset is returned in meters. In R, if points are in a lon lat
 projection, offset is in degrees for this release.

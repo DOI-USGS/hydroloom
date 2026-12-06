@@ -125,12 +125,9 @@ rename_indexed <- function(x, matched) {
 #' the receiving river. Exclusive with `ids`.
 #'
 #' @returns data.frame with up to six columns, point_id, id, id_measure,
-#' aggregate_id, aggregate_id_measure, and offset. point_id is the position of
-#' the point in `points`, counting from 1. id_measure is the interpolative
-#' measure along the matched flowline (0 at the outlet, 100 at the inlet) and
-#' is always returned. offset is the distance from the point to the matched
-#' flowline. Rows are in point order and, for one point, nearest flowline
-#' first; a point with no flowline within `search_radius` has no row.
+#' aggregate_id, aggregate_id_measure, and offset. point_id is the row or list
+#' element in the point input. id_measure is the interpolative measure along the
+#' matched flowline (0 at the outlet, 100 at the inlet) and is always returned.
 #' If an aggregate_id (e.g. mainstem or reachcode) is not included in x,
 #' it will not be included in the output. If from and to measures are not included
 #' for each id in x, aggregate measures will not be included in the output.
@@ -146,7 +143,9 @@ rename_indexed <- function(x, matched) {
 #' Note 2: A flowline is a candidate for a point when one of its vertices is
 #' within `search_radius` of the point. The point is placed at the nearest
 #' point along each candidate flowline. Candidates are ranked by that
-#' distance rounded to the meter, then by identifier compared as text.
+#' distance rounded to the meter, then by identifier compared as text, except
+#' that at a vertex where one candidate ends and another starts, the one that
+#' starts there comes first.
 #'
 #' Note 3: Offset is returned in meters. In R, if points are in a lon lat
 #' projection, offset is in degrees for this release.
@@ -335,7 +334,10 @@ point_to_line_index <- function(x, points, radius, precision, meters,
   offset <- if (is.na(meters)) proj$distance else proj$distance * meters
   rank <- if (is.na(meters)) offset else round(offset / index_tie_tol)
 
-  o <- order(pairs$point, rank, id_text(atts$id[pairs$line]), method = "radix")
+  key <- id_text(atts$id[pairs$line])
+  boundary <- boundary_order(lines, pairs, proj$fraction, rank, key)
+
+  o <- order(pairs$point, rank, boundary$key, boundary$after, key, method = "radix")
 
   pairs <- pairs[o, , drop = FALSE]
   offset <- offset[o]
@@ -356,7 +358,8 @@ point_to_line_index <- function(x, points, radius, precision, meters,
       "the points on the flowlines beside them.", call. = FALSE)
   }
 
-  measure <- ifelse(zero, 0, 100 - 100 * fraction)
+  measure <- 100 - 100 * fraction
+  measure[zero] <- 0
 
   out <- data.frame(point_id = as.integer(pairs$point))
   out$id <- atts$id[pairs$line]
@@ -378,6 +381,45 @@ point_to_line_index <- function(x, points, radius, precision, meters,
 
 # tie_tol, 1 m: the D-10 tie tolerance for point-to-line distances.
 index_tie_tol <- 1
+
+# SPEC G-9 at an exact tie on a shared vertex: a pair whose projection is the
+# last vertex of its flowline (fraction 1, id_measure 0) and is the first
+# vertex (fraction 0, id_measure 100) of another candidate of the same point
+# and rank sorts just after that lower flowline, the first in byte order where
+# more than one starts there. Every other pair keeps its own key.
+boundary_order <- function(lines, pairs, fraction, rank, key) {
+
+  after <- integer(length(key))
+  sort_key <- key
+
+  inlet <- which(!is.na(fraction) & fraction == 0)
+  outlet <- which(!is.na(fraction) & fraction == 1)
+
+  if (length(inlet) == 0 || length(outlet) == 0) {
+    return(list(key = sort_key, after = after))
+  }
+
+  first <- lines$first[pairs$line]
+  last <- first + lines$count[pairs$line] - 1
+
+  up <- data.frame(b = outlet, point = pairs$point[outlet], rank = rank[outlet],
+    x = lines$xy[last[outlet], 1], y = lines$xy[last[outlet], 2])
+  down <- data.frame(point = pairs$point[inlet], rank = rank[inlet],
+    x = lines$xy[first[inlet], 1], y = lines$xy[first[inlet], 2],
+    key = key[inlet])
+
+  m <- merge(up, down, by = c("point", "rank", "x", "y"))
+
+  if (nrow(m) == 0) return(list(key = sort_key, after = after))
+
+  m <- m[order(m$b, m$key, method = "radix"), , drop = FALSE]
+  m <- m[!duplicated(m$b), , drop = FALSE]
+
+  sort_key[m$b] <- m$key
+  after[m$b] <- 1L
+
+  list(key = sort_key, after = after)
+}
 
 # Identifier as text for byte-order comparison (D-1, I-1): an integer or a
 # whole double as its decimal string.
@@ -514,16 +556,12 @@ index_search_radius <- function(search_radius, meters) {
   if (is.na(meters)) {
     if (is.null(search_radius)) return(0.01)
 
-    if (inherits(search_radius, "units"))
+    if (inherits(search_radius, "units")) {
       search_radius <- tryCatch(set_units(search_radius, "degrees"),
         error = function(e) search_radius)
+    }
 
-    search_radius <- as.numeric(search_radius)
-
-    if (search_radius > 1)
-      warning("search radius is large for lat/lon input, are you sure?")
-
-    return(search_radius)
+    return(as.numeric(search_radius))
   }
 
   if (is.null(search_radius)) search_radius <- 200

@@ -3346,7 +3346,7 @@ fixtures:
   - ToMeas
   exercises: 'a tributary joining a two-flowline reachcode: a point nearer the tributary
     that aggregate_ids places on the reachcode; reachcode measures; a point equidistant
-    from the two flowlines that share a vertex'
+    from the confluence vertex on all three flowlines'
   rules:
   - G-6
   - G-9
@@ -3357,12 +3357,35 @@ fixtures:
   rows: 2
   geometry: EPSG:5070
   columns: []
-  exercises: a point nearest a tributary near a confluence; a point nearest the tributary
-    and equidistant from the two flowlines below and above the confluence
+  exercises: a point nearest a tributary near a confluence; a point whose nearest
+    position on each of the three flowlines is the confluence vertex
   rules:
   - G-6
+  - G-9
   - D-10
   bytes: 98304
+- file: index_points_to_lines_divergence.gpkg
+  source: synthetic; a flowline splitting into a main and a minor channel at one vertex
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - divergence
+  exercises: 'two flowlines leaving one vertex: a point just below it is an exact
+    tie, decided by byte order, not divergence'
+  rules:
+  - D-1
+  - D-10
+  bytes: 98304
+- file: index_points_to_lines_divergence_points.gpkg
+  source: synthetic; the point of index_points_to_lines_divergence
+  rows: 1
+  geometry: EPSG:5070
+  columns: []
+  exercises: one point equidistant from two channels just below a divergence
+  rules:
+  - D-10
+  bytes: 102400
 - file: index_points_to_lines_geographic.gpkg
   source: index_points_to_lines_worked_example transformed to EPSG:4326, WGS 84
   rows: 2
@@ -3402,6 +3425,23 @@ fixtures:
   rules:
   - G-10
   bytes: 98304
+- file: index_points_to_lines_new_hope.gpkg
+  source: inst/extdata/new_hope.gpkg, columns COMID, REACHCODE, LENGTHKM, FromMeas,
+    ToMeas, LINESTRING with no Z or M, EPSG:5070; the rows of new_hope in its order
+  rows: 746
+  geometry: EPSG:5070
+  columns:
+  - COMID
+  - REACHCODE
+  - LENGTHKM
+  - FromMeas
+  - ToMeas
+  exercises: a real network whose aggregate_id, REACHCODE, is the one FromMeas and
+    ToMeas measure along
+  rules:
+  - G-6
+  - G-9
+  bytes: 344064
 - file: index_points_to_lines_new_hope_points.gpkg
   source: synthetic; thirteen points 30 m beside new_hope flowlines (every 60th row
     from row 10, the segment after the middle vertex), EPSG:5070
@@ -3423,6 +3463,23 @@ fixtures:
   - G-2
   - G-4
   bytes: 102400
+- file: index_points_to_lines_new_hope_state_plane.gpkg
+  source: index_points_to_lines_new_hope transformed to EPSG:2264, NAD83 / North Carolina
+    (ftUS)
+  rows: 746
+  geometry: EPSG:2264
+  columns:
+  - COMID
+  - REACHCODE
+  - LENGTHKM
+  - FromMeas
+  - ToMeas
+  exercises: the same network in a feet-based state plane zone; exact-factor unit
+    conversion against the EPSG:5070 copy
+  rules:
+  - G-2
+  - G-4
+  bytes: 352256
 - file: index_points_to_lines_no_crs.gpkg
   source: index_points_to_lines_worked_example with no CRS
   rows: 2
@@ -3441,6 +3498,16 @@ fixtures:
   rules:
   - G-4
   bytes: 98304
+- file: index_points_to_lines_points_multipoint.gpkg
+  source: index_points_to_lines_worked_example_points cast to MULTIPOINT
+  rows: 3
+  geometry: EPSG:5070
+  columns: []
+  exercises: 'MULTIPOINT given as points: raises points_geometry_invalid naming every
+    position'
+  rules:
+  - G-10
+  bytes: 102400
 - file: index_points_to_lines_points_not_points.gpkg
   source: index_points_to_lines_worked_example geometry as the points
   rows: 2

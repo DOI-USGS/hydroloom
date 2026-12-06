@@ -452,8 +452,9 @@ test_that("state plane indexes equal the EPSG:5070 indexes (SPEC G-4)", {
 
   fx <- function(n) sf::read_sf(file.path(conformance_dir(), "fixtures", paste0(n, ".gpkg")))
 
-  albers <- index_points_to_lines(fx("new_hope"), fx("index_points_to_lines_new_hope_points"))
-  feet <- index_points_to_lines(fx("new_hope_state_plane"),
+  albers <- index_points_to_lines(fx("index_points_to_lines_new_hope"),
+    fx("index_points_to_lines_new_hope_points"))
+  feet <- index_points_to_lines(fx("index_points_to_lines_new_hope_state_plane"),
     fx("index_points_to_lines_new_hope_points_state_plane"))
 
   expect_identical(feet$COMID, albers$COMID)
@@ -462,6 +463,38 @@ test_that("state plane indexes equal the EPSG:5070 indexes (SPEC G-4)", {
   # since the two projections scale distances differently by direction
   expect_true(all(abs(feet$offset - albers$offset) < 1))
 
-  len_m <- fx("new_hope")$LENGTHKM[match(albers$COMID, fx("new_hope")$COMID)] * 1000
+  nh <- fx("index_points_to_lines_new_hope")
+  len_m <- nh$LENGTHKM[match(albers$COMID, nh$COMID)] * 1000
   expect_true(all(abs(feet$id_measure - albers$id_measure) * len_m / 100 < 2))
+})
+
+test_that("zero points return a typed zero-row result (SPEC I-11)", {
+
+  x <- sf::st_sf(id = 1:2, geom = sf::st_sfc(
+    sf::st_linestring(rbind(c(0, 100), c(0, 0))),
+    sf::st_linestring(rbind(c(100, 100), c(100, 0))), crs = 5070))
+
+  r <- index_points_to_lines(x, sf::st_sfc(crs = 5070))
+
+  expect_identical(nrow(r), 0L)
+  expect_type(r$point_id, "integer")
+  expect_type(r$id_measure, "double")
+  expect_type(r$offset, "double")
+})
+
+test_that("a point at a shared vertex goes on the lower flowline (SPEC G-9)", {
+
+  # 1 ends at (0, 100) where 2 starts; the point is 10 m from that vertex and
+  # nearer neither interior, so 2 at id_measure 100 comes before 1 at 0,
+  # though 1 comes first in byte order
+  x <- sf::st_sf(id = 1:2, geom = sf::st_sfc(
+    sf::st_linestring(rbind(c(0, 200), c(0, 100))),
+    sf::st_linestring(rbind(c(0, 100), c(-100, 0))), crs = 5070))
+
+  p <- sf::st_sfc(sf::st_point(c(10, 100)), crs = 5070)
+
+  r <- index_points_to_lines(x, p, max_matches = 2)
+
+  expect_identical(r$id, c(2L, 1L))
+  expect_identical(r$id_measure, c(100, 0))
 })
