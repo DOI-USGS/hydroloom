@@ -46,6 +46,21 @@
           "Rscript -e *"
         ],
         "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "pixi run validate*",
+          "pixi run spec *",
+          "pixi run remedy *",
+          "git diff*",
+          "git log*",
+          "Rscript -e *"
+        ],
+        "effect": "deny"
       }
     ]
   },

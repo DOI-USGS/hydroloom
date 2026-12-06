@@ -332,7 +332,7 @@ def record(args: argparse.Namespace) -> int:
     if args.responses:
         ids = {i.strip() for r in rows for i in r["id"].split(",")}
         header: list[str] | None = None
-        for line in Path(args.responses).read_text(encoding="utf-8").splitlines():
+        for line in Path(args.responses).read_text(encoding="utf-8-sig").splitlines():
             if not line.lstrip().startswith("|"):
                 continue
             cells = _cells(line)
@@ -384,7 +384,7 @@ def record(args: argparse.Namespace) -> int:
             f"{counts['verify']} verify (`record`), {len(silent)} description-silent notes"
         )
     if args.summary_file:
-        summary = Path(args.summary_file).read_text(encoding="utf-8").strip()
+        summary = Path(args.summary_file).read_text(encoding="utf-8-sig").strip()
         lines += ["", " ".join(summary.split())]
     if table:
         lines += [""] + _table(

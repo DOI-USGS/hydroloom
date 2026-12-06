@@ -49,6 +49,24 @@
           "pixi run exemplar*"
         ],
         "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "git diff*",
+          "git log*",
+          "pixi run spec *",
+          "pixi run gate *",
+          "pixi run remedy *",
+          "pixi run test*",
+          "pixi run validate*",
+          "pixi run lint*",
+          "pixi run exemplar*"
+        ],
+        "effect": "deny"
       }
     ]
   },

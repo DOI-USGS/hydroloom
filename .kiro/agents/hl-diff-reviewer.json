@@ -40,6 +40,23 @@
           "pixi run remedy *"
         ],
         "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "git diff*",
+          "git log*",
+          "git show --stat*",
+          "pixi run validate*",
+          "pixi run r-test*",
+          "pixi run gate *",
+          "pixi run spec *",
+          "pixi run remedy *"
+        ],
+        "effect": "deny"
       }
     ]
   },
