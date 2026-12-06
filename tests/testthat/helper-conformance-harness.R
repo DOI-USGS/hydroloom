@@ -411,7 +411,9 @@ compare_layers <- function(actual, expected, compare = "exact", order = "exact",
     tol <- NULL
 
     if (compare == "tolerance" && is.double(ev)) {
-      if (identical(vocab_term(n)$hy_name, "aggregate_id_measure") && is.null(atol) && is.null(rtol)) {
+      # D-13: aggregate_id_measure, rounded to four decimals, compares
+      # exactly; a case atol is for the other measures
+      if (identical(vocab_term(n)$hy_name, "aggregate_id_measure")) {
         av <- round(av, 4)
         ev <- round(ev, 4)
       } else {
