@@ -62,6 +62,17 @@ GRAPH_TYPES = {
     "mode": "text",
 }
 TRAVERSAL_TYPES = {"start": "id", "path": "count", "order": "count", "id": "id"}
+# index_points_to_waterbodies.md Signature: the identifier columns of its
+# result, which the vocabulary does not list; R returns them as integer or
+# text, Python as text, and the harness compares text (S-7, I-1).
+WATERBODY_TYPES = {
+    "near_wbid": "id",
+    "in_wbid": "id",
+    "wb_outlet_id": "id",
+    "near_wb_COMID": "id",
+    "in_wb_COMID": "id",
+    "outlet_fline_COMID": "id",
+}
 
 TEXT_TYPES = {"id", "text"}
 INTEGER_TYPES = {"count", "code"}
@@ -260,7 +271,18 @@ def frame_to_layer(
 
 
 def layer_to_frame(layer: pd.DataFrame) -> pd.DataFrame:
-    """Return a frame layer as the frame it stores."""
+    """Return a frame layer as the frame it stores.
+
+    The waterbody identifier columns, which R stores as integer or text as the
+    waterbodies carry them, read as the text Python returns (I-1).
+    """
+    stored = [c for c in WATERBODY_TYPES if c in layer.columns]
+    if not stored:
+        return layer
+    layer = layer.copy()
+    for col in stored:
+        layer[col] = _text(layer[col], col, "convert")
+
     return layer
 
 
@@ -448,6 +470,7 @@ def column_types(columns: Sequence[str], returns: str = "frame") -> dict[str, st
     """Return the vocabulary type of each column that has one."""
     vocab = load_vocab()
     types = {c: vocab[c]["type"] for c in columns if vocab.get(c, {}).get("type")}
+    types.update({c: t for c, t in WATERBODY_TYPES.items() if c in columns})
     if returns == "graph":
         types.update({c: t for c, t in GRAPH_TYPES.items() if c in columns})
     elif returns == "traversal":
