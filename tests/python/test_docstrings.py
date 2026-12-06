@@ -378,7 +378,11 @@ def test_disambiguate_indexes_reads_language_neutral():
     assert "`1 - distance / max_string_length`" in text
     # The names are as the R text has them, and the tie is as the rule has it.
     assert "an empty name scores 0" in text
-    assert "The nearest index scoring 0.6 or more is returned" in text
+    assert (
+        "The nearest index whose name matches exactly (a score of 1) is "
+        "returned, else the nearest scoring 0.6 or more, or the nearest index "
+        "if none does." in " ".join(text.split())
+    )
     assert "the one at the start is returned" in " ".join(value.split())
 
 

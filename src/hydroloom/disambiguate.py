@@ -28,7 +28,7 @@ from hydroloom.index_ids import _byte_rank
 
 __all__ = ["disambiguate_indexes"]
 
-# G-16: a name scoring at least this matches.
+# G-16: a name scoring at least this matches; one scoring 1 matches exactly.
 _CUTOFF = 0.6
 
 # G-16 step 3: the 32 ASCII punctuation characters become spaces, and the six
@@ -254,7 +254,11 @@ def _disambiguate_indexes_impl(
         score = string_kernel.string_score(a, b)
         candidate = np.arange(n, dtype=np.int64)
         rank = np.round(offset / _TIE_TOL)
-        below = (~(score >= _CUTOFF)).astype(np.int64)
+        # Class 0 is an exact match (s = 1, compared exactly), 1 scores at
+        # least the cutoff, 2 the rest (G-16).
+        below = np.where(score == 1.0, 0, np.where(score >= _CUTOFF, 1, 2)).astype(
+            np.int64
+        )
         first = point_code
         order = np.lexsort((byte, rank, below, first)).astype(np.int64)
         key = [first[order], below[order], rank[order]]

@@ -518,8 +518,9 @@ def _reference(rows, flow, point, kind):
                     continue
                 keys.append((abs(fv - pv), str(i), k))
             else:
-                match = _reference_score(flow[i], point[p]) >= 0.6
-                keys.append((not match, round(offset), str(i), k))
+                score = _reference_score(flow[i], point[p])
+                klass = 0 if score == 1.0 else 1 if score >= 0.6 else 2
+                keys.append((klass, round(offset), str(i), k))
         if keys:
             keys.sort()
             kept[p] = keys[0][-1]
@@ -560,6 +561,25 @@ def test_by_name_every_point_is_kept(data):
 
 @PROPERTY
 @given(data=st.data())
+def test_by_name_the_kept_candidate_is_in_the_best_class(data):
+    """Where a candidate scores 1 the kept one does; else at 0.6 or more if any does."""
+    rows, flow, point = data.draw(_cases("name"))
+    flow_table, point_table = _frames(flow, point, "name")
+    out = disambiguate_indexes(_indexes(rows), flow_table, point_table)
+
+    for kept in out.itertuples():
+        p = int(kept.point_id)
+        classes = {
+            int(i): _tie_class("name", flow, point, p, i)
+            for q, i, _, _ in rows
+            if q == p
+        }
+
+        assert classes[int(kept.COMID)] == min(classes.values())
+
+
+@PROPERTY
+@given(data=st.data())
 def test_by_magnitude_a_point_is_kept_when_a_candidate_has_both_values(data):
     """By magnitude, a point appears exactly when one candidate has both values."""
     rows, flow, point = data.draw(_cases("number", measures=(0.0, 50.0, 100.0)))
@@ -574,14 +594,17 @@ def test_by_magnitude_a_point_is_kept_when_a_candidate_has_both_values(data):
 
 
 def _tie_class(kind, flow, point, p, i):
-    # The key before byte order: the difference by magnitude, the match by name.
+    # The key before byte order: the difference by magnitude, the class by
+    # name (exact match, at least 0.6, the rest).
     if kind == "number":
         if flow[i] is None or point[p] is None:
             return None
 
         return abs(flow[i] - point[p])
 
-    return _reference_score(flow[i], point[p]) >= 0.6
+    score = _reference_score(flow[i], point[p])
+
+    return 0 if score == 1.0 else 1 if score >= 0.6 else 2
 
 
 @pytest.mark.parametrize("kind", ["number", "name"])
