@@ -789,6 +789,269 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: add_measures_aggregate_missing.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: a flowline with no aggregate_id, a tributary of aggregate a
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_character.gpkg
+  source: add_measures_worked_example with character ids
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: 'character identifiers: the worked example''s measures'
+  rules:
+  - I-1
+  bytes: 98304
+- file: add_measures_empty_geometry.gpkg
+  source: add_measures_worked_example with the geometry of 3 empty
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: a flowline with empty geometry
+  rules:
+  - G-13
+  bytes: 98304
+- file: add_measures_geographic.gpkg
+  source: add_measures_worked_example transformed to EPSG:4326
+  rows: 5
+  geometry: EPSG:4326
+  columns:
+  - id
+  - aggregate_id
+  exercises: flowlines in a geographic CRS
+  rules:
+  - G-4
+  bytes: 98304
+- file: add_measures_multilinestring.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: a two-part MULTILINESTRING whose parts leave a 10 m gap, above a one-part
+    MULTILINESTRING
+  rules:
+  - G-10
+  bytes: 98304
+- file: add_measures_no_crs.gpkg
+  source: add_measures_worked_example with no CRS
+  rows: 5
+  geometry: EPSG:NA
+  columns:
+  - id
+  - aggregate_id
+  exercises: flowlines with no CRS
+  rules:
+  - G-4
+  bytes: 98304
+- file: add_measures_no_geometry.gpkg
+  source: add_measures_worked_example without its geometry
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  exercises: a table with no geometry column
+  rules:
+  - G-14
+  bytes: 73728
+- file: add_measures_not_linear_confluence.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: 'a confluence inside aggregate a: 1 and 2 drain to 3, all a'
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_not_linear_cycle.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - toid
+  exercises: 'toid makes a cycle inside aggregate a: 1 drains to 2 and 2 to 1'
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_not_linear_gap.gpkg
+  source: synthetic
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: 'two aggregates in two pieces: a interrupted by b, and d with a 10 m
+    gap between its flowlines; no toid'
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_not_linear_split.gpkg
+  source: synthetic
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: 'a split inside aggregate a: 1 drains to 2 and 3, all a'
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_own_start.gpkg
+  source: synthetic, one coordinate off the integer grid
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: a closed loop whose own start is nearer its end than the start of the
+    flowline below it, 0.00005 m away
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_points.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: features that are points, not lines
+  rules:
+  - G-10
+  bytes: 98304
+- file: add_measures_source_names.gpkg
+  source: add_measures_worked_example in NHDPlus column names, with FromMeas and ToMeas
+    set to -1
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - COMID
+  - REACHCODE
+  - FromMeas
+  - ToMeas
+  exercises: source names on the data.frame route, and input measure columns the computed
+    ones replace
+  rules:
+  - B-4
+  - B-5
+  bytes: 98304
+- file: add_measures_split_below.gpkg
+  source: synthetic
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: an aggregate whose bottom flowline ends at a split into two other aggregates
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_toid_gap.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - toid
+  exercises: toid links two flowlines of one aggregate whose geometry leaves a 10
+    m gap; only the lines are measured
+  rules:
+  - G-9
+  bytes: 98304
+- file: add_measures_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/add_measures.md
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: an aggregate of three flowlines in rows out of flow order, a one-flowline
+    tributary aggregate entering it, and a one-flowline aggregate below it; no toid
+  rules:
+  - G-9
+  - D-14
+  bytes: 98304
+- file: add_measures_worked_example_shuffled.gpkg
+  source: add_measures_worked_example with its rows reversed
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: 'the same flowlines in another row order: the same measures, in the new
+    input order'
+  rules:
+  - D-7
+  - D-14
+  bytes: 98304
+- file: add_measures_worked_example_toid.gpkg
+  source: add_measures_worked_example with toid
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - toid
+  exercises: 'the worked example with its toid given: the same measures'
+  rules:
+  - G-9
+  - I-5
+  bytes: 98304
+- file: add_measures_zero_length.gpkg
+  source: synthetic
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - toid
+  exercises: a zero-length flowline inside an aggregate, linked by toid, and an aggregate
+    of one zero-length flowline
+  rules:
+  - S-6
+  bytes: 98304
+- file: add_measures_zero_length_no_toid.gpkg
+  source: add_measures_zero_length without toid
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: with no toid the end of 1 meets the starts of the zero-length 2 and of
+    3, a split inside aggregate a
+  rules:
+  - S-6
+  - G-9
+  bytes: 98304
+- file: add_measures_zero_rows.gpkg
+  source: add_measures_worked_example with no rows
+  rows: 0
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: zero rows
+  rules:
+  - I-11
+  bytes: 98304
 - file: add_pathlength_cycle.gpkg
   source: synthetic
   rows: 4

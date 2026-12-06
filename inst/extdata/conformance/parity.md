@@ -42,3 +42,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `index_points_to_waterbodies` | `index_points_to_waterbodies` | r, python | 27 | 3 | 2 |
 | `disambiguate_indexes` | `disambiguate_indexes` | r, python | 21 | 0 | 0 |
 | `rescale_measures` | `rescale_measures` | r, python | 11 | 0 | 0 |
+| `add_measures` | `add_measures` | r, python | 30 | 3 | 3 |

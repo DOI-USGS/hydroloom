@@ -1,0 +1,363 @@
+# hydroloom conformance cases for add_measures (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The layer is the input's rows in input row order
+# with aggregate_id_from_measure and aggregate_id_to_measure written
+# (algorithms/add_measures.md Signature); attributes only, the fixture holds
+# the geometry (S-5). Every fixture is in EPSG:5070 with integer coordinates
+# unless its name says otherwise. The order lengths are summed in does not
+# bind (Algorithm), so the measure cases compare at atol 1e-6 percent, inside
+# D-13's meter along the flowline.
+cases:
+  # add_measures --------------------------------------------------------------
+  # worked example: a is 1, 2, 3 top to bottom, 400 m: 3 0 to 37.5, 2 37.5 to
+  # 75, 1 75 to 100; b (4) and c (5) are one flowline each, 0 to 100 (G-9)
+  - id: add_measures_worked_example
+    function: add_measures
+    fixture: add_measures_worked_example.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same flowlines with toid given: the same measures, toid kept
+  - id: add_measures_worked_example_toid
+    function: add_measures
+    fixture: add_measures_worked_example_toid.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the rows reversed; the same measures in the new input order
+  - id: add_measures_worked_example_shuffled
+    function: add_measures
+    fixture: add_measures_worked_example_shuffled.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # character ids: the worked example's measures
+  - id: add_measures_character
+    function: add_measures
+    fixture: add_measures_character.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # toid spans a 10 m gap the geometry leaves: 2 (190 m) 0 to 65.517, 1
+  # (100 m) 65.517 to 100; the gap is not length
+  - id: add_measures_toid_gap
+    function: add_measures
+    fixture: add_measures_toid_gap.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a ends at a split into b and c: 2 0 to 50, 1 50 to 100; b and c 0 to 100
+  - id: add_measures_split_below
+    function: add_measures
+    fixture: add_measures_split_below.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-1, G-9: a split, a confluence, two gaps (naming a, d), and a
+  # cycle inside one aggregate feature stop
+  - id: add_measures_not_linear_split
+    function: add_measures
+    fixture: add_measures_not_linear_split.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_id_not_linear
+
+  - id: add_measures_not_linear_confluence
+    function: add_measures
+    fixture: add_measures_not_linear_confluence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_id_not_linear
+
+  - id: add_measures_not_linear_gap
+    function: add_measures
+    fixture: add_measures_not_linear_gap.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_id_not_linear
+
+  - id: add_measures_not_linear_cycle
+    function: add_measures
+    fixture: add_measures_not_linear_cycle.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_id_not_linear
+
+  # S-6: 2 has zero length inside a (toid): 3 0 to 50, 2 50 to 50, 1 50 to
+  # 100; b is one zero-length flowline, 0 and 0
+  - id: add_measures_zero_length
+    function: add_measures
+    fixture: add_measures_zero_length.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: the same call warns, naming 2 and 4
+  - id: add_measures_zero_length_warning
+    function: add_measures
+    fixture: add_measures_zero_length.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: measures_line_zero_length
+
+  # without toid the end of 1 meets the starts of 2 and 3 at 0: a split
+  # inside a, which stops
+  - id: add_measures_zero_length_no_toid
+    function: add_measures
+    fixture: add_measures_zero_length_no_toid.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_id_not_linear
+
+  # G-10: 1 has parts of 40 m and 50 m with a 10 m gap, 2 is 90 m: 2 0 to
+  # 50, 1 50 to 100
+  - id: add_measures_multilinestring
+    function: add_measures
+    fixture: add_measures_multilinestring.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # 3 has no aggregate_id: missing measures; a 0 to 50, 50 to 100
+  - id: add_measures_aggregate_missing
+    function: add_measures
+    fixture: add_measures_aggregate_missing.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the closed loop 1 (40 m) links to 2 (100 m), 0.00005 m from its end,
+  # since its own start is never a candidate: 2 0 to 71.43, 1 71.43 to 100
+  - id: add_measures_own_start
+    function: add_measures
+    fixture: add_measures_own_start.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, with both columns
+  - id: add_measures_zero_rows
+    function: add_measures
+    fixture: add_measures_zero_rows.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # source names on the data.frame route: R names the columns for REACHCODE
+  # and drops the replaced FromMeas and ToMeas
+  - id: add_measures_source_names
+    function: add_measures
+    fixture: add_measures_source_names.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_measures.md §Signature
+
+  # B-5: Python writes the computed values into FromMeas and ToMeas
+  - id: add_measures_source_names_python
+    function: add_measures
+    fixture: add_measures_source_names.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [python]
+    generator: [python]
+
+  # new_hope reachcodes on the hy route, FromMeas and ToMeas replaced
+  - id: add_measures_new_hope
+    function: add_measures
+    fixture: index_points_to_lines_new_hope.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id, aggregate_id_from_measure, aggregate_id_to_measure]
+
+  # new_hope mainstems on the hy route; 67 flowlines on no mainstem, missing
+  - id: add_measures_new_hope_mainstems
+    function: add_measures
+    fixture: new_hope.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id, aggregate_id_from_measure, aggregate_id_to_measure]
+
+  # stops: no id, no aggregate_id, no geometry, empty geometry (3), points
+  - id: add_measures_no_id
+    function: add_measures
+    fixture: make_attribute_topology_no_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: no_id_column
+
+  - id: add_measures_no_aggregate_id
+    function: add_measures
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measures_aggregate_id_required
+
+  - id: add_measures_no_geometry
+    function: add_measures
+    fixture: add_measures_no_geometry.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measures_geometry_required
+
+  - id: add_measures_empty_geometry
+    function: add_measures
+    fixture: add_measures_empty_geometry.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measures_geometry_invalid
+
+  - id: add_measures_points
+    function: add_measures
+    fixture: add_measures_points.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measures_geometry_invalid
+
+  # G-4, G-5, ROADMAP §4: a geographic CRS; R warns for one minor release and
+  # measures in degrees, then raises
+  - id: add_measures_geographic
+    function: add_measures
+    fixture: add_measures_geographic.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_measures.md §Preconditions
+    raises: warning
+    raises_key: measures_crs_geographic_degrees
+
+  # G-4, B-5: Python raises from its first release
+  - id: add_measures_geographic_python
+    function: add_measures
+    fixture: add_measures_geographic.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: measures_crs_geographic
+
+  # G-4: no CRS; R reads the coordinates as meters, as 1.3.0 did: the worked
+  # example's measures
+  - id: add_measures_no_crs
+    function: add_measures
+    fixture: add_measures_no_crs.gpkg
+    args: {}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_measures.md §Preconditions
+
+  # G-4, B-5: Python raises
+  - id: add_measures_no_crs_python
+    function: add_measures
+    fixture: add_measures_no_crs.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: measures_crs_missing

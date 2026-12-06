@@ -159,5 +159,10 @@ functions:
   rescale_measures:
     requires: algorithms/rescale_measures.md#requires
     returns: frame
+  # The input's rows in input row order with the two measures written
+  # (phase 3), so the cases compare under order: exact.
+  add_measures:
+    requires: algorithms/add_measures.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).
