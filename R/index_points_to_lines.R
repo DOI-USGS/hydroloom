@@ -667,7 +667,8 @@ check_index_ids <- function(x, points, ids, aggregate_ids) {
 #' @description given an sf point geometry column, return waterbody id, and
 #' id of dominant artificial path
 #' @param waterbodies sf data.frame of type POLYGON or MULTIPOLYGON including
-#' a "wbid" attribute.
+#' a "wbid" attribute, or one named as a source names it (NHDPlus COMID,
+#' NHDPlusHR Permanent_Identifier, 3DHP id3dhp), which is read as wbid.
 #' @param points sfc of type POINT
 #' @param flines sf data.frame (optional) of type LINESTRING or MULTILINESTRING including
 #' id, wbid, and topo_sort attributes. If omitted, only waterbody indexes are returned.
@@ -676,10 +677,8 @@ check_index_ids <- function(x, points, ids, aggregate_ids) {
 #' value is converted to meters. In R, if points are in a lon lat projection,
 #' for this release search_radius is read in degrees with a default of 0.01
 #' degree, with a warning; a later release will stop.
-#' @returns data.frame with columns `in_wb_COMID` (or `in_wbid`), `near_wb_COMID`
-#' (or `near_wbid`), `near_wb_dist`, and `outlet_fline_COMID` (or `wb_outlet_id`).
-#' Column names use COMID when the waterbodies contain a COMID attribute and no
-#' wbid attribute, otherwise hydroloom names (wbid) are used.
+#' @returns data.frame with columns `near_wbid`, `near_wb_dist`, `in_wbid`,
+#' and, when flines is given, `wb_outlet_id`.
 #' Distance is in meters. In R, if points are in a lon lat projection,
 #' distance is in degrees for this release.
 #' @export
@@ -706,7 +705,7 @@ check_index_ids <- function(x, points, ids, aggregate_ids) {
 index_points_to_waterbodies <- function(waterbodies, points, flines = NULL,
                                         search_radius = NULL) {
 
-  wb_name <- check_waterbodies(waterbodies)
+  wb_id <- check_waterbodies(waterbodies)
 
   points <- check_index_points(points, "index_points_to_waterbodies")
 
@@ -725,7 +724,6 @@ index_points_to_waterbodies <- function(waterbodies, points, flines = NULL,
 
   radius <- index_search_radius(search_radius, meters)
 
-  wb_id <- waterbodies[[wb_name]]
   key <- id_text(wb_id)
 
   inside <- waterbody_containing(waterbodies, points, key)
@@ -740,11 +738,6 @@ index_points_to_waterbodies <- function(waterbodies, points, flines = NULL,
       wb_id[ifelse(is.na(inside), near$wb, inside)])
   }
 
-  if (wb_name == "COMID") {
-    names(out) <- c(near_wbid = "near_wb_COMID", near_wb_dist = "near_wb_dist",
-      in_wbid = "in_wb_COMID", wb_outlet_id = "outlet_fline_COMID")[names(out)]
-  }
-
   rownames(out) <- NULL
 
   out
@@ -752,8 +745,10 @@ index_points_to_waterbodies <- function(waterbodies, points, flines = NULL,
 
 # Waterbody table (SPEC G-10, G-13; remedies.json keys
 # waterbodies_geometry_required, waterbodies_wbid_required,
-# waterbodies_wbid_missing, waterbodies_geometry_invalid,
-# waterbodies_multipart). Returns the identifier column read: wbid, else COMID.
+# waterbodies_wbid_conflict, waterbodies_wbid_missing,
+# waterbodies_geometry_invalid, waterbodies_multipart). The identifier is the
+# one column named wbid or a waterbody alias of it (RULES B-4), ingested under
+# SPEC I-2; returns it.
 check_waterbodies <- function(waterbodies) {
 
   if (!inherits(waterbodies, "sf")) {
@@ -763,15 +758,25 @@ check_waterbodies <- function(waterbodies) {
       "sf::read_sf() does, then call again.", call. = FALSE)
   }
 
-  name <- if (wbid %in% names(waterbodies)) wbid else "COMID"
+  map <- vocab_waterbody_alias_map()
+  cols <- setdiff(names(waterbodies), attr(waterbodies, "sf_column"))
+  name <- cols[tolower(cols) %in% c(wbid, names(map)[map == wbid])]
 
-  if (!name %in% names(waterbodies)) {
-    stop("The waterbodies have no wbid or COMID column, the identifier of each ",
-      "waterbody. Rename the identifier column to wbid, then call again.",
+  if (length(name) == 0) {
+    stop("The waterbodies have no identifier column: wbid, or a name the ",
+      "vocabulary gives it (NHDPlus COMID, NHDPlusHR Permanent_Identifier, ",
+      "3DHP id3dhp). Rename the identifier column to wbid, then call again.",
       call. = FALSE)
   }
 
-  wb_id <- waterbodies[[name]]
+  if (length(name) > 1) {
+    stop("These columns of the waterbodies all name the waterbody identifier: ",
+      paste(name, collapse = ", "), ". index_points_to_waterbodies() reads one ",
+      "of them as wbid. Drop the others, or rename them, then call again.",
+      call. = FALSE)
+  }
+
+  wb_id <- ingest_ids(data.frame(wbid = waterbodies[[name]]), name)$wbid
 
   if (anyNA(wb_id)) {
     stop("These waterbodies have no identifier: ",
@@ -804,7 +809,7 @@ check_waterbodies <- function(waterbodies) {
       call. = FALSE)
   }
 
-  name
+  wb_id
 }
 
 # search_radius (RULES B-1, B-2; remedies.json key

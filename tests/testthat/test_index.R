@@ -19,16 +19,16 @@ test_that("index to waterbodies", {
   expect_true(any(grepl("so the waterbodies are transformed to the points'", w)))
   expect_true(any(grepl("search_radius and near_wb_dist are read in degrees", w)))
 
-  expect_equal(match[18, ]$near_wb_COMID, match[18, ]$in_wb_COMID)
+  expect_equal(match[18, ]$near_wbid, match[18, ]$in_wbid)
 
-  expect_equal(match[13, ]$near_wb_COMID, 13293262)
+  expect_equal(match[13, ]$near_wbid, 13293262)
 
   gage_l <- sf::st_transform(gage_l, 5070)
   wb_l <- sf::st_transform(dplyr::select(wb, COMID), 5070)
 
   match <- index_points_to_waterbodies(wb_l, gage_l, search_radius = units::set_units(50, "m"))
 
-  expect_true(is.na(match[13, ]$near_wb_COMID))
+  expect_true(is.na(match[13, ]$near_wbid))
 
   expect_true(is.na(match[13, ]$near_wb_dist))
 
@@ -42,10 +42,10 @@ test_that("index to waterbodies", {
   gage_l <- cbind(gage_l, match)
 
   # waterbody without flowline
-  expect_true(is.na(match[18, ]$outlet_fline_COMID))
+  expect_true(is.na(match[18, ]$wb_outlet_id))
 
   # point near waterbody
-  expect_equal(match[7, ]$outlet_fline_COMID, 13294312)
+  expect_equal(match[7, ]$wb_outlet_id, 13294312)
 
   sf::st_geometry(wb_l)[[1]] <- sf::st_multipolygon(
     list(sf::st_geometry(wb_l)[[1]][[1]], sf::st_geometry(wb_l)[[1]][[1]]))

@@ -499,19 +499,29 @@ Changes to behavior:
 - `index_points_to_waterbodies()` returns a `data.frame` with `flines` as
   without, where it returned a tibble; gives no outlet to a point in or near
   no waterbody, where it matched the point to a flowline with a missing
-  `wbid`; and reads `wbid` where the waterbodies carry both `wbid` and
-  `COMID`, where it raised an internal error. It stops, with text from the
-  shared remedies catalog, on waterbodies with no geometry, no `wbid` or
-  `COMID`, a missing identifier, or geometry that is not POLYGON or
-  MULTIPOLYGON, where it returned rows or raised internal errors; on points
-  that are not POINT geometry; on a `search_radius` that is not one number
-  greater than 0; on `flines` lacking `id`, `wbid`, or `topo_sort`; on a
-  flowline of a waterbody a point reaches with no `topo_sort`, where it
-  returned that flowline; and on points or waterbodies with no coordinate
-  reference system when the other has one. Points and waterbodies that both
+  `wbid`. It stops, with text from the shared remedies catalog, on
+  waterbodies with no geometry, no identifier column, a missing identifier,
+  or geometry that is not POLYGON or MULTIPOLYGON, where it returned rows
+  or raised internal errors; on points that are not POINT geometry; on a
+  `search_radius` that is not one number greater than 0; on `flines`
+  lacking `id`, `wbid`, or `topo_sort`; on a flowline of a waterbody
+  a point reaches with no `topo_sort`, where it returned that flowline;
+  and on points or waterbodies with no coordinate reference system when the
+  other has one. Points and waterbodies that both
   have no coordinate reference system are read as meters, and zero points
   return zero rows, where both raised internal errors. The multipart and
   CRS messages are reworded.
+- `index_points_to_waterbodies()` reads the waterbody identifier from `wbid`
+  or a column named as a source names it on a waterbody table: NHDPlus
+  `COMID`, NHDPlusHR `Permanent_Identifier`, or 3DHP `id3dhp`, in any case,
+  where it read only `wbid` or `COMID`. The identifier is read as `hy()`
+  reads one: whole numbers become integers when they fit in 32 bits,
+  otherwise text. The result columns are always `near_wbid`,
+  `near_wb_dist`, `in_wbid`, and `wb_outlet_id`, where waterbodies with
+  `COMID` returned `near_wb_COMID`, `in_wb_COMID`, and
+  `outlet_fline_COMID`. Waterbodies with more than one such column, as
+  `wbid` beside `COMID`, stop, where they raised an internal error.
+  `COMID` on a flowline table is still `id`.
 - `disambiguate_indexes()` by name normalizes both names before scoring
   them: lowercased, punctuation replaced by spaces, white space collapsed,
   and the abbreviations of USGS hydrolink (`ck` for creek, `rv` for river,

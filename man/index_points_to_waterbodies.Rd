@@ -13,7 +13,8 @@ index_points_to_waterbodies(
 }
 \arguments{
 \item{waterbodies}{sf data.frame of type POLYGON or MULTIPOLYGON including
-a "wbid" attribute.}
+a "wbid" attribute, or one named as a source names it (NHDPlus COMID,
+NHDPlusHR Permanent_Identifier, 3DHP id3dhp), which is read as wbid.}
 
 \item{points}{sfc of type POINT}
 
@@ -27,10 +28,8 @@ for this release search_radius is read in degrees with a default of 0.01
 degree, with a warning; a later release will stop.}
 }
 \value{
-data.frame with columns \code{in_wb_COMID} (or \code{in_wbid}), \code{near_wb_COMID}
-(or \code{near_wbid}), \code{near_wb_dist}, and \code{outlet_fline_COMID} (or \code{wb_outlet_id}).
-Column names use COMID when the waterbodies contain a COMID attribute and no
-wbid attribute, otherwise hydroloom names (wbid) are used.
+data.frame with columns \code{near_wbid}, \code{near_wb_dist}, \code{in_wbid},
+and, when flines is given, \code{wb_outlet_id}.
 Distance is in meters. In R, if points are in a lon lat projection,
 distance is in degrees for this release.
 }

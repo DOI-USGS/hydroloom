@@ -61,6 +61,18 @@ vocab_alias_map <- function() {
   unlist(map)
 }
 
+# waterbody alias map: named character vector, alias -> hydroloom name, read
+# for a waterbody table only (RULES B-4)
+vocab_waterbody_alias_map <- function() {
+
+  map <- hy_vocab()$waterbody_aliases
+
+  unlist(lapply(names(map), function(n) {
+    a <- vapply(map[[n]], function(x) x$name, character(1))
+    setNames(rep(n, length(a)), a)
+  }))
+}
+
 # definitions: named character vector with the hydroloom_names print class
 vocab_name_definitions <- function() {
 

@@ -1962,15 +1962,31 @@
     },
     "waterbodies_wbid_required": {
       "kind": "error",
-      "message": "The waterbodies have no wbid or COMID column, the identifier of each waterbody. Rename the identifier column to wbid, then call again.",
+      "message": "The waterbodies have no identifier column: wbid, or a name the vocabulary gives it (NHDPlus COMID, NHDPlusHR Permanent_Identifier, 3DHP id3dhp). Rename the identifier column to wbid, then call again.",
       "placeholders": {},
-      "condition": "The waterbodies carry neither wbid nor COMID, so no waterbody has an identifier to return. The function reads wbid, or COMID where there is no wbid, as NHDPlus NHDWaterbody names it; the waterbodies are not a network and their names are not aligned.",
+      "condition": "The waterbodies carry no column named wbid or a waterbody alias of it in the vocabulary, so no waterbody has an identifier to return. The waterbodies are not a network, so they are aligned by the vocabulary's waterbody alias map, not the flowline one: COMID on a waterbody table is wbid, where on a flowline table it is id (RULES B-4).",
       "rows": "all",
       "fix": "Rename the identifier column to wbid, then call again.",
       "raised_by": ["index_points_to_waterbodies"],
       "languages": ["r", "python"],
       "r_text": [
-        "The waterbodies have no wbid or COMID column, the identifier of each waterbody. Rename the identifier column to wbid, then call again."
+        "The waterbodies have no identifier column: wbid, or a name the vocabulary gives it (NHDPlus COMID, NHDPlusHR Permanent_Identifier, 3DHP id3dhp). Rename the identifier column to wbid, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_wbid_conflict": {
+      "kind": "error",
+      "message": "These columns of the waterbodies all name the waterbody identifier: {columns}. index_points_to_waterbodies() reads one of them as wbid. Drop the others, or rename them, then call again.",
+      "placeholders": {
+        "columns": "the columns of the waterbodies whose names, lowercased, are wbid or a waterbody alias of it, as the input names them, in column order"
+      },
+      "condition": "More than one column of the waterbodies aligns to wbid through the vocabulary's waterbody alias map, as wbid beside COMID does, so the identifier to return is ambiguous; name alignment stops on such a conflict rather than choose one (RULES B-1, B-4). R 1.3.0 raised an internal error on wbid beside COMID.",
+      "rows": "all",
+      "fix": "Drop the other columns, or rename them, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These columns of the waterbodies all name the waterbody identifier: <columns>. index_points_to_waterbodies() reads one of them as wbid. Drop the others, or rename them, then call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -1978,7 +1994,7 @@
       "kind": "error",
       "message": "These waterbodies have no identifier: {rows}, by position in waterbodies. Each waterbody needs an identifier to be returned for the points in or near it. Give each waterbody an identifier, or remove those rows, then call again.",
       "placeholders": {
-        "rows": "the positions, counted from 1, of the waterbodies whose wbid (or COMID) is missing"
+        "rows": "the positions, counted from 1, of the waterbodies whose identifier, wbid or the column aligned to it, is missing"
       },
       "condition": "A waterbody's identifier is missing, so a point in or near it would get a missing identifier, as a point in or near no waterbody does (RULES B-1). The identifier is the problem, so the waterbodies are named by position (RULES B-2).",
       "rows": "the waterbodies with no identifier, by position counted from 1",
