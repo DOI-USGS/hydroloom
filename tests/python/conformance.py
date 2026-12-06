@@ -207,6 +207,10 @@ def case_args(case: Mapping[str, Any]) -> dict[str, Any]:
     library.
     """
     args = dict(case.get("args") or {})
+    # `from` is a Python keyword; the function spells it `from_`
+    # (rescale_measures.md Signature).
+    if "from" in args:
+        args["from_"] = args.pop("from")
     for name, value in args.items():
         if isinstance(value, str) and value.endswith(".gpkg"):
             args[name] = read_fixture(value)
@@ -247,12 +251,15 @@ def frame_to_layer(
     ``id``, RULES B-4) becomes a one-column ``id`` frame, as the R harness writes it
     (get_bridge_flowlines.md Signature); a per-row ``pd.Series`` of numbers becomes
     the one-column ``value`` frame in row order, as the R harness writes an unnamed
-    double vector (accumulate_downstream.md Signature).
+    double vector (accumulate_downstream.md Signature); a one-dimensional array
+    becomes the same frame (rescale_measures.md Signature).
     """
     if isinstance(result, bool | np.bool_):
         return scalar_to_layer(bool(result))
     if isinstance(result, pd.Series):
         return series_to_layer(result)
+    if isinstance(result, np.ndarray):
+        return pd.DataFrame({"value": result})
     if isinstance(result, pd.Index):
         ids = pd.Series(result.to_numpy(dtype=object), dtype=object)
         return pd.DataFrame({"id": ids})

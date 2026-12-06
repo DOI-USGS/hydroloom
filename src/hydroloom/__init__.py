@@ -19,6 +19,7 @@ from hydroloom.geometry import (
     index_points_to_waterbodies,
     make_attribute_topology,
 )
+from hydroloom.measures import rescale_measures
 from hydroloom.network import (
     accumulate_downstream,
     add_divergence,
@@ -73,6 +74,7 @@ __all__ = [
     "navigate_network_dfs",
     "register_names",
     "representation",
+    "rescale_measures",
     "sort_network",
     "subset_network",
     "to_flownetwork",
