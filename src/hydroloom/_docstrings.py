@@ -147,6 +147,16 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"`hy_capabilities\(\)`", "`capabilities()`"),
     (r"`is\.hy\(\)`", "`is_hy()`"),
     (r"\bhydroloom_name_definitions\b", "`name_definitions()`"),
+    # disambiguate_indexes scores names with R's adist(); Python scores them
+    # with its own Levenshtein loop, so the text states the score both give.
+    (
+        r"; the adist function is then used with the following algorithm: "
+        r"`1 - adist_score / max_string_length`",
+        "; the score is then `1 - distance / max_string_length`, where "
+        "`distance` is the unit-cost Levenshtein distance between the two "
+        "names (each insertion, deletion, and substitution of one character "
+        "costs 1)",
+    ),
     # Details follow the description in the extended summary, so a "See
     # details" inside the description (accumulate_downstream) is left alone.
     (r"(?i)\b(s)ee details\b(?! for required)", r"\1ee the description above"),

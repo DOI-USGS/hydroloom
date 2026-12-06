@@ -97,6 +97,8 @@ EXPECTED_FIRES = {
     r"`hy_capabilities\(\)`": 5,
     r"`is\.hy\(\)`": 1,
     r"\bhydroloom_name_definitions\b": 1,
+    r"; the adist function is then used with the following algorithm: "
+    r"`1 - adist_score / max_string_length`": 1,
     r"(?i)\b(s)ee details\b(?! for required)": 30,
 }
 
@@ -357,6 +359,27 @@ def test_index_points_to_waterbodies_reads_language_neutral():
     assert "`near_wb_COMID`" in value
     assert "`outlet_fline_COMID`" in value
     assert "Distance is in meters." in value
+
+
+def test_disambiguate_indexes_reads_language_neutral():
+    """The composed docstring follows the description's Docstring section (A-13)."""
+    func = hydroloom.disambiguate_indexes
+    text = func.__doc__
+    params = get_doc_object(func)["Parameters"]
+    value = " ".join(" ".join(r.desc) for r in get_doc_object(func)["Returns"])
+
+    assert [p.name for p in params] == ["indexes", "flowpath", "hydro_location"]
+    for phrase in ("adist", "data.frame", "sfc", "In R,", "NULL", "tibble"):
+        assert phrase not in text
+    assert not re.search(r"\bsf\b", text)
+    assert "unit-cost Levenshtein distance between the two names" in " ".join(
+        text.split()
+    )
+    assert "`1 - distance / max_string_length`" in text
+    # The names are as the R text has them, and the tie is as the rule has it.
+    assert "an empty name scores 0" in text
+    assert "The nearest index scoring 0.6 or more is returned" in text
+    assert "the one at the start is returned" in " ".join(value.split())
 
 
 def test_python_argument_without_r_text_raises():

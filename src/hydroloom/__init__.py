@@ -13,6 +13,7 @@ from hydroloom._hy import (
     register_names,
     representation,
 )
+from hydroloom.disambiguate import disambiguate_indexes
 from hydroloom.geometry import (
     index_points_to_lines,
     index_points_to_waterbodies,
@@ -57,6 +58,7 @@ __all__ = [
     "as_hy",
     "capabilities",
     "check_hy_graph",
+    "disambiguate_indexes",
     "get_bridge_flowlines",
     "hy_reverse",
     "index_points_to_lines",
