@@ -18,6 +18,7 @@ from conformance import (
     assert_layer_equal,
     assert_raises,
     case_args,
+    compare_args,
     frame_to_layer,
     graph_to_layer,
     layer_to_frame,
@@ -46,13 +47,7 @@ LAYER_CASES = [c for c in MANIFEST["cases"] if "raises" not in c]
 
 
 def _compare_args(case):
-    spec = FUNCTIONS[case["function"]]
-    return {
-        "returns": spec["returns"],
-        "key": spec.get("key"),
-        "compare": case["compare"],
-        "order": case["order"],
-    }
+    return compare_args(case, FUNCTIONS[case["function"]])
 
 
 def _round_trip(layer, case):
@@ -335,7 +330,32 @@ def test_case_atol_overrides_type_atol():
     near["length_km"] += 5e-4
 
     with pytest.raises(AssertionError, match="length_km"):
-        assert_layer_equal(near, layer, **args, atol=1e-6)
+        assert_layer_equal(near, layer, **{**args, "atol": 1e-6})
+
+
+def test_compare_args_carry_case_atol_and_rtol():
+    """A case ``atol`` and ``rtol`` reach the comparison, as in the conformance test (S-7, D-13)."""
+    case, _ = _layer_with("add_topo_sort", ["id"])
+    case = {**case, "compare": "tolerance"}
+    absent = _compare_args(case)
+    given = _compare_args({**case, "atol": 0.5, "rtol": 0.01})
+
+    assert (absent["atol"], absent["rtol"]) == (None, None)
+    assert (given["atol"], given["rtol"]) == (0.5, 0.01)
+
+
+def test_round_trip_measure_without_length_uses_case_atol():
+    """A measure layer with no ``length_km`` round trips on the case ``atol`` (D-13)."""
+    case, _ = _layer_with("add_topo_sort", ["id"])
+    case = {**case, "compare": "tolerance", "order": "exact", "atol": 0.5}
+    case.pop("columns", None)
+    case.pop("geometry", None)
+    layer = pd.DataFrame({"id_measure": [50.0, 60.0]})
+    back = _round_trip(layer, case).assign(id_measure=[50.3, 59.8])
+
+    with pytest.raises(AssertionError, match="'id_measure'.*length_km"):
+        assert_layer_equal(back, layer, **{**_compare_args(case), "atol": None})
+    assert_layer_equal(back, layer, **_compare_args(case))
 
 
 def test_measure_tolerance_per_row():

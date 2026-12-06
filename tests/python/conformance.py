@@ -755,6 +755,21 @@ def assert_raises(call: Callable[[], Any], case: Mapping[str, Any]) -> None:
 # One case ------------------------------------------------------------------
 
 
+def compare_args(case: Mapping[str, Any], spec: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the ``assert_layer_equal`` arguments of a case and its function spec.
+
+    ``atol`` and ``rtol`` are ``None`` where the case does not give them (S-4, D-13).
+    """
+    return {
+        "returns": spec["returns"],
+        "key": spec.get("key"),
+        "compare": case["compare"],
+        "order": case["order"],
+        "atol": case.get("atol"),
+        "rtol": case.get("rtol"),
+    }
+
+
 def run_case(case: Mapping[str, Any], manifest: Mapping[str, Any]) -> None:
     """Run one manifest case through the Python package and compare."""
     import hydroloom
@@ -787,13 +802,4 @@ def run_case(case: Mapping[str, Any], manifest: Mapping[str, Any]) -> None:
         write_layer(layer, expected_path(case), case["id"])
         return
 
-    assert_layer_equal(
-        layer,
-        read_expected(case),
-        returns=spec["returns"],
-        key=spec.get("key"),
-        compare=case["compare"],
-        order=case["order"],
-        atol=case.get("atol"),
-        rtol=case.get("rtol"),
-    )
+    assert_layer_equal(layer, read_expected(case), **compare_args(case, spec))
