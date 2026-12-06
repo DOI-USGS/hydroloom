@@ -1393,13 +1393,13 @@
       "waterbodies": "sf data.frame of type POLYGON or MULTIPOLYGON including a \"wbid\" attribute.",
       "points": "sfc of type POINT",
       "flines": "sf data.frame (optional) of type LINESTRING or MULTILINESTRING including id, wbid, and topo_sort attributes. If omitted, only waterbody indexes are returned.",
-      "search_radius": "units class with a numeric value indicating how far to search for a waterbody boundary in units of provided projection. Set units with set_units."
+      "search_radius": "distance in meters within which a waterbody boundary is searched for each point. If missing or NULL, 200 m is used. In R, a units value is converted to meters. In R, if points are in a lon lat projection, for this release search_radius is read in degrees with a default of 0.01 degree, with a warning; a later release will stop."
     },
     "description": "given an sf point geometry column, return waterbody id, and id of dominant artificial path",
     "details": null,
     "sections": {},
     "title": "Index Points to Waterbodies",
-    "value": "data.frame with columns `in_wb_COMID` (or `in_wbid`), `near_wb_COMID` (or `near_wbid`), `near_wb_dist`, and `outlet_fline_COMID` (or `wb_outlet_id`). Column names use COMID when input contains a COMID attribute, otherwise hydroloom names (wbid) are used. Distance is in units of provided projection."
+    "value": "data.frame with columns `in_wb_COMID` (or `in_wbid`), `near_wb_COMID` (or `near_wbid`), `near_wb_dist`, and `outlet_fline_COMID` (or `wb_outlet_id`). Column names use COMID when the waterbodies contain a COMID attribute and no wbid attribute, otherwise hydroloom names (wbid) are used. Distance is in meters. In R, if points are in a lon lat projection, distance is in degrees for this release."
   },
   "is.hy": {
     "arguments": {

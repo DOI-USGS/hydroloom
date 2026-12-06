@@ -14,8 +14,10 @@ test_that("index to waterbodies", {
 
   gage_l <- dplyr::select(gage_l, hy_locid = SOURCE_FEA)
 
-  expect_warning(match <- index_points_to_waterbodies(wb, gage_l),
-    "st_transform points to match waterbodies")
+  w <- testthat::capture_warnings(match <- index_points_to_waterbodies(wb, gage_l))
+
+  expect_true(any(grepl("so the waterbodies are transformed to the points'", w)))
+  expect_true(any(grepl("search_radius and near_wb_dist are read in degrees", w)))
 
   expect_equal(match[18, ]$near_wb_COMID, match[18, ]$in_wb_COMID)
 
@@ -49,7 +51,26 @@ test_that("index to waterbodies", {
     list(sf::st_geometry(wb_l)[[1]][[1]], sf::st_geometry(wb_l)[[1]][[1]]))
 
   expect_error(match <- index_points_to_waterbodies(wb_l, gage_l, search_radius = units::set_units(50, "m")),
-    "Multipart geometries not supported.")
+    "These waterbodies have more than one polygon part")
+})
+
+test_that("index to waterbodies stops when only one input has a CRS", {
+
+  sq <- sf::st_polygon(list(matrix(c(0, 0, 100, 0, 100, 100, 0, 100, 0, 0),
+    ncol = 2, byrow = TRUE)))
+  wb <- sf::st_sf(wbid = 1L, geom = sf::st_sfc(sq, crs = 5070))
+  pt <- sf::st_sfc(sf::st_point(c(50, 50)))
+
+  expect_error(index_points_to_waterbodies(wb, pt),
+    "The points or the waterbodies have no coordinate reference system")
+
+  expect_error(index_points_to_waterbodies(sf::st_set_crs(wb, NA), sf::st_set_crs(pt, 5070)),
+    "The points or the waterbodies have no coordinate reference system")
+
+  match <- index_points_to_waterbodies(sf::st_set_crs(wb, NA), pt)
+
+  expect_equal(match$near_wb_dist, 50)
+  expect_equal(match$in_wbid, 1L)
 })
 
 sr <- units::set_units(0.1, "degrees")

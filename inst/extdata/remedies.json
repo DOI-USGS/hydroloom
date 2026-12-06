@@ -1943,6 +1943,211 @@
         "These points are not points: <rows>, by position in points. index_points_to_lines() indexes each POINT, so points must be POINT geometry, none empty. Remove the listed features, or give them point geometry, then call again."
       ],
       "python_class": "HydroloomError"
+    },
+    "waterbodies_geometry_required": {
+      "kind": "error",
+      "message": "index_points_to_waterbodies() tests each point against the waterbody polygons, and the waterbodies table has no geometry column. Read the waterbodies with their geometry, as sf::read_sf() does, then call again.",
+      "message_python": "index_points_to_waterbodies() tests each point against the waterbody polygons, and the waterbodies table has no geometry column. Read the waterbodies with their geometry, as geopandas.read_file() does, then call again.",
+      "placeholders": {},
+      "condition": "The waterbodies have no geometry column: in R the table is not an sf object, in Python not a GeoDataFrame with an active geometry column (SPEC G-14). Points are tested against waterbody polygons, so a table of attributes alone cannot index them. R 1.3.0 raised an internal error.",
+      "rows": "all",
+      "fix": "Read the waterbodies with their geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "index_points_to_waterbodies() tests each point against the waterbody polygons, and the waterbodies table has no geometry column. Read the waterbodies with their geometry, as sf::read_sf() does, then call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "waterbodies_wbid_required": {
+      "kind": "error",
+      "message": "The waterbodies have no wbid or COMID column, the identifier of each waterbody. Rename the identifier column to wbid, then call again.",
+      "placeholders": {},
+      "condition": "The waterbodies carry neither wbid nor COMID, so no waterbody has an identifier to return. The function reads wbid, or COMID where there is no wbid, as NHDPlus NHDWaterbody names it; the waterbodies are not a network and their names are not aligned.",
+      "rows": "all",
+      "fix": "Rename the identifier column to wbid, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The waterbodies have no wbid or COMID column, the identifier of each waterbody. Rename the identifier column to wbid, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_wbid_missing": {
+      "kind": "error",
+      "message": "These waterbodies have no identifier: {rows}, by position in waterbodies. Each waterbody needs an identifier to be returned for the points in or near it. Give each waterbody an identifier, or remove those rows, then call again.",
+      "placeholders": {
+        "rows": "the positions, counted from 1, of the waterbodies whose wbid (or COMID) is missing"
+      },
+      "condition": "A waterbody's identifier is missing, so a point in or near it would get a missing identifier, as a point in or near no waterbody does (RULES B-1). The identifier is the problem, so the waterbodies are named by position (RULES B-2).",
+      "rows": "the waterbodies with no identifier, by position counted from 1",
+      "fix": "Give each waterbody an identifier, or remove those rows, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These waterbodies have no identifier: <rows>, by position in waterbodies. Each waterbody needs an identifier to be returned for the points in or near it. Give each waterbody an identifier, or remove those rows, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_geometry_invalid": {
+      "kind": "error",
+      "message": "These waterbodies have no polygon geometry: {rows}. index_points_to_waterbodies() tests each point against each waterbody's polygon, so every feature must be a non-empty POLYGON or MULTIPOLYGON. Remove the listed features, or give them their polygon geometry, then call again.",
+      "placeholders": {
+        "rows": "the identifiers of the waterbodies whose geometry is empty, missing, or not a POLYGON or MULTIPOLYGON, each once, in input row order"
+      },
+      "condition": "One or more waterbodies have empty or missing geometry, or a geometry other than POLYGON or MULTIPOLYGON (SPEC G-10, G-13). A point is in a waterbody's polygon or near its boundary, so such a feature has neither. R 1.3.0 returned rows for lines given as waterbodies.",
+      "rows": "the features without polygon geometry, by identifier",
+      "fix": "Remove the listed features, or give them their polygon geometry, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These waterbodies have no polygon geometry: <rows>. index_points_to_waterbodies() tests each point against each waterbody's polygon, so every feature must be a non-empty POLYGON or MULTIPOLYGON. Remove the listed features, or give them their polygon geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_multipart": {
+      "kind": "error",
+      "message": "These waterbodies have more than one polygon part: {rows}. index_points_to_waterbodies() reads each waterbody as one polygon. Cast them to one row per part, each keeping the waterbody's identifier, as sf::st_cast(waterbodies, \"POLYGON\") does, then call again.",
+      "message_python": "These waterbodies have more than one polygon part: {rows}. index_points_to_waterbodies() reads each waterbody as one polygon. Cast them to one row per part, each keeping the waterbody's identifier, as waterbodies.explode() does, then call again.",
+      "placeholders": {
+        "rows": "the identifiers of the MULTIPOLYGON waterbodies of more than one part, each once, in input row order"
+      },
+      "condition": "One or more waterbodies are MULTIPOLYGON with more than one part (ROADMAP §2). A MULTIPOLYGON of one part, as NHDPlus NHDWaterbody stores every waterbody, is read as its POLYGON. Cast to one row per part, the parts are read as one waterbody's.",
+      "rows": "the multipart waterbodies, by identifier",
+      "fix": "Cast the waterbodies to one row per part, each keeping its identifier, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These waterbodies have more than one polygon part: <rows>. index_points_to_waterbodies() reads each waterbody as one polygon. Cast them to one row per part, each keeping the waterbody's identifier, as sf::st_cast(waterbodies, \"POLYGON\") does, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_points_invalid": {
+      "kind": "error",
+      "message": "These points are not points: {rows}, by position in points. index_points_to_waterbodies() indexes each POINT, so points must be POINT geometry, none empty. Remove the listed features, or give them point geometry, then call again.",
+      "placeholders": {
+        "rows": "the positions, counted from 1, of the features of points that are empty or not a POINT; every position where points has no geometry"
+      },
+      "condition": "points holds a feature that is empty or is not a POINT, or points has no geometry (SPEC G-10, G-13). R 1.3.0 indexed each vertex of a line given as a point, one row per vertex.",
+      "rows": "the features of points that are not points, by position counted from 1",
+      "fix": "Remove the listed features, or give them point geometry, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These points are not points: <rows>, by position in points. index_points_to_waterbodies() indexes each POINT, so points must be POINT geometry, none empty. Remove the listed features, or give them point geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_search_radius_invalid": {
+      "kind": "error",
+      "message": "search_radius must be one number greater than 0, in meters: index_points_to_waterbodies() looks for waterbody boundaries within search_radius of each point. Pass search_radius = 200 or another distance in meters, then call again.",
+      "placeholders": {},
+      "condition": "search_radius is not one number greater than 0. It is the distance, in meters, within which a waterbody's boundary must lie for the waterbody to be a point's nearest (SPEC G-2), so a negative, zero, or missing value, text, or more than one value has no reading. In R, a units value is converted to meters first; in Python, anything other than an int or float, a bool included, stops. R 1.3.0 returned no nearest waterbody for a negative value.",
+      "rows": "none",
+      "fix": "Pass search_radius = 200 or another distance in meters, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "search_radius must be one number greater than 0, in meters: index_points_to_waterbodies() looks for waterbody boundaries within search_radius of each point. Pass search_radius = 200 or another distance in meters, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_crs_geographic": {
+      "kind": "error",
+      "message": "The points are in {crs}, a geographic coordinate reference system in degrees, and search_radius is in meters. Project the points first, as points.to_crs(5070) does for the conterminous United States, then call again.",
+      "placeholders": {
+        "crs": "the name of the points' coordinate reference system"
+      },
+      "condition": "The points are in a geographic coordinate reference system, whose coordinates are degrees of longitude and latitude, and search_radius and near_wb_dist are in meters (SPEC G-4). A degree of longitude is a different distance at each latitude, so no one factor converts it. The waterbodies are transformed to the points' system (G-5), so the points' system is the one that must be projected. Python raises; R warns with waterbodies_crs_geographic_degrees for one minor release, then raises this key.",
+      "rows": "all",
+      "fix": "Project the points, as points.to_crs(5070) does for the conterminous United States, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["python"],
+      "r_text": [],
+      "python_class": "CRSError"
+    },
+    "waterbodies_crs_geographic_degrees": {
+      "kind": "warning",
+      "message": "The points are in {crs}, a geographic coordinate reference system in degrees, and search_radius is in meters. For this release search_radius and near_wb_dist are read in degrees, with a default of 0.01 degree; a later release will stop. Project the points first, as sf::st_transform(points, 5070) does for the conterminous United States, then call again.",
+      "placeholders": {
+        "crs": "the name of the points' coordinate reference system, as sf::st_crs() gives its input"
+      },
+      "condition": "The points are in a geographic coordinate reference system and search_radius is in meters (SPEC G-4). For one minor release R warns and reads search_radius and near_wb_dist in degrees, with the 0.01 degree default, as 1.3.0 did; a later release stops with waterbodies_crs_geographic, as Python does (ROADMAP §4, G-4 row).",
+      "rows": "all",
+      "fix": "Project the points, as sf::st_transform(points, 5070) does for the conterminous United States, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r"],
+      "r_text": [
+        "The points are in <crs>, a geographic coordinate reference system in degrees, and search_radius is in meters. For this release search_radius and near_wb_dist are read in degrees, with a default of 0.01 degree; a later release will stop. Project the points first, as sf::st_transform(points, 5070) does for the conterminous United States, then call again."
+      ],
+      "python_class": null
+    },
+    "waterbodies_crs_missing": {
+      "kind": "error",
+      "message": "The points or the waterbodies have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again.",
+      "message_python": "The points or the waterbodies have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as points.set_crs(5070) does, then call again.",
+      "placeholders": {},
+      "condition": "The points or the waterbodies carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). In Python either one stops. In R, one with a CRS and one without stops; neither with a CRS reads the coordinates as meters. R 1.3.0 raised an internal error on both.",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in on both the points and the waterbodies, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The points or the waterbodies have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again."
+      ],
+      "python_class": "CRSError"
+    },
+    "waterbodies_crs_transformed": {
+      "kind": "warning",
+      "message": "The waterbodies are in {waterbodies_crs} and the points in {points_crs}, so the waterbodies are transformed to the points' coordinate reference system. Transform the waterbodies first, as sf::st_transform(waterbodies, sf::st_crs(points)) does, to match them yourself.",
+      "message_python": "The waterbodies are in {waterbodies_crs} and the points in {points_crs}, so the waterbodies are transformed to the points' coordinate reference system. Transform the waterbodies first, as waterbodies.to_crs(points.crs) does, to match them yourself.",
+      "placeholders": {
+        "waterbodies_crs": "the name of the waterbodies' coordinate reference system",
+        "points_crs": "the name of the points' coordinate reference system"
+      },
+      "condition": "The waterbodies and the points are in different coordinate reference systems. The waterbodies are transformed to the points' system before the search (SPEC G-5). R 1.3.0 transformed the points to the waterbodies' system, with a warning of its own.",
+      "rows": "all",
+      "fix": "Transform the waterbodies to the points' coordinate reference system before the call.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The waterbodies are in <waterbodies_crs> and the points in <points_crs>, so the waterbodies are transformed to the points' coordinate reference system. Transform the waterbodies first, as sf::st_transform(waterbodies, sf::st_crs(points)) does, to match them yourself."
+      ],
+      "python_class": "HydroloomWarning"
+    },
+    "waterbodies_flines_columns_missing": {
+      "kind": "error",
+      "message": "flines must carry id, wbid, and topo_sort to find each waterbody's outlet flowline, and it lacks {columns}. Rename the columns, or register their names as aliases with hydroloom_names(), then call again.",
+      "message_python": "flines must carry id, wbid, and topo_sort to find each waterbody's outlet flowline, and it lacks {columns}. Rename the columns, or register their names as aliases with register_names(), then call again.",
+      "placeholders": {
+        "columns": "the hydroloom names among id, wbid, and topo_sort that flines lacks after its names are aligned, in that order"
+      },
+      "condition": "flines is given and lacks id, wbid, or topo_sort under a hydroloom name or an alias (NHDPlus COMID, WBAreaComI, Hydroseq). The outlet of a waterbody is the flowline with the lowest topo_sort among those carrying its wbid, so all three are read.",
+      "rows": "all",
+      "fix": "Rename the columns, or register their names as aliases (hydroloom_names() in R, register_names() in Python), then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "flines must carry id, wbid, and topo_sort to find each waterbody's outlet flowline, and it lacks <columns>. Rename the columns, or register their names as aliases with hydroloom_names(), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "waterbodies_outlet_topo_sort_missing": {
+      "kind": "error",
+      "message": "These flowlines carry the wbid of a waterbody a point is in or near and have no topo_sort: {rows}. The outlet flowline is the one with the lowest topo_sort, so each needs one. Add topo_sort, as add_topo_sort() does, then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines of flines whose wbid is a point's in_wbid, or its near_wbid where it has no in_wbid, and whose topo_sort is missing, each once, in input row order"
+      },
+      "condition": "A flowline that carries the identifier of a waterbody a point reaches has no topo_sort, so it cannot be ranked against the others for the outlet (RULES B-1). R 1.3.0 returned the flowline with the missing value as the outlet.",
+      "rows": "the flowlines with no topo_sort, by id",
+      "fix": "Add topo_sort, as add_topo_sort() does, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines carry the wbid of a waterbody a point is in or near and have no topo_sort: <rows>. The outlet flowline is the one with the lowest topo_sort, so each needs one. Add topo_sort, as add_topo_sort() does, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }

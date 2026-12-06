@@ -473,6 +473,42 @@ Changes to behavior:
   read as its length, nor misses a named flowline that was not among the
   50 nearest. Zero points return zero rows, where it raised an internal
   error. The CRS and multipart-flowline warnings are reworded.
+- `index_points_to_waterbodies()` measures `near_wb_dist` to the nearest
+  point of a waterbody's shoreline, its outer boundary and the shores of its
+  islands, in place of the nearest boundary vertex, and finds every
+  waterbody whose shoreline is within `search_radius`, where it missed one
+  whose vertices were all farther. Waterbodies whose distances round to the
+  same meter are ties, taken in identifier order compared as text; a point
+  in or on more than one waterbody takes the first in that order, and of two
+  flowlines with a waterbody's lowest `topo_sort` the outlet is the first
+  `id` in that order. Each of these returned a row per waterbody or
+  flowline, so the result could have more rows than points. In the indexing
+  article the lake gages keep their waterbodies and outlets, nearer the
+  shore (Lake Monona 13.7 m, 37.6 m before).
+- `index_points_to_waterbodies()` takes `search_radius` in meters, a bare
+  number included, returns `near_wb_dist` in meters, converting by the
+  projection's exact factor, and transforms the waterbodies to the points'
+  coordinate reference system; it read a bare `search_radius` in the
+  projection's units with a warning, returned distances in them, and
+  transformed the points to the waterbodies' system. On points in a
+  geographic coordinate reference system it warns and, for this release,
+  reads `search_radius` and returns `near_wb_dist` in degrees, with the 0.01
+  degree default, as before; a later release will stop.
+- `index_points_to_waterbodies()` returns a `data.frame` with `flines` as
+  without, where it returned a tibble; gives no outlet to a point in or near
+  no waterbody, where it matched the point to a flowline with a missing
+  `wbid`; and reads `wbid` where the waterbodies carry both `wbid` and
+  `COMID`, where it raised an internal error. It stops, with text from the
+  shared remedies catalog, on waterbodies with no geometry, no `wbid` or
+  `COMID`, a missing identifier, or geometry that is not POLYGON or
+  MULTIPOLYGON, where it returned rows or raised internal errors; on points
+  that are not POINT geometry; on a `search_radius` that is not one number
+  greater than 0; on `flines` lacking `id`, `wbid`, or `topo_sort`; on a
+  flowline of a waterbody a point reaches with no `topo_sort`, where it
+  returned that flowline; and on points or waterbodies with no coordinate
+  reference system when the other has one. Neither with one reads the
+  coordinates as meters, and zero points return zero rows, where both
+  raised internal errors. The multipart and CRS messages are reworded.
 
 hydroloom 1.3.0
 ==========

@@ -1,89 +1,5 @@
-utils::globalVariables(c("L1", "N", "nn.dists"))
-
 #' @importFrom data.table .N .SD
-matcher_dt <- function(coords, points, search_radius, max_matches = 1) {
-
-  max_match_ <- ifelse(nrow(coords) < 1000, nrow(coords), 1000)
-
-  matched <- nn2(data = coords[, 1:2],
-    query = matrix(points[, c("X", "Y")], ncol = 2),
-    k = ifelse(max_matches > 1, max_match_, 1),
-    searchtype = "radius",
-    radius = search_radius)
-
-  matched <- data.table(nn.idx = as.integer(matched$nn.idx),
-    nn.dists = as.numeric(matched$nn.dists),
-    point_id = rep(seq_len(nrow(points)), ncol(matched$nn.idx)))
-
-  matched <- merge(matched,
-    data.table(L1 = coords[, "L1"],
-      index = seq_len(nrow(coords))),
-    by.x = "nn.idx", by.y = "index", sort = FALSE)
-
-  matched <- matched[nn.dists <= search_radius]
-
-  # First get rid of duplicate nodes on the same line.
-  matched <- matched[, .SD[nn.dists == min(nn.dists)],
-    by = list(L1, point_id)]
-
-  # Now limit to max matches per point
-  matched <- matched[, N := seq_len(.N), by = list(point_id)]
-
-  matched <- matched[N <= max_matches]
-
-  matched <- as.data.frame(matched[, !c("N")])
-
-  matched
-}
-
-check_search_radius <- function(search_radius, points) {
-
-  if (is.null(search_radius)) {
-    if (st_is_longlat(points)) {
-      search_radius <- set_units(0.01, "degrees")
-    } else {
-      search_radius <- set_units(200, "m")
-
-      units(search_radius) <- as_units(
-        st_crs(points, parameters = TRUE)$ud_unit)
-    }
-  }
-
-  if (!inherits(search_radius, "units")) {
-    warning("search_radius units not set, trying units of points CRS.")
-    units(search_radius) <- as_units(
-      st_crs(points, parameters = TRUE)$ud_unit)
-  }
-
-  search_radius
-}
-
-match_crs <- function(x, y, warn_text = "") {
-  if (st_crs(x) != st_crs(y)) {
-    warning(warn_text)
-    x <- st_transform(x, st_crs(y))
-  }
-  x
-}
-
-make_singlepart <- function(x, warn_text = "", stop_on_real_multi = FALSE) {
-  check <- nrow(x)
-
-  gt <- st_geometry_type(x, by_geometry = FALSE)
-
-  x <- st_zm(x)
-
-  if (grepl("^MULTI", gt)) {
-    x <- st_cast(x, gsub("^MULTI", "", gt), warn = FALSE)
-  }
-
-  if (nrow(x) != check) {
-    if (stop_on_real_multi) stop("Multipart geometries not supported.")
-    warning(warn_text)
-  }
-
-  x
-}
+NULL
 
 rename_indexed <- function(x, matched) {
   orig_id <- names(attr(x, "orig_names")[attr(x, "orig_names") == id])
@@ -572,13 +488,15 @@ index_search_radius <- function(search_radius, meters) {
 }
 
 # Meters per CRS unit of the points (SPEC G-4, G-5). A geographic CRS warns
-# (remedies.json key points_crs_geographic_degrees) and returns NA for this
-# release. Neither input with a CRS reads the coordinates as meters, as 1.3.0
-# did; one with and one without stops (index_crs_missing).
-index_crs_meters <- function(x, points) {
+# (remedies.json key points_crs_geographic_degrees, or
+# waterbodies_crs_geographic_degrees with what = "waterbodies") and returns NA
+# for this release. Neither input with a CRS reads the coordinates as meters,
+# as 1.3.0 did; one with and one without stops (index_crs_missing,
+# waterbodies_crs_missing). what names x and distance the returned distance.
+index_crs_meters <- function(x, points, what = "flowlines", distance = "offset") {
 
   if (is.na(st_crs(points)) != is.na(st_crs(x))) {
-    stop("The points or the flowlines have no coordinate reference system ",
+    stop("The points or the ", what, " have no coordinate reference system ",
       "with a unit of length, so search_radius, in meters, cannot be compared ",
       "with their coordinates. Set the coordinate reference system the ",
       "coordinates are in on both, as sf::st_set_crs(points, 5070) does, then ",
@@ -590,7 +508,7 @@ index_crs_meters <- function(x, points) {
   if (isTRUE(st_is_longlat(points))) {
     warning("The points are in ", crs_name(points), ", a geographic coordinate ",
       "reference system in degrees, and search_radius is in meters. For this ",
-      "release search_radius and offset are read in degrees, with a default ",
+      "release search_radius and ", distance, " are read in degrees, with a default ",
       "of 0.01 degree; a later release will stop. Project the points first, ",
       "as sf::st_transform(points, 5070) does for the conterminous United ",
       "States, then call again.", call. = FALSE)
@@ -631,9 +549,9 @@ check_index_lines <- function(x) {
   invisible(NULL)
 }
 
-# Point geometry (SPEC G-10, G-13; remedies.json key points_geometry_invalid),
-# returned as sfc.
-check_index_points <- function(points) {
+# Point geometry (SPEC G-10, G-13; remedies.json keys points_geometry_invalid
+# and waterbodies_points_invalid), returned as sfc. fn names the caller.
+check_index_points <- function(points, fn = "index_points_to_lines") {
 
   if (inherits(points, "sf")) points <- st_geometry(points)
 
@@ -645,7 +563,7 @@ check_index_points <- function(points) {
 
   if (any(bad)) {
     stop("These points are not points: ", paste(which(bad), collapse = ", "),
-      ", by position in points. index_points_to_lines() indexes each POINT, so ",
+      ", by position in points. ", fn, "() indexes each POINT, so ",
       "points must be POINT geometry, none empty. Remove the listed features, ",
       "or give them point geometry, then call again.", call. = FALSE)
   }
@@ -753,14 +671,17 @@ check_index_ids <- function(x, points, ids, aggregate_ids) {
 #' @param points sfc of type POINT
 #' @param flines sf data.frame (optional) of type LINESTRING or MULTILINESTRING including
 #' id, wbid, and topo_sort attributes. If omitted, only waterbody indexes are returned.
-#' @param search_radius units class with a numeric value indicating how far to
-#' search for a waterbody boundary in units of provided projection. Set units with
-#' \link[units]{set_units}.
+#' @param search_radius distance in meters within which a waterbody boundary
+#' is searched for each point. If missing or NULL, 200 m is used. In R, a units
+#' value is converted to meters. In R, if points are in a lon lat projection,
+#' for this release search_radius is read in degrees with a default of 0.01
+#' degree, with a warning; a later release will stop.
 #' @returns data.frame with columns `in_wb_COMID` (or `in_wbid`), `near_wb_COMID`
 #' (or `near_wbid`), `near_wb_dist`, and `outlet_fline_COMID` (or `wb_outlet_id`).
-#' Column names use COMID when input contains a COMID attribute, otherwise
-#' hydroloom names (wbid) are used.
-#' Distance is in units of provided projection.
+#' Column names use COMID when the waterbodies contain a COMID attribute and no
+#' wbid attribute, otherwise hydroloom names (wbid) are used.
+#' Distance is in meters. In R, if points are in a lon lat projection,
+#' distance is in degrees for this release.
 #' @export
 #' @examples
 #' \donttest{
@@ -785,76 +706,247 @@ check_index_ids <- function(x, points, ids, aggregate_ids) {
 index_points_to_waterbodies <- function(waterbodies, points, flines = NULL,
                                         search_radius = NULL) {
 
-  rename_comid <- FALSE
-  if ("COMID" %in% names(waterbodies)) {
-    waterbodies <- rename(waterbodies, any_of(c(wbid = "COMID")))
-    rename_comid <- TRUE
+  wb_name <- check_waterbodies(waterbodies)
+
+  points <- check_index_points(points, "index_points_to_waterbodies")
+
+  check_waterbody_search_radius(search_radius)
+
+  meters <- index_crs_meters(waterbodies, points, "waterbodies", "near_wb_dist")
+
+  if (st_crs(waterbodies) != st_crs(points)) {
+    warning("The waterbodies are in ", crs_name(waterbodies), " and the points in ",
+      crs_name(points), ", so the waterbodies are transformed to the points' ",
+      "coordinate reference system. Transform the waterbodies first, as ",
+      "sf::st_transform(waterbodies, sf::st_crs(points)) does, to match them ",
+      "yourself.", call. = FALSE)
+    waterbodies <- st_transform(waterbodies, st_crs(points))
   }
 
-  check_names(waterbodies, wbid, "index_points_to_waterbodies")
+  radius <- index_search_radius(search_radius, meters)
 
-  points <- st_geometry(points)
+  wb_id <- waterbodies[[wb_name]]
+  key <- id_text(wb_id)
 
-  search_radius <- as.numeric(check_search_radius(search_radius, points))
+  inside <- waterbody_containing(waterbodies, points, key)
+  near <- waterbody_nearest(waterbodies, points, radius, meters, key)
 
-  points <- st_sf(id = seq_along(points), geometry = points)
-
-  waterbodies <- select(waterbodies, wbid)
-
-  points <- match_crs(points, waterbodies, "st_transform points to match waterbodies")
-
-  points <- suppressMessages(st_join(points, waterbodies))
-
-  wb_atts <- mutate(st_drop_geometry(waterbodies), index = seq_len(nrow(waterbodies)))
-
-  waterbodies <- make_singlepart(waterbodies, stop_on_real_multi = TRUE)
-
-  if (nrow(waterbodies) != nrow(wb_atts)) stop("Multipart waterbody polygons not supported.")
-
-  waterbodies <- st_coordinates(waterbodies)
-
-  if (ncol(waterbodies) == 4) waterbodies[, 3] <- waterbodies[, 4]
-
-  near_wb <- matcher_dt(waterbodies,
-    st_coordinates(points), search_radius)
-  near_wb <- left_join(near_wb, wb_atts, by = c("L1" = "index"))
-  near_wb <- left_join(data.frame(point_id = seq_len(nrow(points))), near_wb, by = point_id)
-  near_wb <- mutate(near_wb, nn.dists = ifelse(.data$nn.dists > search_radius,
-    NA, .data$nn.dists))
-
-  out <- st_drop_geometry(st_as_sf(bind_cols(select(near_wb, near_wbid = wbid,
-    near_wb_dist = "nn.dists"),
-  select(points, in_wbid = wbid))))
+  out <- data.frame(near_wbid = wb_id[near$wb])
+  out$near_wb_dist <- near$dist
+  out$in_wbid <- wb_id[inside]
 
   if (!is.null(flines)) {
-
-    flines <- hy(flines)
-
-    check_names(flines, c(id, wbid, topo_sort), "index_points_to_waterbodies flowlines")
-
-    out <- mutate(out, joiner = ifelse(!is.na(.data$in_wbid),
-      .data$in_wbid, .data$near_wbid),
-    id = seq_len(nrow(out)))
-
-    flines <- st_drop_geometry(flines)
-
-    out <- left_join(out, select(flines,
-      wb_outlet_id = id,
-      wbid, topo_sort),
-    by = c("joiner" = wbid), relationship = "many-to-many")
-
-    out <- ungroup(filter(group_by(out, .data$id),
-      is.na(topo_sort) | topo_sort == min(topo_sort)))
-
-    out <- select(out, -all_of(c(id, topo_sort, "joiner")))
-
+    out$wb_outlet_id <- waterbody_outlet(flines,
+      wb_id[ifelse(is.na(inside), near$wb, inside)])
   }
 
-  if (rename_comid) {
-    out <- rename(out, any_of(c(near_wb_COMID = "near_wbid",
-      in_wb_COMID = "in_wbid",
-      outlet_fline_COMID = "wb_outlet_id")))
+  if (wb_name == "COMID") {
+    names(out) <- c(near_wbid = "near_wb_COMID", near_wb_dist = "near_wb_dist",
+      in_wbid = "in_wb_COMID", wb_outlet_id = "outlet_fline_COMID")[names(out)]
   }
+
+  rownames(out) <- NULL
 
   out
+}
+
+# Waterbody table (SPEC G-10, G-13; remedies.json keys
+# waterbodies_geometry_required, waterbodies_wbid_required,
+# waterbodies_wbid_missing, waterbodies_geometry_invalid,
+# waterbodies_multipart). Returns the identifier column read: wbid, else COMID.
+check_waterbodies <- function(waterbodies) {
+
+  if (!inherits(waterbodies, "sf")) {
+    hy_representation_error("index_points_to_waterbodies() tests each point ",
+      "against the waterbody polygons, and the waterbodies table has no ",
+      "geometry column. Read the waterbodies with their geometry, as ",
+      "sf::read_sf() does, then call again.", call. = FALSE)
+  }
+
+  name <- if (wbid %in% names(waterbodies)) wbid else "COMID"
+
+  if (!name %in% names(waterbodies)) {
+    stop("The waterbodies have no wbid or COMID column, the identifier of each ",
+      "waterbody. Rename the identifier column to wbid, then call again.",
+      call. = FALSE)
+  }
+
+  wb_id <- waterbodies[[name]]
+
+  if (anyNA(wb_id)) {
+    stop("These waterbodies have no identifier: ",
+      paste(which(is.na(wb_id)), collapse = ", "), ", by position in ",
+      "waterbodies. Each waterbody needs an identifier to be returned for the ",
+      "points in or near it. Give each waterbody an identifier, or remove those ",
+      "rows, then call again.", call. = FALSE)
+  }
+
+  type <- as.character(st_geometry_type(waterbodies))
+  bad <- st_is_empty(waterbodies) | !type %in% c("POLYGON", "MULTIPOLYGON")
+
+  if (any(bad)) {
+    stop("These waterbodies have no polygon geometry: ",
+      paste(unique(wb_id[bad]), collapse = ", "), ". ",
+      "index_points_to_waterbodies() tests each point against each waterbody's ",
+      "polygon, so every feature must be a non-empty POLYGON or MULTIPOLYGON. ",
+      "Remove the listed features, or give them their polygon geometry, then ",
+      "call again.", call. = FALSE)
+  }
+
+  multi <- type == "MULTIPOLYGON" & lengths(st_geometry(waterbodies)) > 1
+
+  if (any(multi)) {
+    stop("These waterbodies have more than one polygon part: ",
+      paste(unique(wb_id[multi]), collapse = ", "), ". ",
+      "index_points_to_waterbodies() reads each waterbody as one polygon. Cast ",
+      "them to one row per part, each keeping the waterbody's identifier, as ",
+      "sf::st_cast(waterbodies, \"POLYGON\") does, then call again.",
+      call. = FALSE)
+  }
+
+  name
+}
+
+# search_radius (RULES B-1, B-2; remedies.json key
+# waterbodies_search_radius_invalid).
+check_waterbody_search_radius <- function(search_radius) {
+
+  if (is.null(search_radius)) return(invisible(NULL))
+
+  if (!(length(search_radius) == 1 && is.numeric(unclass(search_radius)) &&
+    !is.na(search_radius) && as.numeric(search_radius) > 0)) {
+    stop("search_radius must be one number greater than 0, in meters: ",
+      "index_points_to_waterbodies() looks for waterbody boundaries within ",
+      "search_radius of each point. Pass search_radius = 200 or another ",
+      "distance in meters, then call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
+}
+
+# The waterbody each point lies in, its boundary included, as a row of
+# waterbodies; the first in identifier byte order where there are several
+# (D-1), NA where there is none.
+waterbody_containing <- function(waterbodies, points, key) {
+
+  hits <- st_intersects(points, waterbodies)
+
+  vapply(hits, function(h) {
+    if (length(h) == 0) return(NA_integer_)
+    h[order(key[h], method = "radix")][1]
+  }, 0L)
+}
+
+# The waterbody whose boundary is nearest each point within radius (CRS
+# units), as a row of waterbodies, and that distance in meters (degrees on a
+# geographic CRS, meters NA). The distance is project_point_to_line's on each
+# ring's original vertices (SPEC G-6, K-6); the rank is the distance rounded to
+# tie_tol, then identifier byte order (D-1, D-10). Candidates come from the
+# rings densified to no segment longer than radius: a boundary point within
+# radius of a point has a densified vertex within 1.5 radius of it.
+waterbody_nearest <- function(waterbodies, points, radius, meters, key) {
+
+  n <- length(points)
+  out <- list(wb = rep(NA_integer_, n), dist = rep(NA_real_, n))
+
+  if (n == 0 || nrow(waterbodies) == 0) return(out)
+
+  xy <- st_coordinates(st_cast(st_zm(st_geometry(waterbodies)), "MULTIPOLYGON"))
+
+  ring <- cumsum(c(TRUE, diff(xy[, "L1"]) != 0 | diff(xy[, "L2"]) != 0 |
+    diff(xy[, "L3"]) != 0))
+  ring_wb <- as.integer(xy[!duplicated(ring), "L3"])
+  rxy <- unname(xy[, c("X", "Y"), drop = FALSE])
+  count <- tabulate(ring, nbins = max(ring))
+  first <- cumsum(c(1, count))[seq_along(count)]
+
+  pxy <- unname(st_coordinates(points)[, 1:2, drop = FALSE])
+
+  d <- densify_vertices(rxy, ring, radius)
+  search <- 1.5 * radius * (1 + 1e-9)
+  k <- min(nrow(d$xy), 64L)
+
+  repeat {
+    nn <- nn2(d$xy, pxy, k = k, searchtype = "radius", radius = search)
+    if (k == nrow(d$xy) || !any(nn$nn.idx[, k] > 0)) break
+    k <- min(nrow(d$xy), k * 4L)
+  }
+
+  hit <- nn$nn.idx > 0
+
+  if (!any(hit)) return(out)
+
+  pairs <- unique(data.frame(point = row(nn$nn.idx)[hit], ring = d$line[nn$nn.idx[hit]]))
+
+  proj <- project_point_to_line(
+    pxy[pairs$point, , drop = FALSE],
+    rxy[sequence(count[pairs$ring], from = first[pairs$ring]), , drop = FALSE],
+    c(0, cumsum(count[pairs$ring])))
+
+  pairs$wb <- ring_wb[pairs$ring]
+  pairs$d <- proj$distance
+  pairs <- pairs[pairs$d <= radius, , drop = FALSE]
+
+  if (nrow(pairs) == 0) return(out)
+
+  pairs <- pairs[order(pairs$point, pairs$wb, pairs$d, method = "radix"), , drop = FALSE]
+  pairs <- pairs[!duplicated(pairs[c("point", "wb")]), , drop = FALSE]
+
+  dist <- if (is.na(meters)) pairs$d else pairs$d * meters
+  rank <- if (is.na(meters)) dist else round(dist / index_tie_tol)
+
+  o <- order(pairs$point, rank, key[pairs$wb], method = "radix")
+  pairs <- pairs[o, , drop = FALSE]
+  dist <- dist[o]
+
+  win <- !duplicated(pairs$point)
+
+  out$wb[pairs$point[win]] <- pairs$wb[win]
+  out$dist[pairs$point[win]] <- dist[win]
+
+  out
+}
+
+# The outlet flowline of each target waterbody: the lowest topo_sort among the
+# flowlines whose wbid equals the target as text, then identifier byte order
+# (D-1, I-1); NA where the target is NA or no flowline carries it
+# (remedies.json keys waterbodies_flines_columns_missing,
+# waterbodies_outlet_topo_sort_missing).
+waterbody_outlet <- function(flines, target) {
+
+  flines <- hy(flines)
+
+  absent <- setdiff(c(id, wbid, topo_sort), names(flines))
+
+  if (length(absent)) {
+    stop("flines must carry id, wbid, and topo_sort to find each waterbody's ",
+      "outlet flowline, and it lacks ", paste(absent, collapse = ", "), ". ",
+      "Rename the columns, or register their names as aliases with ",
+      "hydroloom_names(), then call again.", call. = FALSE)
+  }
+
+  fid <- flines[[id]]
+  fwb <- id_text(flines[[wbid]])
+  fwb[is.na(flines[[wbid]])] <- NA
+  ts <- flines[[topo_sort]]
+
+  want <- id_text(target)
+  want[is.na(target)] <- NA
+
+  reach <- !is.na(fwb) & fwb %in% want[!is.na(want)]
+  bad <- reach & is.na(ts)
+
+  if (any(bad)) {
+    stop("These flowlines carry the wbid of a waterbody a point is in or near ",
+      "and have no topo_sort: ", paste(unique(fid[bad]), collapse = ", "), ". ",
+      "The outlet flowline is the one with the lowest topo_sort, so each needs ",
+      "one. Add topo_sort, as add_topo_sort() does, then call again.",
+      call. = FALSE)
+  }
+
+  r <- which(reach)
+  r <- r[order(fwb[r], ts[r], id_text(fid[r]), method = "radix")]
+  r <- r[!duplicated(fwb[r])]
+
+  fid[r][match(want, fwb[r])]
 }
