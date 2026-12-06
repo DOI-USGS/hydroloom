@@ -3613,6 +3613,254 @@ fixtures:
   rules:
   - I-11
   bytes: 98304
+- file: index_points_to_waterbodies_comid.gpkg
+  source: index_points_to_waterbodies_worked_example with the identifier named COMID,
+    as in NHDPlus NHDWaterbody
+  rows: 2
+  geometry: EPSG:5070
+  columns: COMID
+  exercises: 'waterbodies identified by COMID: the result columns are named near_wb_COMID,
+    in_wb_COMID, outlet_fline_COMID'
+  rules:
+  - S-2
+  bytes: 98304
+- file: index_points_to_waterbodies_geographic.gpkg
+  source: index_points_to_waterbodies_worked_example transformed to EPSG:4326, WGS
+    84
+  rows: 2
+  geometry: EPSG:4326
+  columns: wbid
+  exercises: 'a geographic CRS: R warns waterbodies_crs_geographic_degrees and reads
+    degrees; Python raises waterbodies_crs_geographic'
+  rules:
+  - G-4
+  bytes: 102400
+- file: index_points_to_waterbodies_geographic_points.gpkg
+  source: index_points_to_waterbodies_worked_example_points transformed to EPSG:4326,
+    WGS 84
+  rows: 4
+  geometry: EPSG:4326
+  columns: []
+  exercises: points in a geographic CRS
+  rules:
+  - G-4
+  bytes: 102400
+- file: index_points_to_waterbodies_island.gpkg
+  source: synthetic
+  rows: 1
+  geometry: EPSG:5070
+  columns: wbid
+  exercises: 'a waterbody with an island: the boundary is both rings, and a point
+    in the hole is not in the waterbody'
+  rules:
+  - G-6
+  bytes: 98304
+- file: index_points_to_waterbodies_island_points.gpkg
+  source: synthetic; the points of index_points_to_waterbodies_island
+  rows: 2
+  geometry: EPSG:5070
+  columns: []
+  exercises: a point on the island, a point in the water nearer the outer shore
+  rules:
+  - G-6
+  bytes: 102400
+- file: index_points_to_waterbodies_multipart.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns: wbid
+  exercises: 'a waterbody of two polygon parts beside a single-part MULTIPOLYGON:
+    raises waterbodies_multipart naming 1'
+  rules:
+  - G-10
+  bytes: 98304
+- file: index_points_to_waterbodies_no_crs.gpkg
+  source: index_points_to_waterbodies_worked_example with no CRS
+  rows: 2
+  geometry: no CRS
+  columns: wbid
+  exercises: 'no CRS: R reads the coordinates as meters; Python raises waterbodies_crs_missing'
+  rules:
+  - G-4
+  bytes: 98304
+- file: index_points_to_waterbodies_no_crs_points.gpkg
+  source: index_points_to_waterbodies_worked_example_points with no CRS
+  rows: 4
+  geometry: no CRS
+  columns: []
+  exercises: points with no CRS
+  rules:
+  - G-4
+  bytes: 102400
+- file: index_points_to_waterbodies_no_geometry.gpkg
+  source: index_points_to_waterbodies_worked_example without its geometry
+  rows: 2
+  geometry: none
+  columns: wbid
+  exercises: 'waterbodies with no geometry column: raises waterbodies_geometry_required'
+  rules:
+  - G-14
+  bytes: 73728
+- file: index_points_to_waterbodies_no_topo_sort.gpkg
+  source: synthetic; flowlines for index_points_to_waterbodies_worked_example, no
+    geometry
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - wbid
+  exercises: 'flines without topo_sort: raises waterbodies_flines_columns_missing'
+  rules:
+  - A-10
+  bytes: 73728
+- file: index_points_to_waterbodies_no_wbid.gpkg
+  source: index_points_to_waterbodies_worked_example with the identifier named lake
+  rows: 2
+  geometry: EPSG:5070
+  columns: lake
+  exercises: 'waterbodies with no wbid or COMID: raises waterbodies_wbid_required'
+  rules:
+  - A-10
+  bytes: 98304
+- file: index_points_to_waterbodies_not_polygons.gpkg
+  source: index_points_to_waterbodies_worked_example cast to LINESTRING, the boundaries
+    as lines
+  rows: 2
+  geometry: EPSG:5070
+  columns: wbid
+  exercises: 'lines given as waterbodies: raises waterbodies_geometry_invalid naming
+    10 and 9'
+  rules:
+  - G-10
+  - G-13
+  bytes: 102400
+- file: index_points_to_waterbodies_outlet_tie.gpkg
+  source: synthetic; flowlines for index_points_to_waterbodies_worked_example, no
+    geometry
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - wbid
+  - topo_sort
+  exercises: two flowlines of one waterbody sharing the lowest topo_sort, where row
+    order and byte order disagree
+  rules:
+  - D-1
+  bytes: 73728
+- file: index_points_to_waterbodies_shared_boundary.gpkg
+  source: synthetic (SPEC D-1, D-10 ties between waterbodies)
+  rows: 2
+  geometry: EPSG:5070
+  columns: wbid
+  exercises: two waterbodies sharing an edge, in row order 9, 10 and byte order 10,
+    9
+  rules:
+  - D-1
+  - D-10
+  bytes: 102400
+- file: index_points_to_waterbodies_shared_boundary_points.gpkg
+  source: synthetic; the points of index_points_to_waterbodies_shared_boundary
+  rows: 4
+  geometry: EPSG:5070
+  columns: []
+  exercises: a point on the shared edge, a point in one waterbody as near the other's
+    boundary, a point by the shared corner, a near tie at 30 m and 30.003 m
+  rules:
+  - D-1
+  - D-10
+  bytes: 102400
+- file: index_points_to_waterbodies_state_plane.gpkg
+  source: index_points_to_waterbodies_worked_example moved by (1500000, 1560000) m
+    and transformed to EPSG:2264, NAD83 / North Carolina (ftUS)
+  rows: 2
+  geometry: EPSG:2264
+  columns: wbid
+  exercises: waterbodies in a feet-based state plane zone; exact-factor unit conversion
+    against the EPSG:5070 worked example
+  rules:
+  - G-2
+  - G-4
+  bytes: 102400
+- file: index_points_to_waterbodies_state_plane_points.gpkg
+  source: index_points_to_waterbodies_worked_example_points moved by (1500000, 1560000)
+    m and transformed to EPSG:2264, NAD83 / North Carolina (ftUS)
+  rows: 4
+  geometry: EPSG:2264
+  columns: []
+  exercises: points in a feet-based state plane zone
+  rules:
+  - G-2
+  - G-4
+  - G-5
+  bytes: 102400
+- file: index_points_to_waterbodies_topo_sort_missing.gpkg
+  source: synthetic; flowlines for index_points_to_waterbodies_worked_example, no
+    geometry
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - wbid
+  - topo_sort
+  exercises: 'a flowline of a reached waterbody with no topo_sort: raises waterbodies_outlet_topo_sort_missing'
+  rules:
+  - A-10
+  bytes: 73728
+- file: index_points_to_waterbodies_wbid_missing.gpkg
+  source: index_points_to_waterbodies_worked_example with the second wbid missing
+  rows: 2
+  geometry: EPSG:5070
+  columns: wbid
+  exercises: 'a waterbody with no identifier: raises waterbodies_wbid_missing naming
+    position 2'
+  rules:
+  - A-10
+  bytes: 102400
+- file: index_points_to_waterbodies_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/index_points_to_waterbodies.md
+  rows: 2
+  geometry: EPSG:5070
+  columns: wbid
+  exercises: two waterbodies, one with long edges whose vertices are far from the
+    shore beside a point
+  rules:
+  - G-6
+  - D-10
+  bytes: 102400
+- file: index_points_to_waterbodies_worked_example_flowlines.gpkg
+  source: synthetic; the flowlines of the worked example in algorithms/index_points_to_waterbodies.md
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - wbid
+  - topo_sort
+  exercises: 'artificial paths through two waterbodies and a flowline between them
+    with no wbid: the outlet is the lowest topo_sort carrying the wbid'
+  rules:
+  - D-1
+  bytes: 102400
+- file: index_points_to_waterbodies_worked_example_points.gpkg
+  source: synthetic; the points of the worked example in algorithms/index_points_to_waterbodies.md
+  rows: 4
+  geometry: EPSG:5070
+  columns: []
+  exercises: a point in a waterbody, a point beside one, a point 50 m from an edge
+    whose vertices are 206 m away, a point beyond search_radius
+  rules:
+  - G-6
+  - D-10
+  bytes: 102400
+- file: index_points_to_waterbodies_zero_points.gpkg
+  source: index_points_to_waterbodies_worked_example_points with no rows
+  rows: 0
+  geometry: EPSG:5070
+  columns: []
+  exercises: 'zero points: zero rows, typed'
+  rules:
+  - I-11
+  bytes: 102400
 - file: is_dendritic_chain.gpkg
   source: synthetic; tests/testthat/test_hy_classes.R
   rows: 3

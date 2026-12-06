@@ -1,0 +1,326 @@
+# hydroloom conformance cases for index_points_to_waterbodies (SPEC S-4); one
+# file per function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the waterbodies; the `points`
+# argument names the points fixture and `flines`, where given, the flowlines
+# fixture. The layer is the returned near_wbid, near_wb_dist, in_wbid, and,
+# with flines, wb_outlet_id (renamed for COMID), one row per point in point
+# order (algorithms/index_points_to_waterbodies.md Signature); attributes
+# only, the fixtures hold the geometry (S-5). Every fixture is in EPSG:5070 in
+# meters unless its name says otherwise. Identifiers and row order compare
+# exact; near_wb_dist, a length, at the D-13 atol of 1 m.
+cases:
+  # index_points_to_waterbodies -------------------------------------------
+  # worked example: the first point in 10, 50 m from its shore; the second
+  # 50 m from 10 and 150 m from 9; the third 50 m from 9's top edge, whose
+  # vertices are 206 m away; the fourth beyond search_radius. R 1.3.0 measured
+  # to the nearest vertex: 70.7 m, 70.7 m, and no waterbody for the third.
+  - id: index_points_to_waterbodies_worked_example
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # with flines: the outlets 2 (topo_sort 3 of 3 and 5) and 4; the fourth
+  # point has none, though flowline 3's wbid is missing too. R 1.3.0 gave the
+  # third and fourth points flowline 3, matching missing to missing
+  - id: index_points_to_waterbodies_worked_example_flines
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, flines: index_points_to_waterbodies_worked_example_flowlines.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # search_radius = 40: no boundary within 40 m of any point; the first point
+  # keeps its in_wbid and so its outlet, 2
+  - id: index_points_to_waterbodies_search_radius
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, flines: index_points_to_waterbodies_worked_example_flowlines.gpkg, search_radius: 40}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2: search_radius as a units value, 0.2 km; the worked example's rows.
+  # Python takes a bare number in meters (B-5)
+  - id: index_points_to_waterbodies_search_radius_units
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, search_radius: {value: 0.2, unit: km}}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_waterbodies.md §Signature
+
+  # I-11: zero points, zero rows, typed, with every column
+  - id: index_points_to_waterbodies_zero_points
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_zero_points.gpkg, flines: index_points_to_waterbodies_worked_example_flowlines.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-1, D-10: 9 and 10 share the edge x = 100, row order 9, 10, byte order
+  # 10, 9. On the edge: in 10, near 10 at 0 m; in 9 at its middle: near 10 at
+  # 50 m, as near as 9's shore; by the shared corner: near 10 at 20 m; 30 m
+  # from 9 and 30.003 m from 10, one rank: near 10. R 1.3.0 returned two rows
+  # for the first point
+  - id: index_points_to_waterbodies_shared_boundary
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_shared_boundary.gpkg
+    args: {points: index_points_to_waterbodies_shared_boundary_points.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an island: the point on it is in no waterbody and 50 m from 1's inner
+  # shore; the point in the water is in 1, 40 m from the outer shore and 60 m
+  # from the island's
+  - id: index_points_to_waterbodies_island
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_island.gpkg
+    args: {points: index_points_to_waterbodies_island_points.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-1: 2 and 11 carry 10 with topo_sort 3, row order 2, 11: the outlet is
+  # 11, first in byte order; 9 has no flowline. R 1.3.0 returned a row for
+  # each of 2 and 11
+  - id: index_points_to_waterbodies_outlet_tie
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, flines: index_points_to_waterbodies_outlet_tie.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # NHDPlus names: waterbodies identified by COMID; the columns come back as
+  # near_wb_COMID, near_wb_dist, in_wb_COMID, outlet_fline_COMID
+  - id: index_points_to_waterbodies_comid
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_comid.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, flines: index_points_to_waterbodies_worked_example_flowlines.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2, G-4: the worked example moved beside New Hope and transformed to
+  # EPSG:2264 (US survey feet); the rows of the worked example with flines,
+  # distances 49.6 m to 50.4 m, within 1 m of its 50 m. R 1.3.0 returned feet
+  - id: index_points_to_waterbodies_state_plane
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_state_plane.gpkg
+    args: {points: index_points_to_waterbodies_state_plane_points.gpkg, flines: index_points_to_waterbodies_worked_example_flowlines.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-5: the waterbodies in EPSG:5070 and the points in EPSG:2264; the
+  # waterbodies are transformed to the points' CRS, with a warning
+  - id: index_points_to_waterbodies_crs_differs_warning
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_state_plane_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: waterbodies_crs_transformed
+
+  # G-4, ROADMAP §4: points in a geographic CRS; R warns for one minor
+  # release and reads search_radius in degrees, then raises
+  - id: index_points_to_waterbodies_geographic
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_geographic.gpkg
+    args: {points: index_points_to_waterbodies_geographic_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_waterbodies.md §Preconditions
+    raises: warning
+    raises_key: waterbodies_crs_geographic_degrees
+
+  # G-4, B-5: Python raises from its first release
+  - id: index_points_to_waterbodies_geographic_python
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_geographic.gpkg
+    args: {points: index_points_to_waterbodies_geographic_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: waterbodies_crs_geographic
+
+  # G-4: no CRS on either (the GeoPackages read back with GDAL's undefined
+  # Cartesian CRS, no unit of length). R reads the coordinates as meters: the
+  # worked example's rows
+  - id: index_points_to_waterbodies_no_crs
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_no_crs.gpkg
+    args: {points: index_points_to_waterbodies_no_crs_points.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_waterbodies.md §Preconditions
+
+  # G-4, B-5: Python raises
+  - id: index_points_to_waterbodies_no_crs_python
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_no_crs.gpkg
+    args: {points: index_points_to_waterbodies_no_crs_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: waterbodies_crs_missing
+
+  # ROADMAP §2: 1 has two polygon parts; 2, a single-part MULTIPOLYGON, is
+  # not named
+  - id: index_points_to_waterbodies_multipart
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_multipart.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_multipart
+
+  # G-14: waterbodies with no geometry column. R 1.3.0 raised an internal
+  # error
+  - id: index_points_to_waterbodies_no_geometry
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_no_geometry.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_geometry_required
+
+  # no wbid or COMID column; a missing wbid (B-1, B-2)
+  - id: index_points_to_waterbodies_no_wbid
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_no_wbid.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_wbid_required
+
+  - id: index_points_to_waterbodies_wbid_missing
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_wbid_missing.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_wbid_missing
+
+  # G-10, G-13: lines given as waterbodies. R 1.3.0 returned rows
+  - id: index_points_to_waterbodies_not_polygons
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_not_polygons.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_geometry_invalid
+
+  # G-10: points that are lines. R 1.3.0 indexed each line vertex as a point
+  - id: index_points_to_waterbodies_points_not_points
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_lines_points_not_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_points_invalid
+
+  # B-2: search_radius negative, and as text. R 1.3.0 returned no near_wbid
+  # for -1
+  - id: index_points_to_waterbodies_search_radius_negative
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, search_radius: -1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_search_radius_invalid
+
+  - id: index_points_to_waterbodies_search_radius_text
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, search_radius: "200"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_search_radius_invalid
+
+  # flines without topo_sort; a flowline of a reached waterbody with a
+  # missing topo_sort (B-1). R 1.3.0 returned that flowline as the outlet
+  - id: index_points_to_waterbodies_flines_columns_missing
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, flines: index_points_to_waterbodies_no_topo_sort.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_flines_columns_missing
+
+  - id: index_points_to_waterbodies_outlet_topo_sort_missing
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_worked_example.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg, flines: index_points_to_waterbodies_topo_sort_missing.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_outlet_topo_sort_missing
