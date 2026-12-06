@@ -7,9 +7,10 @@
 # for one point, in rank order (algorithms/index_points_to_lines.md
 # Signature); attributes only, the fixtures hold the geometry (S-5). Every
 # fixture is in EPSG:5070 with integer coordinates unless its name says
-# otherwise. Measures and offsets are compared to 1e-6, or to 1e-4 where the
-# layer holds an aggregate_id_measure, which both languages round to four
-# decimals.
+# otherwise. Every layer compares exact: the kernel's arithmetic and the
+# measure formulas bind in their order (Signature, Algorithm), so both
+# languages give the same doubles from the same stored coordinates, and no
+# case transforms a CRS before the search except the warning case below.
 cases:
   # index_points_to_lines ---------------------------------------------------
   # worked example: the first point is 10 m from 10 at measure 25, the second
@@ -20,8 +21,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_worked_example.gpkg
     args: {points: index_points_to_lines_worked_example_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -32,8 +32,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_worked_example.gpkg
     args: {points: index_points_to_lines_worked_example_points.gpkg, max_matches: 2}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -45,8 +44,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_worked_example.gpkg
     args: {points: index_points_to_lines_worked_example_points.gpkg, ids: ["9", "10", "9"]}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -57,8 +55,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_worked_example.gpkg
     args: {points: index_points_to_lines_worked_example_points.gpkg, search_radius: {value: 0.2, unit: km}}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r]
     generator: [r]
@@ -69,8 +66,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_worked_example.gpkg
     args: {points: index_points_to_lines_zero_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -82,8 +78,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_ties.gpkg
     args: {points: index_points_to_lines_ties_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -94,8 +89,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_ties.gpkg
     args: {points: index_points_to_lines_ties_points.gpkg, max_matches: 2}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -107,8 +101,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_projection.gpkg
     args: {points: index_points_to_lines_projection_points.gpkg, search_radius: 300, precision: 300}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -119,8 +112,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_projection.gpkg
     args: {points: index_points_to_lines_projection_points.gpkg, search_radius: 300}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -144,8 +136,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_aggregate.gpkg
     args: {points: index_points_to_lines_aggregate_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-4
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -157,8 +148,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_aggregate.gpkg
     args: {points: index_points_to_lines_aggregate_points.gpkg, max_matches: 3}
-    compare: tolerance
-    atol: 1.0e-4
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -170,8 +160,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_aggregate.gpkg
     args: {points: index_points_to_lines_aggregate_points.gpkg, aggregate_ids: ["A", "B"]}
-    compare: tolerance
-    atol: 1.0e-4
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -182,8 +171,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_zero_length.gpkg
     args: {points: index_points_to_lines_zero_length_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -205,8 +193,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_multipart.gpkg
     args: {points: index_points_to_lines_multipart_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -229,8 +216,7 @@ cases:
     function: index_points_to_lines
     fixture: new_hope.gpkg
     args: {points: index_points_to_lines_new_hope_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-4
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
@@ -243,25 +229,15 @@ cases:
     function: index_points_to_lines
     fixture: new_hope_state_plane.gpkg
     args: {points: index_points_to_lines_new_hope_points_state_plane.gpkg}
-    compare: tolerance
-    atol: 1.0e-4
+    compare: exact
     order: exact
     supported_by: [r, python]
     generator: [r]
 
   # G-5: the network in EPSG:5070 and the points in EPSG:2264; the network is
-  # transformed to the points' CRS, so the rows of the state-plane case
-  - id: index_points_to_lines_new_hope_crs_differs
-    function: index_points_to_lines
-    fixture: new_hope.gpkg
-    args: {points: index_points_to_lines_new_hope_points_state_plane.gpkg}
-    compare: tolerance
-    atol: 1.0e-4
-    order: exact
-    supported_by: [r, python]
-    generator: [r]
-
-  # G-5: the same call warns
+  # transformed to the points' CRS, with a warning. The rows are those of the
+  # state-plane case up to the transform's rounding, which differs between
+  # PROJ builds, so no layer is compared
   - id: index_points_to_lines_new_hope_crs_differs_warning
     function: index_points_to_lines
     fixture: new_hope.gpkg
@@ -306,8 +282,7 @@ cases:
     function: index_points_to_lines
     fixture: index_points_to_lines_no_crs.gpkg
     args: {points: index_points_to_lines_no_crs_points.gpkg}
-    compare: tolerance
-    atol: 1.0e-6
+    compare: exact
     order: exact
     supported_by: [r]
     generator: [r]
