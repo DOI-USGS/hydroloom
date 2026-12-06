@@ -6,7 +6,7 @@
 #'
 #' Required attributes: `id` and sf linestring geometry
 #'
-#' If a `future` plan is set up, node distance calculations will be
+#' In R, if a `future` plan is set up, node distance calculations will be
 #' applied using future workers.
 #'
 #' @param min_distance numeric distance in meters, converted to the units of
