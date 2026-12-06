@@ -21,6 +21,7 @@ from conformance import (
     compare_args,
     frame_to_layer,
     graph_to_layer,
+    hydroloom_name,
     layer_to_frame,
     layer_to_graph,
     layer_to_scalar,
@@ -392,6 +393,34 @@ def test_aggregate_measure_rounded_exact():
     assert_layer_equal(expected + 1e-6, expected)
     with pytest.raises(AssertionError, match="aggregate_id_measure"):
         assert_layer_equal(expected + 1e-3, expected, compare="tolerance")
+
+
+@pytest.mark.parametrize(
+    ("column", "name"),
+    [
+        ("aggregate_id_measure", "aggregate_id_measure"),
+        ("REACHCODE_measure", "aggregate_id_measure"),
+        ("mainstemid_measure", "aggregate_id_measure"),
+        ("MainstemID_Measure", "aggregate_id_measure"),
+        ("COMID", "id"),
+        ("id_measure", "id_measure"),
+        ("offset", "offset"),
+        ("custom_measure", "custom_measure"),
+    ],
+)
+def test_hydroloom_name_resolves_aliases_and_measure_suffix(column, name):
+    """A column resolves by vocabulary alias or by ``_measure`` on an aggregate_id alias."""
+    assert hydroloom_name(column) == name
+
+
+@pytest.mark.parametrize("column", ["REACHCODE_measure", "mainstemid_measure"])
+def test_aggregate_measure_under_caller_name_rounded_exact(column):
+    """A caller-named aggregate measure compares rounded and exact, not at ``atol`` (D-13)."""
+    expected = pd.DataFrame({column: [12.3456]})
+
+    assert_layer_equal(expected + 1e-6, expected, compare="tolerance", atol=1.0)
+    with pytest.raises(AssertionError, match=column):
+        assert_layer_equal(expected + 1e-3, expected, compare="tolerance", atol=1.0)
 
 
 def test_row_order():

@@ -484,6 +484,37 @@ def _text(series: pd.Series, column: str, how: str) -> pd.Series:
     return s.where(~na, None)
 
 
+@functools.cache
+def _vocab_names() -> dict[str, str]:
+    """Return each vocabulary term and alias, lower case, mapped to its term."""
+    names: dict[str, str] = {}
+    for term, entry in load_vocab().items():
+        names[term.lower()] = term
+        for alias in entry.get("aliases", []):
+            names.setdefault(alias["name"].lower(), term)
+
+    return names
+
+
+def hydroloom_name(column: str) -> str:
+    """Return the hydroloom name of a column, or the column as given.
+
+    A vocabulary term or alias resolves to its term, ignoring case. A name
+    that is an ``aggregate_id`` alias with ``_measure`` appended, the form a
+    table input gets back (index_points_to_lines.md Signature), resolves to
+    ``aggregate_id_measure``.
+    """
+    names = _vocab_names()
+    key = column.lower()
+    if key in names:
+        return names[key]
+    suffix = "_measure"
+    if key.endswith(suffix) and names.get(key[: -len(suffix)]) == "aggregate_id":
+        return "aggregate_id_measure"
+
+    return column
+
+
 def _is_texty(series: pd.Series) -> bool:
     return series.dtype == object or isinstance(series.dtype, pd.StringDtype)
 
@@ -698,10 +729,11 @@ def assert_layer_equal(
             from geopandas.testing import assert_geoseries_equal
 
             assert_geoseries_equal(gpd.GeoSeries(a), gpd.GeoSeries(e))
-        elif col in ROUNDED_MEASURES and pd.api.types.is_float_dtype(e):
+        elif hydroloom_name(col) in ROUNDED_MEASURES and pd.api.types.is_float_dtype(e):
+            places = ROUNDED_MEASURES[hydroloom_name(col)]
             pd.testing.assert_series_equal(
-                a.round(ROUNDED_MEASURES[col]),
-                e.round(ROUNDED_MEASURES[col]),
+                a.round(places),
+                e.round(places),
                 check_names=False,
                 check_exact=True,
                 obj=f"column {col!r}",
