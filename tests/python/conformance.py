@@ -793,6 +793,19 @@ def identifiers_as_text(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def read_case_fixture(case: Mapping[str, Any]) -> pd.DataFrame:
+    """Read the fixture of a case as its function takes it (I-2).
+
+    The fixture of a function in ``TEXT_IDENTIFIER_FIXTURES`` has its
+    identifier columns as text; every other fixture is read as stored.
+    """
+    frame = read_fixture(case["fixture"])
+    if case["function"] in TEXT_IDENTIFIER_FIXTURES:
+        return identifiers_as_text(frame)
+
+    return frame
+
+
 # Conditions (SPEC A-10) ----------------------------------------------------
 
 
@@ -858,9 +871,7 @@ def run_case(case: Mapping[str, Any], manifest: Mapping[str, Any]) -> None:
     args = case_args(case)
 
     if "fixture" in case:
-        network = read_fixture(case["fixture"])
-        if case["function"] in TEXT_IDENTIFIER_FIXTURES:
-            network = identifiers_as_text(network)
+        network = read_case_fixture(case)
         if "prepare" in case:
             prepare = case["prepare"]
             fn = getattr(hydroloom, python_name(prepare["function"]))

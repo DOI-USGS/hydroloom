@@ -45,7 +45,7 @@ from conformance import (
     case_args,
     load_manifest,
     python_name,
-    read_fixture,
+    read_case_fixture,
     result_to_layer,
     skip_reason,
 )
@@ -124,7 +124,7 @@ def _permutations(draw: Any, n: int) -> list[int]:
 
 @functools.cache
 def _fixture(case_id: str) -> pd.DataFrame:
-    return read_fixture(CASES_BY_ID[case_id]["fixture"])
+    return read_case_fixture(CASES_BY_ID[case_id])
 
 
 def _prepare(case: dict[str, Any], network: pd.DataFrame) -> Any:
