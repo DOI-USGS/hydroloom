@@ -1,0 +1,129 @@
+# hydroloom conformance cases for rescale_measures (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. No fixture: the harness calls the function with
+# args only, as for hydroloom_names. Every argument is a list, so both
+# harnesses pass vectors; Python's second argument is `from_`, which its
+# harness passes for the case arg `from` (algorithms/rescale_measures.md
+# Signature). The layer is one `value` column, one row per element in element
+# order. Algorithm step 4 fixes the float64 operation order, so the cases
+# compare exact.
+cases:
+  # rescale_measures ----------------------------------------------------------
+  # worked example: the two roxygen examples, 80 and 20, and one aggregate
+  # position, 50, at the boundary between a lower flowline (0 to 50), where it
+  # is 100, and an upper one (50 to 100), where it is 0 (G-9)
+  - id: rescale_measures_worked_example
+    function: rescale_measures
+    args: {measure: [40, 60, 50, 50], from: [0, 50, 0, 50], to: [50, 100, 50, 100]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # one value of from and of to used for every element: 20, 50, 80
+  - id: rescale_measures_recycled
+    function: rescale_measures
+    args: {measure: [10, 25, 40], from: [0], to: [50]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # within 0.1 outside the range reads as the nearer end (B-1, ROADMAP §4):
+  # 0.05 below 50 on 50 to 100 is 0; 0.05 above 100 is 100; 0.01 above a
+  # flowline from 50.06 to 50.14 is 100. R 1.3.0 rounded to one decimal and
+  # returned NaN for the third, whose rounded from and to are both 50.1
+  - id: rescale_measures_tolerance
+    function: rescale_measures
+    args: {measure: [49.95, 100.05, 50.15], from: [50, 50, 50.06], to: [100, 100, 50.14]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # measure equal to `to` gives the step 4 value, not a value set to 100:
+  # 100 * (1/3) / (1/3) is 99.999999999999986 in float64
+  - id: rescale_measures_upper_end_rounding
+    function: rescale_measures
+    args: {measure: [0.33333333333333331], from: [0], to: [0.33333333333333331]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a missing value in any argument gives a missing result, and the stops do
+  # not read that element: the fifth has from above to and is not raised on.
+  # NA, NA, NA, 40, NA
+  - id: rescale_measures_missing
+    function: rescale_measures
+    args: {measure: [null, 10, 10, 20, null], from: [0, null, 0, 0, 60], to: [50, 50, null, 50, 50]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # zero elements: an empty result (I-11)
+  - id: rescale_measures_empty
+    function: rescale_measures
+    args: {measure: [], from: [0], to: [50]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # measure_outside_range: 70 is 20 above a flowline from 0 to 50; element 2
+  - id: rescale_measures_outside_range
+    function: rescale_measures
+    args: {measure: [40, 70], from: [0], to: [50]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measure_outside_range
+
+  # the boundary of the tolerance: 0.1 - 0 is 0.1 in float64, not less than
+  # 0.1, so 0 on a flowline from 0.1 to 50 stops
+  - id: rescale_measures_outside_range_boundary
+    function: rescale_measures
+    args: {measure: [0], from: [0.1], to: [50]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measure_outside_range
+
+  # measure_range_invalid, from equal to to: R 1.3.0 returned NaN
+  - id: rescale_measures_range_equal
+    function: rescale_measures
+    args: {measure: [5], from: [5], to: [5]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measure_range_invalid
+
+  # measure_range_invalid, from above to; 70 is also outside, and the range
+  # stop comes first (Preconditions)
+  - id: rescale_measures_range_reversed
+    function: rescale_measures
+    args: {measure: [70], from: [60], to: [50]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measure_range_invalid
+
+  # measure_lengths_differ: 2, 3, and 1 values
+  - id: rescale_measures_lengths_differ
+    function: rescale_measures
+    args: {measure: [1, 2], from: [0, 0, 0], to: [50]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measure_lengths_differ

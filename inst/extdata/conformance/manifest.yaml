@@ -154,5 +154,10 @@ functions:
   disambiguate_indexes:
     requires: algorithms/disambiguate_indexes.md#requires
     returns: frame
+  # One value per element of the recycled arguments, in element order,
+  # stored as one value column (RULES B-4, the accumulate_downstream shape).
+  rescale_measures:
+    requires: algorithms/rescale_measures.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).
