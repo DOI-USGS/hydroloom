@@ -1,0 +1,11 @@
+# index_points_to_waterbodies: Changes
+
+The dated history of `index_points_to_waterbodies.md` (SPEC S-8), one entry per change, tied
+to the suite version. Description-side sessions write here; the implementer and the
+reviewers of the Python port read the description, not this file.
+
+- 2026-12-06, suite 0.1.0, M6e run 1 unit 3: first description. R changes that land with it, with NEWS:
+  - ROADMAP §2 (the description decides), SPEC G-6, ROADMAP §4 ("Projection-based point indexing in place of nearest vertex"), RULES B-1: `near_wb_dist` is the distance to the nearest point of the waterbody's boundary, by `project_point_to_line` on each ring, and every waterbody whose boundary lies within `search_radius` is a candidate; R 1.3.0 measured to the nearest boundary vertex and missed a shore within the radius whose vertices were not.
+  - SPEC D-1, D-10, RULES B-3 (accidents, undecided ties): a point in two waterbodies takes the first in byte order, the nearest ranks on distance rounded to `tie_tol` then byte order, and an outlet tie on `topo_sort` takes the first `id` in byte order; R 1.3.0 returned a row for each, so the rows no longer followed the points.
+  - SPEC G-2, G-4, G-5, ROADMAP §4 G-4 row and a new §4 row (this unit's `plan:` commit): `search_radius` in meters, a bare number included, `near_wb_dist` in meters, by the CRS's exact factor; the waterbodies transformed to the points' CRS, where 1.3.0 transformed the points. On geographic points R warns `waterbodies_crs_geographic_degrees` and reads degrees with the 0.01 degree default for this release; Python raises `waterbodies_crs_geographic`. No CRS on either: R reads meters (REVIEW_12052026-M6d-run1 item 1); Python raises `waterbodies_crs_missing`.
+  - RULES B-1, B-2, B-3, SPEC G-10, G-13, I-11 (accidents): a missing point identifier no longer matches a flowline's missing `wbid`; stops on invalid `search_radius`, waterbody and point geometry, missing `wbid`, `flines` columns, and a missing `topo_sort` on a reached waterbody's flowline; a table with both `wbid` and `COMID` reads `wbid`; zero points return zero rows; the result is a `data.frame` with `flines` too. Every text comes from a drafted `remedies.json` key (A-10).
