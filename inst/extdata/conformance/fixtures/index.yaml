@@ -2528,6 +2528,26 @@ fixtures:
   rules:
   - D-6
   bytes: 73728
+- file: disambiguate_indexes_confluence.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    points 12 and 13, each point's rows reversed
+  rows: 6
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'a point 10 m from a confluence vertex, at the outlet of a tributary
+    and an upper flowline (id_measure 0) and the inlet of the lower flowline (id_measure
+    100), all at one rank: by a matching name, by a station name below 0.6 for every
+    candidate, and by drainage area with a tie in difference, the lower flowline'
+  rules:
+  - G-9
+  - G-16
+  - D-1
+  - D-10
+  bytes: 73728
 - file: disambiguate_indexes_empty_name.gpkg
   source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
     points 4 to 6
@@ -2547,7 +2567,7 @@ fixtures:
 - file: disambiguate_indexes_flowline_areas.gpkg
   source: synthetic; COMID and TotDASqKM of the flowlines in make/disambiguate_indexes.R,
     112 left out
-  rows: 17
+  rows: 30
   geometry: none
   columns:
   - COMID
@@ -2559,7 +2579,7 @@ fixtures:
 - file: disambiguate_indexes_flowline_names.gpkg
   source: synthetic; COMID and GNIS_NAME of the flowlines in make/disambiguate_indexes.R,
     112 left out
-  rows: 17
+  rows: 30
   geometry: none
   columns:
   - COMID
@@ -2570,7 +2590,7 @@ fixtures:
   bytes: 73728
 - file: disambiguate_indexes_flowline_names_repeated.gpkg
   source: disambiguate_indexes_flowline_names with a second row for 12
-  rows: 18
+  rows: 31
   geometry: none
   columns:
   - COMID
@@ -2581,7 +2601,7 @@ fixtures:
   bytes: 73728
 - file: disambiguate_indexes_flowline_three_columns.gpkg
   source: synthetic; COMID, GNIS_NAME, and TotDASqKM of the flowlines in make/disambiguate_indexes.R
-  rows: 17
+  rows: 30
   geometry: none
   columns:
   - COMID
@@ -2617,6 +2637,23 @@ fixtures:
   exercises: 'indexes lacking offset: raises disambiguate_indexes_columns_missing'
   rules: []
   bytes: 73728
+- file: disambiguate_indexes_normalization.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    points 15 and 16
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'names whose farther flowline scores 0.6 or more only under the G-16
+    normalization: an apostrophe and parentheses replaced by spaces, a space-tab-space
+    run collapsed, mixed case, br and unt expanded'
+  rules:
+  - G-16
+  - D-10
+  bytes: 73728
 - file: disambiguate_indexes_offset_missing.gpkg
   source: disambiguate_indexes_worked_example with the offset of its second row missing
   rows: 7
@@ -2648,7 +2685,7 @@ fixtures:
 - file: disambiguate_indexes_point_areas.gpkg
   source: synthetic; site and da_sqkm of the points in make/disambiguate_indexes.R,
     11 left out
-  rows: 10
+  rows: 17
   geometry: none
   columns:
   - site
@@ -2661,7 +2698,7 @@ fixtures:
 - file: disambiguate_indexes_point_names.gpkg
   source: synthetic; site and station_name of the points in make/disambiguate_indexes.R,
     11 left out
-  rows: 10
+  rows: 17
   geometry: none
   columns:
   - site
@@ -2673,7 +2710,7 @@ fixtures:
   bytes: 73728
 - file: disambiguate_indexes_point_names_repeated.gpkg
   source: disambiguate_indexes_point_names with a second row for site 1
-  rows: 11
+  rows: 18
   geometry: none
   columns:
   - site
@@ -2681,6 +2718,39 @@ fixtures:
   exercises: 'a point twice in hydro_location: raises disambiguate_hydro_location_id_repeated
     naming 1'
   rules: []
+  bytes: 73728
+- file: disambiguate_indexes_rank_rounding.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    points 17 and 18
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'offsets with fractions: 20.4 and 20 m share rank 20 and byte order decides;
+    20.5 m rounds half to even to rank 20, with 19.6 m, and byte order decides'
+  rules:
+  - G-16
+  - D-1
+  - D-10
+  bytes: 73728
+- file: disambiguate_indexes_station_name.gpkg
+  source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,
+    point 14
+  rows: 2
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - offset
+  exercises: 'a USGS station-style name (YAHARA RIVER AT WINDSOR, WI) scoring below
+    0.6 on its river: the nearest flowline, of another name'
+  rules:
+  - G-16
+  - D-10
   bytes: 73728
 - file: disambiguate_indexes_threshold.gpkg
   source: index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R,

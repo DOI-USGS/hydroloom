@@ -9,7 +9,8 @@
 # x = constant from y = 100 to y = 0 under NHDPlus names (COMID), in groups
 # 1000 m apart so no point reaches another group's flowlines within the
 # default 200 m. Each point lies at y = 40, 50, or 60, so its offset to each
-# flowline of its group is the difference in x, an integer number of meters.
+# flowline of its group is the difference in x, an integer number of meters
+# but for points 17 and 18, whose offsets have fractions (D-10 rounding).
 #
 #   point  at           flowlines (COMID: x, offset, GNIS_NAME, TotDASqKM)
 #   1      (0, 50)      11: 10, 10 m, Mill Creek, 5; 12: -30, 30 m, Big River, 200
@@ -22,6 +23,21 @@
 #   9      (6000, 50)   91: 6002, 2 m, Sand Creek, missing; 92: 6007, 7 m, Sand Creek, 12
 #   10     (7000, 50)   101: 7050, 50 m, Spring Run, 3
 #   11     (8000, 50)   111: 8001, 1 m, Mud Run, 4; 112: 8005, 5 m, not in flowpath
+#   12-13  (8990, 50)   a confluence at (9000, 50), 10 m from every flowline's
+#                       end there: 120 tributary from (9050, 100), at its
+#                       outlet, "", 10; 121 upper from (9000, 100), at its
+#                       outlet, Big River, 90; 122 lower to (9000, 0), at its
+#                       inlet, Big River, 110
+#   14     (10000, 50)  141: 10012, 12 m, Yahara River, 180; 142: 10006, 6 m,
+#                       Token Creek, 20
+#   15     (11000, 50)  151: 11004, 4 m, Hay Creek, 5; 152: 11012, 12 m,
+#                       Unnamed O Hara Branch, 10
+#   16     (12000, 50)  161: 12004, 4 m, Elm Creek, 5; 162: 12012, 12 m,
+#                       Unnamed Tributary Elm Run, 10
+#   17     (13000, 50)  171: 12979.6, 20.4 m, Ash Creek, 10; 172: 13020, 20 m,
+#                       Ash Creek, 10
+#   18     (14000, 50)  181: 14020.5, 20.5 m, Ash Creek, 10; 182: 13980.4,
+#                       19.6 m, Ash Creek, 10
 #
 #   point  site name (hydro_location)    drainage area (hydro_location)
 #   1      Big Rv.                       190
@@ -35,6 +51,12 @@
 #   9      Sand Creek                    11
 #   10     Big Rv.                       500
 #   11     not in hydro_location         not in hydro_location
+#   12     Big River                     100
+#   13     BIG RIVER NEAR FORKS, WI      100
+#   14     YAHARA RIVER AT WINDSOR, WI   190
+#   15     "O'Hara \t Br." (space, tab, space)  10
+#   16     UNT (Elm)                     10
+#   17-18  Ash Creek                     10
 
 di_groups <- list(
   list(points = 1:3, ids = c(11L, 12L, 23L, 30L, 4L, 31L, 32L)),
@@ -42,26 +64,46 @@ di_groups <- list(
   list(points = 7L, ids = c(71L, 72L)),
   list(points = 8:9, ids = c(81L, 82L, 91L, 92L)),
   list(points = 10L, ids = 101L),
-  list(points = 11L, ids = c(111L, 112L)))
+  list(points = 11L, ids = c(111L, 112L)),
+  list(points = 12:13, ids = c(120L, 121L, 122L)),
+  list(points = 14L, ids = c(141L, 142L)),
+  list(points = 15L, ids = c(151L, 152L)),
+  list(points = 16L, ids = c(161L, 162L)),
+  list(points = 17L, ids = c(171L, 172L)),
+  list(points = 18L, ids = c(181L, 182L)))
 
 di_lines <- data.frame(
   COMID = c(11L, 12L, 23L, 30L, 4L, 31L, 32L, 41L, 42L, 71L, 72L, 81L, 82L,
-    91L, 92L, 101L, 111L, 112L),
+    91L, 92L, 101L, 111L, 112L, 120L, 121L, 122L, 141L, 142L, 151L, 152L,
+    161L, 162L, 171L, 172L, 181L, 182L),
   x = c(10, -30, 1005, 1020, 980, 2008, 1985, 3003, 3006, 4004, 4010, 5004,
-    5009, 6002, 6007, 7050, 8001, 8005),
+    5009, 6002, 6007, 7050, 8001, 8005, NA, NA, NA, 10012, 10006, 11004, 11012,
+    12004, 12012, 12979.6, 13020, 14020.5, 13980.4),
   GNIS_NAME = c("Mill Creek", "Big River", "Fox Run", "Deer Creek", "Deer Creek",
     "Fox Run", "Elk Fork", "", "Clear Creek", "Dry Run", "Pine Fork",
     "Rock Creek", "Rock Creek", "Sand Creek", "Sand Creek", "Spring Run",
-    "Mud Run", NA),
-  TotDASqKM = c(5, 200, 5, 60, 40, 21, 30, 1, 2, 1, 2, 10, 12, NA, 12, 3, 4, NA))
+    "Mud Run", NA, "", "Big River", "Big River", "Yahara River", "Token Creek",
+    "Hay Creek", "Unnamed O Hara Branch", "Elm Creek", "Unnamed Tributary Elm Run",
+    "Ash Creek", "Ash Creek", "Ash Creek", "Ash Creek"),
+  TotDASqKM = c(5, 200, 5, 60, 40, 21, 30, 1, 2, 1, 2, 10, 12, NA, 12, 3, 4, NA,
+    10, 90, 110, 180, 20, 5, 10, 5, 10, 10, 10, 10, 10))
+
+# Each flowline runs down x from y = 100 to y = 0, but for the confluence.
+di_coords <- lapply(di_lines$x, function(x) c(x, 100, x, 0))
+di_coords[match(c(120L, 121L, 122L), di_lines$COMID)] <- list(
+  c(9050, 100, 9000, 50), c(9000, 100, 9000, 50), c(9000, 50, 9000, 0))
 
 di_points <- data.frame(
-  site = 1:11,
-  x = c(0, 1000, 2000, 3000, 3000, 3000, 4000, 5000, 6000, 7000, 8000),
-  y = c(50, 50, 50, 40, 50, 60, 50, 50, 50, 50, 50),
+  site = 1:18,
+  x = c(0, 1000, 2000, 3000, 3000, 3000, 4000, 5000, 6000, 7000, 8000, 8990,
+    8990, 10000, 11000, 12000, 13000, 14000),
+  y = c(50, 50, 50, 40, 50, 60, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50),
   station_name = c("Big Rv.", "Deer Creek", "Elk Creek", "", "Clear Ck", NA,
-    "Pine Creek", "Rock Creek", "Sand Creek", "Big Rv.", NA),
-  da_sqkm = c(190, 50, 20, 1, 2, 1, 2, NA, 11, 500, NA))
+    "Pine Creek", "Rock Creek", "Sand Creek", "Big Rv.", NA, "Big River",
+    "BIG RIVER NEAR FORKS, WI", "YAHARA RIVER AT WINDSOR, WI", "O'Hara \t Br.",
+    "UNT (Elm)", "Ash Creek", "Ash Creek"),
+  da_sqkm = c(190, 50, 20, 1, 2, 1, 2, NA, 11, 500, NA, 100, 100, 190, 10, 10,
+    10, 10))
 
 # index_points_to_lines() output for every point, up to five flowlines each,
 # in its row order (point order, then rank), with the package source loaded.
@@ -69,22 +111,28 @@ di_indexes <- local({
   need <- c("disambiguate_indexes_worked_example", "disambiguate_indexes_empty_name",
     "disambiguate_indexes_threshold", "disambiguate_indexes_missing_value",
     "disambiguate_indexes_one_candidate", "disambiguate_indexes_zero_rows",
-    "disambiguate_indexes_no_offset", "disambiguate_indexes_offset_missing")
+    "disambiguate_indexes_no_offset", "disambiguate_indexes_offset_missing",
+    "disambiguate_indexes_confluence", "disambiguate_indexes_station_name",
+    "disambiguate_indexes_normalization", "disambiguate_indexes_rank_rounding")
 
   if (!any(vapply(need, build, TRUE))) return(NULL)
 
   pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
 
-  lines <- sf::st_sf(COMID = di_lines$COMID,
-    geom = lines_5070(lapply(di_lines$x, function(x) c(x, 100, x, 0))))
+  lines <- sf::st_sf(COMID = di_lines$COMID, geom = lines_5070(di_coords))
 
   points <- sf::st_sf(geom = sf::st_sfc(lapply(seq_len(nrow(di_points)), function(i)
     sf::st_point(c(di_points$x[i], di_points$y[i]))), crs = 5070))
 
   out <- index_points_to_lines(lines, points, max_matches = 5)
 
+  whole <- !out$point_id %in% c(17L, 18L)
+  conf <- out$point_id %in% c(12L, 13L)
+
   stopifnot(setequal(out$COMID, di_lines$COMID),
-    all(out$offset == round(out$offset)))
+    all(out$offset[whole] == round(out$offset[whole])),
+    all(out$offset[conf] == 10),
+    all(out$id_measure[conf] == ifelse(out$COMID[conf] == 122L, 100, 0)))
 
   for (g in di_groups) stopifnot(setequal(out$COMID[out$point_id %in% g$points], g$ids))
 
@@ -141,6 +189,31 @@ fixture(if (!is.null(di_worked)) within(di_worked, offset[2] <- NA),
   "disambiguate_indexes_worked_example with the offset of its second row missing",
   "a candidate with no offset: raises disambiguate_indexes_value_missing naming row 2")
 
+# Points 12 and 13 at a confluence, each point's rows reversed so the input
+# lists the tributary 120 first.
+fixture(if (!is.null(di_indexes)) {
+  w <- di_rows(12:13)
+  w[order(w$point_id, -seq_len(nrow(w))), , drop = FALSE]
+}, "disambiguate_indexes_confluence",
+  "index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R, points 12 and 13, each point's rows reversed",
+  "a point 10 m from a confluence vertex, at the outlet of a tributary and an upper flowline (id_measure 0) and the inlet of the lower flowline (id_measure 100), all at one rank: by a matching name, by a station name below 0.6 for every candidate, and by drainage area with a tie in difference, the lower flowline",
+  c("G-9", "G-16", "D-1", "D-10"))
+
+fixture(di_rows(14), "disambiguate_indexes_station_name",
+  "index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R, point 14",
+  "a USGS station-style name (YAHARA RIVER AT WINDSOR, WI) scoring below 0.6 on its river: the nearest flowline, of another name",
+  c("G-16", "D-10"))
+
+fixture(di_rows(15:16), "disambiguate_indexes_normalization",
+  "index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R, points 15 and 16",
+  "names whose farther flowline scores 0.6 or more only under the G-16 normalization: an apostrophe and parentheses replaced by spaces, a space-tab-space run collapsed, mixed case, br and unt expanded",
+  c("G-16", "D-10"))
+
+fixture(di_rows(17:18), "disambiguate_indexes_rank_rounding",
+  "index_points_to_lines(max_matches = 5) on the synthetic network of make/disambiguate_indexes.R, points 17 and 18",
+  "offsets with fractions: 20.4 and 20 m share rank 20 and byte order decides; 20.5 m rounds half to even to rank 20, with 19.6 m, and byte order decides",
+  c("G-16", "D-1", "D-10"))
+
 # flowpath and hydro_location: the identifier, then the value compared, under
 # names the function does not read.
 fixture(di_lines[di_lines$COMID != 112L, c("COMID", "GNIS_NAME")],
@@ -155,13 +228,13 @@ fixture(di_lines[di_lines$COMID != 112L, c("COMID", "TotDASqKM")],
   "flowpath by drainage area: a missing value on 91; no row for 112",
   "G-16")
 
-fixture(di_points[1:10, c("site", "station_name")],
+fixture(di_points[di_points$site != 11L, c("site", "station_name")],
   "disambiguate_indexes_point_names",
   "synthetic; site and station_name of the points in make/disambiguate_indexes.R, 11 left out",
   "hydro_location by name: abbreviations, an empty and a missing name; no row for point 11",
   "G-16")
 
-fixture(di_points[1:10, c("site", "da_sqkm")],
+fixture(di_points[di_points$site != 11L, c("site", "da_sqkm")],
   "disambiguate_indexes_point_areas",
   "synthetic; site and da_sqkm of the points in make/disambiguate_indexes.R, 11 left out",
   "hydro_location by drainage area: a missing value on point 8; no row for point 11",
@@ -178,7 +251,7 @@ fixture(rbind(di_lines[di_lines$COMID != 112L, c("COMID", "GNIS_NAME")],
   "disambiguate_indexes_flowline_names with a second row for 12",
   "a flowline twice in flowpath: raises disambiguate_flowpath_id_repeated naming 12")
 
-fixture(rbind(di_points[1:10, c("site", "station_name")],
+fixture(rbind(di_points[di_points$site != 11L, c("site", "station_name")],
   data.frame(site = 1L, station_name = "Big River")),
   "disambiguate_indexes_point_names_repeated",
   "disambiguate_indexes_point_names with a second row for site 1",

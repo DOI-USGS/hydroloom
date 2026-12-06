@@ -93,6 +93,75 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # G-9 at a confluence. Points 12 and 13 lie 10 m from the vertex where the
+  # tributary 120 ("", 10 km2) and the upper flowline 121 (Big River, 90)
+  # end, at id_measure 0, and the lower flowline 122 (Big River, 110) starts,
+  # at id_measure 100: all three at rank 10, the input listing 121, 120, 122.
+  # Point 12, "Big River", scores 1 on 121 and 122; point 13, "BIG RIVER NEAR
+  # FORKS, WI", scores 0.39 on both and 0 on 120, so all three fall back.
+  # Byte order alone gives 121 and 120, the tributary; the inlet candidate
+  # comes first, so both points take 122.
+  - id: disambiguate_indexes_confluence
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_confluence.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # The confluence by drainage area: both points 100 km2, 121 and 122 differ
+  # by 10 at one rank, 120 by 90; 122, where byte order alone gives 121.
+  - id: disambiguate_indexes_confluence_magnitude
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_confluence.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_areas.gpkg, hydro_location: disambiguate_indexes_point_areas.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # A station-style name. Point 14, "YAHARA RIVER AT WINDSOR, WI", scores 0.46
+  # on Yahara River (141, 12 m) and 0.12 on Token Creek (142, 6 m): none
+  # scores 0.6, so the nearest, 142.
+  - id: disambiguate_indexes_station_name
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_station_name.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # The normalization. Point 15, "O'Hara \t Br." (a space, a tab, a space),
+  # is "o hara branch" and scores 13/21 = 0.62 on Unnamed O Hara Branch (152,
+  # 12 m); with the apostrophe deleted, the tab or the run left, the case
+  # kept, or br not expanded it scores below 0.6 and Hay Creek (151, 4 m)
+  # would win. Point 16, "UNT (Elm)", is "unnamed tributary elm" and scores
+  # 0.84 on Unnamed Tributary Elm Run (162, 12 m); with unt not expanded or
+  # the case kept it scores below 0.6 and Elm Creek (161, 4 m) would win.
+  - id: disambiguate_indexes_normalization
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_normalization.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-10 rank with halves to even, every name "Ash Creek" scoring 1. Point
+  # 17: 171 at 20.4 m and 172 at 20 m share rank 20, and byte order gives
+  # 171. Point 18: 181 at 20.5 m rounds to 20, with 182 at 19.6 m, and byte
+  # order gives 181; rounding halves up would rank 181 at 21 and give 182.
+  - id: disambiguate_indexes_rank_rounding
+    function: disambiguate_indexes
+    fixture: disambiguate_indexes_rank_rounding.gpkg
+    args: {flowpath: disambiguate_indexes_flowline_names.gpkg, hydro_location: disambiguate_indexes_point_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # One candidate: point 10, "Big Rv.", 500 km2, has only Spring Run (101,
   # 3 km2, 50 m), which scores below 0.6 and differs by 497; it is returned
   # in both modes.
