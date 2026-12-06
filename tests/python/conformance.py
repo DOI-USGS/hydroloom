@@ -85,6 +85,12 @@ ROUNDED_MEASURES = {"aggregate_id_measure": 4}
 
 INT32 = np.iinfo(np.int32)
 
+# Functions whose input is a result table that no ingest types (pattern none,
+# A-4), as `index_points_to_lines` returns it in Python: identifiers are text
+# (I-1, I-2). The harness reads the identifier columns of their fixtures as
+# decimal strings; every other column is read as the fixture stores it.
+TEXT_IDENTIFIER_FIXTURES = {"disambiguate_indexes"}
+
 
 # Shared artifacts ----------------------------------------------------------
 
@@ -769,6 +775,24 @@ def assert_layer_equal(
             )
 
 
+# Fixtures read as text identifiers -----------------------------------------
+
+
+def identifiers_as_text(frame: pd.DataFrame) -> pd.DataFrame:
+    """Return a fixture with each identifier column as decimal strings (I-2).
+
+    A column is an identifier when its hydroloom name, an alias such as NHDPlus
+    ``COMID`` included, has the vocabulary type ``id``.
+    """
+    vocab = load_vocab()
+    out = frame.copy()
+    for col in out.columns:
+        if vocab.get(hydroloom_name(col), {}).get("type") == "id":
+            out[col] = _text(out[col], col, "convert")
+
+    return out
+
+
 # Conditions (SPEC A-10) ----------------------------------------------------
 
 
@@ -835,6 +859,8 @@ def run_case(case: Mapping[str, Any], manifest: Mapping[str, Any]) -> None:
 
     if "fixture" in case:
         network = read_fixture(case["fixture"])
+        if case["function"] in TEXT_IDENTIFIER_FIXTURES:
+            network = identifiers_as_text(network)
         if "prepare" in case:
             prepare = case["prepare"]
             fn = getattr(hydroloom, python_name(prepare["function"]))
