@@ -13,6 +13,7 @@ from hydroloom._hy import (
     register_names,
     representation,
 )
+from hydroloom.geometry import make_attribute_topology
 from hydroloom.network import (
     accumulate_downstream,
     add_divergence,
@@ -56,6 +57,7 @@ __all__ = [
     "hy_reverse",
     "is_dendritic",
     "is_hy",
+    "make_attribute_topology",
     "make_index_ids",
     "make_node_topology",
     "name_definitions",
