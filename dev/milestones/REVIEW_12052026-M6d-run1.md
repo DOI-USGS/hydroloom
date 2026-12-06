@@ -18,13 +18,13 @@ Workflow steps that failed or needed a hand fix:
 
 A layer with no CRS, or GDAL's undefined Cartesian CRS, gives no factor to meters. R reads the coordinates as meters, as 1.3.0 did, while Python raises `crs_missing` (unit 3 builder, diff D-07; `make_attribute_topology_no_crs` is R-only with a `[python]` sibling). Call taken: R keeps the 1.3.0 behavior, since G-4 names only geographic input and a new R warning is user-visible (B-3). Reverse: an R warning or stop on `crs_missing` under a §4 row, `crs_missing` with `languages: [r, python]`, and one shared raise case. Proposed line, under B-5: "Where Python refuses an input R has always accepted without a word, such as coordinates with no CRS read as meters, R keeps its behavior until a §4 row names the change, and the case is split `r_only` and `[python]` (P-3)."
 
-Disposition:
+Disposition: accept the call, not the line (2026-12-05). R keeps reading coordinates with no CRS as meters, and the case stays split `r_only` and `[python]`. The proposed line is not added: B-5 already says R keeps its users' behavior and changes only under B-3, and B-4 says how a case is split when the languages differ (P-1). Since lon/lat coordinates with no CRS give R a plausible wrong answer (B-1), a BACKLOG M6 row holds a §4 change for R to warn on `crs_missing`. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### A CRS that is neither projected nor geographic but has a unit of length
 
 The `make_attribute_topology.md` Preconditions admit a projected CRS with a length unit and refuse one with no length unit. An engineering CRS in meters or feet is in neither group, and the first Python port raised `crs_missing` on it, whose text then says something false (unit 4 style S-03, spec SP-01; B-2). Call taken: Python admits a CRS that is not geographic and whose axes carry a unit of length, and converts by that unit's factor (`fca78d4`). R already does the same through `st_crs()$ud_unit`. The description's Preconditions gain that clause in the next unit that edits it, and the reader reads that diff. Reverse: raise `crs_missing` again and widen its condition and text to cover a CRS that is not projected. Proposed line, under B-1: "A distance-taking function reads any CRS that is not geographic and has axes in a unit of length as planar, converted by that unit's factor; `crs_missing` is for no CRS or no unit of length."
 
-Disposition:
+Disposition: accept (2026-12-05). The line goes in SPEC G-4, the CRS admission row, not under B-1. The `make_attribute_topology.md` Preconditions admit that CRS in this run's close-out, done in Claude Code outside the orchestrator, and the unit 4 style S-03 and spec SP-01 cells read `accept`.
 
 ## Citations needed
 

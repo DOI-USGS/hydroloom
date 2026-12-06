@@ -10,8 +10,8 @@ Python `make_attribute_topology(lines, *, min_distance)` is exported. The gate p
 |----|----|----|----|----|
 | S-01 | blocker | checklist A-13 | applied in 8e864bc | accept |
 | S-02 | should | SPEC S-7 | applied: deleted the three duplicate tests; kept the Z test, compared to the same lines without Z, docstring cites that the Definition does not bind; numpy test compares to `min_distance=0`; interface tests keep column names and index. No new manifest case asked for (orchestrator). | accept |
-| S-03 | should | SPEC B-2 | applied: orchestrator's call, admit an engineering CRS whose axes carry a unit of length; factor from `axis_info`; `crs_missing` stays for no CRS or no length unit. Tests for meters, feet, angle units, undefined Cartesian CRS. | — |
-| SP-01 | should | RULES B-2 (a raise site raises the key whose condition describes the input); description §Preconditions, CRS bullets | applied: admitted (orchestrator's call), see style S-03; `LENGTHUNIT["metre",1]` case added, and the unknown-unit test now checks the `crs_missing` text. | — |
+| S-03 | should | SPEC B-2 | applied: orchestrator's call, admit an engineering CRS whose axes carry a unit of length; factor from `axis_info`; `crs_missing` stays for no CRS or no length unit. Tests for meters, feet, angle units, undefined Cartesian CRS. | accept |
+| SP-01 | should | RULES B-2 (a raise site raises the key whose condition describes the input); description §Preconditions, CRS bullets | applied: admitted (orchestrator's call), see style S-03; `LENGTHUNIT["metre",1]` case added, and the unknown-unit test now checks the `crs_missing` text. | accept |
 | SP-02 | should | SPEC A-13 (every sentence not marked "In R," is true in both languages); description §Signature (Python has no `future` option, A-12) | applied in 8e864bc | accept |
 
 Second review: not required: no kernel named (K-6)

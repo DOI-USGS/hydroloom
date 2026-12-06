@@ -40,7 +40,7 @@ The input goes through `hy()` (R) or `as_hy` (Python), which raise their own con
 - A feature whose geometry is not `LINESTRING` or `MULTILINESTRING`: stop with `geometry_type_invalid`, naming the features by `id` in input row order (G-10). Python raises `HydroloomError`.
 - An `id` on more than one row: stop with `lines_id_repeated`, naming the repeated ids, each once, in the order of each one's first row (RULES B-1). In R a table with a repeated `id` and a `toid` is a flownetwork after `hy()`, and the `data.frame` method stops on it the same way. Python raises `HydroloomError`.
 - The coordinate reference system (G-4), read on entry:
-  - projected, with an axis unit of length: `min_distance` is converted to that unit by the CRS's exact factor (G-2): EPSG:5070 in meters as given; EPSG:2264 (US survey feet) divided by 1200/3937 m.
+  - projected, or neither projected nor geographic (an engineering CRS), with an axis unit of length: `min_distance` is converted to that unit by the CRS's exact factor (G-2, G-4): EPSG:5070 in meters as given; EPSG:2264 (US survey feet) divided by 1200/3937 m.
   - geographic: Python raises `crs_geographic` (`CRSError`), naming the CRS. R warns `crs_geographic_degrees` and, for this minor release, reads `min_distance` in degrees and ranks candidates on their unrounded distance, as 1.3.0 did; a later release raises `crs_geographic` (ROADMAP §4, G-4 row). Two keys, since the two languages raise different conditions (RULES P-3).
   - none, or one with no axis unit of length (such as the undefined Cartesian CRS GDAL gives a GeoPackage layer written without one): Python raises `crs_missing` (`CRSError`). R reads the coordinates as meters, as 1.3.0 did, with no warning (`make_attribute_topology_no_crs`).
 
