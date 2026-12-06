@@ -38,7 +38,11 @@ from hydroloom.errors import (
 )
 from hydroloom.index_ids import _byte_rank
 
-__all__ = ["index_points_to_lines", "make_attribute_topology"]
+__all__ = [
+    "index_points_to_lines",
+    "index_points_to_waterbodies",
+    "make_attribute_topology",
+]
 
 # D-10: distances are compared after rounding to this many meters.
 _TIE_TOL = 1.0
@@ -700,3 +704,316 @@ def index_points_to_lines(
         renames["aggregate_id_measure"] = f"{aggregate}_measure"
 
     return out.rename(columns=renames)
+
+
+# index_points_to_waterbodies -----------------------------------------------
+
+_POLYGONS = ("Polygon", "MultiPolygon")
+_OUTLET_COLUMNS = ("id", "wbid", "topo_sort")
+
+# A hit of the dwithin predicate is a candidate only (D-10); the radius is
+# widened by this fraction so a rounding difference between GEOS and the
+# kernel never drops a boundary the kernel puts at the radius. The kernel's
+# distance decides.
+_WIDEN = 1e-9
+
+
+def _require_geometry(waterbodies: Any) -> None:
+    # G-14: a GeoDataFrame with an active geometry column, whatever its name.
+    try:
+        active = (
+            isinstance(waterbodies, gpd.GeoDataFrame)
+            and waterbodies.geometry is not None
+        )
+    except AttributeError:
+        active = False
+    if not active:
+        raise RepresentationError(msg("waterbodies_geometry_required"))
+
+
+def _waterbody_table(
+    waterbodies: Any,
+) -> tuple[gpd.GeoSeries, str, NDArray[np.object_]]:
+    """Check the waterbodies and return geometry, identifier column, identifiers.
+
+    The identifier is read as text (I-1); a failure names the waterbodies by
+    position where the identifier is the problem and by identifier otherwise
+    (index_points_to_waterbodies.md Preconditions).
+    """
+    _require_geometry(waterbodies)
+
+    if "wbid" in waterbodies.columns:
+        column = "wbid"
+    elif "COMID" in waterbodies.columns:
+        column = "COMID"
+    else:
+        raise HydroloomError(msg("waterbodies_wbid_required"))
+
+    text = _text_values(waterbodies[column].tolist())
+    absent = [str(i + 1) for i, v in enumerate(text) if v is None]
+    if absent:
+        raise HydroloomError(msg("waterbodies_wbid_missing", rows=_join(absent)))
+    names = np.asarray(text, dtype=object)
+
+    # G-13, then G-10: the waterbodies by identifier, in input row order.
+    geometry = waterbodies.geometry
+    bad = (
+        geometry.isna() | geometry.is_empty | ~geometry.geom_type.isin(_POLYGONS)
+    ).to_numpy()
+    if bad.any():
+        rows = _join(list(dict.fromkeys(names[bad].tolist())))
+        raise HydroloomError(msg("waterbodies_geometry_invalid", rows=rows))
+    parts = shapely.get_num_geometries(geometry.array)
+    multi = (geometry.geom_type == "MultiPolygon").to_numpy() & (parts > 1)
+    if multi.any():
+        rows = _join(list(dict.fromkeys(names[multi].tolist())))
+        raise HydroloomError(msg("waterbodies_multipart", rows=rows))
+
+    return geometry, column, names
+
+
+def _boundary_distances(
+    point_xy: NDArray[np.float64],
+    pair_point: NDArray[np.int64],
+    pair_wb: NDArray[np.int64],
+    rings: Any,
+    ring_poly: NDArray[np.int64],
+    n_wb: int,
+) -> NDArray[np.float64]:
+    """Return d(p, w) in CRS units for each (point, waterbody) pair (step 5).
+
+    ``project_point_to_line`` runs on each ring of the waterbody's boundary,
+    on its original vertices; the pair's distance is the smallest over its
+    rings.
+    """
+    ring_xy, ring_of = shapely.get_coordinates(rings, return_index=True)
+    ring_size = np.bincount(ring_of, minlength=len(rings)).astype(np.int64)
+    ring_vertex = np.cumsum(ring_size) - ring_size
+    ring_count = np.bincount(ring_poly, minlength=n_wb).astype(np.int64)
+    ring_first = np.cumsum(ring_count) - ring_count
+
+    # One (point, ring) pair for each ring of each (point, waterbody) pair.
+    per_pair = ring_count[pair_wb]
+    pair_start = np.cumsum(per_pair) - per_pair
+    owner = np.repeat(np.arange(len(pair_wb), dtype=np.int64), per_pair)
+    ring_row = ring_first[pair_wb][owner] + (
+        np.arange(len(owner), dtype=np.int64) - pair_start[owner]
+    )
+
+    size = ring_size[ring_row]
+    line_start = np.zeros(len(size) + 1, dtype=np.int64)
+    np.cumsum(size, out=line_start[1:])
+    gather = np.repeat(ring_vertex[ring_row] - line_start[:-1], size) + np.arange(
+        line_start[-1], dtype=np.int64
+    )
+    distance, _ = geom.project_point_to_line(
+        point_xy[pair_point[owner]], ring_xy[gather], line_start
+    )
+
+    result: NDArray[np.float64] = np.minimum.reduceat(distance, pair_start)
+
+    return result
+
+
+def _outlets(flines: pd.DataFrame, target: NDArray[np.object_]) -> list[str | None]:
+    """Return the outlet flowline of each target waterbody (Algorithm step 7).
+
+    The flowline with the lowest ``topo_sort`` among those whose ``wbid`` is
+    the target, then the first ``id`` in byte order (D-1). A missing target
+    or ``wbid`` matches nothing.
+    """
+    wbid = np.asarray(_text_values(flines["wbid"].tolist()), dtype=object)
+    ids = np.asarray(_text_values(flines["id"].tolist()), dtype=object)
+    topo = pd.to_numeric(flines["topo_sort"], errors="coerce").to_numpy(
+        dtype=np.float64
+    )
+
+    reached = {t for t in target.tolist() if t is not None}
+    carries = np.array([w in reached for w in wbid.tolist()], dtype=bool)
+
+    # B-1: a flowline that cannot be ranked stops the call.
+    unranked = carries & np.isnan(topo)
+    if unranked.any():
+        rows = _join(list(dict.fromkeys(ids[unranked].tolist())))
+        raise HydroloomError(msg("waterbodies_outlet_topo_sort_missing", rows=rows))
+
+    rows_in = np.flatnonzero(carries)
+    if len(rows_in) == 0:
+        return [None] * len(target)
+    id_rank = pd.factorize(ids[rows_in], sort=True)[0].astype(np.int64)
+    wb_rank = pd.factorize(wbid[rows_in], sort=True)[0].astype(np.int64)
+    order = np.lexsort((id_rank, topo[rows_in], wb_rank))
+    head = np.ones(len(order), dtype=bool)
+    head[1:] = wb_rank[order][1:] != wb_rank[order][:-1]
+    chosen = rows_in[order][head]
+    lookup = dict(zip(wbid[chosen].tolist(), ids[chosen].tolist(), strict=True))
+
+    return [lookup.get(t) for t in target.tolist()]
+
+
+def _index_points_to_waterbodies_impl(
+    waterbodies: gpd.GeoDataFrame,
+    *,
+    points: Any,
+    flines: pd.DataFrame | None,
+    search_radius: float,
+) -> pd.DataFrame:
+    """Index points to waterbodies (index_points_to_waterbodies.md Algorithm).
+
+    Checks, the in test, the boundary candidates, the projection kernel, the
+    ranking, and the outlet join.
+    """
+    geometry, column, names = _waterbody_table(waterbodies)
+
+    pts = _point_geometry(points)
+    if pts is None:
+        # No geometry at all: every position is named (G-13).
+        count = len(points) if hasattr(points, "__len__") else 0
+        every = [str(i + 1) for i in range(count)]
+        raise HydroloomError(msg("waterbodies_points_invalid", rows=_join(every)))
+    wrong = (pts.isna() | pts.is_empty | ~pts.geom_type.isin(["Point"])).to_numpy()
+    if wrong.any():
+        positions = [str(i + 1) for i in np.flatnonzero(wrong).tolist()]
+        raise HydroloomError(msg("waterbodies_points_invalid", rows=_join(positions)))
+
+    fl = None
+    if flines is not None:
+        fl, _ = _as_hy(flines)
+        missing = [c for c in _OUTLET_COLUMNS if c not in fl.columns]
+        if missing:
+            raise HydroloomError(
+                msg("waterbodies_flines_columns_missing", columns=", ".join(missing))
+            )
+
+    # G-4, G-5: the points' CRS decides; the waterbodies move to it.
+    scale = _meters_per_unit(
+        pts.crs,
+        geographic="waterbodies_crs_geographic",
+        missing="waterbodies_crs_missing",
+    )
+    if not _has_unit_of_length(geometry.crs):
+        raise CRSError(msg("waterbodies_crs_missing"))
+    if geometry.crs != pts.crs:
+        warnings.warn(
+            msg(
+                "waterbodies_crs_transformed",
+                waterbodies_crs=geometry.crs.name,
+                points_crs=pts.crs.name,
+            ),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+        geometry = geometry.to_crs(pts.crs)
+
+    # Step 3: a single-part MULTIPOLYGON is its POLYGON.
+    polys = np.empty(len(geometry), dtype=object)
+    for i, g in enumerate(geometry.tolist()):
+        polys[i] = g.geoms[0] if g.geom_type == "MultiPolygon" else g
+    n_wb = len(polys)
+    point_xy = shapely.get_coordinates(pts.array)
+    n_points = len(point_xy)
+    radius = search_radius / scale
+
+    in_wb = np.full(n_points, -1, dtype=np.int64)
+    near_wb = np.full(n_points, -1, dtype=np.int64)
+    near_dist = np.full(n_points, np.nan, dtype=np.float64)
+
+    if n_wb and n_points:
+        where = shapely.points(point_xy)
+        byte = pd.factorize(names, sort=True)[0].astype(np.int64)
+
+        # Step 2: in, boundary included; the first in byte order.
+        hit_point, hit_wb = shapely.STRtree(polys).query(where, predicate="intersects")
+        if len(hit_point):
+            order = np.lexsort((byte[hit_wb], hit_point))
+            p, w = hit_point[order], hit_wb[order]
+            head = np.ones(len(p), dtype=bool)
+            head[1:] = p[1:] != p[:-1]
+            in_wb[p[head]] = w[head]
+
+        # Step 4: every boundary within the radius; step 5: the kernel.
+        rings, ring_poly = shapely.get_rings(polys, return_index=True)
+        pair_point, pair_wb = shapely.STRtree(shapely.boundary(polys)).query(
+            where, predicate="dwithin", distance=radius * (1 + _WIDEN)
+        )
+        if len(pair_point):
+            distance = _boundary_distances(
+                point_xy, pair_point, pair_wb, rings, ring_poly, n_wb
+            )
+            near = distance <= radius
+            pair_point, pair_wb = pair_point[near], pair_wb[near]
+            meters = distance[near] * scale
+
+            # Step 6: rank, then identifier byte order.
+            if len(pair_point):
+                rank = np.round(meters / _TIE_TOL)
+                order = np.lexsort((byte[pair_wb], rank, pair_point))
+                p = pair_point[order]
+                head = np.ones(len(p), dtype=bool)
+                head[1:] = p[1:] != p[:-1]
+                near_wb[p[head]] = pair_wb[order][head]
+                near_dist[p[head]] = meters[order][head]
+
+    # A -1 position reads the last element, None.
+    known = np.concatenate([names, np.array([None], dtype=object)])
+    near_id = known[near_wb]
+    in_id = known[in_wb]
+
+    # Step 8: the columns, renamed for COMID.
+    comid = column == "COMID"
+    out: dict[str, Any] = {
+        "near_wb_COMID" if comid else "near_wbid": pd.Series(near_id, dtype=object),
+        "near_wb_dist": pd.Series(near_dist, dtype=np.float64),
+        "in_wb_COMID" if comid else "in_wbid": pd.Series(in_id, dtype=object),
+    }
+    if fl is not None:
+        # Step 7: the point's waterbody, then its outlet flowline.
+        target = known[np.where(in_wb >= 0, in_wb, near_wb)]
+        outlet = _outlets(fl, target)
+        label = "outlet_fline_COMID" if comid else "wb_outlet_id"
+        out[label] = pd.Series(outlet, dtype=object)
+
+    return pd.DataFrame(out)
+
+
+@doc("index_points_to_waterbodies")
+def index_points_to_waterbodies(
+    waterbodies: gpd.GeoDataFrame,
+    points: gpd.GeoDataFrame | gpd.GeoSeries,
+    flines: pd.DataFrame | None = None,
+    *,
+    search_radius: float | None = None,
+) -> pd.DataFrame:
+    """Index points to waterbodies.
+
+    Examples
+    --------
+    >>> import geopandas as gpd
+    >>> from shapely.geometry import Point, box
+    >>> from hydroloom import index_points_to_waterbodies
+    >>> waterbodies = gpd.GeoDataFrame(
+    ...     {"wbid": [10, 9]},
+    ...     geometry=[box(0, 0, 100, 100), box(300, 0, 700, 100)],
+    ...     crs=5070,
+    ... )
+    >>> points = gpd.GeoDataFrame(
+    ...     geometry=[Point(50, 50), Point(150, 50), Point(1000, 1000)], crs=5070
+    ... )
+    >>> index_points_to_waterbodies(waterbodies, points).to_numpy().tolist()
+    [['10', 50.0, '10'], ['10', 50.0, None], [None, nan, None]]
+    """
+    if search_radius is None:
+        search_radius = 200.0
+    elif not _positive(search_radius):
+        raise HydroloomError(msg("waterbodies_search_radius_invalid"))
+
+    # The waterbodies are not a network (pattern none, A-4): no registry entry
+    # and no route, and they do not go through as_hy.
+    _require_geometry(waterbodies)
+
+    return _index_points_to_waterbodies_impl(
+        waterbodies,
+        points=points,
+        flines=flines,
+        search_radius=float(search_radius),
+    )

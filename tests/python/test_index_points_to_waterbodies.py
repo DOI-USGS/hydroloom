@@ -1,0 +1,597 @@
+"""index_points_to_waterbodies: the stops, the interface, and properties.
+
+Semantics live in the manifest cases. These tests check what the harness
+cannot: the full text of each stop, the frame the function returns, a result
+compared with another call's result where no manifest row exists, and the
+Postconditions of index_points_to_waterbodies.md as properties against a
+reference written from the Definition alone.
+"""
+
+from __future__ import annotations
+
+import warnings
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from shapely.affinity import scale
+from shapely.geometry import (
+    LineString,
+    MultiPoint,
+    MultiPolygon,
+    Point,
+    Polygon,
+    box,
+)
+
+from conformance import run_doctest
+from hydroloom import index_points_to_waterbodies
+from hydroloom.errors import (
+    CRSError,
+    HydroloomError,
+    HydroloomWarning,
+    RepresentationError,
+    msg,
+)
+
+PROPERTY = settings(derandomize=True, max_examples=200, deadline=None)
+
+
+def _waterbodies(ids, shapes, crs=5070, column="wbid", **columns):
+    return gpd.GeoDataFrame({column: ids, **columns}, geometry=shapes, crs=crs)
+
+
+def _points(xy, crs=5070):
+    return gpd.GeoDataFrame(geometry=[Point(p) for p in xy], crs=crs)
+
+
+def _flines(ids, wbids, topo_sort):
+    return pd.DataFrame({"id": ids, "wbid": wbids, "topo_sort": topo_sort})
+
+
+def _worked():
+    """Return the worked example of the description: 10 is a square, 9 a rectangle."""
+    waterbodies = _waterbodies([10, 9], [box(0, 0, 100, 100), box(300, 0, 700, 100)])
+    points = _points([(50, 50), (150, 50), (500, 150), (1000, 1000)])
+
+    return waterbodies, points
+
+
+def _rows(frame):
+    return frame.astype(object).where(frame.notna(), None).to_numpy().tolist()
+
+
+# Stops ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "value", [0, -1, "200", True, np.bool_(True), float("nan"), [200], None.__class__]
+)
+def test_search_radius_invalid(value):
+    """A value that is not one number greater than 0 stops (B-2)."""
+    waterbodies, points = _worked()
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points, search_radius=value)
+
+    assert str(info.value) == msg("waterbodies_search_radius_invalid")
+
+
+def test_whole_float_and_numpy_numbers_are_numbers():
+    """200, 200.0, and numpy numbers read as the same radius."""
+    waterbodies, points = _worked()
+    expected = index_points_to_waterbodies(waterbodies, points, search_radius=200)
+
+    for radius in (200.0, np.float64(200), np.int64(200)):
+        pd.testing.assert_frame_equal(
+            index_points_to_waterbodies(waterbodies, points, search_radius=radius),
+            expected,
+        )
+
+
+def test_no_geometry_stops_with_a_representation_error():
+    """A plain table, or a table with no active geometry, has no polygons (G-14)."""
+    _, points = _worked()
+
+    for bad in (pd.DataFrame({"wbid": [1]}), gpd.GeoDataFrame({"wbid": [1]})):
+        with pytest.raises(RepresentationError) as info:
+            index_points_to_waterbodies(bad, points)
+        assert str(info.value) == msg("waterbodies_geometry_required")
+
+
+def test_no_wbid_or_comid_stops():
+    """A table with neither identifier column stops."""
+    _, points = _worked()
+    waterbodies = _waterbodies([1], [box(0, 0, 1, 1)], column="name")
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points)
+
+    assert str(info.value) == msg("waterbodies_wbid_required")
+
+
+def test_missing_wbid_is_named_by_position():
+    """A missing identifier is named by position counted from 1 (RULES B-2)."""
+    _, points = _worked()
+    waterbodies = _waterbodies(
+        [1, None, 3, np.nan], [box(0, 0, 1, 1)] * 4, column="wbid"
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points)
+
+    assert str(info.value) == msg("waterbodies_wbid_missing", rows="2, 4")
+
+
+def test_waterbodies_that_are_not_polygons_are_named_by_id():
+    """Empty, missing, and non-polygon geometry is named by identifier, in row order."""
+    _, points = _worked()
+    waterbodies = _waterbodies(
+        [5, 6, 7, 8, 9],
+        [None, box(0, 0, 1, 1), LineString([(0, 0), (1, 1)]), Polygon(), Point(0, 0)],
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points)
+
+    assert str(info.value) == msg("waterbodies_geometry_invalid", rows="5, 7, 8, 9")
+
+
+def test_multipart_waterbody_is_named_and_single_part_is_not():
+    """Only a MULTIPOLYGON of more than one part stops, named by identifier."""
+    _, points = _worked()
+    waterbodies = _waterbodies(
+        [1, 2],
+        [
+            MultiPolygon([box(0, 0, 1, 1), box(5, 5, 6, 6)]),
+            MultiPolygon([box(0, 0, 100, 100)]),
+        ],
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points)
+
+    assert str(info.value) == msg("waterbodies_multipart", rows="1")
+
+
+def test_points_that_are_not_points_are_named_by_position():
+    """Empty, missing, line, and MULTIPOINT features are named from 1 (G-10, G-13)."""
+    waterbodies, _ = _worked()
+    points = gpd.GeoDataFrame(
+        geometry=[
+            Point(1, 1),
+            Point(),
+            LineString([(0, 0), (1, 1)]),
+            None,
+            MultiPoint([(0, 0), (1, 1)]),
+        ],
+        crs=5070,
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points)
+
+    assert str(info.value) == msg("waterbodies_points_invalid", rows="2, 3, 4, 5")
+
+
+def test_multipoint_stops_with_the_points_key():
+    """A MULTIPOINT point, the Edge-cases sentence, raises the key the description names."""
+    waterbodies, _ = _worked()
+    points = gpd.GeoDataFrame(geometry=[MultiPoint([(50, 50)])], crs=5070)
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points)
+
+    assert str(info.value) == msg("waterbodies_points_invalid", rows="1")
+
+
+def test_points_with_no_geometry_are_all_named():
+    """A table with no geometry names every position, counted from 1."""
+    waterbodies, _ = _worked()
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, pd.DataFrame({"x": [1, 2]}))
+
+    assert str(info.value) == msg("waterbodies_points_invalid", rows="1, 2")
+
+
+def test_flines_without_a_column_names_it():
+    """A flines table lacking a column names what is missing, in order."""
+    waterbodies, points = _worked()
+
+    for columns, missing in (
+        (["id", "wbid"], "topo_sort"),
+        (["id", "topo_sort"], "wbid"),
+        (["id"], "wbid, topo_sort"),
+    ):
+        flines = _flines([1], [10], [1])[columns]
+        with pytest.raises(HydroloomError) as info:
+            index_points_to_waterbodies(waterbodies, points, flines)
+        assert str(info.value) == msg(
+            "waterbodies_flines_columns_missing", columns=missing
+        )
+
+
+def test_reached_flowline_without_topo_sort_stops_and_others_do_not():
+    """A flowline of a reached waterbody with no topo_sort is named; others are not."""
+    waterbodies, points = _worked()
+    flines = _flines([1, 2, 3, 4], [10, 10, 9, 77], [5, None, 1, None])
+
+    with pytest.raises(HydroloomError) as info:
+        index_points_to_waterbodies(waterbodies, points, flines)
+    assert str(info.value) == msg("waterbodies_outlet_topo_sort_missing", rows="2")
+
+    # Waterbody 77 is reached by no point, so its flowline needs none.
+    flines = _flines([1, 3, 4], [10, 9, 77], [5, 1, None])
+    assert index_points_to_waterbodies(waterbodies, points, flines)[
+        "wb_outlet_id"
+    ].tolist() == ["1", "1", "3", None]
+
+
+def test_geographic_points_raise_naming_the_crs():
+    """Python raises on points in a geographic CRS (G-4)."""
+    waterbodies, _ = _worked()
+
+    with pytest.raises(CRSError) as info:
+        index_points_to_waterbodies(waterbodies, _points([(-75, 40)], crs=4326))
+
+    assert str(info.value) == msg("waterbodies_crs_geographic", crs="WGS 84")
+
+
+def test_no_crs_on_either_raises():
+    """No CRS on the points, or on the waterbodies, raises waterbodies_crs_missing."""
+    waterbodies, points = _worked()
+
+    for bad_waterbodies, bad_points in (
+        (waterbodies, points.set_crs(None, allow_override=True)),
+        (waterbodies.set_crs(None, allow_override=True), points),
+    ):
+        with pytest.raises(CRSError) as info:
+            index_points_to_waterbodies(bad_waterbodies, bad_points)
+        assert str(info.value) == msg("waterbodies_crs_missing")
+
+
+# Warnings and units --------------------------------------------------------
+
+
+def _warnings(call):
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        out = call()
+
+    return out, [w for w in record if issubclass(w.category, HydroloomWarning)]
+
+
+def test_waterbodies_in_another_crs_are_transformed_with_a_warning():
+    """The waterbodies move to the points' CRS; the rows follow (G-5)."""
+    waterbodies, points = _worked()
+    expected = index_points_to_waterbodies(waterbodies, points)
+    out, caught = _warnings(
+        lambda: index_points_to_waterbodies(waterbodies.to_crs(2264), points)
+    )
+
+    assert len(caught) == 1
+    assert str(caught[0].message).startswith("The waterbodies are in ")
+    pd.testing.assert_frame_equal(out, expected, atol=1e-6)
+
+
+def test_state_plane_distances_are_meters():
+    """In feet, search_radius and near_wb_dist are meters (G-2, G-4)."""
+    waterbodies, points = _worked()
+    expected = index_points_to_waterbodies(waterbodies, points)
+    # The same geometry written in US survey feet: a foot is 1200/3937 m.
+    feet = 3937 / 1200
+    shapes = [scale(g, feet, feet, origin=(0, 0)) for g in waterbodies.geometry]
+    xy = [(p.x * feet, p.y * feet) for p in points.geometry]
+    out = index_points_to_waterbodies(
+        _waterbodies(waterbodies["wbid"].tolist(), shapes, crs=2264),
+        _points(xy, crs=2264),
+        search_radius=200,
+    )
+
+    assert out["near_wbid"].tolist() == expected["near_wbid"].tolist()
+    assert out["in_wbid"].tolist() == expected["in_wbid"].tolist()
+    pd.testing.assert_series_equal(
+        out["near_wb_dist"], expected["near_wb_dist"], atol=1e-9
+    )
+
+
+# Interface -----------------------------------------------------------------
+
+
+def test_returns_a_plain_table_with_the_worked_example_rows():
+    """The result is a DataFrame on a fresh index; the rows are the worked example's."""
+    waterbodies, points = _worked()
+    flines = _flines([1, 2, 3, 4], [10, 10, None, 9], [5, 3, 2, 1])
+    out = index_points_to_waterbodies(waterbodies.iloc[::-1], points, flines)
+
+    assert type(out) is pd.DataFrame
+    assert list(out.columns) == ["near_wbid", "near_wb_dist", "in_wbid", "wb_outlet_id"]
+    assert out.index.equals(pd.RangeIndex(4))
+    assert out.dtypes.tolist() == [object, np.float64, object, object]
+    assert _rows(out) == [
+        ["10", 50.0, "10", "2"],
+        ["10", 50.0, None, "2"],
+        ["9", 50.0, None, "4"],
+        [None, None, None, None],
+    ]
+    assert list(index_points_to_waterbodies(waterbodies, points).columns) == [
+        "near_wbid",
+        "near_wb_dist",
+        "in_wbid",
+    ]
+
+
+def test_points_may_be_a_geoseries():
+    """A GeoSeries of points is read as a GeoDataFrame's geometry is."""
+    waterbodies, points = _worked()
+
+    pd.testing.assert_frame_equal(
+        index_points_to_waterbodies(waterbodies, points.geometry),
+        index_points_to_waterbodies(waterbodies, points),
+    )
+
+
+def test_comid_names_come_back_for_comid_waterbodies():
+    """COMID waterbodies give the NHDPlus column names, with and without flines."""
+    waterbodies, points = _worked()
+    comid = waterbodies.rename(columns={"wbid": "COMID"})
+    flines = _flines([1, 2], [10, 9], [2, 1])
+
+    assert list(index_points_to_waterbodies(comid, points).columns) == [
+        "near_wb_COMID",
+        "near_wb_dist",
+        "in_wb_COMID",
+    ]
+    out = index_points_to_waterbodies(comid, points, flines)
+    assert list(out.columns) == [
+        "near_wb_COMID",
+        "near_wb_dist",
+        "in_wb_COMID",
+        "outlet_fline_COMID",
+    ]
+    pd.testing.assert_frame_equal(
+        out.set_axis(["near_wbid", "near_wb_dist", "in_wbid", "wb_outlet_id"], axis=1),
+        index_points_to_waterbodies(waterbodies, points, flines),
+    )
+
+
+def test_wbid_is_read_beside_a_different_comid():
+    """Both columns present: wbid is read and the hydroloom names are kept (D-01)."""
+    waterbodies, points = _worked()
+    both = waterbodies.assign(COMID=[501, 502])
+
+    pd.testing.assert_frame_equal(
+        index_points_to_waterbodies(both, points),
+        index_points_to_waterbodies(waterbodies, points),
+    )
+    assert list(index_points_to_waterbodies(both, points).columns)[0] == "near_wbid"
+
+
+def test_single_part_multipolygon_is_read_as_its_polygon():
+    """A MULTIPOLYGON of one part gives the rows of the POLYGON (D-01)."""
+    waterbodies, points = _worked()
+    multi = waterbodies.copy()
+    multi["geometry"] = [MultiPolygon([g]) for g in waterbodies.geometry]
+
+    pd.testing.assert_frame_equal(
+        index_points_to_waterbodies(multi, points),
+        index_points_to_waterbodies(waterbodies, points),
+    )
+
+
+def test_outlet_is_the_lowest_topo_sort_whatever_the_row_order():
+    """A lake with a flowline leaving by each of two paths gets the lower topo_sort.
+
+    The rule reads topo_sort only: no flag of a main path or a divergence is
+    read (H-01), and the first row is not preferred.
+    """
+    waterbodies, points = _worked()
+    leaves = [(11, 10, 4), (12, 10, 3), (13, 10, 6)]
+
+    for rows in (leaves, leaves[::-1]):
+        flines = _flines(*zip(*rows, strict=True))
+        out = index_points_to_waterbodies(waterbodies, points.iloc[:1], flines)
+        assert out["wb_outlet_id"].tolist() == ["12"]
+
+
+def test_outlet_tie_takes_the_first_id_in_byte_order():
+    """Two flowlines at the lowest topo_sort: '10' comes before '2' as text (D-1)."""
+    waterbodies, points = _worked()
+    flines = _flines([2, 10, 7], [10, 10, 10], [3, 3, 4])
+
+    out = index_points_to_waterbodies(waterbodies, points.iloc[:1], flines)
+
+    assert out["wb_outlet_id"].tolist() == ["10"]
+
+
+def test_waterbody_no_flowline_carries_has_no_outlet():
+    """A waterbody with no flowline, and a flowline with wbid 0, give no outlet."""
+    waterbodies, points = _worked()
+    flines = _flines([1, 2], [0, None], [1, 2])
+
+    out = index_points_to_waterbodies(waterbodies, points, flines)
+
+    assert out["wb_outlet_id"].tolist() == [None] * 4
+
+
+def test_zero_points_give_typed_empty_columns():
+    """Zero points give zero rows with every column typed (I-11)."""
+    waterbodies, _ = _worked()
+    flines = _flines([1], [10], [1])
+    out = index_points_to_waterbodies(waterbodies, _points([]), flines)
+
+    assert list(out.columns) == ["near_wbid", "near_wb_dist", "in_wbid", "wb_outlet_id"]
+    assert len(out) == 0
+    assert out.dtypes.tolist() == [object, np.float64, object, object]
+
+
+def test_zero_waterbodies_give_missing_everywhere():
+    """No waterbodies: every identifier and distance is missing."""
+    _, points = _worked()
+    waterbodies = _waterbodies([], [])
+    out = index_points_to_waterbodies(waterbodies, points)
+
+    assert _rows(out) == [[None, None, None]] * 4
+
+
+def test_search_radius_boundary_is_a_candidate():
+    """A shore exactly search_radius away is a candidate; farther is not."""
+    waterbodies = _waterbodies([1], [box(10, 0, 20, 100)])
+    point = _points([(0, 50)])
+
+    assert index_points_to_waterbodies(waterbodies, point, search_radius=10)[
+        "near_wbid"
+    ].tolist() == ["1"]
+    assert index_points_to_waterbodies(waterbodies, point, search_radius=9.9)[
+        "near_wbid"
+    ].tolist() == [None]
+
+
+def test_point_in_an_island_is_not_in_the_waterbody():
+    """The island's hole is not in the polygon, and its shore is the near one."""
+    lake = Polygon(
+        [(0, 0), (200, 0), (200, 200), (0, 200)],
+        holes=[[(80, 80), (120, 80), (120, 120), (80, 120)]],
+    )
+    out = index_points_to_waterbodies(
+        _waterbodies([1], [lake]), _points([(100, 100), (20, 100)])
+    )
+
+    assert _rows(out) == [["1", 20.0, None], ["1", 20.0, "1"]]
+
+
+def test_shared_boundary_point_is_in_the_first_id_in_byte_order():
+    """On the edge 9 and 10 share, both are 0 m away and '10' comes first as text."""
+    waterbodies = _waterbodies([9, 10], [box(0, 0, 100, 100), box(100, 0, 200, 100)])
+    out = index_points_to_waterbodies(waterbodies, _points([(100, 50)]))
+
+    assert _rows(out) == [["10", 0.0, "10"]]
+
+
+def test_doctest():
+    """The hand-written example runs."""
+    assert (
+        run_doctest(index_points_to_waterbodies, "index_points_to_waterbodies").failed
+        == 0
+    )
+
+
+# Properties ----------------------------------------------------------------
+
+
+@st.composite
+def _cases(draw):
+    n = draw(st.integers(1, 4))
+    ids = draw(st.lists(st.integers(1, 30), min_size=n, max_size=n, unique=True))
+    corners = draw(
+        st.lists(
+            st.tuples(
+                st.integers(0, 30),
+                st.integers(0, 30),
+                st.integers(1, 12),
+                st.integers(1, 12),
+            ),
+            min_size=n,
+            max_size=n,
+        )
+    )
+    points = draw(
+        st.lists(
+            st.tuples(st.integers(-5, 45), st.integers(-5, 45)), min_size=0, max_size=5
+        )
+    )
+    radius = draw(st.sampled_from([1, 3, 5, 10, 30]))
+    shapes = [box(x, y, x + w, y + h) for x, y, w, h in corners]
+
+    return ids, shapes, [(float(x), float(y)) for x, y in points], radius
+
+
+def _call(ids, shapes, points, **kw):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", HydroloomWarning)
+
+        return index_points_to_waterbodies(
+            _waterbodies(ids, shapes), _points(points), **kw
+        )
+
+
+def _reference(ids, shapes, xy, radius):
+    """Return the Definition written with shapely: in, then near by rank and id."""
+    point = Point(xy)
+    inside = sorted(
+        str(i) for i, s in zip(ids, shapes, strict=True) if s.intersects(point)
+    )
+    near = sorted(
+        (round(point.distance(s.exterior)), str(i), point.distance(s.exterior))
+        for i, s in zip(ids, shapes, strict=True)
+        if point.distance(s.exterior) <= radius
+    )
+
+    return (
+        near[0][1] if near else None,
+        near[0][2] if near else None,
+        inside[0] if inside else None,
+    )
+
+
+@PROPERTY
+@given(_cases())
+def test_rows_are_the_definition(case):
+    """Each row is the nearest shore by rank, then byte order, and the first containing id."""
+    ids, shapes, points, radius = case
+    out = _call(ids, shapes, points, search_radius=radius)
+
+    assert len(out) == len(points)
+    for row, xy in zip(_rows(out), points, strict=True):
+        near, dist, inside = _reference(ids, shapes, xy, radius)
+        assert row[0] == near
+        assert row[2] == inside
+        if near is None:
+            assert row[1] is None
+        else:
+            assert row[1] == pytest.approx(dist, abs=1e-9)
+            assert 0.0 <= row[1] <= radius
+
+
+@PROPERTY
+@given(_cases(), st.randoms(use_true_random=False))
+def test_permuted_rows_give_the_same_rows(case, random):
+    """D-7: the rows do not depend on the row order of the waterbodies."""
+    ids, shapes, points, radius = case
+    order = list(range(len(ids)))
+    random.shuffle(order)
+    base = _call(ids, shapes, points, search_radius=radius)
+    shuffled = _call(
+        [ids[k] for k in order],
+        [shapes[k] for k in order],
+        points,
+        search_radius=radius,
+    )
+
+    pd.testing.assert_frame_equal(base, shuffled)
+
+
+@PROPERTY
+@given(_cases())
+def test_outlet_has_the_lowest_topo_sort(case):
+    """Where wb_outlet_id is present, no flowline of that wbid has a lower topo_sort."""
+    ids, shapes, points, radius = case
+    flowlines = [(f"f{i}-{k}", i, (i * 7 + k * 3) % 5) for i in ids for k in range(2)]
+    flines = _flines(*zip(*flowlines, strict=True))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", HydroloomWarning)
+        out = index_points_to_waterbodies(
+            _waterbodies(ids, shapes), _points(points), flines, search_radius=radius
+        )
+
+    for row in _rows(out):
+        target = row[2] if row[2] is not None else row[0]
+        if target is None:
+            assert row[3] is None
+            continue
+        carrying = [(t, f) for f, w, t in flowlines if str(w) == target]
+        assert row[3] == min(carrying)[1]

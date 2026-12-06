@@ -85,6 +85,8 @@ NOT_ROW_MAPPED: dict[str, str] = {
     "(hy_capabilities.md Postconditions)",
     "index_points_to_lines": "one row per match, in point order, not per flowline "
     "(index_points_to_lines.md Signature)",
+    "index_points_to_waterbodies": "one row per point, in point order, not per "
+    "waterbody (index_points_to_waterbodies.md Signature)",
 }
 
 # Cases whose geometry follows input row order by design: compared with the

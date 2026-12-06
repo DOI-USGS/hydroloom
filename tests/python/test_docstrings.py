@@ -21,7 +21,7 @@ from hydroloom._docstrings import (
 # these; the table and these counts are reviewed together (VERIFICATION 6).
 EXPECTED_FIRES = {
     r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 25,
-    r" In R,[^\n]*?[.?!](?=\s|\Z)": 176,
+    r" In R,[^\n]*?[.?!](?=\s|\Z)": 179,
     r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
     r"logical if TRUE": 43,
     r"logical if `TRUE`": 6,
@@ -77,7 +77,7 @@ EXPECTED_FIRES = {
     r"(?<!= )\bFALSE\b": 15,
     r"an `NA`": 5,
     r"`NA`": 20,
-    r"If missing or NULL": 3,
+    r"If missing or NULL": 4,
     r"When non-NULL": 9,
     r"When NULL": 6,
     r"is NULL": 3,
@@ -331,6 +331,32 @@ def test_index_points_to_lines_reads_language_neutral():
     assert "field of `lines`" in desc["aggregate_ids"]
     assert "`lines` is transformed to the coordinate reference system" in desc["points"]
     assert "the position of the point in `points`, counted from 1" in text
+
+
+def test_index_points_to_waterbodies_reads_language_neutral():
+    """The composed docstring follows the description's Docstring section (A-13)."""
+    func = hydroloom.index_points_to_waterbodies
+    text = func.__doc__
+    params = get_doc_object(func)["Parameters"]
+    desc = {p.name: " ".join(p.desc) for p in params}
+    value = " ".join(" ".join(r.desc) for r in get_doc_object(func)["Returns"])
+
+    assert [p.name for p in params] == [
+        "waterbodies",
+        "points",
+        "flines",
+        "search_radius",
+    ]
+    # A distance in meters with the 200 m default; the units value is R-only.
+    assert desc["search_radius"].startswith("Distance in meters")
+    assert "If not given, 200 m is used." in desc["search_radius"]
+    for phrase in ("units", "degree", "In R,", "NULL", "data.frame", "sfc"):
+        assert phrase not in text
+    assert not re.search(r"\bsf\b", text)
+    # The COMID names are stated, and the distance is in meters.
+    assert "`near_wb_COMID`" in value
+    assert "`outlet_fline_COMID`" in value
+    assert "Distance is in meters." in value
 
 
 def test_python_argument_without_r_text_raises():

@@ -1,0 +1,1 @@
+`index_points_to_waterbodies()` returns, for each point, the waterbody the point lies in, the waterbody whose shoreline is nearest within `search_radius`, the distance to that shoreline in meters, and, given flowlines, the outlet flowline of the point's waterbody. The distance is measured to the shoreline itself, not to its nearest vertex.
