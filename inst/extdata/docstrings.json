@@ -310,8 +310,8 @@
     "arguments": {
       "x": "sf data.frame compatible with hydroloom_names with at least id and aggregate_id attributes. A pre-populated toid attribute will be used if present."
     },
-    "description": "given a set of connected flowlines that have ids and aggregate ids, adds from_aggregate_id_measure and to_aggregate_id_measure for use with index_points_to_lines\n\nAggregate ids, such as mainstem ids or reachcodes span multiple flowlines. Linear referencing along these features requires knowledge of the portion of the aggregate line a given flowline makes up. This function assumes that the complete aggregate feature is included and calculates the measure of the top and bottom of each flowline along each aggregate line.",
-    "details": "If no \"toid\" attribute is included, make_attribute_topology is used to to create one. This is required to ensure the flowlines making up each aggregate line are sorted in a known upstream to downstream order.\n\nThis function assumes that all flowlines that make up an aggregate feature are included. Returned measures will be incomplete and incorrect if aggregate features (mainstems of reaches) are truncated.",
+    "description": "given a set of connected flowlines that have ids and aggregate ids, adds aggregate_id_from_measure and aggregate_id_to_measure for use with index_points_to_lines\n\nAggregate ids, such as mainstem ids or reachcodes span multiple flowlines. Linear referencing along these features requires knowledge of the portion of the aggregate line a given flowline makes up. This function assumes that the complete aggregate feature is included and calculates the measure of the top and bottom of each flowline along each aggregate line.",
+    "details": "If no \"toid\" attribute is included, make_attribute_topology is used to create one. This is required to ensure the flowlines making up each aggregate line are sorted in a known upstream to downstream order.\n\nThis function assumes that all flowlines that make up an aggregate feature are included. Returned measures will be incomplete and incorrect if aggregate features (mainstems or reaches) are truncated.",
     "sections": {},
     "title": "Add aggregate id measures to flowlines",
     "value": "x with aggregate measures added to it"
@@ -320,8 +320,8 @@
     "arguments": {
       "x": "sf data.frame compatible with hydroloom_names with at least id and aggregate_id attributes. A pre-populated toid attribute will be used if present."
     },
-    "description": "given a set of connected flowlines that have ids and aggregate ids, adds from_aggregate_id_measure and to_aggregate_id_measure for use with index_points_to_lines\n\nAggregate ids, such as mainstem ids or reachcodes span multiple flowlines. Linear referencing along these features requires knowledge of the portion of the aggregate line a given flowline makes up. This function assumes that the complete aggregate feature is included and calculates the measure of the top and bottom of each flowline along each aggregate line.",
-    "details": "If no \"toid\" attribute is included, make_attribute_topology is used to to create one. This is required to ensure the flowlines making up each aggregate line are sorted in a known upstream to downstream order.\n\nThis function assumes that all flowlines that make up an aggregate feature are included. Returned measures will be incomplete and incorrect if aggregate features (mainstems of reaches) are truncated.",
+    "description": "given a set of connected flowlines that have ids and aggregate ids, adds aggregate_id_from_measure and aggregate_id_to_measure for use with index_points_to_lines\n\nAggregate ids, such as mainstem ids or reachcodes span multiple flowlines. Linear referencing along these features requires knowledge of the portion of the aggregate line a given flowline makes up. This function assumes that the complete aggregate feature is included and calculates the measure of the top and bottom of each flowline along each aggregate line.",
+    "details": "If no \"toid\" attribute is included, make_attribute_topology is used to create one. This is required to ensure the flowlines making up each aggregate line are sorted in a known upstream to downstream order.\n\nThis function assumes that all flowlines that make up an aggregate feature are included. Returned measures will be incomplete and incorrect if aggregate features (mainstems or reaches) are truncated.",
     "sections": {},
     "title": "Add aggregate id measures to flowlines",
     "value": "x with aggregate measures added to it"
@@ -330,8 +330,18 @@
     "arguments": {
       "x": "sf data.frame compatible with hydroloom_names with at least id and aggregate_id attributes. A pre-populated toid attribute will be used if present."
     },
-    "description": "given a set of connected flowlines that have ids and aggregate ids, adds from_aggregate_id_measure and to_aggregate_id_measure for use with index_points_to_lines\n\nAggregate ids, such as mainstem ids or reachcodes span multiple flowlines. Linear referencing along these features requires knowledge of the portion of the aggregate line a given flowline makes up. This function assumes that the complete aggregate feature is included and calculates the measure of the top and bottom of each flowline along each aggregate line.",
-    "details": "If no \"toid\" attribute is included, make_attribute_topology is used to to create one. This is required to ensure the flowlines making up each aggregate line are sorted in a known upstream to downstream order.\n\nThis function assumes that all flowlines that make up an aggregate feature are included. Returned measures will be incomplete and incorrect if aggregate features (mainstems of reaches) are truncated.",
+    "description": "given a set of connected flowlines that have ids and aggregate ids, adds aggregate_id_from_measure and aggregate_id_to_measure for use with index_points_to_lines\n\nAggregate ids, such as mainstem ids or reachcodes span multiple flowlines. Linear referencing along these features requires knowledge of the portion of the aggregate line a given flowline makes up. This function assumes that the complete aggregate feature is included and calculates the measure of the top and bottom of each flowline along each aggregate line.",
+    "details": "If no \"toid\" attribute is included, make_attribute_topology is used to create one. This is required to ensure the flowlines making up each aggregate line are sorted in a known upstream to downstream order.\n\nThis function assumes that all flowlines that make up an aggregate feature are included. Returned measures will be incomplete and incorrect if aggregate features (mainstems or reaches) are truncated.",
+    "sections": {},
+    "title": "Add aggregate id measures to flowlines",
+    "value": "x with aggregate measures added to it"
+  },
+  "add_measures.hy_flownetwork": {
+    "arguments": {
+      "x": "sf data.frame compatible with hydroloom_names with at least id and aggregate_id attributes. A pre-populated toid attribute will be used if present."
+    },
+    "description": "given a set of connected flowlines that have ids and aggregate ids, adds aggregate_id_from_measure and aggregate_id_to_measure for use with index_points_to_lines\n\nAggregate ids, such as mainstem ids or reachcodes span multiple flowlines. Linear referencing along these features requires knowledge of the portion of the aggregate line a given flowline makes up. This function assumes that the complete aggregate feature is included and calculates the measure of the top and bottom of each flowline along each aggregate line.",
+    "details": "If no \"toid\" attribute is included, make_attribute_topology is used to create one. This is required to ensure the flowlines making up each aggregate line are sorted in a known upstream to downstream order.\n\nThis function assumes that all flowlines that make up an aggregate feature are included. Returned measures will be incomplete and incorrect if aggregate features (mainstems or reaches) are truncated.",
     "sections": {},
     "title": "Add aggregate id measures to flowlines",
     "value": "x with aggregate measures added to it"

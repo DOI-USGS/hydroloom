@@ -562,6 +562,27 @@ Changes to behavior:
   vector longer than one; returns a missing value for a missing input and an
   empty vector for empty input, where both raised internal errors; and stops
   on arguments of unequal lengths.
+- `add_measures()` stops, with text from the shared remedies catalog, where
+  the flowlines of an `aggregate_id` are not one unbroken line from top to
+  bottom (a split, a confluence, a gap, or a cycle among them), where it
+  returned measures that ran across the gap or read one branch as lying
+  below the other. It measures each flowline from its own line: a flowline
+  at a split is read once, where its vertices were read once for each
+  flowline below it, which gave the flowlines above it too small a share
+  (on `new_hope` four flowlines moved by more than 1, and every flowline is
+  now within 0.45 of NHDPlus `FromMeas` and `ToMeas`); neither a gap that
+  `toid` spans nor the gap between two parts of a flowline adds length; and
+  a multipart flowline is measured as its parts, where each part became its
+  own row. An aggregate feature of zero length gets measures 0 and 0 with a
+  warning, where it got `NaN`, and a geographic coordinate reference system
+  warns that lengths are measured in degrees; a later release will stop.
+  Input measure columns (NHDPlus `FromMeas`, `ToMeas`) are replaced, where
+  they were kept with `.x` and `.y` suffixes; a flownetwork and a table of
+  zero rows return measures, where they raised internal errors; and a table
+  with no `aggregate_id` or without line geometry stops with text from the
+  shared remedies catalog. With no `toid`, ends and starts link within
+  0.0001 m, converted to the units of the projection, where the distance was
+  0.0001 in those units.
 
 hydroloom 1.3.0
 ==========
