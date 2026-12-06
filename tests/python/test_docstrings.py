@@ -44,7 +44,7 @@ EXPECTED_FIRES = {
     r"sf sf data\.frame": 1,
     r"sf data\.frame or sfc geometry": 3,
     r"sf data\.frame or sfc": 3,
-    r"sf data\.frame": 15,
+    r"sf data\.frame": 16,
     r"sf data\.table": 1,
     r"sf or sfc": 3,
     r"an sf point geometry column": 4,

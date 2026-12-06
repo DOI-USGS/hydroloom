@@ -25,15 +25,16 @@ def match_endpoints(
     start_y: NDArray[np.float64],
     radius: float,
     scale: float,
-    tie_tol: float,
+    tie_tol: float | None,
     rank: NDArray[np.int64],
 ) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
     """Match the end of each flowline to the starts within a radius.
 
     A start is a candidate of flowline i when it belongs to another flowline
     and lies no farther than ``radius`` from the end of i. Each candidate is
-    ranked by its distance in meters rounded to ``tie_tol``, halves to even;
-    flowline i drains to every candidate with the smallest rank.
+    ranked by its distance in meters rounded to ``tie_tol``, halves to even,
+    or by its distance as it is when ``tie_tol`` is ``None``; flowline i
+    drains to every candidate with the smallest rank.
 
     Parameters
     ----------
@@ -45,9 +46,9 @@ def match_endpoints(
         Search radius, in coordinate units; the boundary is a candidate.
     scale : float
         Meters in one coordinate unit.
-    tie_tol : float
+    tie_tol : float or None
         Distance, in meters, that candidates are rounded to before they are
-        compared.
+        compared; ``None`` compares the distances unrounded.
     rank : NDArray[np.int64]
         Sort key per flowline, length n; each neighbor list is in ``rank``
         order.
@@ -81,7 +82,9 @@ def match_endpoints(
     source, target, distance = source[near], target[near], distance[near]
 
     # D-10: the rank is the rounded distance in meters; keep every tie.
-    ranked = np.round(distance * scale / tie_tol)
+    ranked = distance * scale
+    if tie_tol is not None:
+        ranked = np.round(ranked / tie_tol)
     smallest = np.full(n, np.inf, dtype=np.float64)
     np.minimum.at(smallest, source, ranked)
     kept = ranked == smallest[source]

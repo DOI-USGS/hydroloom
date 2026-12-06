@@ -19,7 +19,7 @@ from hydroloom.geometry import (
     index_points_to_waterbodies,
     make_attribute_topology,
 )
-from hydroloom.measures import rescale_measures
+from hydroloom.measures import add_measures, rescale_measures
 from hydroloom.network import (
     accumulate_downstream,
     add_divergence,
@@ -48,6 +48,7 @@ __all__ = [
     "accumulate_downstream",
     "add_divergence",
     "add_levelpaths",
+    "add_measures",
     "add_pathlength",
     "add_pfafstetter",
     "add_return_divergence",
