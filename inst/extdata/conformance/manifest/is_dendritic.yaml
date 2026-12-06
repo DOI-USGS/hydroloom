@@ -2,8 +2,10 @@
 # read as one `cases` list with the others in the order of manifest.yaml `functions`.
 cases:
   # is_dendritic --------------------------------------------------------------
-  # Annotations from the proposed cases (D3-14): every case is shared; the
-  # shared cases are [r, python], since the Python definition gives the same
+  # Annotations from the proposed cases (D3-14): every case is shared but
+  # is_dendritic_validate_data_not_bool_python, which is Python only (M6d
+  # run 1 unit 1); the shared cases are [r, python], since the Python
+  # definition gives the same
   # value (M5 run 4 unit 8). Values are those probed against R. The two
   # duplicated-edge cases raise id_toid_pair_repeated in both languages (S-6,
   # D3-57, M6 §4 row); the raise on sort_network_dups.gpkg is

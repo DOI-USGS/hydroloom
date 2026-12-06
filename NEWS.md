@@ -423,7 +423,9 @@ Changes to behavior:
   from an end rounds to the same meter are ties and all are kept, where only
   starts at exactly the smallest distance were; the rows of one flowline
   are in identifier byte order of `toid`, where they followed input row
-  order. On `new_hope` the connections are unchanged.
+  order. On `new_hope` the connections are unchanged. `add_measures()` on a
+  table with no `toid` likewise no longer matches a flowline's end to its
+  own start.
 - `make_attribute_topology()` stops, with text from the shared remedies
   catalog, on a `min_distance` that is not one number of 0 or more (text
   was compared as text and a negative value made every flowline an outlet);
