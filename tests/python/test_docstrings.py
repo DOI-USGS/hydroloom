@@ -21,7 +21,7 @@ from hydroloom._docstrings import (
 # these; the table and these counts are reviewed together (VERIFICATION 6).
 EXPECTED_FIRES = {
     r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 25,
-    r" In R,[^\n]*?[.?!](?=\s|\Z)": 167,
+    r" In R,[^\n]*?[.?!](?=\s|\Z)": 176,
     r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
     r"logical if TRUE": 43,
     r"logical if `TRUE`": 6,
@@ -36,7 +36,6 @@ EXPECTED_FIRES = {
     r"\Anumeric\. ": 11,
     r"\Anumeric ": 27,
     r"\Ainteger ": 7,
-    r"\Aunits distance ": 3,
     r"\Acrs\. ": 3,
     r"\Adata\.frame or list\. ": 1,
     r"\Adata\.frame\. ": 142,
@@ -85,7 +84,13 @@ EXPECTED_FIRES = {
     r"Default NULL": 6,
     r"or NULL": 12,
     r"`Inf`": 6,
-    r"(?<!CRS of )`x`": 103,
+    r"(?<=flowline ids from )`x`(?= of the same length)": 3,
+    r"(?<=aggregate_id field of )`x`": 3,
+    r"(?<=not included in )x\b": 3,
+    r"(?<=for each id in )x\b": 3,
+    r"NOTE: x will be projected to the projection of the points layer\.": 3,
+    r"point_id is the row or list element in the point input\.": 3,
+    r"(?<!CRS of )`x`": 97,
     r"c\(UM, DM, UT, DD\) or equivalently c\(upmain, downmain, up, down\)": 7,
     r"`hy\(\)`": 28,
     r"`hy_network_type\(\)`": 1,
@@ -120,8 +125,7 @@ def test_table_fires_as_counted():
 
 
 # Throwaway functions whose signatures follow the Python Signature of each
-# description in inst/extdata/conformance/algorithms/. index_points_to_lines
-# has no description yet; its signature follows A-9 and ROADMAP 2 ("same").
+# description in inst/extdata/conformance/algorithms/.
 
 
 @doc("make_index_ids")
@@ -165,9 +169,9 @@ def add_toids(network: pd.DataFrame, *, return_dendritic: bool = True) -> pd.Dat
     """
 
 
-@doc("index_points_to_lines")
+@doc("index_points_to_lines", lines="x")
 def index_points_to_lines(
-    network: gpd.GeoDataFrame,
+    lines: gpd.GeoDataFrame,
     points: gpd.GeoDataFrame | gpd.GeoSeries,
     *,
     search_radius: float | None = None,
@@ -216,9 +220,8 @@ def test_composed_sections(func):
     assert f">>> {func.__name__}.__name__" in text
     assert "data.frame" not in text
     assert not re.search(r"\blogical\b", text)
-    # `sf` as a class word; the R function `sf::st_segmentize()` in the
-    # index_points_to_lines details waits for the per-function pass.
-    assert not re.search(r"\bsf\b(?!::)", text)
+    # `sf` as a class word; no field of any composed docstring keeps it.
+    assert not re.search(r"\bsf\b", text)
     # The hand-written summary is replaced by the R title.
     assert text.splitlines()[1] == r_docs()[func.__name__]["title"] + "."
 
@@ -311,6 +314,23 @@ def test_sections_go_to_notes():
     notes = "\n".join(get_doc_object(index_points_to_lines)["Notes"])
 
     assert notes.startswith("Measures:\n\n`id_measure` is an interpolative measure")
+
+
+def test_index_points_to_lines_reads_language_neutral():
+    """The composed docstring follows the description's Docstring section (A-13)."""
+    text = hydroloom.index_points_to_lines.__doc__
+    params = get_doc_object(hydroloom.index_points_to_lines)["Parameters"]
+    desc = {p.name: " ".join(p.desc) for p in params}
+
+    assert [p.name for p in params][:2] == ["lines", "points"]
+    assert not re.search(r"(?<![\w`])x(?![\w`])", text)
+    assert "`network`" not in text
+    for phrase in ("st_segmentize", "RANN", "nn2", "row or list element", "converted"):
+        assert phrase not in text
+    assert "from `lines`" in desc["ids"]
+    assert "field of `lines`" in desc["aggregate_ids"]
+    assert "`lines` is transformed to the coordinate reference system" in desc["points"]
+    assert "the position of the point in `points`, counted from 1" in text
 
 
 def test_python_argument_without_r_text_raises():

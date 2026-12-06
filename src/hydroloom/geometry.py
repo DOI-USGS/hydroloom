@@ -7,6 +7,8 @@ coordinates and dense positions (K-1).
 from __future__ import annotations
 
 import math
+import warnings
+from collections.abc import Sequence
 from typing import Any
 
 import geopandas as gpd  # type: ignore[import-untyped]
@@ -14,6 +16,7 @@ import numpy as np
 import pandas as pd  # type: ignore[import-untyped]
 import shapely  # type: ignore[import-untyped]
 from numpy.typing import NDArray
+from scipy.spatial import KDTree  # type: ignore[import-untyped]
 
 from hydroloom._docstrings import doc
 from hydroloom._hy import (
@@ -24,11 +27,18 @@ from hydroloom._hy import (
     _route,
     requires,
 )
-from hydroloom._kernels import match
-from hydroloom.errors import CRSError, HydroloomError, RepresentationError, msg
+from hydroloom._kernels import geom, match
+from hydroloom.errors import (
+    CRSError,
+    HydroloomError,
+    HydroloomWarning,
+    RepresentationError,
+    _stack_level,
+    msg,
+)
 from hydroloom.index_ids import _byte_rank
 
-__all__ = ["make_attribute_topology"]
+__all__ = ["index_points_to_lines", "make_attribute_topology"]
 
 # D-10: distances are compared after rounding to this many meters.
 _TIE_TOL = 1.0
@@ -58,24 +68,26 @@ def _has_length_axes(crs: Any) -> bool:
     )
 
 
-def _meters_per_unit(crs: Any) -> float:
+def _meters_per_unit(
+    crs: Any, *, geographic: str = "crs_geographic", missing: str = "crs_missing"
+) -> float:
     """Return the meters in one axis unit of ``crs`` (G-4).
 
-    A geographic CRS raises ``crs_geographic``; none, or one with no axis unit
-    of length and a known factor, raises ``crs_missing``. A projected CRS, or
-    an engineering CRS whose axes carry a unit of length, converts by the
-    factor of that unit (G-2).
+    A geographic CRS raises the ``geographic`` key; none, or one with no axis
+    unit of length and a known factor, raises the ``missing`` key. A projected
+    CRS, or an engineering CRS whose axes carry a unit of length, converts by
+    the factor of that unit (G-2).
     """
     if crs is None:
-        raise CRSError(msg("crs_missing"))
+        raise CRSError(msg(missing))
     if crs.is_geographic:
-        raise CRSError(msg("crs_geographic", crs=crs.name))
+        raise CRSError(msg(geographic, crs=crs.name))
     if not crs.is_projected and not _has_length_axes(crs):
-        raise CRSError(msg("crs_missing"))
+        raise CRSError(msg(missing))
 
     factor = float(crs.axis_info[0].unit_conversion_factor)
     if not factor > 0:
-        raise CRSError(msg("crs_missing"))
+        raise CRSError(msg(missing))
 
     return factor
 
@@ -213,3 +225,478 @@ def make_attribute_topology(
     column = next((c for c, hy in names.items() if hy == "id"), "id")
 
     return out.rename(columns={"id": column})
+
+
+# index_points_to_lines -----------------------------------------------------
+
+
+def _is_whole(value: Any) -> bool:
+    # One whole number of 1 or more: an int, or a float with no fraction; a
+    # bool is neither (B-2).
+    if isinstance(value, bool | np.bool_):
+        return False
+    if isinstance(value, int | np.integer):
+        return int(value) >= 1
+    if isinstance(value, float | np.floating):
+        return float(value).is_integer() and float(value) >= 1
+
+    return False
+
+
+def _positive(value: Any) -> bool:
+    # One number greater than 0; NaN is not (B-2).
+    return _is_number(value) and not math.isnan(value) and value > 0
+
+
+def _text_values(values: Sequence[Any]) -> list[str | None]:
+    """Return each value as text, ``None`` where missing (I-1).
+
+    A whole number written as a float is its integer's decimal string.
+    """
+    out: list[str | None] = []
+    for value in values:
+        if value is None or value is pd.NA:
+            out.append(None)
+        elif isinstance(value, float | np.floating):
+            if math.isnan(value):
+                out.append(None)
+            elif float(value).is_integer():
+                out.append(str(int(value)))
+            else:
+                out.append(str(value))
+        else:
+            out.append(str(value))
+
+    return out
+
+
+def _point_geometry(points: Any) -> gpd.GeoSeries | None:
+    if isinstance(points, gpd.GeoSeries):
+        return points
+    if isinstance(points, gpd.GeoDataFrame):
+        try:
+            return points.geometry
+        except AttributeError:
+            return None
+
+    return None
+
+
+def _has_unit_of_length(crs: Any) -> bool:
+    return crs is not None and (
+        crs.is_projected or crs.is_geographic or _has_length_axes(crs)
+    )
+
+
+def _search_vertices(
+    coords: NDArray[np.float64], index: NDArray[np.int64], step: float | None
+) -> tuple[NDArray[np.float64], NDArray[np.int64]]:
+    """Return the search vertices and the flowline of each (Algorithm step 3).
+
+    Each segment a to b of length L is split into k = max(1, ceil(L / step))
+    equal parts; the vertices a + (b - a) j / k for j = 1 to k - 1 are added
+    and the original vertices stay (G-8).
+    """
+    if step is None or len(coords) < 2:
+        return coords, index
+
+    seg = np.flatnonzero(index[:-1] == index[1:])
+    a = coords[seg]
+    b = coords[seg + 1]
+    gap = b - a
+    length = np.sqrt(gap[:, 0] * gap[:, 0] + gap[:, 1] * gap[:, 1])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        k = np.maximum(1, np.ceil(length / step)).astype(np.int64)
+    extra = k - 1
+    total = int(extra.sum())
+    if total == 0:
+        return coords, index
+
+    which = np.repeat(np.arange(len(seg)), extra)
+    j = np.arange(total) - np.repeat(np.cumsum(extra) - extra, extra) + 1
+    added = a[which] + gap[which] * j[:, None] / k[which][:, None]
+    all_xy = np.concatenate([coords, added])
+    owner = np.concatenate([index, index[seg][which]])
+
+    return all_xy, owner
+
+
+def _candidate_pairs(
+    point_xy: NDArray[np.float64],
+    search_xy: NDArray[np.float64],
+    owner: NDArray[np.int64],
+    radius: float,
+    n_lines: int,
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """Return each (point, flowline) pair with a search vertex within the radius.
+
+    The tree finds every vertex at a distance no greater than ``radius``; each
+    flowline is kept once per point (Algorithm step 4).
+    """
+    hits = KDTree(search_xy).query_ball_point(point_xy, r=radius)
+    sizes = np.fromiter((len(h) for h in hits), dtype=np.int64, count=len(hits))
+    if sizes.sum() == 0:
+        empty = np.zeros(0, dtype=np.int64)
+
+        return empty, empty.copy()
+
+    flat = np.concatenate([np.asarray(h, dtype=np.int64) for h in hits])
+    point = np.repeat(np.arange(len(hits), dtype=np.int64), sizes)
+    key = np.unique(point * n_lines + owner[flat])
+
+    return key // n_lines, key % n_lines
+
+
+def _boundary_order(
+    order: NDArray[np.int64],
+    point: NDArray[np.int64],
+    rank: NDArray[np.float64],
+    first_xy: NDArray[np.float64],
+    last_xy: NDArray[np.float64],
+    fraction: NDArray[np.float64],
+) -> NDArray[np.int64]:
+    """Apply the boundary rule of Algorithm step 6 (G-9) to the ranked order.
+
+    Within one point and one rank, a pair whose projection is its flowline's
+    last vertex follows immediately the first, in the order given, pair whose
+    projection is the first vertex of a flowline starting at the same
+    coordinates; several such pairs keep their order. Every other pair keeps
+    its place relative to the rest.
+    """
+    inlet = fraction == 0.0
+    outlet = fraction == 1.0
+    if not (inlet.any() and outlet.any()):
+        return order
+
+    p, r = point[order], rank[order]
+    new = np.ones(len(order), dtype=bool)
+    new[1:] = (p[1:] != p[:-1]) | (r[1:] != r[:-1])
+    group = np.cumsum(new) - 1
+    n_groups = int(group[-1]) + 1
+    has_inlet = np.bincount(group[inlet[order]], minlength=n_groups) > 0
+    has_outlet = np.bincount(group[outlet[order]], minlength=n_groups) > 0
+    todo = np.flatnonzero(has_inlet & has_outlet)
+    if len(todo) == 0:
+        return order
+
+    bounds = np.append(np.flatnonzero(new), len(order))
+    result: NDArray[np.int64] = order.copy()
+    for g in todo.tolist():
+        low, high = int(bounds[g]), int(bounds[g + 1])
+        members = order[low:high].tolist()
+        inlets = [i for i in members if inlet[i]]
+        follows: dict[int, list[int]] = {}
+        for i in members:
+            if not outlet[i]:
+                continue
+            for j in inlets:
+                if (first_xy[j] == last_xy[i]).all():
+                    follows.setdefault(j, []).append(i)
+                    break
+        if not follows:
+            continue
+        moved = {i for rows in follows.values() for i in rows}
+        placed: list[int] = []
+        for i in members:
+            if i in moved:
+                continue
+            placed.append(i)
+            placed.extend(follows.get(i, []))
+        result[low:high] = placed
+
+    return result
+
+
+def _index_points_to_lines_impl(
+    net: pd.DataFrame,
+    *,
+    points: Any,
+    search_radius: float,
+    precision: float | None,
+    max_matches: int,
+    ids: Sequence[Any] | None,
+    aggregate_ids: Sequence[Any] | None,
+) -> pd.DataFrame:
+    """Index points to flowlines (index_points_to_lines.md Algorithm).
+
+    Checks, the search vertices, the candidate pairs, the projection kernel,
+    the ranking, and the measures. The columns are hydroloom names.
+    """
+    if not isinstance(net, gpd.GeoDataFrame):
+        raise RepresentationError(msg("index_lines_geometry_required"))
+
+    line_ids = net["id"]
+    geometry = net.geometry
+
+    # G-13, then G-10: the flowlines by id, in input row order.
+    bad = (
+        geometry.isna() | geometry.is_empty | ~geometry.geom_type.isin(_LINES)
+    ).to_numpy()
+    if bad.any():
+        raise HydroloomError(
+            msg("index_lines_geometry_invalid", rows=_join(line_ids[bad].tolist()))
+        )
+
+    pts = _point_geometry(points)
+    if pts is None:
+        # No geometry at all: every position is named (G-13).
+        count = len(points) if hasattr(points, "__len__") else 0
+        every = [str(i + 1) for i in range(count)]
+        raise HydroloomError(msg("points_geometry_invalid", rows=_join(every)))
+    n_points = len(pts)
+    wrong = (pts.isna() | pts.is_empty | ~pts.geom_type.isin(["Point"])).to_numpy()
+    if wrong.any():
+        positions = [str(i + 1) for i in np.flatnonzero(wrong).tolist()]
+        raise HydroloomError(msg("points_geometry_invalid", rows=_join(positions)))
+
+    # The ids and aggregate_ids checks.
+    n_lines = len(net)
+    id_text = np.asarray(_text_values(line_ids.tolist()), dtype=object)
+    keep_text: NDArray[np.object_] | None = None
+    line_key = id_text
+    if aggregate_ids is not None:
+        if "aggregate_id" not in net.columns:
+            raise HydroloomError(msg("aggregate_id_required"))
+        given = _text_values(list(aggregate_ids))
+        if len(given) != n_points:
+            raise HydroloomError(
+                msg("aggregate_ids_length", ids=len(given), points=n_points)
+            )
+        absent = [str(i + 1) for i, v in enumerate(given) if v is None]
+        if absent:
+            raise HydroloomError(msg("aggregate_ids_missing", rows=_join(absent)))
+        keep_text = np.asarray(given, dtype=object)
+        line_key = np.asarray(_text_values(net["aggregate_id"].tolist()), dtype=object)
+    elif ids is not None:
+        given = _text_values(list(ids))
+        if len(given) != n_points:
+            raise HydroloomError(
+                msg("index_ids_length", ids=len(given), points=n_points)
+            )
+        known = set(id_text.tolist())
+        unknown = list(
+            dict.fromkeys(
+                "NA" if v is None else v for v in given if v is None or v not in known
+            )
+        )
+        if unknown:
+            raise HydroloomError(msg("index_ids_unknown", rows=_join(unknown)))
+        keep_text = np.asarray(given, dtype=object)
+        line_key = id_text
+
+    # G-4, G-5: the points' CRS decides; the flowlines move to it.
+    scale = _meters_per_unit(
+        pts.crs,
+        geographic="points_crs_geographic",
+        missing="index_crs_missing",
+    )
+    if not _has_unit_of_length(net.crs):
+        raise CRSError(msg("index_crs_missing"))
+    if net.crs != pts.crs:
+        warnings.warn(
+            msg(
+                "lines_crs_transformed",
+                lines_crs=net.crs.name,
+                points_crs=pts.crs.name,
+            ),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+        geometry = geometry.to_crs(pts.crs)
+
+    if precision is not None and precision > search_radius:
+        warnings.warn(
+            msg(
+                "precision_exceeds_search_radius",
+                precision=precision,
+                search_radius=search_radius,
+            ),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+
+    # Step 3: one line through the parts in stored order.
+    coords, index = shapely.get_coordinates(geometry.array, return_index=True)
+    index = index.astype(np.int64)
+    counts = np.bincount(index, minlength=n_lines).astype(np.int64)
+    starts = np.zeros(n_lines + 1, dtype=np.int64)
+    np.cumsum(counts, out=starts[1:])
+    parts = shapely.get_num_geometries(geometry.array)
+    multi = parts > 1
+    if multi.any():
+        warnings.warn(
+            msg("lines_multipart_combined", rows=_join(line_ids[multi].tolist())),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+
+    columns = ["point_id", "id", "id_measure"]
+    measured = {"aggregate_id", "aggregate_id_from_measure"} <= set(net.columns)
+    measured = measured and "aggregate_id_to_measure" in net.columns
+    if "aggregate_id" in net.columns:
+        columns.append("aggregate_id")
+    if measured:
+        columns.append("aggregate_id_measure")
+    columns.append("offset")
+
+    # Steps 2 and 4: the radius and step in CRS units; the candidates.
+    point_xy = shapely.get_coordinates(pts.array)
+    n_points = len(point_xy)
+    step = None if precision is None else precision / scale
+    search_xy, owner = _search_vertices(coords, index, step)
+    if n_points:
+        pair_point, pair_line = _candidate_pairs(
+            point_xy, search_xy, owner, search_radius / scale, n_lines
+        )
+    else:
+        pair_point = pair_line = np.zeros(0, dtype=np.int64)
+    if keep_text is not None:
+        same = line_key[pair_line] == keep_text[pair_point]
+        pair_point, pair_line = pair_point[same], pair_line[same]
+
+    # Step 5: the projection onto the original lines.
+    size = counts[pair_line]
+    line_start = np.zeros(len(size) + 1, dtype=np.int64)
+    np.cumsum(size, out=line_start[1:])
+    gather = np.repeat(starts[pair_line] - line_start[:-1], size) + np.arange(
+        line_start[-1], dtype=np.int64
+    )
+    distance, fraction = geom.project_point_to_line(
+        point_xy[pair_point], coords[gather], line_start
+    )
+    offset = distance * scale
+
+    # Step 6: rank, byte order, boundary rule, max_matches.
+    rank = np.round(offset / _TIE_TOL)
+    byte = pd.factorize(id_text, sort=True)[0].astype(np.int64)
+    order = np.lexsort((byte[pair_line], rank, pair_point)).astype(np.int64)
+    if len(order):
+        order = _boundary_order(
+            order,
+            pair_point,
+            rank,
+            coords[starts[pair_line]],
+            coords[starts[pair_line + 1] - 1],
+            fraction,
+        )
+    if ids is None and len(order):
+        p = pair_point[order]
+        first = np.ones(len(order), dtype=bool)
+        first[1:] = p[1:] != p[:-1]
+        within = np.arange(len(order)) - np.maximum.accumulate(
+            np.where(first, np.arange(len(order)), 0)
+        )
+        order = order[within < max_matches]
+
+    point_row = pair_point[order]
+    line_row = pair_line[order]
+
+    # Step 7: the measures.
+    row_fraction = fraction[order]
+    flat = np.isnan(row_fraction)
+    id_measure = np.where(flat, 0.0, 100.0 - 100.0 * np.where(flat, 0.0, row_fraction))
+    id_measure = np.clip(id_measure, 0.0, 100.0)
+    if flat.any():
+        zero = list(dict.fromkeys(line_ids.to_numpy(dtype=object)[line_row[flat]]))
+        warnings.warn(
+            msg("line_zero_length", rows=_join(zero)),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+
+    out: dict[str, Any] = {
+        "point_id": pd.Series([str(v) for v in (point_row + 1).tolist()], dtype=object),
+        "id": pd.Series(id_text[line_row], dtype=object),
+        "id_measure": pd.Series(id_measure, dtype=np.float64),
+    }
+    if "aggregate_id" in net.columns:
+        aggregate = np.asarray(_text_values(net["aggregate_id"].tolist()), dtype=object)
+        out["aggregate_id"] = pd.Series(aggregate[line_row], dtype=object)
+    if measured:
+        low = net["aggregate_id_from_measure"].to_numpy(dtype=np.float64)[line_row]
+        high = net["aggregate_id_to_measure"].to_numpy(dtype=np.float64)[line_row]
+        out["aggregate_id_measure"] = pd.Series(
+            np.round(low + (high - low) * (id_measure / 100.0), 4), dtype=np.float64
+        )
+    out["offset"] = pd.Series(offset[order], dtype=np.float64)
+
+    return pd.DataFrame({c: out[c] for c in columns})
+
+
+@requires(columns=["geom"])
+@doc("index_points_to_lines", lines="x")
+def index_points_to_lines(
+    lines: gpd.GeoDataFrame,
+    points: gpd.GeoDataFrame | gpd.GeoSeries,
+    *,
+    search_radius: float | None = None,
+    precision: float | None = None,
+    max_matches: int = 1,
+    ids: Sequence[Any] | None = None,
+    aggregate_ids: Sequence[Any] | None = None,
+) -> pd.DataFrame:
+    """Index points to lines.
+
+    Examples
+    --------
+    >>> import geopandas as gpd
+    >>> from shapely.geometry import LineString, Point
+    >>> from hydroloom import index_points_to_lines
+    >>> lines = gpd.GeoDataFrame(
+    ...     {"id": [9, 10]},
+    ...     geometry=[
+    ...         LineString([(100, 100), (100, 0)]),
+    ...         LineString([(0, 100), (0, 0)]),
+    ...     ],
+    ...     crs=5070,
+    ... )
+    >>> points = gpd.GeoDataFrame(
+    ...     geometry=[Point(10, 25), Point(60, 50), Point(1000, 1000)], crs=5070
+    ... )
+    >>> index_points_to_lines(lines, points).to_numpy().tolist()
+    [['1', '10', 25.0, 10.0], ['2', '9', 50.0, 40.0]]
+    """
+    if search_radius is None:
+        search_radius = 200.0
+    elif not _positive(search_radius):
+        raise HydroloomError(msg("search_radius_invalid"))
+    if precision is not None and not _positive(precision):
+        raise HydroloomError(msg("precision_invalid"))
+    if not _is_whole(max_matches):
+        raise HydroloomError(msg("max_matches_invalid"))
+    if ids is not None and aggregate_ids is not None:
+        raise HydroloomError(msg("aggregate_ids_with_ids"))
+
+    try:
+        active = isinstance(lines, gpd.GeoDataFrame) and lines.geometry is not None
+    except AttributeError:
+        active = False
+    if not active:
+        raise RepresentationError(msg("index_lines_geometry_required"))
+
+    df, names = _as_hy(lines)
+    native = {Representation.HY: _index_points_to_lines_impl}
+    out: pd.DataFrame = _route(
+        df,
+        index_points_to_lines,
+        native,
+        points=points,
+        search_radius=float(search_radius),
+        precision=None if precision is None else float(precision),
+        max_matches=int(max_matches),
+        ids=ids,
+        aggregate_ids=aggregate_ids,
+    )
+
+    # The caller's names for id and aggregate_id; the measure is the
+    # aggregate_id name with _measure appended (Signature).
+    id_name = next((c for c, hy in names.items() if hy == "id"), "id")
+    renames = {"id": id_name}
+    if "aggregate_id" in out.columns:
+        aggregate = next(
+            (c for c, hy in names.items() if hy == "aggregate_id"), "aggregate_id"
+        )
+        renames["aggregate_id"] = aggregate
+        renames["aggregate_id_measure"] = f"{aggregate}_measure"
+
+    return out.rename(columns=renames)

@@ -64,7 +64,6 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"\Anumeric\. ", ""),
     (r"\Anumeric ", ""),
     (r"\Ainteger ", ""),
-    (r"\Aunits distance ", "distance "),
     (r"\Acrs\. ", ""),
     (r"\Adata\.frame or list\. ", ""),
     (r"\Adata\.frame\. ", ""),
@@ -122,7 +121,22 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"`Inf`", "infinity"),
     # R call syntax, and R functions with a differently named Python counterpart.
     # Backticked `x` is the network everywhere but check_valid, whose `x` is
-    # the lines operand (A-9, phase 3).
+    # the lines operand (A-9, phase 3). index_points_to_lines names its
+    # operand `lines`, in backticks and bare, and its points are positions
+    # counted from 1; these pairs run before the generic `x` pair.
+    (r"(?<=flowline ids from )`x`(?= of the same length)", "`lines`"),
+    (r"(?<=aggregate_id field of )`x`", "`lines`"),
+    (r"(?<=not included in )x\b", "`lines`"),
+    (r"(?<=for each id in )x\b", "`lines`"),
+    (
+        r"NOTE: x will be projected to the projection of the points layer\.",
+        "Where it differs, `lines` is transformed to the coordinate reference "
+        "system of the points, with a warning.",
+    ),
+    (
+        r"point_id is the row or list element in the point input\.",
+        "point_id is the position of the point in `points`, counted from 1.",
+    ),
     (r"(?<!CRS of )`x`", "`network`"),
     (
         r"c\(UM, DM, UT, DD\) or equivalently c\(upmain, downmain, up, down\)",

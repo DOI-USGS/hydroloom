@@ -83,6 +83,8 @@ CASES_BY_ID = {c["id"]: c for c in CASES}
 NOT_ROW_MAPPED: dict[str, str] = {
     "hy_capabilities": "one row per @requires registry entry, not per input row "
     "(hy_capabilities.md Postconditions)",
+    "index_points_to_lines": "one row per match, in point order, not per flowline "
+    "(index_points_to_lines.md Signature)",
 }
 
 # Cases whose geometry follows input row order by design: compared with the
