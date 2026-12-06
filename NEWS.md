@@ -411,6 +411,27 @@ Changes to behavior:
   reports it available on such a table, a node table included, and not on
   one without `levelpath`. Called with `mode` alone, it lists the columns
   the mode reads again.
+- `make_attribute_topology()` takes `min_distance` in meters and converts it
+  to the units of the projection, so a network in a feet-based state plane
+  zone gives the connections it gives in EPSG:5070; it read `min_distance`
+  in the units of the projection. On a geographic coordinate reference
+  system it warns and, for this release, reads `min_distance` in degrees as
+  before; a later release will stop.
+- `make_attribute_topology()` never matches a flowline's end to its own
+  start, so a short flowline or a closed loop drains to the flowline
+  starting near its end, where it was made an outlet. Starts whose distance
+  from an end rounds to the same meter are ties and all are kept, where only
+  starts at exactly the smallest distance were; the rows of one flowline
+  are in identifier byte order of `toid`, where they followed input row
+  order. On `new_hope` the connections are unchanged.
+- `make_attribute_topology()` stops, with text from the shared remedies
+  catalog, on a `min_distance` that is not one number of 0 or more (text
+  was compared as text and a negative value made every flowline an outlet);
+  on a table with no geometry, no `id`, empty geometry, or geometry that is
+  not LINESTRING or MULTILINESTRING, where it raised internal errors; and on
+  an `id` given to more than one
+  feature, where it returned repeated rows. Zero rows return a zero-row
+  `id` and `toid`, where it raised an internal error.
 
 hydroloom 1.3.0
 ==========

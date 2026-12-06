@@ -18,10 +18,10 @@ test_that("attribute topology basics", {
 
   # make sure that all are the same from scratch
   expect_true(all(sapply(unique(x$id), function(i) {
-    xtid <- order(x[x$id == i, ]$toid)
-    ztid <- order(z[z$COMID == i, ]$toid)
+    xtid <- sort(x[x$id == i, ]$toid)
+    ztid <- sort(z[z$COMID == i, ]$toid)
 
-    all(xtid == ztid)
+    identical(xtid, ztid)
   })))
 
   expect_error(make_node_topology(z),
@@ -35,4 +35,13 @@ test_that("attribute topology basics", {
 
   # make sure we get the same toids!
   expect_true(all(z$toid == a$toid))
+})
+
+test_that("a repeated id with toid stops on the flownetwork route", {
+
+  x <- sf::st_sf(id = c(1L, 1L, 2L, 3L), toid = c(2L, 3L, 0L, 0L),
+    geom = sf::st_sfc(lapply(list(c(0, 0, 0, 1), c(0, 0, 0, 1), c(0, 1, 1, 2), c(0, 1, -1, 2)),
+      function(m) sf::st_linestring(matrix(m, ncol = 2, byrow = TRUE))), crs = 5070))
+
+  expect_error(make_attribute_topology(x, 10), "These ids are given to more than one feature: 1")
 })

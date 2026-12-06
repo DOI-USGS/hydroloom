@@ -1327,7 +1327,7 @@
       "condition": "No input column is id or one of its aliases, so the catchments or flowlines have no identifier, and the functions that read id stop. Registering the identifier column's name as an alias of id (hydroloom_names() in R, register_names() in Python) is the alternative to renaming it. In R, hy() warns and returns the table with its names unchanged.",
       "rows": "all",
       "fix": "Rename the identifier column to id, or register its name as an alias of id (hydroloom_names() in R, register_names() in Python), then call again.",
-      "raised_by": ["hy", "hy_network_type", "is_dendritic"],
+      "raised_by": ["hy", "hy_network_type", "is_dendritic", "make_attribute_topology"],
       "languages": ["r", "python"],
       "r_text": [
         "Unknown or uninitialised column: `id`.",
@@ -1525,6 +1525,126 @@
       "languages": ["python"],
       "r_text": [],
       "python_class": "KeyError"
+    },
+    "min_distance_invalid": {
+      "kind": "error",
+      "message": "min_distance must be one number of 0 or more, in meters: make_attribute_topology() connects the end of each flowline to the start of another flowline when the two are no farther apart than min_distance. Pass min_distance = 10 or another distance in meters, then call again.",
+      "placeholders": {},
+      "condition": "min_distance is not one number of 0 or more. It is the largest distance, in meters, between the end of a flowline and the start of a flowline it drains to, so a negative or missing value, text, or more than one value has no reading. In R, a numeric of length one that is missing or below 0 stops, as do text and longer vectors; in Python, anything other than an int or float of 0 or more, a bool included.",
+      "rows": "none",
+      "fix": "Pass min_distance = 10 or another distance in meters, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "min_distance must be one number of 0 or more, in meters: make_attribute_topology() connects the end of each flowline to the start of another flowline when the two are no farther apart than min_distance. Pass min_distance = 10 or another distance in meters, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "geometry_required": {
+      "kind": "error",
+      "message": "make_attribute_topology() reads the end points of each flowline's geometry, and the table has no geometry column. Read the flowlines with their geometry, as sf::read_sf() does, then call again.",
+      "message_python": "make_attribute_topology() reads the end points of each flowline's geometry, and the table has no geometry column. Read the flowlines with their geometry, as geopandas.read_file() does, then call again.",
+      "placeholders": {},
+      "condition": "The table has no geometry column: in R it is not an sf object, in Python not a GeoDataFrame with an active geometry column (G-14). The connections are found from where each flowline's line starts and ends, so a table of attributes alone cannot give them.",
+      "rows": "all",
+      "fix": "Read the flowlines with their geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "make_attribute_topology() reads the end points of each flowline's geometry, and the table has no geometry column. Read the flowlines with their geometry, as sf::read_sf() does, then call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "geometry_empty": {
+      "kind": "error",
+      "message": "These flowlines have no geometry, so they have no end points to connect: {rows}. Give each listed flowline its line geometry, or remove it, then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose geometry is empty or missing, each once, in input row order"
+      },
+      "condition": "One or more flowlines have an empty or missing geometry (SPEC G-13). Such a flowline has no start or end, so it cannot be connected, and leaving it out would make a flowline above it look like an outlet.",
+      "rows": "the flowlines with empty or missing geometry, by id",
+      "fix": "Give each listed flowline its line geometry, or remove it, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines have no geometry, so they have no end points to connect: <rows>. Give each listed flowline its line geometry, or remove it, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "geometry_type_invalid": {
+      "kind": "error",
+      "message": "These features are not lines: {rows}. make_attribute_topology() connects the end of each flowline to the start of another, so every feature must be a LINESTRING or MULTILINESTRING. Remove the listed features, or give them their line geometry, then call again.",
+      "placeholders": {
+        "rows": "the ids of the features whose geometry is not a LINESTRING or MULTILINESTRING, each once, in input row order"
+      },
+      "condition": "One or more features have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a start and an end to connect.",
+      "rows": "the features that are not lines, by id",
+      "fix": "Remove the listed features, or give them their line geometry, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These features are not lines: <rows>. make_attribute_topology() connects the end of each flowline to the start of another, so every feature must be a LINESTRING or MULTILINESTRING. Remove the listed features, or give them their line geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "crs_missing": {
+      "kind": "error",
+      "message": "The flowlines have no coordinate reference system with a unit of length, so min_distance, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in, as lines.set_crs(5070) does, then call again.",
+      "placeholders": {},
+      "condition": "The flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). The distance in meters cannot be converted to the units of the coordinates. R reads the coordinates as meters, as 1.3.0 did.",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["python"],
+      "r_text": [],
+      "python_class": "CRSError"
+    },
+    "crs_geographic": {
+      "kind": "error",
+      "message": "The flowlines are in {crs}, a geographic coordinate reference system in degrees, and min_distance is in meters. Project the flowlines first, as lines.to_crs(5070) does for the conterminous United States, then call again.",
+      "placeholders": {
+        "crs": "the name of the flowlines' coordinate reference system"
+      },
+      "condition": "The flowlines are in a geographic coordinate reference system, whose coordinates are degrees of longitude and latitude, and the distance is in meters (SPEC G-4). A degree of longitude is a different distance at each latitude, so no one factor converts it. Python raises; R warns with crs_geographic_degrees for one minor release, then raises this key.",
+      "rows": "all",
+      "fix": "Project the flowlines, as lines.to_crs(5070) does for the conterminous United States, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["python"],
+      "r_text": [],
+      "python_class": "CRSError"
+    },
+    "crs_geographic_degrees": {
+      "kind": "warning",
+      "message": "The flowlines are in {crs}, a geographic coordinate reference system in degrees, and min_distance is in meters. For this release min_distance is read in degrees; a later release will stop. Project the flowlines first, as sf::st_transform(x, 5070) does for the conterminous United States, then call again.",
+      "placeholders": {
+        "crs": "the name of the flowlines' coordinate reference system, as sf::st_crs() gives its input"
+      },
+      "condition": "The flowlines are in a geographic coordinate reference system and min_distance is in meters (SPEC G-4). For one minor release R warns and reads min_distance in degrees, as 1.3.0 did; a later release stops with crs_geographic, as Python does (ROADMAP §4, G-4 row).",
+      "rows": "all",
+      "fix": "Project the flowlines, as sf::st_transform(x, 5070) does for the conterminous United States, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["r"],
+      "r_text": [
+        "The flowlines are in <crs>, a geographic coordinate reference system in degrees, and min_distance is in meters. For this release min_distance is read in degrees; a later release will stop. Project the flowlines first, as sf::st_transform(x, 5070) does for the conterminous United States, then call again."
+      ],
+      "python_class": null
+    },
+    "lines_id_repeated": {
+      "kind": "error",
+      "message": "These ids are given to more than one feature: {rows}. make_attribute_topology() connects each flowline to the flowlines that start at its end, so each flowline needs its own id. Give each listed feature its own id, or merge its features into one line, then call again.",
+      "placeholders": {
+        "rows": "the repeated ids, each once, in the order of each one's first row in the input"
+      },
+      "condition": "An id is on more than one row. Each row is one flowline's line, and the connections are returned by id, so two lines with one id would give that id the connections of both and leave which line drains where unreadable.",
+      "rows": "the repeated ids",
+      "fix": "Give each listed feature its own id, or merge its features into one line, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids are given to more than one feature: <rows>. make_attribute_topology() connects each flowline to the flowlines that start at its end, so each flowline needs its own id. Give each listed feature its own id, or merge its features into one line, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }

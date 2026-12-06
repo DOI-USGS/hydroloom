@@ -1426,7 +1426,7 @@
   "make_attribute_topology": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "min_distance": "numeric distance in units compatible with the units of the projection of `lines`. If no nodes are found within this distance, no connection will be returned."
+      "min_distance": "numeric distance in meters, converted to the units of the projection of `lines`. If no nodes are found within this distance, no connection will be returned."
     },
     "description": "given a set of lines with starting and ending nodes that form a geometric network, construct an attribute topology.",
     "details": "If a `future` plan is set up, node distance calculations will be applied using future workers.",
@@ -1437,7 +1437,7 @@
   "make_attribute_topology.data.frame": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "min_distance": "numeric distance in units compatible with the units of the projection of `lines`. If no nodes are found within this distance, no connection will be returned."
+      "min_distance": "numeric distance in meters, converted to the units of the projection of `lines`. If no nodes are found within this distance, no connection will be returned."
     },
     "description": "given a set of lines with starting and ending nodes that form a geometric network, construct an attribute topology.",
     "details": "If a `future` plan is set up, node distance calculations will be applied using future workers.",
@@ -1448,7 +1448,7 @@
   "make_attribute_topology.hy": {
     "arguments": {
       "x": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "min_distance": "numeric distance in units compatible with the units of the projection of `lines`. If no nodes are found within this distance, no connection will be returned."
+      "min_distance": "numeric distance in meters, converted to the units of the projection of `lines`. If no nodes are found within this distance, no connection will be returned."
     },
     "description": "given a set of lines with starting and ending nodes that form a geometric network, construct an attribute topology.",
     "details": "If a `future` plan is set up, node distance calculations will be applied using future workers.",

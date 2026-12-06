@@ -9,7 +9,7 @@
 #' @importFrom sf "st_geometry<-" st_drop_geometry st_geometry st_geometry_type st_intersects
 #' @importFrom sf st_cast st_linestring st_is_longlat st_transform st_segmentize st_buffer
 #' @importFrom sf st_as_sf st_sf st_zm st_coordinates st_crs st_join st_reverse
-#' @importFrom sf st_point st_sfc
+#' @importFrom sf st_point st_sfc st_is_empty
 #' @importFrom pbapply pblapply pbsapply pbapply pboptions
 #' @importFrom RANN nn2
 #' @importFrom stats setNames na.omit

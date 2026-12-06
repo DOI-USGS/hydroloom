@@ -73,7 +73,7 @@ add_measures.hy <- function(x) {
   if (!toid %in% names(x)) {
     message("no toid found, attempting to add one from geometry.")
 
-    x <- left_join(x, make_attribute_topology(x, 0.0001), by = id)
+    x <- left_join(x, attribute_topology(x, 0.0001), by = id)
 
     remove_names <- c(remove_names, toid)
 
