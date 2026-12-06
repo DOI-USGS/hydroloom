@@ -259,26 +259,50 @@ fix_flowdir <- function(id, network = NULL, fn_list = NULL) {
 #' rescale_measures(60, 50, 100)
 #'
 rescale_measures <- function(measure, from, to) {
-  tryCatch({
 
-    if (!between(measure, from, to))
-      stop("measure must be between from and to")
+  lens <- c(length(measure), length(from), length(to))
+  n <- if (any(lens == 0)) 0 else max(lens)
 
-    100 * (measure - from) / (to - from)
+  # measure_lengths_differ (A-10): each argument has one value or n
+  if (any(!lens %in% c(1, n))) {
+    stop("measure, from, and to have ", paste(lens, collapse = ", "),
+      " values. rescale_measures() pairs them element by element, so each ",
+      "needs the same number of values, or one value to use for every ",
+      "element. Give them matching lengths, then call again.", call. = FALSE)
+  }
 
-  }, error = function(e) {
-    if (measure < from & from - measure < 0.1 |
-      measure > to & measure - to < 0.1) {
+  measure <- rep_len(measure, n)
+  from <- rep_len(from, n)
+  to <- rep_len(to, n)
 
-      to <- round(to, 1)
-      from <- round(from, 1)
-      measure <- round(measure, 1)
-      100 * (measure - from) / (to - from)
+  # arithmetic first, so a value that is not numeric raises R's own error
+  out <- 100 * (measure - from) / (to - from)
 
-    } else {
-      stop(e)
-    }
-  })
+  present <- !is.na(measure) & !is.na(from) & !is.na(to)
+
+  # measure_range_invalid (A-10): a flowline's from is below its to (G-9)
+  reversed <- which(present & from >= to)
+  if (length(reversed)) {
+    stop("These elements have from not less than to: ",
+      paste(reversed, collapse = ", "),
+      ", by position counting from 1. A flowline's from-measure is at its ",
+      "downstream end and its to-measure at its upstream end, so from must be ",
+      "less than to. Pass each flowline's aggregate_id_from_measure as from ",
+      "and its aggregate_id_to_measure as to, then call again.", call. = FALSE)
+  }
+
+  # measure_outside_range (A-10): within 0.1 of the range reads as its end
+  outside <- which(present & (from - measure >= 0.1 | measure - to >= 0.1))
+  if (length(outside)) {
+    stop("These measures lie 0.1 or more outside the from to to range of ",
+      "their flowline: ", paste(outside, collapse = ", "),
+      ", by position counting from 1. A measure along the aggregate feature ",
+      "rescales to a flowline only where the flowline covers it. Pair each ",
+      "measure with the from and to of the flowline it was indexed to, then ",
+      "call again.", call. = FALSE)
+  }
+
+  pmin(pmax(out, 0), 100)
 }
 
 add_index <- function(x) {

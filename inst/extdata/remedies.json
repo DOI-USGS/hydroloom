@@ -2258,6 +2258,57 @@
         "These points appear more than once in hydro_location: <ids>. Each point needs one value to compare. Keep one row per point, then call again."
       ],
       "python_class": "HydroloomError"
+    },
+    "measure_lengths_differ": {
+      "kind": "error",
+      "message": "measure, from, and to have {lengths} values. rescale_measures() pairs them element by element, so each needs the same number of values, or one value to use for every element. Give them matching lengths, then call again.",
+      "message_python": "measure, from_, and to have {lengths} values. rescale_measures() pairs them element by element, so each needs the same number of values, or one value to use for every element. Give them matching lengths, then call again.",
+      "placeholders": {
+        "lengths": "the lengths of measure, from, and to, in that order, separated by commas"
+      },
+      "condition": "An argument of rescale_measures() has neither one value nor the common length, the longest argument's length (0 when any argument is empty), so its elements cannot be paired with the others' (RULES B-1). R 1.3.0 stopped on any argument longer than one value with an internal error.",
+      "rows": "none",
+      "fix": "Give measure, from, and to the same number of values, or one value for an argument that applies to every element, then call again.",
+      "raised_by": ["rescale_measures"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "measure, from, and to have <lengths> values. rescale_measures() pairs them element by element, so each needs the same number of values, or one value to use for every element. Give them matching lengths, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "measure_range_invalid": {
+      "kind": "error",
+      "message": "These elements have from not less than to: {rows}, by position counting from 1. A flowline's from-measure is at its downstream end and its to-measure at its upstream end, so from must be less than to. Pass each flowline's aggregate_id_from_measure as from and its aggregate_id_to_measure as to, then call again.",
+      "message_python": "These elements have from_ not less than to: {rows}, by position counting from 1. A flowline's from-measure is at its downstream end and its to-measure at its upstream end, so from_ must be less than to. Pass each flowline's aggregate_id_from_measure as from_ and its aggregate_id_to_measure as to, then call again.",
+      "placeholders": {
+        "rows": "the 1-based positions of the elements, after recycling, where measure, from, and to are all present and from is not less than to"
+      },
+      "condition": "A flowline's from-measure is not less than its to-measure. Measures increase upstream, 0 at the aggregate feature's downstream end (SPEC G-9), so the pair is reversed or the flowline has no extent on the aggregate feature, and no measure along it exists (RULES B-1). R 1.3.0 returned NaN where from equals to and a value near one end on a reversed pair.",
+      "rows": "the positions of the elements whose from is not less than to",
+      "fix": "Pass each flowline's aggregate_id_from_measure as from and its aggregate_id_to_measure as to, then call again.",
+      "raised_by": ["rescale_measures"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These elements have from not less than to: <rows>, by position counting from 1. A flowline's from-measure is at its downstream end and its to-measure at its upstream end, so from must be less than to. Pass each flowline's aggregate_id_from_measure as from and its aggregate_id_to_measure as to, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "measure_outside_range": {
+      "kind": "error",
+      "message": "These measures lie 0.1 or more outside the from to to range of their flowline: {rows}, by position counting from 1. A measure along the aggregate feature rescales to a flowline only where the flowline covers it. Pair each measure with the from and to of the flowline it was indexed to, then call again.",
+      "message_python": "These measures lie 0.1 or more outside the from_ to to range of their flowline: {rows}, by position counting from 1. A measure along the aggregate feature rescales to a flowline only where the flowline covers it. Pair each measure with the from_ and to of the flowline it was indexed to, then call again.",
+      "placeholders": {
+        "rows": "the 1-based positions of the elements, after recycling, whose measure lies 0.1 or more below from or above to"
+      },
+      "condition": "A measure along the aggregate feature lies 0.1 or more outside the from-measure to to-measure range of the flowline it is rescaled to, so the position is not on that flowline (RULES B-1). A measure less than 0.1 outside reads as the nearer end, 0 or 100.",
+      "rows": "the positions of the measures outside their flowline's range",
+      "fix": "Pair each measure with the from and to of the flowline it was indexed to, as index_points_to_lines() returns them, then call again.",
+      "raised_by": ["rescale_measures"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These measures lie 0.1 or more outside the from to to range of their flowline: <rows>, by position counting from 1. A measure along the aggregate feature rescales to a flowline only where the flowline covers it. Pair each measure with the from and to of the flowline it was indexed to, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }

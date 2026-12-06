@@ -551,6 +551,17 @@ Changes to behavior:
   `hydro_location`, where it returned a row for each, and on a row of
   `indexes` with no `point_id`, `id`, or `offset`; the two-column and
   value-type messages are reworded.
+- `rescale_measures()` reads a measure less than 0.1 outside the flowline's
+  `from` to `to` range as the nearer end, 0 or 100, and never returns a value
+  outside 0 to 100, where it rescaled the three values rounded to one decimal
+  place, which gave values such as -0.2 and 100.2, and `NaN` where the rounded
+  `from` and `to` met. It stops where `from` is not less than `to`, where it
+  returned `NaN` or a value near one end, and on a measure 0.1 or more outside
+  with text from the shared remedies catalog. It now works element by element
+  on vectors, recycling an argument of one value, where it stopped on any
+  vector longer than one; returns a missing value for a missing input and an
+  empty vector for empty input, where both raised internal errors; and stops
+  on arguments of unequal lengths.
 
 hydroloom 1.3.0
 ==========

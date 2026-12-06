@@ -37,10 +37,12 @@ and nothing is named under K-6. No CSR index is built.
 ## Preconditions
 
 The function takes no network (`requires` is `[none]`), so no representation check or
-conversion applies and nothing is aligned. The three arguments are read as numbers; a
-value that is not numeric raises the language's own type error (R's arithmetic error,
-Python's `TypeError` or `ValueError` from `numpy.asarray(..., dtype=float64)`), with no
-catalog key, since no hydroloom rule is involved in reading a number.
+conversion applies and nothing is aligned. The three arguments are read as numbers. R
+reads them as given and raises its own arithmetic error ("non-numeric argument to binary
+operator") on a value that is not numeric. Python converts each with
+`numpy.asarray(x, dtype=numpy.float64)`, so `None` becomes `NaN` (I-7), and a value that
+conversion cannot read raises numpy's `ValueError` or `TypeError`. Neither has a catalog
+key, since no hydroloom rule is involved in reading a number, and no case compares them.
 
 The common length `n` is the longest argument's length, or 0 when any argument has
 length 0. Each argument has length 1, which is used for every element, or length `n`.
