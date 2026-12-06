@@ -3335,6 +3335,217 @@ fixtures:
   - I-2
   - I-5
   bytes: 73728
+- file: index_points_to_lines_aggregate.gpkg
+  source: synthetic, NHDPlus column names (COMID, REACHCODE, FromMeas, ToMeas)
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - COMID
+  - REACHCODE
+  - FromMeas
+  - ToMeas
+  exercises: 'a tributary joining a two-flowline reachcode: a point nearer the tributary
+    that aggregate_ids places on the reachcode; reachcode measures; a point equidistant
+    from the two flowlines that share a vertex'
+  rules:
+  - G-6
+  - G-9
+  - D-10
+  bytes: 98304
+- file: index_points_to_lines_aggregate_points.gpkg
+  source: synthetic; the points of index_points_to_lines_aggregate
+  rows: 2
+  geometry: EPSG:5070
+  columns: []
+  exercises: a point nearest a tributary near a confluence; a point nearest the tributary
+    and equidistant from the two flowlines below and above the confluence
+  rules:
+  - G-6
+  - D-10
+  bytes: 98304
+- file: index_points_to_lines_geographic.gpkg
+  source: index_points_to_lines_worked_example transformed to EPSG:4326, WGS 84
+  rows: 2
+  geometry: EPSG:4326
+  columns: id
+  exercises: 'a geographic CRS: R warns points_crs_geographic_degrees and reads search_radius
+    in degrees; Python raises points_crs_geographic'
+  rules:
+  - G-4
+  bytes: 98304
+- file: index_points_to_lines_geographic_points.gpkg
+  source: index_points_to_lines_worked_example_points transformed to EPSG:4326, WGS
+    84
+  rows: 3
+  geometry: EPSG:4326
+  columns: []
+  exercises: points in a geographic CRS
+  rules:
+  - G-4
+  bytes: 102400
+- file: index_points_to_lines_multipart.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: a two-part MULTILINESTRING read as one line, with a warning; a single-part
+    MULTILINESTRING read as its LINESTRING
+  rules:
+  - G-10
+  bytes: 98304
+- file: index_points_to_lines_multipart_points.gpkg
+  source: synthetic; the point of index_points_to_lines_multipart
+  rows: 1
+  geometry: EPSG:5070
+  columns: []
+  exercises: one point 10 m from a two-part flowline
+  rules:
+  - G-10
+  bytes: 98304
+- file: index_points_to_lines_new_hope_points.gpkg
+  source: synthetic; thirteen points 30 m beside new_hope flowlines (every 60th row
+    from row 10, the segment after the middle vertex), EPSG:5070
+  rows: 13
+  geometry: EPSG:5070
+  columns: []
+  exercises: points beside a real network, in meters
+  rules:
+  - G-6
+  bytes: 98304
+- file: index_points_to_lines_new_hope_points_state_plane.gpkg
+  source: index_points_to_lines_new_hope_points transformed to EPSG:2264, NAD83 /
+    North Carolina (ftUS)
+  rows: 13
+  geometry: EPSG:2264
+  columns: []
+  exercises: the same points in a feet-based state plane zone, against new_hope_state_plane
+  rules:
+  - G-2
+  - G-4
+  bytes: 102400
+- file: index_points_to_lines_no_crs.gpkg
+  source: index_points_to_lines_worked_example with no CRS
+  rows: 2
+  geometry: no CRS
+  columns: id
+  exercises: 'no CRS: R reads the coordinates as meters; Python raises index_crs_missing'
+  rules:
+  - G-4
+  bytes: 98304
+- file: index_points_to_lines_no_crs_points.gpkg
+  source: index_points_to_lines_worked_example_points with no CRS
+  rows: 3
+  geometry: no CRS
+  columns: []
+  exercises: points with no CRS
+  rules:
+  - G-4
+  bytes: 98304
+- file: index_points_to_lines_points_not_points.gpkg
+  source: index_points_to_lines_worked_example geometry as the points
+  rows: 2
+  geometry: EPSG:5070
+  columns: []
+  exercises: 'lines given as points: raises points_geometry_invalid'
+  rules:
+  - G-10
+  bytes: 102400
+- file: index_points_to_lines_projection.gpkg
+  source: synthetic (SPEC G-7, a nearest densified vertex on one line and a nearer
+    projection on another)
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'a long segment with no vertex near the point and a short line with a
+    vertex near it: projection picks the long segment once precision makes it a candidate'
+  rules:
+  - G-6
+  - G-7
+  - G-8
+  bytes: 98304
+- file: index_points_to_lines_projection_points.gpkg
+  source: synthetic; the point of index_points_to_lines_projection
+  rows: 1
+  geometry: EPSG:5070
+  columns: []
+  exercises: one point 10 m from a long segment's interior and 20 m from a short line's
+    vertex
+  rules:
+  - G-6
+  - G-7
+  bytes: 102400
+- file: index_points_to_lines_ties.gpkg
+  source: synthetic (SPEC G-7 ties for point-to-line matching)
+  rows: 6
+  geometry: EPSG:5070
+  columns: id
+  exercises: an exact tie at 50 m where row order and byte order disagree; a near
+    tie at 5 m and 5.4 m inside tie_tol; 5 m and 6 m, outside tie_tol
+  rules:
+  - D-1
+  - D-10
+  - G-7
+  bytes: 98304
+- file: index_points_to_lines_ties_points.gpkg
+  source: synthetic; one point per tie group of index_points_to_lines_ties
+  rows: 3
+  geometry: EPSG:5070
+  columns: []
+  exercises: a point equidistant from two flowlines, a point in a near tie, a point
+    outside tie_tol
+  rules:
+  - D-10
+  - G-7
+  bytes: 98304
+- file: index_points_to_lines_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/index_points_to_lines.md
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: two straight flowlines with vertices only at their ends, in row order
+    9, 10 and byte order 10, 9
+  rules:
+  - G-6
+  - D-1
+  bytes: 98304
+- file: index_points_to_lines_worked_example_points.gpkg
+  source: synthetic; the points of the worked example in algorithms/index_points_to_lines.md
+  rows: 3
+  geometry: EPSG:5070
+  columns: []
+  exercises: a point 10 m from one flowline, a point between two flowlines, a point
+    beyond search_radius of both
+  rules:
+  - G-6
+  - G-9
+  bytes: 102400
+- file: index_points_to_lines_zero_length.gpkg
+  source: synthetic
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'a zero-length flowline nearest the point: id_measure 0 and a warning'
+  rules:
+  - S-6
+  bytes: 98304
+- file: index_points_to_lines_zero_length_points.gpkg
+  source: synthetic; the point of index_points_to_lines_zero_length
+  rows: 1
+  geometry: EPSG:5070
+  columns: []
+  exercises: one point 5 m from a zero-length flowline
+  rules:
+  - S-6
+  bytes: 102400
+- file: index_points_to_lines_zero_points.gpkg
+  source: index_points_to_lines_worked_example_points with no rows
+  rows: 0
+  geometry: EPSG:5070
+  columns: []
+  exercises: 'zero points: zero rows, typed'
+  rules:
+  - I-11
+  bytes: 98304
 - file: is_dendritic_chain.gpkg
   source: synthetic; tests/testthat/test_hy_classes.R
   rows: 3

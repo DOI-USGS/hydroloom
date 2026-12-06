@@ -1,0 +1,512 @@
+# hydroloom conformance cases for index_points_to_lines (SPEC S-4); one file
+# per function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the network and the `points`
+# argument names a second fixture, the points. The layer is the returned
+# point_id, id, id_measure, aggregate_id and aggregate_id_measure where the
+# network carries them, and offset, one row per match, in point order and,
+# for one point, in rank order (algorithms/index_points_to_lines.md
+# Signature); attributes only, the fixtures hold the geometry (S-5). Every
+# fixture is in EPSG:5070 with integer coordinates unless its name says
+# otherwise. Measures and offsets are compared to 1e-6, or to 1e-4 where the
+# layer holds an aggregate_id_measure, which both languages round to four
+# decimals.
+cases:
+  # index_points_to_lines ---------------------------------------------------
+  # worked example: the first point is 10 m from 10 at measure 25, the second
+  # 40 m from 9 at measure 50, the third has no flowline within 200 m and no
+  # row. R 1.3.0 snapped to the nearest vertex: measures 0 and 100, offsets
+  # 26.9 and 64.0.
+  - id: index_points_to_lines_worked_example
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_matches = 2 (G-7): each point's two flowlines, nearest first: 10 then
+  # 9, and 9 then 10
+  - id: index_points_to_lines_worked_example_max_matches
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, max_matches: 2}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # ids: each point on its named flowline, the farther one, at the same
+  # measures; the third point's 9 is beyond search_radius, so no row. R 1.3.0
+  # stopped on an sf points table, reading its column count as its length.
+  - id: index_points_to_lines_worked_example_ids
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, ids: ["9", "10", "9"]}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2: search_radius as a units value, 0.2 km; the worked example's rows.
+  # Python takes a bare number in meters (B-5)
+  - id: index_points_to_lines_worked_example_search_radius_units
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, search_radius: {value: 0.2, unit: km}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_lines.md §Signature
+
+  # I-11: zero points, zero rows, typed
+  - id: index_points_to_lines_zero_points
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_zero_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-10, G-7: an exact tie at 50 m (10, byte order, over 9, row order); a
+  # near tie at 5 m and 5.4 m (110 over the nearer 19); 5 m and 6 m, outside
+  # tie_tol (21 over 20)
+  - id: index_points_to_lines_ties
+    function: index_points_to_lines
+    fixture: index_points_to_lines_ties.gpkg
+    args: {points: index_points_to_lines_ties_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-7: max_matches = 2 on the ties, the order of both: 10, 9; 110, 19;
+  # 21, 20
+  - id: index_points_to_lines_ties_max_matches
+    function: index_points_to_lines
+    fixture: index_points_to_lines_ties.gpkg
+    args: {points: index_points_to_lines_ties_points.gpkg, max_matches: 2}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-6, G-7, G-8: with precision = 300, 2 is a candidate and its projection,
+  # 10 m at measure 37.5, beats 1's, 20 m, though the nearest densified
+  # vertex is on 1. R 1.3.0 returned 1.
+  - id: index_points_to_lines_projection
+    function: index_points_to_lines
+    fixture: index_points_to_lines_projection.gpkg
+    args: {points: index_points_to_lines_projection_points.gpkg, search_radius: 300, precision: 300}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-8: without precision no vertex of 2 is within 300 m, so 1, 20 m away at
+  # measure 50, is the only candidate
+  - id: index_points_to_lines_projection_no_precision
+    function: index_points_to_lines
+    fixture: index_points_to_lines_projection.gpkg
+    args: {points: index_points_to_lines_projection_points.gpkg, search_radius: 300}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-8: precision greater than search_radius warns
+  - id: index_points_to_lines_precision_warning
+    function: index_points_to_lines
+    fixture: index_points_to_lines_projection.gpkg
+    args: {points: index_points_to_lines_projection_points.gpkg, search_radius: 100, precision: 300}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: precision_exceeds_search_radius
+
+  # NHDPlus names: both points on the tributary 3, at measures 10 and 50 and
+  # reachcode measures 10 and 50; the columns come back as COMID, REACHCODE,
+  # REACHCODE_measure
+  - id: index_points_to_lines_aggregate
+    function: index_points_to_lines
+    fixture: index_points_to_lines_aggregate.gpkg
+    args: {points: index_points_to_lines_aggregate_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-4
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_matches = 3: 3, 2, 1 at 5, 10, 11.18 m; 3, 1, 2 at 10, 50, 50.99 m.
+  # 1 and 2 share the vertex (0, 100); the second point is 50 m from 1's
+  # interior
+  - id: index_points_to_lines_aggregate_max_matches
+    function: index_points_to_lines
+    fixture: index_points_to_lines_aggregate.gpkg
+    args: {points: index_points_to_lines_aggregate_points.gpkg, max_matches: 3}
+    compare: tolerance
+    atol: 1.0e-4
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # aggregate_ids: the first point on reachcode A, flowline 2 at measure 95
+  # and reachcode measure 47.5, though the tributary is nearer; the second on
+  # B. R 1.3.0 put the first on 1 at measure 0 (nearest vertex)
+  - id: index_points_to_lines_aggregate_ids
+    function: index_points_to_lines
+    fixture: index_points_to_lines_aggregate.gpkg
+    args: {points: index_points_to_lines_aggregate_points.gpkg, aggregate_ids: ["A", "B"]}
+    compare: tolerance
+    atol: 1.0e-4
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6, ROADMAP §4: the point is 5 m from the zero-length 2, which it is
+  # placed on at id_measure 0. R 1.3.0 returned NaN.
+  - id: index_points_to_lines_zero_length
+    function: index_points_to_lines
+    fixture: index_points_to_lines_zero_length.gpkg
+    args: {points: index_points_to_lines_zero_length_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: the same call warns, naming 2
+  - id: index_points_to_lines_zero_length_warning
+    function: index_points_to_lines
+    fixture: index_points_to_lines_zero_length.gpkg
+    args: {points: index_points_to_lines_zero_length_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: line_zero_length
+
+  # G-10: the two parts of 1 read as one line, 10 m away at measure 75
+  - id: index_points_to_lines_multipart
+    function: index_points_to_lines
+    fixture: index_points_to_lines_multipart.gpkg
+    args: {points: index_points_to_lines_multipart_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-10: the same call warns, naming 1 and not the single-part 2
+  - id: index_points_to_lines_multipart_warning
+    function: index_points_to_lines
+    fixture: index_points_to_lines_multipart.gpkg
+    args: {points: index_points_to_lines_multipart_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: lines_multipart_combined
+
+  # real network: thirteen points beside New Hope flowlines in EPSG:5070; the
+  # aggregate_id is mainstemid and its measures FromMeas and ToMeas
+  - id: index_points_to_lines_new_hope
+    function: index_points_to_lines
+    fixture: new_hope.gpkg
+    args: {points: index_points_to_lines_new_hope_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-4
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2, G-4 (ROADMAP M6, the state-plane case): the network and points in
+  # EPSG:2264 (US survey feet); the same flowlines as the EPSG:5070 case,
+  # offsets in meters within 1 m and measures within 2 m along each flowline
+  # (tests/testthat/test_index.R). R 1.3.0 returned offsets in feet.
+  - id: index_points_to_lines_new_hope_state_plane
+    function: index_points_to_lines
+    fixture: new_hope_state_plane.gpkg
+    args: {points: index_points_to_lines_new_hope_points_state_plane.gpkg}
+    compare: tolerance
+    atol: 1.0e-4
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-5: the network in EPSG:5070 and the points in EPSG:2264; the network is
+  # transformed to the points' CRS, so the rows of the state-plane case
+  - id: index_points_to_lines_new_hope_crs_differs
+    function: index_points_to_lines
+    fixture: new_hope.gpkg
+    args: {points: index_points_to_lines_new_hope_points_state_plane.gpkg}
+    compare: tolerance
+    atol: 1.0e-4
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-5: the same call warns
+  - id: index_points_to_lines_new_hope_crs_differs_warning
+    function: index_points_to_lines
+    fixture: new_hope.gpkg
+    args: {points: index_points_to_lines_new_hope_points_state_plane.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: lines_crs_transformed
+
+  # G-4, ROADMAP §4: points in a geographic CRS; R warns for one minor
+  # release and reads search_radius in degrees, then raises
+  - id: index_points_to_lines_geographic
+    function: index_points_to_lines
+    fixture: index_points_to_lines_geographic.gpkg
+    args: {points: index_points_to_lines_geographic_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_lines.md §Preconditions
+    raises: warning
+    raises_key: points_crs_geographic_degrees
+
+  # G-4, B-5: Python raises from its first release
+  - id: index_points_to_lines_geographic_python
+    function: index_points_to_lines
+    fixture: index_points_to_lines_geographic.gpkg
+    args: {points: index_points_to_lines_geographic_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: points_crs_geographic
+
+  # G-4: no CRS on either (the GeoPackages read back with GDAL's undefined
+  # Cartesian CRS, no unit of length). R reads the coordinates as meters, as
+  # 1.3.0 did: the worked example's rows
+  - id: index_points_to_lines_no_crs
+    function: index_points_to_lines
+    fixture: index_points_to_lines_no_crs.gpkg
+    args: {points: index_points_to_lines_no_crs_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_lines.md §Preconditions
+
+  # G-4, B-5: Python raises
+  - id: index_points_to_lines_no_crs_python
+    function: index_points_to_lines
+    fixture: index_points_to_lines_no_crs.gpkg
+    args: {points: index_points_to_lines_no_crs_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: index_crs_missing
+
+  # B-2: search_radius negative, and as text
+  - id: index_points_to_lines_search_radius_negative
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, search_radius: -1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: search_radius_invalid
+
+  - id: index_points_to_lines_search_radius_text
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, search_radius: "200"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: search_radius_invalid
+
+  # B-2: precision negative
+  - id: index_points_to_lines_precision_negative
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, precision: -1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: precision_invalid
+
+  # B-2: max_matches 0, and 1.5. R 1.3.0 returned zero rows for 0
+  - id: index_points_to_lines_max_matches_zero
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, max_matches: 0}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: max_matches_invalid
+
+  - id: index_points_to_lines_max_matches_fraction
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, max_matches: 1.5}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: max_matches_invalid
+
+  # ids: one id for three points; an id not in the network
+  - id: index_points_to_lines_ids_length
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, ids: ["9"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: index_ids_length
+
+  - id: index_points_to_lines_ids_unknown
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, ids: ["9", "10", "11"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: index_ids_unknown
+
+  # aggregate_ids: with ids; one value for two points; a missing value; a
+  # network with no aggregate_id
+  - id: index_points_to_lines_aggregate_ids_with_ids
+    function: index_points_to_lines
+    fixture: index_points_to_lines_aggregate.gpkg
+    args: {points: index_points_to_lines_aggregate_points.gpkg, ids: ["2", "3"], aggregate_ids: ["A", "B"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_ids_with_ids
+
+  - id: index_points_to_lines_aggregate_ids_length
+    function: index_points_to_lines
+    fixture: index_points_to_lines_aggregate.gpkg
+    args: {points: index_points_to_lines_aggregate_points.gpkg, aggregate_ids: ["A"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_ids_length
+
+  - id: index_points_to_lines_aggregate_ids_missing
+    function: index_points_to_lines
+    fixture: index_points_to_lines_aggregate.gpkg
+    args: {points: index_points_to_lines_aggregate_points.gpkg, aggregate_ids: [null, "B"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_ids_missing
+
+  - id: index_points_to_lines_aggregate_id_required
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg, aggregate_ids: ["A", "A", "A"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_id_required
+
+  # G-10, G-13: flowlines that are points; a flowline with empty geometry; no
+  # geometry column; no id. R 1.3.0 returned rows for the first two and
+  # raised internal errors for the third
+  - id: index_points_to_lines_lines_not_lines
+    function: index_points_to_lines
+    fixture: make_attribute_topology_points.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: index_lines_geometry_invalid
+
+  - id: index_points_to_lines_lines_empty_geometry
+    function: index_points_to_lines
+    fixture: make_attribute_topology_empty_geometry.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: index_lines_geometry_invalid
+
+  - id: index_points_to_lines_lines_no_geometry
+    function: index_points_to_lines
+    fixture: make_attribute_topology_no_geometry.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: index_lines_geometry_required
+
+  - id: index_points_to_lines_no_id
+    function: index_points_to_lines
+    fixture: make_attribute_topology_no_id.gpkg
+    args: {points: index_points_to_lines_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: no_id_column
+
+  # G-10: points that are lines. R 1.3.0 indexed each line vertex as a point
+  - id: index_points_to_lines_points_not_points
+    function: index_points_to_lines
+    fixture: index_points_to_lines_worked_example.gpkg
+    args: {points: index_points_to_lines_points_not_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: points_geometry_invalid
