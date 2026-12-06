@@ -3,7 +3,7 @@
 # manifest.yaml `functions`. The fixture is the waterbodies; the `points`
 # argument names the points fixture and `flines`, where given, the flowlines
 # fixture. The layer is the returned near_wbid, near_wb_dist, in_wbid, and,
-# with flines, wb_outlet_id (renamed for COMID), one row per point in point
+# with flines, wb_outlet_id, one row per point in point
 # order (algorithms/index_points_to_waterbodies.md Signature); attributes
 # only, the fixtures hold the geometry (S-5). Every fixture is in EPSG:5070 in
 # meters unless its name says otherwise. Identifiers and row order compare
@@ -114,8 +114,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # NHDPlus names: waterbodies identified by COMID; the columns come back as
-  # near_wb_COMID, near_wb_dist, in_wb_COMID, outlet_fline_COMID
+  # B-4: waterbodies identified by NHDPlus COMID, aligned to wbid by the
+  # waterbody alias map; the worked example's rows under the hydroloom names
+  # (R 1.3.0 named them near_wb_COMID, in_wb_COMID, outlet_fline_COMID)
   - id: index_points_to_waterbodies_comid
     function: index_points_to_waterbodies
     fixture: index_points_to_waterbodies_comid.gpkg
@@ -125,6 +126,32 @@ cases:
     order: exact
     supported_by: [r, python]
     generator: [r]
+
+  # B-4, I-2: waterbodies identified by 3DHP id3dhp, text: 00000ab for 10
+  # and 00000a9 for 9; the worked example's rows without flines, with text
+  # identifiers
+  - id: index_points_to_waterbodies_3dhp
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_3dhp.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: tolerance
+    atol: 1.0
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-4: wbid beside a COMID holding other values, two columns for one
+  # name, stops. R 1.3.0 raised an internal error
+  - id: index_points_to_waterbodies_wbid_conflict
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_wbid_conflict.gpkg
+    args: {points: index_points_to_waterbodies_worked_example_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: waterbodies_wbid_conflict
 
   # G-2, G-4: the worked example moved beside New Hope and transformed to
   # EPSG:2264 (US survey feet); the rows of the worked example with flines,
@@ -230,7 +257,7 @@ cases:
     raises: error
     raises_key: waterbodies_geometry_required
 
-  # no wbid or COMID column; a missing wbid (B-1, B-2)
+  # no wbid column or waterbody alias of it; a missing wbid (B-1, B-2)
   - id: index_points_to_waterbodies_no_wbid
     function: index_points_to_waterbodies
     fixture: index_points_to_waterbodies_no_wbid.gpkg

@@ -39,5 +39,5 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `navigate_hydro_network` | `navigate_hydro_network` | r, python | 61 | 2 | 1 |
 | `make_attribute_topology` | `make_attribute_topology` | r, python | 32 | 16 | 2 |
 | `index_points_to_lines` | `index_points_to_lines` | r, python | 43 | 3 | 2 |
-| `index_points_to_waterbodies` | `index_points_to_waterbodies` | r, python | 25 | 3 | 2 |
+| `index_points_to_waterbodies` | `index_points_to_waterbodies` | r, python | 27 | 3 | 2 |
 | `disambiguate_indexes` | `disambiguate_indexes` | r, python | 21 | 0 | 0 |

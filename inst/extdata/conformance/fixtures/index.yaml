@@ -3900,16 +3900,30 @@ fixtures:
   rules:
   - I-11
   bytes: 98304
+- file: index_points_to_waterbodies_3dhp.gpkg
+  source: index_points_to_waterbodies_worked_example with the identifier named id3dhp,
+    text, as in the 3DHP_all waterbody table
+  rows: 2
+  geometry: EPSG:5070
+  columns: id3dhp
+  exercises: 'waterbodies identified by 3DHP id3dhp, a waterbody alias of wbid, holding
+    text: near_wbid and in_wbid are text'
+  rules:
+  - S-2
+  - B-4
+  - I-2
+  bytes: 98304
 - file: index_points_to_waterbodies_comid.gpkg
   source: index_points_to_waterbodies_worked_example with the identifier named COMID,
     as in NHDPlus NHDWaterbody
   rows: 2
   geometry: EPSG:5070
   columns: COMID
-  exercises: 'waterbodies identified by COMID: the result columns are named near_wb_COMID,
-    in_wb_COMID, outlet_fline_COMID'
+  exercises: 'waterbodies identified by COMID, a waterbody alias of wbid: the result
+    columns keep the hydroloom names'
   rules:
   - S-2
+  - B-4
   bytes: 98304
 - file: index_points_to_waterbodies_geographic.gpkg
   source: index_points_to_waterbodies_worked_example transformed to EPSG:4326, WGS
@@ -4005,7 +4019,7 @@ fixtures:
   rows: 2
   geometry: EPSG:5070
   columns: lake
-  exercises: 'waterbodies with no wbid or COMID: raises waterbodies_wbid_required'
+  exercises: 'waterbodies with no wbid column or waterbody alias of it: raises waterbodies_wbid_required'
   rules:
   - A-10
   bytes: 98304
@@ -4094,6 +4108,20 @@ fixtures:
   rules:
   - A-10
   bytes: 73728
+- file: index_points_to_waterbodies_wbid_conflict.gpkg
+  source: index_points_to_waterbodies_worked_example with a COMID column beside wbid,
+    holding other values
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - wbid
+  - COMID
+  exercises: 'two columns aligning to wbid: raises waterbodies_wbid_conflict naming
+    wbid and COMID'
+  rules:
+  - B-4
+  - A-10
+  bytes: 102400
 - file: index_points_to_waterbodies_wbid_missing.gpkg
   source: index_points_to_waterbodies_worked_example with the second wbid missing
   rows: 2

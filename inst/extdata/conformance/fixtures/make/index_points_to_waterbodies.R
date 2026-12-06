@@ -130,11 +130,26 @@ fixture(sf::st_sf(wbid = 1:2, geom = sf::st_sfc(
   "a waterbody of two polygon parts beside a single-part MULTIPOLYGON: raises waterbodies_multipart naming 1",
   "G-10")
 
-# NHDPlus names: the worked example with COMID for wbid.
+# Source names, aligned by the vocabulary's waterbody alias map (RULES B-4):
+# the worked example with COMID for wbid, as NHDPlus NHDWaterbody names it;
+# with 3DHP's id3dhp, base-36 text, for wbid, 10 as 00000ab and 9 as 00000a9;
+# and with both wbid and a COMID that differs from it.
 fixture(dplyr::rename(ipw_worked, COMID = "wbid"), "index_points_to_waterbodies_comid",
   "index_points_to_waterbodies_worked_example with the identifier named COMID, as in NHDPlus NHDWaterbody",
-  "waterbodies identified by COMID: the result columns are named near_wb_COMID, in_wb_COMID, outlet_fline_COMID",
-  "S-2")
+  "waterbodies identified by COMID, a waterbody alias of wbid: the result columns keep the hydroloom names",
+  c("S-2", "B-4"))
+
+fixture(dplyr::select(dplyr::mutate(ipw_worked, id3dhp = c("00000ab", "00000a9")), "id3dhp"),
+  "index_points_to_waterbodies_3dhp",
+  "index_points_to_waterbodies_worked_example with the identifier named id3dhp, text, as in the 3DHP_all waterbody table",
+  "waterbodies identified by 3DHP id3dhp, a waterbody alias of wbid, holding text: near_wbid and in_wbid are text",
+  c("S-2", "B-4", "I-2"))
+
+fixture(dplyr::mutate(ipw_worked, COMID = c(110L, 109L), .after = "wbid"),
+  "index_points_to_waterbodies_wbid_conflict",
+  "index_points_to_waterbodies_worked_example with a COMID column beside wbid, holding other values",
+  "two columns aligning to wbid: raises waterbodies_wbid_conflict naming wbid and COMID",
+  c("B-4", "A-10"))
 
 # CRS fixtures (SPEC G-2, G-4, G-5): the worked example and its points in
 # EPSG:2264, in EPSG:4326, and with no CRS. The state-plane copies are moved
@@ -189,7 +204,7 @@ fixture(sf::st_drop_geometry(ipw_worked), "index_points_to_waterbodies_no_geomet
 
 fixture(dplyr::rename(ipw_worked, lake = "wbid"), "index_points_to_waterbodies_no_wbid",
   "index_points_to_waterbodies_worked_example with the identifier named lake",
-  "waterbodies with no wbid or COMID: raises waterbodies_wbid_required",
+  "waterbodies with no wbid column or waterbody alias of it: raises waterbodies_wbid_required",
   "A-10")
 
 fixture(dplyr::mutate(ipw_worked, wbid = c(10L, NA)), "index_points_to_waterbodies_wbid_missing",
