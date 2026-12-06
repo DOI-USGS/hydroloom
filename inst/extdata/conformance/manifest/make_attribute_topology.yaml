@@ -4,7 +4,8 @@
 # connection, in input row order and, within a flowline, toid byte order
 # (algorithms/make_attribute_topology.md Signature); attributes only, the
 # fixture holds the geometry (S-5). Every fixture is in EPSG:5070 with integer
-# coordinates unless its name says otherwise.
+# coordinates unless its name says otherwise; make_attribute_topology_rounding
+# has half-meter coordinates.
 cases:
   # make_attribute_topology -------------------------------------------------
   # worked example: 1 drains to 10 and 9, in that order (byte order, D-1,
@@ -40,12 +41,36 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # G-14: the worked example with its geometry column named shape; the same
+  # rows
+  - id: make_attribute_topology_shape
+    function: make_attribute_topology
+    fixture: make_attribute_topology_shape.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # D-10, G-7: an exact tie at 5 m (1 to 10 then 9, byte order against row
   # order); a near tie, 5 m and 5.385 m, both 5 rounded to tie_tol (11 to 70
   # then 8); 5 m and 6 m, outside tie_tol (12 to 21 alone)
   - id: make_attribute_topology_ties
     function: make_attribute_topology
     fixture: make_attribute_topology_ties.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-10: rounding halves to even. 1's two starts are 2.5 m and 3 m away,
+  # ranked 2 and 3, so 1 drains to 2 alone (half-up would keep 3 too). 5 is
+  # 0.3 m long: from the end of 4 its start and 6's start both rank 0, so 4
+  # drains to 5 and 6, a split the lines do not have; 5 drains to 6
+  - id: make_attribute_topology_rounding
+    function: make_attribute_topology
+    fixture: make_attribute_topology_rounding.gpkg
     args: {min_distance: 10}
     compare: exact
     order: exact
@@ -290,6 +315,66 @@ cases:
     function: make_attribute_topology
     fixture: make_attribute_topology_worked_example.gpkg
     args: {min_distance: "10"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: min_distance_invalid
+
+  # B-2: a logical; R TRUE is not numeric, and Python refuses a bool
+  - id: make_attribute_topology_min_distance_bool
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: true}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: min_distance_invalid
+
+  # B-2: a missing number, NaN in both languages
+  - id: make_attribute_topology_min_distance_nan
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: .nan}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: min_distance_invalid
+
+  # B-2: a missing value, R NA (a null in a sequence) and Python [None]
+  - id: make_attribute_topology_min_distance_na
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: [null]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: min_distance_invalid
+
+  # B-2: no value, R NULL and Python None
+  - id: make_attribute_topology_min_distance_null
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: min_distance_invalid
+
+  # B-2: two values, R c(10, 20) and Python [10, 20]
+  - id: make_attribute_topology_min_distance_two
+    function: make_attribute_topology
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {min_distance: [10, 20]}
     compare: exact
     order: exact
     supported_by: [r, python]

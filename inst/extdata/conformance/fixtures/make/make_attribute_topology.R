@@ -3,7 +3,8 @@
 # fixture(), build(), and lines_5070() in scope. Every fixture holds an id and
 # a line per flowline, in EPSG:5070 with integer coordinates in meters, so
 # every distance between an end and a start is known exactly; the CRS
-# fixtures are the exceptions their names give.
+# fixtures are the exceptions their names give, and the rounding fixture has
+# half-meter coordinates.
 
 mat_sf <- function(id, coords) {
   sf::st_sf(id = id, geom = lines_5070(coords))
@@ -55,6 +56,24 @@ fixture(mat_sf(c(1L, 9L, 10L, 11L, 8L, 70L, 12L, 21L, 20L), list(
   "synthetic (SPEC G-7 ties for endpoint matching)",
   "an exact tie at 5 m where row order and byte order disagree; a near tie (5 m and 5.385 m) inside tie_tol; two starts 5 m and 6 m away, outside tie_tol",
   c("D-1", "D-10"))
+
+# Rounding to tie_tol (SPEC D-10), on half-meter coordinates, the one fixture
+# here off the integer grid. 1 ends at (0, 100); 2 starts at (1.5, 102),
+# 2.5 m away, and 3 at (0, 103), 3 m away. Halves to even rank 2 at 2 and 3 at
+# 3, so 1 drains to 2 alone; half-up would rank both 3 and keep both. 4 ends
+# at the start of 5, which is 0.3 m long and ends at the start of 6: 5 and 6
+# both rank 0 from the end of 4, so 4 drains to both.
+fixture(mat_sf(1:6, list(
+  c(0, 0, 0, 100),
+  c(1.5, 102, 100, 300),
+  c(0, 103, 0, 300),
+  c(1000, 0, 1000, 100),
+  c(1000, 100, 1000, 100.3),
+  c(1000, 100.3, 1000, 200))),
+  "make_attribute_topology_rounding",
+  "synthetic, coordinates on half meters and a 0.3 m flowline",
+  "starts 2.5 m and 3 m from an end, which halves to even rank apart; a flowline shorter than 0.5 m, whose start and end both rank 0 from the end above it",
+  "D-10")
 
 # min_distance boundary: the start of 2 is 10 m from the end of 1, the start
 # of 4 is 11 m from the end of 3; with min_distance = 10, 1 drains to 2 and 3
@@ -149,6 +168,12 @@ fixture(stats::setNames(mat_worked, c("line", "geom")), "make_attribute_topology
   "make_attribute_topology_worked_example with id renamed line",
   "no column read as id: raises no_id_column")
 
+# G-14: the worked example with its geometry column written as shape.
+fixture(mat_worked, "make_attribute_topology_shape",
+  "make_attribute_topology_worked_example with its geometry column named shape",
+  "a geometry column not named geom: the worked example's connections",
+  "G-14", layer_options = "GEOMETRY_NAME=shape")
+
 # min_distance in meters on a CRS in feet (SPEC G-2, G-4): EPSG:2264, NAD83 /
 # North Carolina (ftUS), integer coordinates in US survey feet. The start of 2
 # is 30 ft (9.144 m) from the end of 1 and connects at min_distance = 10; the
@@ -166,7 +191,7 @@ fixture(sf::st_sf(id = 1:4, geom = sf::st_sfc(lapply(list(
 
 fixture(sf::st_transform(mat_worked, 4326), "make_attribute_topology_geographic",
   "make_attribute_topology_worked_example transformed to EPSG:4326, WGS 84",
-  "a geographic CRS: R warns crs_geographic and reads min_distance in degrees; Python raises crs_geographic",
+  "a geographic CRS: R warns crs_geographic_degrees and reads min_distance in degrees; Python raises crs_geographic",
   "G-4")
 
 fixture(sf::st_set_crs(mat_worked, NA), "make_attribute_topology_no_crs",

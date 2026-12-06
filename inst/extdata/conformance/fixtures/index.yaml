@@ -3601,8 +3601,8 @@ fixtures:
   rows: 7
   geometry: EPSG:4326
   columns: id
-  exercises: 'a geographic CRS: R warns crs_geographic and reads min_distance in degrees;
-    Python raises crs_geographic'
+  exercises: 'a geographic CRS: R warns crs_geographic_degrees and reads min_distance
+    in degrees; Python raises crs_geographic'
   rules:
   - G-4
   bytes: 98304
@@ -3677,6 +3677,26 @@ fixtures:
   exercises: 'points in place of lines: raises geometry_type_invalid naming 1, 2'
   rules:
   - G-10
+  bytes: 98304
+- file: make_attribute_topology_rounding.gpkg
+  source: synthetic, coordinates on half meters and a 0.3 m flowline
+  rows: 6
+  geometry: EPSG:5070
+  columns: id
+  exercises: starts 2.5 m and 3 m from an end, which halves to even rank apart; a
+    flowline shorter than 0.5 m, whose start and end both rank 0 from the end above
+    it
+  rules:
+  - D-10
+  bytes: 98304
+- file: make_attribute_topology_shape.gpkg
+  source: make_attribute_topology_worked_example with its geometry column named shape
+  rows: 7
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'a geometry column not named geom: the worked example''s connections'
+  rules:
+  - G-14
   bytes: 98304
 - file: make_attribute_topology_single_flowline.gpkg
   source: synthetic
