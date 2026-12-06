@@ -477,14 +477,16 @@ Changes to behavior:
   point of a waterbody's shoreline, its outer boundary and the shores of its
   islands, in place of the nearest boundary vertex, and finds every
   waterbody whose shoreline is within `search_radius`, where it missed one
-  whose vertices were all farther. Waterbodies whose distances round to the
-  same meter are ties, taken in identifier order compared as text; a point
+  whose vertices were all farther. In the indexing article the lake gages
+  keep their waterbodies and outlets, nearer the shore (Lake Monona 13.7 m,
+  37.6 m before).
+- `index_points_to_waterbodies()` takes waterbodies whose distances round
+  to the same meter as ties, in identifier order compared as text; a point
   in or on more than one waterbody takes the first in that order, and of two
   flowlines with a waterbody's lowest `topo_sort` the outlet is the first
-  `id` in that order. Each of these returned a row per waterbody or
-  flowline, so the result could have more rows than points. In the indexing
-  article the lake gages keep their waterbodies and outlets, nearer the
-  shore (Lake Monona 13.7 m, 37.6 m before).
+  `id` in that order. A point in two waterbodies, and two flowlines sharing
+  a waterbody's lowest `topo_sort`, each returned a row per match, so the
+  result could have more rows than points.
 - `index_points_to_waterbodies()` takes `search_radius` in meters, a bare
   number included, returns `near_wb_dist` in meters, converting by the
   projection's exact factor, and transforms the waterbodies to the points'
@@ -506,9 +508,10 @@ Changes to behavior:
   greater than 0; on `flines` lacking `id`, `wbid`, or `topo_sort`; on a
   flowline of a waterbody a point reaches with no `topo_sort`, where it
   returned that flowline; and on points or waterbodies with no coordinate
-  reference system when the other has one. Neither with one reads the
-  coordinates as meters, and zero points return zero rows, where both
-  raised internal errors. The multipart and CRS messages are reworded.
+  reference system when the other has one. Points and waterbodies that both
+  have no coordinate reference system are read as meters, and zero points
+  return zero rows, where both raised internal errors. The multipart and
+  CRS messages are reworded.
 - `disambiguate_indexes()` by name normalizes both names before scoring
   them: lowercased, punctuation replaced by spaces, white space collapsed,
   and the abbreviations of USGS hydrolink (`ck` for creek, `rv` for river,
