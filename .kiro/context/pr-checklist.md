@@ -22,6 +22,9 @@ with manifest ids) run first. This list is the rest.
   sentence (no "e.g."/"i.e.") or "In R," paragraph, every other sentence true in both
   languages (REVIEW_11022026 item 8).
 - A-18 — `__all__` updated; `test_api.py` passes.
+- S-7 — no Python test asserts computed rows inline where a manifest case already
+  covers the input; a language-local test compares to another call's result or checks
+  the interface (M6d run 1 unit 4 style S-02).
 - Helper reuse — no new private helper without checking `_hy.py` and `_kernels/csr.py`
   for an existing one.
 - `changelog.d/` fragment present.
