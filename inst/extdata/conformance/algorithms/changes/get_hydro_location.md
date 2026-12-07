@@ -32,3 +32,13 @@ the Python port read the description, not this file.
   what `flowpath` holds (OGC 25-045 §9.1), and an NHD reach named by its reachcode; the
   geographic warning and the zero-row return under a ROADMAP §4 row of their own; cases
   `get_hydro_location_id_repeated`, `_id_repeated_equal`, `_no_id_column`, `_new_hope`.
+- 2026-12-07, suite 0.1.0, M6g run 1 unit 1 (REVIEW_12062026-M6f-run1, `get_hydro_location`
+  without `aggregate_id_measure`, disposition reverse; RULES P-1): an index with no
+  `aggregate_id_measure` is read by its `id_measure`, m = `rescale_measures(id_measure, 0, 100)`
+  (G-9), and `flowpath`'s aggregate measures are then not read, in the front matter
+  `requires`, the Signature `indexes` and `flowpath` rows, Preconditions, Definition,
+  Algorithm step 4, Postconditions, Edge cases, and Remedies;
+  `hydro_location_indexes_columns_missing` stops only on a missing `id` or on neither measure
+  column. Where both columns are present `aggregate_id_measure` is read, as before; a missing
+  value in the column read is still an empty point (B-1). Case `get_hydro_location_id_measure`;
+  `get_hydro_location_indexes_columns_missing` moves to an index with neither measure.

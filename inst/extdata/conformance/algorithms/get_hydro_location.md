@@ -1,7 +1,7 @@
 ---
 requires:
   pattern: [hy, hy_topo, hy_node, hy_flownetwork]
-  columns: [aggregate_id_from_measure, aggregate_id_to_measure, geom]
+  columns: [geom]
   via: {}
 ---
 
@@ -17,11 +17,12 @@ has no argument Python drops (RULES B-5).
 
 | argument | type | default |
 | --- | --- | --- |
-| `indexes` | table of positions on flowlines, one row each, carrying `id` and `aggregate_id_measure`, as `index_points_to_lines` returns on a network with aggregate measures (R `data.frame`; Python `pd.DataFrame` or GeoDataFrame) | required |
-| `flowpath` | table of flowlines with `id`, `aggregate_id_from_measure`, `aggregate_id_to_measure`, and a line geometry (sf; Python GeoDataFrame) | required |
+| `indexes` | table of positions on flowlines, one row each, carrying `id` and a measure: `aggregate_id_measure`, as `index_points_to_lines` returns on a network with aggregate measures, or, where that column is absent, `id_measure`, as it returns on every network (R `data.frame`; Python `pd.DataFrame` or GeoDataFrame) | required |
+| `flowpath` | table of flowlines with `id` and a line geometry, and `aggregate_id_from_measure` and `aggregate_id_to_measure` where `indexes` carries `aggregate_id_measure` (sf; Python GeoDataFrame) | required |
 
-`flowpath` keeps R's name (A-9) and takes any table of flowlines that carries the two aggregate
-measures: the flowlines of OGC 25-045, the most resolved class, which may have no catchment, or
+`flowpath` keeps R's name (A-9) and takes any table of flowlines, with the two aggregate
+measures where `aggregate_id_measure` is read: the flowlines of OGC 25-045, the most resolved
+class, which may have no catchment, or
 aggregated flowpaths where they carry measures along their aggregate feature. It is not limited
 to the flowpaths of 25-045, one to one with a catchment.
 
@@ -41,7 +42,9 @@ fixture: the languages interpolate with different floating-point operations (Alg
 1e-6 m is far inside D-13's meter along the flowline.
 
 Roxygen gives the argument and return prose (A-13): `indexes` "data.frame as output from
-index_points_to_lines", `flowpath` "data.frame with three columns: id, frommeas, and tomeas as
+index_points_to_lines, with id and aggregate_id_measure, the position along the flowline's
+aggregate feature, or, where it has no aggregate_id_measure, id and id_measure, the position
+along the flowline itself", `flowpath` "data.frame with three columns: id, frommeas, and tomeas as
 well as geometry", returns "sfc_POINT simple feature geometry list of length
 `nrow(indexes)`". `frommeas` and `tomeas` are vocabulary aliases of
 `aggregate_id_from_measure` and `aggregate_id_to_measure`.
@@ -56,10 +59,18 @@ point (G-11). No CSR index is built.
 
 `flowpath` goes through `hy()` (R) or `as_hy` (Python), which raise their own conditions
 (`id_missing`, the identifier and flag checks); its geometry column is read whatever its name
-(G-14). Any representation runs (`requires`): only `id`, the two measures, and the geometry are
-read, so no topology is needed. `indexes` is a plain table, read through `align_names`, so NHDPlus
-`COMID` is `id` and `REACHCODE_measure` is `aggregate_id_measure`; its other columns, such as
-`point_id`, `id_measure`, and `offset`, are not read.
+(G-14). Any representation runs (`requires`): only `id`, the geometry, and, where
+`aggregate_id_measure` is read, the two aggregate measures are read, so no topology is needed.
+`indexes` is a plain table, read through `align_names`, so NHDPlus
+`COMID` is `id` and `REACHCODE_measure` is `aggregate_id_measure`. Its measure is
+`aggregate_id_measure` where it has that column, whether or not it has `id_measure`, and
+`id_measure` where it has only that one: the choice is made once for the table, so a missing
+value in the column read is a row with no position (Postconditions) and is not filled from the
+other column. Where both are present, as `index_points_to_lines` returns on a network with
+aggregate measures, they describe one position, within the rounding of `aggregate_id_measure`
+to four decimals, and the aggregate measure is the one an index built from a gage's
+`REACHCODE_measure` alone carries (References, hydrogeofetch). Its other columns, such as
+`point_id`, `offset`, and the measure not read, are not read.
 
 R only: where `indexes` has a column named `id`, no `point_id`, and a column whose name is an
 alias of `id` (NHDPlus `COMID`), the `id` column is read as the point and renamed `point_id`
@@ -75,12 +86,16 @@ these problems does not bind:
 - No geometry column on `flowpath` (R: not an `sf` object; Python: not a GeoDataFrame with an
   active geometry column): stop with `hydro_location_geometry_required`, a representation
   error.
-- `flowpath` lacks `aggregate_id_from_measure` or `aggregate_id_to_measure`: stop with
-  `hydro_location_flowpath_columns_missing`, naming the missing columns.
-- `indexes` lacks `id` or `aggregate_id_measure`: stop with
-  `hydro_location_indexes_columns_missing`, naming the missing columns. An index from a network
-  without aggregate measures has `id_measure` and no `aggregate_id_measure`; Edge cases says
-  how to read it.
+- `indexes` carries `aggregate_id_measure` and `flowpath` lacks `aggregate_id_from_measure` or
+  `aggregate_id_to_measure`: stop with `hydro_location_flowpath_columns_missing`, naming the
+  missing columns. Where `indexes` has no `aggregate_id_measure` the two are not read, and a
+  `flowpath` without them runs (G-9: aggregate-id measures require them).
+- `indexes` lacks `id`, or lacks both `aggregate_id_measure` and `id_measure`: stop with
+  `hydro_location_indexes_columns_missing`, naming `id` where it is absent and then
+  `aggregate_id_measure` and `id_measure` where both are. An index with `id_measure` and no
+  `aggregate_id_measure`, as `index_points_to_lines` returns on a network without aggregate
+  measures, runs (REVIEW_12062026-M6f-run1, `get_hydro_location` without
+  `aggregate_id_measure`).
 - A row of `indexes` whose `id` is not missing and is not an `id` of `flowpath`, compared as
   text (I-1): stop with `hydro_location_id_unknown`, naming those values, each once, in
   index row order. A missing value is a gap in an index the caller holds, and its row is
@@ -89,8 +104,9 @@ these problems does not bind:
   another version of it, so the measures of the other rows may not belong to the flowlines
   of the same `id` either, and no row's point can be trusted (RULES B-1).
 - An `id` of `flowpath` named by a row of `indexes` on more than one row of `flowpath`, where
-  those rows differ in their geometry (vertex for vertex, as stored) or in either aggregate
-  measure: stop with `hydro_location_id_repeated`, naming those `id` values, each once, in
+  those rows differ in their geometry (vertex for vertex, as stored) or, where
+  `aggregate_id_measure` is read, in either aggregate measure: stop with
+  `hydro_location_id_repeated`, naming those `id` values, each once, in
   index row order (RULES B-1). A flowline cast or exploded into its parts is this case: every
   part carries the flowline's `id` and its whole from-measure to to-measure range, so reading
   one part would place the position on the wrong stretch. Rows of one `id` that agree, as a
@@ -106,7 +122,10 @@ these problems does not bind:
   then a row whose `aggregate_id_measure` lies 0.1 or more outside its flowline's range stops
   with `hydro_location_measure_outside_range`. A row with any of the three values missing is
   checked by neither. A flowline of zero length on its aggregate feature, as `add_measures`
-  gives one, has equal measures and stops here.
+  gives one, has equal measures and stops here. Where `id_measure` is read, the bounds are 0
+  and 100 on every flowline (G-9), so no range is invalid, and a row whose `id_measure` lies
+  0.1 or more below 0 or above 100 stops with `hydro_location_measure_outside_range`; a row
+  with a missing `id` or `id_measure` is not checked.
 - The coordinate reference system of `flowpath` (G-4: the fraction is a ratio of lengths, so
   any planar CRS gives the same point and no unit factor is needed; G-5: the function never
   reprojects):
@@ -143,6 +162,11 @@ upstream end, so the position on the flowline's own scale, m, is
 upstream end, and a measure within 0.1 outside the flowline's range read as the nearer end
 (`algorithms/rescale_measures.md` Definition).
 
+A row of an index with no `aggregate_id_measure` names its position by `id_measure`, already on
+the flowline's own scale, 0 at its downstream end and 100 at its upstream end (G-9), so m is
+`rescale_measures(id_measure, 0, 100)`: `id_measure` itself, with the same clamp of a value
+within 0.1 outside 0 to 100 to the nearer end. `flowpath`'s aggregate measures are not read.
+
 The flowline is a line digitized in the direction of flow, so its first vertex is upstream and
 its last downstream, as `index_points_to_lines` reads it (its Definition). The result is the
 point on the line whose distance along it from the first vertex is (100 − m) / 100 of the
@@ -155,6 +179,8 @@ This is the inverse of `index_points_to_lines` on flowlines whose `aggregate_id_
 is less than their `aggregate_id_to_measure`: an index it returns gives back the point's
 projection onto the flowline, within the rounding of `aggregate_id_measure` to four decimals
 (at most 0.00005 percent of the aggregate feature's length along it, 5 mm on a 10 km reach).
+An index read by its `id_measure`, which is not rounded, gives back the projection on every
+flowline, within floating-point rounding.
 A position at the boundary between two flowlines, as G-9 places one on the lower flowline at
 `id_measure` 100, is the same point whichever flowline the row names: the lower flowline's
 first vertex, the upper flowline's last.
@@ -171,7 +197,8 @@ first vertex, the upper flowline's last.
    unknown `id`, then on a named `id` whose rows differ, then on invalid geometry of a matched
    flowline; warn on a multipart one.
 4. Check the measures of the rows (Preconditions), then m = `rescale_measures(aggregate_id_measure, aggregate_id_from_measure, aggregate_id_to_measure)`
-   over every row at once, the bounds those of each row's flowline; it raises nothing after
+   over every row at once, the bounds those of each row's flowline, or, where `indexes` has no
+   `aggregate_id_measure`, m = `rescale_measures(id_measure, 0, 100)`; it raises nothing after
    the checks. A missing `id`, measure, or bound gives a missing m (`rescale_measures`
    Postconditions).
 5. For each row with m present, its flowline's vertices v(0) to v(k) in digitized order, x and
@@ -202,9 +229,9 @@ a row with no position is the language's empty or missing point.
 
 - The result has one element per row of `indexes`, element i computed from row i; R
   `sfc_POINT`, Python a GeoSeries with the index of `indexes`. Its CRS is that of `flowpath`.
-- An element is empty (R) or missing (Python) exactly where the row's `id` or
-  `aggregate_id_measure` is missing, or its flowline's `aggregate_id_from_measure` or
-  `aggregate_id_to_measure` is.
+- An element is empty (R) or missing (Python) exactly where the row's `id` or its measure, the
+  column Preconditions names as read, is missing, or, where `aggregate_id_measure` is read, its
+  flowline's `aggregate_id_from_measure` or `aggregate_id_to_measure` is.
 - Every other element is a point with x and y only, on its flowline's line (the parts of a
   multipart flowline joined in stored order), within floating-point rounding.
 - Its distance along the line from the first vertex is L · (100 − m) / 100, with m from
@@ -213,7 +240,8 @@ a row with no position is the language's empty or missing point.
 - For an index row returned by `index_points_to_lines` on a projected network, on a flowline
   whose `aggregate_id_from_measure` is less than its `aggregate_id_to_measure`, the point is
   the projection of the indexed point onto its flowline, within 0.00005 percent of the
-  aggregate feature's length along the flowline (Definition).
+  aggregate feature's length along the flowline (Definition); for one read by its
+  `id_measure`, on any flowline, within floating-point rounding.
 - Permuting the rows of `indexes` permutes the result the same way, and permuting the rows of
   `flowpath` leaves it unchanged (D-7): rows that share an `id` agree or the call stops.
 - The inputs are not modified (A-8).
@@ -254,7 +282,7 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
 - A flowline digitized against flow: its first vertex is downstream, so the point is mirrored
   along it, at (100 − m) of the way up. The function cannot detect it, as
   `index_points_to_lines` cannot.
-- A missing `id`, `aggregate_id_measure`, or flowline measure: no position for that row, and
+- A missing `id`, measure read, or flowline measure read: no position for that row, and
   the other rows are unaffected (`get_hydro_location_missing`). R 1.3.0 stopped with "missing
   value where TRUE/FALSE needed" (accident, B-3).
 - An `id` not in `flowpath`: stop, `hydro_location_id_unknown` (`get_hydro_location_id_unknown`).
@@ -266,10 +294,14 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
   with no warning, a plausible wrong point (accident, B-1, B-3). A repeated `id` no row of
   `indexes` names is not read.
 - An index without `aggregate_id_measure`, as `index_points_to_lines` returns on a network
-  with no aggregate measures: stop, `hydro_location_indexes_columns_missing`
-  (`get_hydro_location_indexes_columns_missing`; R 1.3.0 "undefined columns selected"). Its
-  `id_measure` is the measure on the flowline itself, so a flowpath whose aggregate measures
-  are 0 and 100 on every flowline reads it: pass `id_measure` as `aggregate_id_measure`.
+  with no aggregate measures: each position is its `id_measure` on its flowline, 0 at the
+  downstream end and 100 at the upstream end (G-9), and `flowpath` needs no aggregate
+  measures; on the worked example network without them the points are the worked example's
+  (`get_hydro_location_id_measure`). R 1.3.0 failed with "undefined columns selected", and the
+  R of M6f run 1 unit 7 stopped with `hydro_location_indexes_columns_missing`; that stop is
+  reversed (ROADMAP §4, `get_hydro_location` `id_measure` row; REVIEW_12062026-M6f-run1). An
+  index with neither measure: stop, `hydro_location_indexes_columns_missing`
+  (`get_hydro_location_indexes_columns_missing`).
 - A measure 0.1 or more outside the flowline's range, or a flowline whose range is empty or
   reversed: stop, `hydro_location_measure_outside_range` or
   `hydro_location_measure_range_invalid`, naming the rows of `indexes`
@@ -305,8 +337,8 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
 | --- | --- |
 | no column of `flowpath` read as `id` | `no_id_column` |
 | no geometry column on `flowpath` | `hydro_location_geometry_required` |
-| `flowpath` without both aggregate measures | `hydro_location_flowpath_columns_missing` |
-| `indexes` without `id` or `aggregate_id_measure` | `hydro_location_indexes_columns_missing` |
+| `flowpath` without both aggregate measures, where `aggregate_id_measure` is read | `hydro_location_flowpath_columns_missing` |
+| `indexes` without `id`, or without both `aggregate_id_measure` and `id_measure` | `hydro_location_indexes_columns_missing` |
 | an `id` of `indexes` not in `flowpath` | `hydro_location_id_unknown` |
 | a named `id` on rows of `flowpath` that differ | `hydro_location_id_repeated` |
 | a named flowline with empty, missing, or non-line geometry | `hydro_location_geometry_invalid` |
