@@ -373,6 +373,6 @@ locations, `fixtures/add_hydro_location_distance_worked_example_confluences.gpkg
 
 Point 3 is 1 km above G and 1 km below F and B: a tie of three, which B, the smallest string,
 takes. Points 4 to 6 are at or above F and B, which are at one km, and take B; R 1.3.0 gave
-point 6 F. Point 9 is on u1, which has no `aggregate_id`; point 10 is on H, which has no hydro
+points 5 and 6 F. Point 9 is on u1, which has no `aggregate_id`; point 10 is on H, which has no hydro
 location, and R prints its message. The `aggregate_id` the positions carry is replaced by the
 axis's, equal here.
