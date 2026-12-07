@@ -21,3 +21,15 @@ of the Python port read the description, not this file.
   Drafted keys: `hydro_location_distance_columns_missing`, `_id_unknown`, `_measure_outside`,
   `_value_missing` (P-4). R keeps measuring `length_km` from an sf `x`'s geometry; Python
   reads `length_km` only (B-5).
+- 2026-12-07, suite 0.1.0, M6g run 1 unit 4 fix round (hydro H-01 to H-08, diff D-01 to
+  D-04): the three columns are written into the column of `indexes` that `align_names` reads
+  as each term, under the caller's name (`mainstemid`, `REACHCODE`), and appended only where
+  there is none, so a second call on the result runs (RULES B-4, B-1); an `id_measure` less
+  than 0.1 outside 0 to 100 is read as the nearer end, as `get_hydro_location` reads it
+  through the `rescale_measures` tolerance, and 0.1 or more stops (B-4); the boundary between
+  two flowlines is one km up to float64 rounding; Definition sentences on headwater mainstems
+  and on what a distance carries to another network; the smallest `hydro_location_id` among
+  hydro locations at one km is a change under D-17 with a ROADMAP §4 clause, not an accident;
+  the R message says "aggregate flowpath"; References add `FromMeas`, `ToMeas` and Blodgett et
+  al. 2021. Cases added: tolerance, near-boundary stop, headwater, boundary, the second call on
+  new_hope, and the missing `id` and `hydro_location_id` stops.

@@ -33,17 +33,27 @@ set:
 | `hydro_location_id` | `id`: R `character`, whatever the type of `hydro_locations`' column; Python `str` | the nearest hydro location on that aggregate flowpath (Definition) |
 | `distance_km` | `length`, km (S-2 unit `km`): R `double`, Python `float64` | signed distance along the aggregate flowpath from that hydro location to the position, negative toward the outlet, positive toward the head (G-9) |
 
-The three take their hydroloom names. A column of `indexes` with one of those names, as
-`index_points_to_lines` returns `aggregate_id` for an `hy` network, is replaced where it
-stands; the others are appended in the order of the table (D-14). A column under a source
-name that aligns to one of them, such as `mainstemid` or `REACHCODE`, is returned as given and
-not read, so it may sit beside the new `aggregate_id`. R returns `indexes` in its own class
+Each of the three is written into the column of `indexes` that `align_names` reads as its
+term, under the caller's name and where it stands (RULES B-4: a function that recomputes a
+term replaces the column), as `get_confluences.md` Signature returns `aggregate_id` under the
+caller's name. On `indexes` in NHDPlus names, as `index_points_to_lines` returns them for a
+network in source names, `aggregate_id` is written into `mainstemid` or `REACHCODE`; on a table
+in hydroloom names, into `aggregate_id`. A term no column of `indexes` aligns to is appended
+under its hydroloom name, in the order of the table (D-14). Of the three only `aggregate_id`
+has source aliases in the vocabulary, so `hydro_location_id` and `distance_km` are appended
+or replaced under those names unless the caller registers an alias for them
+(`hydroloom_names`). The result is read through `align_names` as its input was, so a second
+call on it runs and writes the same three values over them (RULES B-1: a name-aligning
+function does not raise on its own output; `add_hydro_location_distance_new_hope_twice`). R
+1.3.0 appended `aggregate_id` beside a source-named column (ROADMAP §4,
+`add_hydro_location_distance` row). R returns `indexes` in its own class
 (data.frame, tibble, or sf, with its geometry); Python returns a copy of `indexes`, a
 DataFrame or GeoDataFrame on the index of `indexes` (RULES B-4: one row per input row). Zero
 rows of `indexes` give zero rows with the three columns, typed (I-11). The row order binds and
 the cases compare under `order: exact`. The expectation layer stores the columns of the
 result without geometry, identifiers as text (S-7); the real-network cases keep the
-position's identifier and the three columns the function writes (P-3).
+position's identifier and the three columns the function writes, under the names it writes
+them (P-3).
 
 Roxygen gives the argument and return prose (A-13): `indexes` "Positions with `id` and
 `id_measure`, on `x`", `hydro_locations` "Hydro locations to measure from, with
@@ -71,8 +81,9 @@ function reads `id`, `aggregate_id`, `toid` (`hy_topo`) or `fromnode` and `tonod
 `indexes` and `hydro_locations` are plain tables, each read through `align_names`, so NHDPlus
 `COMID` is `id`, as `index_points_to_lines` and `get_confluences` return it on a table in
 source names; geometry is not read. Of `indexes` the function reads `id` and `id_measure`;
-its other columns, `point_id`, `offset`, an `aggregate_id` or `aggregate_id_measure` among
-them, are not read. Of `hydro_locations` it reads `hydro_location_id`, `id`, and
+its other columns, `point_id`, `offset`, and `aggregate_id_measure` among them, are not read,
+and the column it reads as `aggregate_id`, where there is one, is written over and not read
+(Signature). Of `hydro_locations` it reads `hydro_location_id`, `id`, and
 `id_measure`; an `aggregate_id` column, as `get_confluences` returns, is not read, since the
 axis says which aggregate flowpath the hydro location's flowline is on. `align_names` raises
 its own conditions (`name_alias_conflict` among them).
@@ -108,12 +119,20 @@ these problems does not bind. The stops on `x` hold whatever the rows of `indexe
   input that refers to an identifier the other does not carry). R 1.3.0 returned missing
   values for such an index and left such a hydro location out (ROADMAP §4,
   `add_hydro_location_distance` row).
-- A row of `indexes` or of `hydro_locations` whose `id_measure` is present and below 0 or
-  above 100: stop with `hydro_location_distance_measure_outside`, naming the table and those
-  rows by position counting from 1, `indexes` checked first. `id_measure` is a percent along
-  the flowline, 0 at its downstream end and 100 at its upstream end (G-9), so such a row is
-  not on its flowline; 0 and 100 themselves are on it. R 1.3.0 measured past the flowline's
-  end (ROADMAP §4).
+- A row of `indexes` or of `hydro_locations` whose `id_measure` is present and lies 0.1 or
+  more below 0 or above 100: stop with `hydro_location_distance_measure_outside`, naming the
+  table and those rows by position counting from 1, `indexes` checked first. `id_measure` is
+  a percent along the flowline, 0 at its downstream end and 100 at its upstream end (G-9), so
+  such a row is not on its flowline. A value less than 0.1 outside 0 to 100 is read as the
+  nearer end, 0 or 100, as `get_hydro_location` reads `id_measure` (`get_hydro_location.md`
+  Definition) through the `rescale_measures` tolerance (`rescale_measures.md` Definition and
+  Algorithm): the comparisons are strict and on the float64 differences, `0 - id_measure <
+  0.1` and `id_measure - 100 < 0.1` keep a row, so 100.05 and 100.1 (whose difference from 100
+  is 0.09999999999999432 in float64) read as 100 and 100.2 stops. The value read is
+  `id_measure` clamped to 0 to 100, `min(max(id_measure, 0), 100)`, and inside 0 to 100 is
+  `id_measure` itself, with no arithmetic on it. One rule for one quantity (RULES B-4): two
+  functions that read one `indexes` table agree on which positions are on their flowlines. R
+  1.3.0 measured past the flowline's end (ROADMAP §4).
 - A row of `hydro_locations` with a missing `hydro_location_id`, `id`, or `id_measure`: stop
   with `hydro_location_distance_value_missing`, naming the rows by position counting from 1
   (RULES B-1: a hydro location that cannot be placed or named is a candidate whose attribute
@@ -123,9 +142,10 @@ these problems does not bind. The stops on `x` hold whatever the rows of `indexe
 A missing `id` or `id_measure` on a row of `indexes` is a gap in a position the caller holds,
 and its row is returned with missing values (Definition); it stops nothing.
 
-R prints "some positions are on a mainstem with no hydro location; distance_km is NA there."
-with `message()` where a position with a km on the axis is on an aggregate flowpath with no
-hydro location (no key; A-12). Python prints nothing. In both languages the text of every stop
+R prints "some positions are on an aggregate flowpath with no hydro location; distance_km is
+NA there." with `message()` where a position with a km on the axis is on an aggregate flowpath
+with no hydro location (no key; A-12). R 1.3.0 said "on a mainstem" and printed it also where
+a position had no km (accident, B-3; NEWS). Python prints nothing. In both languages the text of every stop
 comes from `remedies.json` by key (A-10).
 
 ## Definition
@@ -137,10 +157,21 @@ The aggregate flowpaths, their flowlines, and the km of every flowline on them a
 aggregate flowpath axis of `x` (`get_confluences.md` Definition, "The aggregate flowpath
 axis"). A row (`id`, `id_measure`) whose `id` is a flowline on the axis lies on that
 flowline's aggregate flowpath at k = `from_km` + `length_km` · `id_measure` / 100, from 0 at
-the downstream end of the lowest flowline of the aggregate flowpath in `x`. A hydro location h
+the downstream end of the lowest flowline of the aggregate flowpath in `x`, with `id_measure`
+as read (Preconditions: a value less than 0.1 outside 0 to 100 is the nearer end). A hydro
+location h
 is such a row of `hydro_locations`, on aggregate flowpath A(h) at km k(h); a position p is such
 a row of `indexes`, on A(p) at k(p). A hydro location whose flowline has no `aggregate_id` is
 on no aggregate flowpath and measures no position.
+
+With the confluences of `get_confluences` as the hydro locations, a mainstem that no other
+mainstem joins has none: G-9 puts each confluence on the receiving aggregate flowpath and
+never on the tributary, so a headwater mainstem, the most common kind in a real network, is
+measured from nothing, and every position on it has `aggregate_id` and no
+`hydro_location_id` or `distance_km` (the second row of the table below; c1 and g1 of the
+worked example, `add_hydro_location_distance_headwater`). Such a position is recorded only by
+its `aggregate_id`, or from other hydro locations, such as gages, passed with the
+confluences.
 
 The hydro locations that measure p are those with A(h) = A(p). Of these, p takes the nearest,
 the one with the smallest |k(p) − k(h)|. Where two or more are equally near, p takes the one
@@ -160,11 +191,18 @@ position, and the smallest of them is the only one any position takes. Then:
 The nearest hydro location may be below or above p, so a position below the lowest hydro
 location of its aggregate flowpath has a negative distance from that one and a position above
 the highest a positive distance from that one. A position on its flowline's range, `id_measure`
-0 to 100, is never outside its aggregate flowpath's range on the axis; a measure outside it
-stops (Preconditions). A position at the boundary between two flowlines of one aggregate
-flowpath, `id_measure` 100 on the lower or 0 on the upper, is one km, and gives one result
-whichever flowline the row names; G-9 places it on the lower flowline, where `get_confluences`
-puts a confluence, at `id_measure` 100 of the first flowline below the junction.
+0 to 100, is never outside its aggregate flowpath's range on the axis; a measure 0.1 or more
+outside it stops (Preconditions). A position at the boundary between two flowlines of one
+aggregate flowpath, `id_measure` 100 on the lower or 0 on the upper, is one place on the
+river, and its two km agree up to float64 rounding: step 3 computes the lower row's k as
+`from_km` + (`length_km` · 100) / 100, and (`length_km` · 100) / 100 is not always
+`length_km` (0.007 gives 0.007000000000000001), while the upper row's
+k is the upper flowline's `from_km`, the running sum of the axis. Where the lengths and their sums
+are exact in binary, as on the worked example, the two rows give one result
+(`add_hydro_location_distance_boundary`); elsewhere they can differ by that rounding in
+`distance_km`, and where step 5 meets an exact tie at that place, in the hydro location
+taken. G-9 places such a position on the lower flowline, where `get_confluences` puts a
+confluence, at `id_measure` 100 of the first flowline below the junction.
 
 The function returns no status column. Each row of `indexes` has one of these outcomes:
 
@@ -180,7 +218,12 @@ The km of one position depend on where the table cuts its aggregate flowpath, an
 between a position and a hydro location both above the cut does not (`get_confluences.md`
 Definition). A distance from a confluence is therefore the record `index_hydro_location_distance`
 places on another network that carries the same aggregate flowpaths and confluences (roxygen;
-the mainstem referencing article).
+the mainstem referencing article). That record carries over exactly in which side of the
+confluence the position lies on and only approximately in km: `distance_km` is a sum of the
+`length_km` of this `x`, and another fabric gives the same stretch of river its own lengths
+(NHDPlusV2 `LENGTHKM` against NHDPlus HR or 3DHP), so the receiving network places the
+position at the same side of its own confluence and at about the same distance from it (the
+mainstem referencing article).
 
 ## Algorithm
 
@@ -191,9 +234,9 @@ the mainstem referencing article).
    (Preconditions).
 3. The km of each position and hydro location: its `id` matched to the axis by an exact match
    of identifiers compared as text (I-1); a row whose `id` is not on the axis, or whose `id` or
-   `id_measure` is missing, has no km. In float64, `from_km` is the running sum of `length_km`
-   up the chain from 0 at the bottom flowline, and k = `from_km` + (`length_km` ·
-   `id_measure`) / 100.
+   `id_measure` is missing, has no km. `id_measure` is clamped to 0 to 100 first
+   (Preconditions). In float64, `from_km` is the running sum of `length_km` up the chain from
+   0 at the bottom flowline, and k = `from_km` + (`length_km` · `id_measure`) / 100.
 4. For each aggregate flowpath, its hydro locations sorted by km and then by
    `hydro_location_id` as a string in byte order (D-1); of the hydro locations at one km only
    the first is kept.
@@ -202,15 +245,17 @@ the mainstem referencing article).
    there is one, it is the nearest; where there are two, the one with the smaller |k(p) − k|,
    and on equal values, compared exactly, the one with the smaller `hydro_location_id` in byte
    order; where there is none, the row has no hydro location. `distance_km` = k(p) − k(h).
-6. Set the three columns on `indexes` (Signature), in its row order, and return it. R: the
+6. Set the three columns on `indexes`, each in the column `align_names` reads as its term or
+   appended under its hydroloom name (Signature), in its row order, and return it. R: the
    message of Preconditions.
 
-Binding: the reading of `x` and of the two tables, with their stops; the km of step 3 and its
-order of operations, since the tie of step 5 compares the distances exactly; the candidates,
+Binding: the reading of `x` and of the two tables, with their stops and the 0.1 tolerance on
+`id_measure`; the km of step 3 and its order of operations, since the tie of step 5 compares
+the distances exactly; the candidates,
 one aggregate flowpath and every hydro location on it; the nearest rule; the tie rule, smaller
 `hydro_location_id` as a string in byte order (D-17, D-1), between hydro locations at one km
 and between one below and one above; the sign, k(p) − k(h); the outcomes of the Definition's
-table; the columns, their names, types, and the replacement of a column of the same name; and
+table; the columns, their names, types, and the column each is written into; and
 the row order (D-14). There is no sentinel (K-4): a row with no answer has missing values. The
 sort of step 4 and the search of step 5 are one way to find the nearest; any search that
 returns the same hydro location does not change the result.
@@ -218,8 +263,11 @@ returns the same hydro location does not change the result.
 ## Postconditions
 
 - The result has one row per row of `indexes`, in its order (Python: on its index), and every
-  column of `indexes` other than `aggregate_id`, `hydro_location_id`, and `distance_km` is
-  unchanged.
+  column of `indexes` other than the three the function writes (Signature: the column
+  `align_names` reads as `aggregate_id`, `hydro_location_id`, or `distance_km`, under the
+  caller's name) is unchanged; a term with no such column is appended under its hydroloom
+  name. Below, `aggregate_id`, `hydro_location_id`, and `distance_km` name the columns
+  written.
 - `aggregate_id` is the `aggregate_id` of the flowline of `x` the row's `id` names, and missing
   where `id` is missing or that flowline has none.
 - `hydro_location_id` is missing exactly where `aggregate_id` is missing, `id_measure` is
@@ -236,11 +284,13 @@ returns the same hydro location does not change the result.
 - The `hy_topo` and `hy_node` forms of one network, which give one axis
   (`get_confluences.md` Definition), give equal results.
 - The inputs are not modified (A-8).
+- Calling the function again on its result, with the same `hydro_locations` and `x`, returns
+  the result unchanged (B-1, B-4).
 - Zero rows of `indexes` give zero rows with the three columns, typed (I-11); zero rows of
   `hydro_locations` give every `hydro_location_id` and `distance_km` missing.
 - The call stops with `hydro_location_distance_id_unknown` exactly where some present `id` of
   either table is not an `id` of `x`, with `hydro_location_distance_measure_outside` exactly
-  where some present `id_measure` of either table is outside 0 to 100, and with
+  where some present `id_measure` of either table lies 0.1 or more outside 0 to 100, and with
   `hydro_location_distance_value_missing` exactly where some row of `hydro_locations` has a
   missing `hydro_location_id`, `id`, or `id_measure`.
 
@@ -266,8 +316,10 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
 - Hydro locations at one km: the smallest of them, whether they lie below the position or
   above it, and among four equally near, two below and two above, the smallest of the four
   (`add_hydro_location_distance_coincident`). R 1.3.0 took the largest of those below a
-  position (accident, D-17, B-3), as at the two confluences at the top of New Hope flowline
-  8893218 (`add_hydro_location_distance_new_hope_midpoints`).
+  position, as at the two confluences at the top of New Hope flowline 8893218, where the
+  midpoints of 8893198, 8893172, and 8893176 now take the smaller
+  (`add_hydro_location_distance_new_hope_midpoints`; a change under D-17, ROADMAP §4,
+  `add_hydro_location_distance` row).
 - Integer `hydro_location_id`: compared as text, so 10 is taken over 9 at one distance, and
   returned as text (`add_hydro_location_distance_tie_integer`).
 - A missing `id` or `id_measure` on a row of `indexes`: missing values on that row, with
@@ -283,15 +335,28 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
   `_no_topology`, `_no_aggregate_id`, `_no_length`, `_length_missing`, `_not_continuous`). An
   sf `x` without `length_km`: R measures its lines and runs; Python stops
   (`add_hydro_location_distance_geometry`, `_geometry_python`).
-- A table without the columns read, an `id` not in `x`, an `id_measure` outside 0 to 100, and
-  a hydro location with a missing value: stop (`add_hydro_location_distance_indexes_columns_missing`,
+- A table without the columns read, an `id` not in `x`, an `id_measure` 0.1 or more outside 0
+  to 100, and a hydro location with a missing `id_measure`, `id`, or `hydro_location_id`:
+  stop (`add_hydro_location_distance_indexes_columns_missing`,
   `_hydro_locations_columns_missing`, `_id_unknown`, `_hydro_location_id_unknown`,
-  `_measure_outside`, `_hydro_location_measure_outside`, `_value_missing`).
+  `_measure_outside`, `_measure_outside_near`, `_hydro_location_measure_outside`,
+  `_value_missing`, `_value_missing_id`, `_value_missing_hydro_location_id`).
+- An `id_measure` less than 0.1 outside 0 to 100, −0.05 on a1 and 100.05 and 100.1 on a3:
+  read as 0 and 100, the results of points 1 and 6 (`add_hydro_location_distance_tolerance`);
+  100.2 stops (`_measure_outside_near`).
+- A headwater mainstem, which no other mainstem joins and so has no confluence: positions on
+  c1 and g1 give (C, missing, missing) and (G, missing, missing)
+  (`add_hydro_location_distance_headwater`).
+- A position at the boundary between two flowlines named both ways: a2 at 100 and a3 at 0
+  (3 km, (A, B, 0)), a1 at 100 and a2 at 0 (1 km, (A, G, 0)); one result within each pair
+  (`add_hydro_location_distance_boundary`).
 - Real network: `new_hope`, a node table in NHDPlus names with `mainstemid`, its 172
   confluences from `get_confluences`, and thirteen points indexed on it with
   `index_points_to_lines`, in NHDPlus names (`COMID`, `mainstemid`): ten on an aggregate
-  flowpath with a hydro location, three on one with none
-  (`add_hydro_location_distance_new_hope`); the midpoint of each of its 746 flowlines
+  flowpath with a hydro location, three on one with none, the aggregate flowpath written into
+  `mainstemid` (`add_hydro_location_distance_new_hope`); that result passed again, which runs
+  and gives the same rows (`add_hydro_location_distance_new_hope_twice`, B-1, B-4); the
+  midpoint of each of its 746 flowlines, in `COMID` alone, with `aggregate_id` appended
   (`add_hydro_location_distance_new_hope_midpoints`).
 - One flowline: a position on it takes the nearest hydro location on it. A duplicated row of
   `indexes`: two equal rows. Missing weight: a missing `length_km` on a flowline with an
@@ -310,7 +375,7 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
 | an aggregate flowpath of `x` that is not one chain | `aggregate_flowpath_not_continuous` |
 | `indexes` or `hydro_locations` without the columns read | `hydro_location_distance_columns_missing` |
 | an `id` of `indexes` or `hydro_locations` not in `x` | `hydro_location_distance_id_unknown` |
-| an `id_measure` of `indexes` or `hydro_locations` outside 0 to 100 | `hydro_location_distance_measure_outside` |
+| an `id_measure` of `indexes` or `hydro_locations` 0.1 or more outside 0 to 100 | `hydro_location_distance_measure_outside` |
 | a row of `hydro_locations` with a missing `hydro_location_id`, `id`, or `id_measure` | `hydro_location_distance_value_missing` |
 
 The four `hydro_location_distance_` keys were drafted for these conditions (agent-drafted,
@@ -336,7 +401,12 @@ for the M6 read; RULES P-4); each names the table in `{argument}` where it appli
   HY_DistanceDescription: upstream and downstream as the two directions of a distance along a
   flowpath from a referent.
 - NHDPlus Version 2 User Guide (McKay and others, 2012): `LENGTHKM`, the length of a flowline
-  in km, the length the axis sums.
+  in km, the length the axis sums; `FromMeas` and `ToMeas`, the measures of a flowline's
+  downstream and upstream ends on its reach, 0 at the reach's downstream end and 100 at its
+  upstream end, the convention G-9 adopts and `id_measure` follows on one flowline.
+- Blodgett et al. 2021, Environmental Modelling & Software 135,
+  doi:10.1016/j.envsoft.2020.104927: the mainstem as the predominant flowpath of a drainage
+  basin, the axis positions are referenced along.
 - Descriptions: `algorithms/get_confluences.md` (the aggregate flowpath axis, the confluence
   rows), `algorithms/index_points_to_lines.md` (the `indexes` table, `id_measure` 0 at the
   downstream end, the G-9 boundary rule), `algorithms/get_hydro_location.md` (an `indexes`
@@ -376,3 +446,8 @@ takes. Points 4 to 6 are at or above F and B, which are at one km, and take B; R
 points 5 and 6 F. Point 9 is on u1, which has no `aggregate_id`; point 10 is on H, which has no hydro
 location, and R prints its message. The `aggregate_id` the positions carry is replaced by the
 axis's, equal here.
+
+Two more position tables on this network: c1 and g1, the flowlines of headwater
+mainstems that no other mainstem joins, give (C, missing, missing) and (G, missing, missing)
+(`add_hydro_location_distance_headwater`); a2 at 100 and a3 at 0 both give (A, B, 0), and a1
+at 100 and a2 at 0 both give (A, G, 0) (`add_hydro_location_distance_boundary`).
