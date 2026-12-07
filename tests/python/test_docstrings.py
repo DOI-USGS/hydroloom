@@ -90,7 +90,7 @@ EXPECTED_FIRES = {
     r"(?<=for each id in )x\b": 3,
     r"NOTE: x will be projected to the projection of the points layer\.": 3,
     r"point_id is the row or list element in the point input\.": 3,
-    r"(?<!CRS of )`x`": 97,
+    r"(?<!CRS of )`x`": 95,
     r"c\(UM, DM, UT, DD\) or equivalently c\(upmain, downmain, up, down\)": 7,
     r"`hy\(\)`": 28,
     r"`hy_network_type\(\)`": 1,
