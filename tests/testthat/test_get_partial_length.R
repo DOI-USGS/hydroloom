@@ -18,14 +18,14 @@ test_that("get_partial_length", {
   expect_true(pl30$up > pl60$up)
 
   expect_error(get_partial_length(hydro_location),
-    "network must be supplied if flowline is null")
+    "neither was passed")
 
   hydro_location <- list(comid = 5329339,
     reachcode = "180500050000bork",
     reach_meas = 60)
 
   expect_error(get_partial_length(hydro_location, x),
-    "hydrolocation not found in network provided")
+    "no flowline of network holds")
 
   hydro_location <- list(comid = 5329339,
     reachcode = "18050005000078",

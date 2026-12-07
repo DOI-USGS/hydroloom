@@ -149,7 +149,7 @@ navigate_connected_paths <- function(x, outlets, status = FALSE) {
 #' renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
 #' source names hydroloom knows.
 #' @param flowpath data.frame containing one flowpath that corresponds to the
-#' `hydro_location`. Not required if `x` is provided. `x` is not required if
+#' `hydro_location`. Not required if `network` is provided. `network` is not required if
 #' `flowpath` is provided.
 #' @description Finds the upstream and downstream lengths along a given
 #' flowline. Internally, the function
@@ -173,33 +173,136 @@ get_partial_length <- function(hydro_location, network = NULL, flowpath = NULL) 
 
   hydro_location <- align_names(as.data.frame(hydro_location))
 
-  check_names(hydro_location, c(aggregate_id_measure, aggregate_id),
-    "get_partial_length hydro_location")
+  # partial_length_location_columns_missing (A-10)
+  missing <- setdiff(c(aggregate_id, aggregate_id_measure), names(hydro_location))
+  if (length(missing)) {
+    stop("hydro_location must carry aggregate_id and aggregate_id_measure, the aggregate ",
+      "feature and the position along it, and it lacks ", paste(missing, collapse = ", "),
+      ". Pass locations with NHDPlus REACHCODE and REACHCODE_measure, as ",
+      "index_points_to_lines() returns on flowlines that carry aggregate measures, then ",
+      "call again.", call. = FALSE)
+  }
 
-  if (is.null(flowpath)) {
-
-    if (is.null(network)) {
-      stop("network must be supplied if flowline is null")
-    }
-
-    network <- hy(network)
-
-    check_names(network, c(aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure),
-      "get_partial_length x")
-    flowpath <- get_fl(hydro_location, network)
+  # flowpath, when given, is the table searched; network is not read
+  # (algorithms/get_partial_length.md Preconditions)
+  if (!is.null(flowpath)) {
+    flowlines <- flowpath
+    arg <- "flowpath"
+  } else if (!is.null(network)) {
+    flowlines <- network
+    arg <- "network"
   } else {
-    flowpath <- align_names(flowpath)
-    check_names(flowpath, c(aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure))
+    # partial_length_network_required (A-10)
+    stop("get_partial_length() finds the flowline that holds each location in network, or ",
+      "in flowpath when it is given, and neither was passed. Pass the flowlines as ",
+      "network, then call again.", call. = FALSE)
   }
 
-  if (nrow(flowpath) == 0) {
-    stop("hydrolocation not found in network provided")
+  flowlines <- align_names(flowlines)
+  if (inherits(flowlines, "sf")) flowlines <- st_drop_geometry(flowlines)
+
+  # partial_length_flowlines_columns_missing (A-10)
+  missing <- setdiff(c(aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure,
+    length_km), names(flowlines))
+  if (length(missing)) {
+    stop(arg, " must carry aggregate_id, aggregate_id_from_measure, ",
+      "aggregate_id_to_measure, and length_km, and it lacks ",
+      paste(missing, collapse = ", "), ". Pass flowlines with NHDPlus REACHCODE, ",
+      "FromMeas, ToMeas, and LENGTHKM, or add the measures with add_measures(), then call ",
+      "again.", call. = FALSE)
   }
 
-  meas <- rescale_measures(measure = hydro_location$aggregate_id_measure,
-    from = flowpath$aggregate_id_from_measure,
-    to = flowpath$aggregate_id_to_measure) / 100
+  n <- nrow(hydro_location)
 
-  list(dn = flowpath$length_km * meas,
-    up = flowpath$length_km * (1 - meas))
+  # aggregate_id compared as text (SPEC I-1)
+  loc <- as.character(hydro_location$aggregate_id)
+  am <- as.numeric(hydro_location$aggregate_id_measure)
+
+  fl <- as.character(flowlines$aggregate_id)
+  from <- as.numeric(flowlines$aggregate_id_from_measure)
+  to <- as.numeric(flowlines$aggregate_id_to_measure)
+  len <- as.numeric(flowlines$length_km)
+
+  present <- which(!is.na(loc) & !is.na(am))
+  named <- unique(loc[present])
+
+  # partial_length_measures_invalid (A-10): a candidate whose measures are
+  # missing or reversed could be the flowline that holds a position (B-1)
+  bad <- !is.na(fl) & fl %in% named & (is.na(from) | is.na(to) | from > to)
+  if (any(bad)) {
+    stop("The flowlines of these aggregate_id values in ", arg, " include one with a ",
+      "missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure ",
+      "greater than its to-measure: ",
+      paste(named[named %in% fl[bad]], collapse = ", "), ". The flowline that holds a ",
+      "location is chosen by these measures, so any of them could be the one. Correct ",
+      "the measures of those flowlines, then call again.", call. = FALSE)
+  }
+
+  rows <- rep(NA_integer_, n)
+  not_found <- integer()
+  ambiguous <- integer()
+
+  for (i in present) {
+    held <- partial_length_held(loc[i], am[i], fl, from, to, len)
+
+    if (length(held) == 0) {
+      not_found <- c(not_found, i)
+    } else if (is.na(held[1])) {
+      ambiguous <- c(ambiguous, i)
+    } else {
+      rows[i] <- held
+    }
+  }
+
+  # partial_length_location_not_found (A-10)
+  if (length(not_found)) {
+    stop("These rows of hydro_location have a position that no flowline of ", arg,
+      " holds: ", paste(not_found, collapse = ", "), ", by position counting from 1. A ",
+      "position is on a flowline of its aggregate_id whose aggregate_id_from_measure to ",
+      "aggregate_id_to_measure range includes its aggregate_id_measure. Pass the ",
+      "flowlines the locations were indexed on, then call again.", call. = FALSE)
+  }
+
+  # partial_length_location_ambiguous (A-10)
+  if (length(ambiguous)) {
+    stop("These rows of hydro_location have a position that more than one flowline of ",
+      arg, " holds, and the flowlines do not meet at it end to end: ",
+      paste(ambiguous, collapse = ", "), ", by position counting from 1. The flowlines ",
+      "of one aggregate_id cover separate stretches of it, so two share a position only ",
+      "at the end where one meets the next. Correct the measures or length_km of the ",
+      "overlapping flowlines, then call again.", call. = FALSE)
+  }
+
+  # the position on each flowline's own 0 to 100 scale
+  # (algorithms/rescale_measures.md); nothing is raised, since each measure
+  # lies in a range of positive extent
+  f <- rescale_measures(am, from[rows], to[rows]) / 100
+
+  list(dn = len[rows] * f,
+    up = len[rows] * (1 - f))
+}
+
+# The flowline that holds position m of aggregate feature a
+# (algorithms/get_partial_length.md Algorithm step 3): the flowlines of a with
+# from < to and from <= m <= to, rows that agree on from, to, and length_km
+# counted once. One holds it, or two meeting end to end at m, and then the
+# lower, whose to is m (SPEC G-9). Returns the row, integer() when none holds
+# it, and NA when the holders cannot be chosen between.
+partial_length_held <- function(a, m, fl, from, to, len) {
+
+  held <- which(fl == a & from < to & from <= m & m <= to)
+
+  key <- sprintf("%.17g %.17g %.17g", from[held], to[held], len[held])
+  held <- held[!duplicated(key)]
+
+  if (length(held) < 2) return(held)
+
+  if (length(held) == 2) {
+    lower <- held[to[held] == m]
+    upper <- held[from[held] == m]
+
+    if (length(lower) == 1 && length(upper) == 1 && lower != upper) return(lower)
+  }
+
+  NA_integer_
 }

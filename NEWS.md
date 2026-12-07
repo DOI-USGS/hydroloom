@@ -604,6 +604,22 @@ Changes to behavior:
   place of casting them to single-part lines, and a geographic
   coordinate reference system warns that lengths are measured in degrees; a
   later release will stop.
+- `get_partial_length()` puts a position at the shared end of two flowlines
+  of one `aggregate_id` on the lower flowline, at its upstream end, so `dn`
+  is that flowline's `length_km` and `up` 0, where it put the position on
+  the upper flowline with `dn` 0; `index_points_to_lines()` places such a
+  point on the lower flowline. It searches `flowpath` as it searches
+  `network`, so a position on another `aggregate_id` or outside the range
+  of a one-row `flowpath` stops, where it returned lengths from that
+  flowpath's measures, reading a position less than 0.1 outside as the
+  nearer end. It returns one `dn` and `up` for each row of a table of
+  locations, and empty vectors for none, where both stopped; returns missing
+  lengths for a missing measure or `length_km`, where it stopped or
+  returned empty vectors; and reads `network` without `hy()`, so a table
+  with no `id` runs without a warning. It stops, with text from the shared
+  remedies catalog, where flowlines of one `aggregate_id` overlap or one of
+  them has a missing or reversed measure, and on tables without the
+  columns it reads, `length_km` among them.
 
 hydroloom 1.3.0
 ==========

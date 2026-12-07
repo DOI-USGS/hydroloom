@@ -1085,7 +1085,7 @@
     "arguments": {
       "hydro_location": "list containing a hydrologic locations with names aggregate_id (reachcode) and aggregate_id_measure (reachcode measure).",
       "network": "data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus `COMID`, `ToCOMID`), are renamed to hydroloom names first. In R, hydroloom_names gives the source names hydroloom knows.",
-      "flowpath": "data.frame containing one flowpath that corresponds to the `hydro_location`. Not required if `x` is provided. `x` is not required if `flowpath` is provided."
+      "flowpath": "data.frame containing one flowpath that corresponds to the `hydro_location`. Not required if `network` is provided. `network` is not required if `flowpath` is provided."
     },
     "description": "Finds the upstream and downstream lengths along a given flowline. Internally, the function rescales the aggregate_id_measure to a id_measure and applies that rescaled measure to the length of the flowline.",
     "details": null,

@@ -320,20 +320,6 @@ add_len <- function(x) {
     mutate(id_measure = 100 - (100 * .data$len / max(.data$len)))
 }
 
-# utility function
-get_fl <- function(hydro_location, net) {
-  if (hydro_location$aggregate_id_measure == 100) {
-    filter(net,
-      .data$aggregate_id == hydro_location$aggregate_id &
-        .data$aggregate_id_to_measure == hydro_location$aggregate_id_measure)
-  } else {
-    filter(net,
-      .data$aggregate_id == hydro_location$aggregate_id &
-        .data$aggregate_id_from_measure <= hydro_location$aggregate_id_measure &
-        .data$aggregate_id_to_measure > hydro_location$aggregate_id_measure)
-  }
-}
-
 force_linestring <- function(x) {
   if (st_geometry_type(x, by_geometry = FALSE) != "LINESTRING") {
     warning("converting to LINESTRING, this may be slow, check results")

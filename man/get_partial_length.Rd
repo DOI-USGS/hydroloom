@@ -16,7 +16,7 @@ renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
 source names hydroloom knows.}
 
 \item{flowpath}{data.frame containing one flowpath that corresponds to the
-\code{hydro_location}. Not required if \code{x} is provided. \code{x} is not required if
+\code{hydro_location}. Not required if \code{network} is provided. \code{network} is not required if
 \code{flowpath} is provided.}
 }
 \value{
