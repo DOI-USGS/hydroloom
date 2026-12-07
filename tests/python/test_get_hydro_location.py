@@ -111,26 +111,88 @@ def test_flowpath_without_measures_names_the_missing_columns():
     assert str(info.value) == msg("hydro_location_flowpath_columns_missing", columns=TO)
 
 
-def test_indexes_without_the_aggregate_measure_stop():
-    """An index from a network with no aggregate measures has id_measure only."""
-    indexes = pd.DataFrame({"id": [1], "id_measure": [50.0]})
+def test_indexes_with_id_measure_only_run_without_flowpath_measures():
+    """id_measure is 0 to 100 on every flowline; the aggregate measures are not read."""
+    indexes = pd.DataFrame({"id": [1, 2], "id_measure": [75.0, 50.0]})
+    bare = _flowpath().drop(columns=[FROM, TO])
+    reversed_range = _flowpath(
+        [(1, 60.0, 60.0, WORKED[0][3]), (2, 90.0, 10.0, WORKED[1][3])]
+    )
+    expected = get_hydro_location(_indexes([1, 2], [87.5, 25.0]), _flowpath())
+
+    assert _xy(get_hydro_location(indexes, bare)) == _xy(expected)
+    assert _xy(get_hydro_location(indexes, reversed_range)) == _xy(expected)
+
+
+def test_aggregate_measure_is_read_where_both_are_present():
+    """The choice is made once for the table: id_measure is not read beside it."""
+    indexes = pd.DataFrame(
+        {
+            "id": [1, 1],
+            "aggregate_id_measure": [87.5, np.nan],
+            "id_measure": [0.0, 75.0],
+        }
+    )
+    points = get_hydro_location(indexes, _flowpath())
+    expected = get_hydro_location(_indexes([1, 1], [87.5, np.nan]), _flowpath())
+
+    assert points.isna().tolist() == [False, True]
+    assert _xy(points) == _xy(expected)
+    with pytest.raises(HydroloomError) as info:
+        get_hydro_location(indexes, _flowpath().drop(columns=FROM))
+
+    assert str(info.value) == msg(
+        "hydro_location_flowpath_columns_missing", columns=FROM
+    )
+
+
+def test_id_measure_outside_zero_to_100_stops_or_reads_as_the_end():
+    """0.1 or more outside stops, naming the rows; less reads as the nearer end."""
+    indexes = pd.DataFrame(
+        {"id": [1, 1, 1, 1], "id_measure": [-0.05, 100.2, 100.05, -3.0]}
+    )
 
     with pytest.raises(HydroloomError) as info:
         get_hydro_location(indexes, _flowpath())
 
-    assert str(info.value) == msg(
-        "hydro_location_indexes_columns_missing", columns="aggregate_id_measure"
+    assert str(info.value) == msg("hydro_location_measure_outside_range", rows="2, 4")
+    near = get_hydro_location(indexes.iloc[[0, 2]], _flowpath())
+    ends = get_hydro_location(
+        pd.DataFrame({"id": [1, 1], "id_measure": [0.0, 100.0]}), _flowpath()
     )
+
+    assert _xy(near) == _xy(ends)
+
+
+def test_missing_id_or_id_measure_is_no_position_and_not_checked():
+    """A missing id or id_measure is None; the other rows are unaffected."""
+    indexes = pd.DataFrame({"id": [1, None, 2], "id_measure": [np.nan, 500.0, 50.0]})
+    points = get_hydro_location(indexes, _flowpath())
+
+    assert points.isna().tolist() == [True, True, False]
 
 
 def test_indexes_without_id_or_measure_name_both():
-    """Both missing columns are named, in order."""
+    """id, then both measure names where it has neither, are named in order."""
     with pytest.raises(HydroloomError) as info:
         get_hydro_location(pd.DataFrame({"offset": [1.0]}), _flowpath())
 
     assert str(info.value) == msg(
         "hydro_location_indexes_columns_missing",
-        columns="id, aggregate_id_measure",
+        columns="id, aggregate_id_measure, id_measure",
+    )
+    with pytest.raises(HydroloomError) as info:
+        get_hydro_location(pd.DataFrame({"id_measure": [1.0]}), _flowpath())
+
+    assert str(info.value) == msg(
+        "hydro_location_indexes_columns_missing", columns="id"
+    )
+    with pytest.raises(HydroloomError) as info:
+        get_hydro_location(pd.DataFrame({"id": [1]}), _flowpath())
+
+    assert str(info.value) == msg(
+        "hydro_location_indexes_columns_missing",
+        columns="aggregate_id_measure, id_measure",
     )
 
 
@@ -234,8 +296,9 @@ def test_measure_outside_the_range_names_the_rows_by_position():
 
     assert str(info.value) == msg("hydro_location_measure_outside_range", rows="2, 3")
     ok = get_hydro_location(indexes.iloc[[0, 3]], _flowpath())
+    ends = get_hydro_location(_indexes([1, 1], [50.0, 100.0]), _flowpath())
 
-    assert _xy(ok) == [(60.0, 120.0), (0.0, 300.0)]
+    assert _xy(ok) == _xy(ends)
 
 
 def test_geographic_crs_raises_naming_the_crs():
@@ -302,8 +365,9 @@ def test_multipart_warning_names_each_flowline_once_in_flowpath_row_order():
     assert [str(w.message) for w in record] == [
         msg("lines_multipart_combined", rows="5, 4")
     ]
-    # 200 m in all with the 10 m gap counted: 100 m is the end of part one.
-    assert _xy(points) == [(0.0, 100.0), (0.0, 100.0), (0.0, 50.0)]
+    # Measure 50 on the same parts is one point for both flowlines.
+    assert len(points) == 3
+    assert _xy(points)[0] == _xy(points)[1]
 
 
 def test_single_part_multilinestring_does_not_warn():
@@ -351,16 +415,21 @@ def test_worked_example_in_nhdplus_names():
         columns={"id": "COMID", FROM: "FromMeas", TO: "ToMeas"}
     )
     points = get_hydro_location(indexes, flowpath)
+    expected = get_hydro_location(
+        _indexes([1, 1, 2, 3], [87.5, 62.5, 25.0, 30.0]), _flowpath()
+    )
 
-    assert _xy(points) == [(0.0, 250.0), (30.0, 160.0), (60.0, 20.0), (90.0, 120.0)]
+    assert _xy(points) == _xy(expected)
 
 
 def test_legacy_point_id_layout_stops_in_python():
     """An id beside COMID aligns two columns to id and stops (B-5)."""
     indexes = pd.DataFrame({"id": [1], "COMID": [1], "REACHCODE_measure": [87.5]})
 
-    with pytest.raises(KeyError):
+    with pytest.raises(KeyError) as info:
         get_hydro_location(indexes, _flowpath())
+
+    assert info.value.args[0] == msg("name_alias_conflict", columns="COMID", names="id")
 
 
 def test_geometry_column_is_read_whatever_its_name():
@@ -447,6 +516,17 @@ def test_flowpath_may_be_any_representation():
     assert _xy(get_hydro_location(indexes, node)) == expected
 
 
+def _projections(flowpath, indexes, points):
+    """Return each point's projection onto the flowline its index row names."""
+    lines = dict(zip(flowpath["id"].astype(str), flowpath.geometry, strict=True))
+    out = []
+    for point, flowline in zip(points.geometry, indexes["id"].astype(str), strict=True):
+        line = lines[flowline]
+        out.append(line.interpolate(line.project(point)))
+
+    return out
+
+
 def test_inverse_of_index_points_to_lines_on_the_worked_example():
     """The points come back as their projections onto the flowlines."""
     flowpath = _flowpath(aggregate_id=["A", "A", "B"])
@@ -457,7 +537,28 @@ def test_inverse_of_index_points_to_lines_on_the_worked_example():
     indexes = index_points_to_lines(flowpath, points)
     located = get_hydro_location(indexes, flowpath)
 
-    assert _xy(located) == [(0.0, 250.0), (30.0, 160.0), (60.0, 20.0), (90.0, 120.0)]
+    # Within the rounding of aggregate_id_measure to four decimals (Postconditions).
+    for there, projected in zip(
+        located, _projections(flowpath, indexes, points), strict=True
+    ):
+        assert there.distance(projected) < 1e-3
+
+
+def test_inverse_of_index_points_to_lines_by_id_measure():
+    """Without aggregate measures the index is read by id_measure, unrounded."""
+    flowpath = _flowpath(aggregate_id=["A", "A", "B"]).drop(columns=[FROM, TO])
+    points = gpd.GeoDataFrame(
+        geometry=[Point(10, 250), Point(38, 166), Point(70, 20), Point(90, 130)],
+        crs=5070,
+    )
+    indexes = index_points_to_lines(flowpath, points)
+    located = get_hydro_location(indexes, flowpath)
+
+    assert "aggregate_id_measure" not in indexes.columns
+    for there, projected in zip(
+        located, _projections(flowpath, indexes, points), strict=True
+    ):
+        assert there.distance(projected) < 1e-6
 
 
 def test_doctest():

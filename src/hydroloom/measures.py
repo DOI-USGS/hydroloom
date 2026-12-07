@@ -254,7 +254,8 @@ def add_measures(lines: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
 # get_hydro_location --------------------------------------------------------
 
 _FLOW_MEASURES = ("aggregate_id_from_measure", "aggregate_id_to_measure")
-_INDEX_COLUMNS = ("id", "aggregate_id_measure")
+_INDEX_COLUMNS = ("id",)
+_INDEX_MEASURES = ("aggregate_id_measure", "id_measure")
 
 
 def _numeric(column: pd.Series) -> NDArray[np.float64]:
@@ -299,16 +300,22 @@ def _get_hydro_location_impl(
 
     Checks, the match of ids, the measures, and one interpolation per row.
     """
-    absent = [c for c in _FLOW_MEASURES if c not in flow.columns]
-    if absent:
-        raise HydroloomError(
-            msg("hydro_location_flowpath_columns_missing", columns=_join(absent))
-        )
     aligned = align_names(indexes)
     absent = [c for c in _INDEX_COLUMNS if c not in aligned.columns]
+    if all(c not in aligned.columns for c in _INDEX_MEASURES):
+        absent += list(_INDEX_MEASURES)
     if absent:
         raise HydroloomError(
             msg("hydro_location_indexes_columns_missing", columns=_join(absent))
+        )
+
+    # The measure is chosen once for the table: aggregate_id_measure where it
+    # has that column, else id_measure, already on the flowline (G-9).
+    aggregate = _INDEX_MEASURES[0] in aligned.columns
+    absent = [c for c in _FLOW_MEASURES if c not in flow.columns]
+    if aggregate and absent:
+        raise HydroloomError(
+            msg("hydro_location_flowpath_columns_missing", columns=_join(absent))
         )
 
     # Step 2: the fraction is a ratio of lengths, so the CRS is only checked.
@@ -342,8 +349,14 @@ def _get_hydro_location_impl(
     # A named id on rows that differ in geometry or either measure.
     base = first_row[codes]
     wkb = shapely.to_wkb(flow.geometry.array)
-    low = _numeric(flow[_FLOW_MEASURES[0]])
-    high = _numeric(flow[_FLOW_MEASURES[1]])
+    if aggregate:
+        low = _numeric(flow[_FLOW_MEASURES[0]])
+        high = _numeric(flow[_FLOW_MEASURES[1]])
+    else:
+        # id_measure is 0 to 100 on every flowline; the aggregate measures
+        # are not read.
+        low = np.zeros(len(flow), dtype=np.float64)
+        high = np.full(len(flow), 100.0, dtype=np.float64)
     same = wkb == wkb[base]
     for values in (low, high):
         same &= (values == values[base]) | (np.isnan(values) & np.isnan(values[base]))
@@ -365,7 +378,8 @@ def _get_hydro_location_impl(
         )
 
     # Step 4: the stops of rescale_measures, with this function's text, then m.
-    measure = _numeric(aligned["aggregate_id_measure"])
+    column = _INDEX_MEASURES[0] if aggregate else _INDEX_MEASURES[1]
+    measure = _numeric(aligned[column])
     row_low = np.where(known, low[first_row[at]], np.nan)
     row_high = np.where(known, high[first_row[at]], np.nan)
     with np.errstate(invalid="ignore"):
@@ -422,7 +436,7 @@ def _get_hydro_location_impl(
     Representation.HY,
     Representation.NODE,
     Representation.FLOWNETWORK,
-    columns=["aggregate_id_from_measure", "aggregate_id_to_measure", "geom"],
+    columns=["geom"],
 )
 @doc("get_hydro_location")
 def get_hydro_location(
