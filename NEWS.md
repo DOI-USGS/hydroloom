@@ -590,7 +590,11 @@ Changes to behavior:
   `index_points_to_lines()` returns them for an `hy()` network, where it
   renamed `id` to `point_id` and stopped; an `id` column beside `COMID` with
   no `point_id`, as nhdplusTools' flowline index has, is still read as the
-  point. The point is placed by distance along the line, so a repeated vertex
+  point. An `indexes` with no `aggregate_id_measure`, as
+  `index_points_to_lines()` returns on a network without aggregate measures,
+  is read by its `id_measure` along the flowline, and `flowpath` then needs
+  no aggregate measures, where it failed with "undefined columns selected".
+  The point is placed by distance along the line, so a repeated vertex
   no longer gives an empty point, and a flowline of zero length gives its one
   place, where it stopped. A missing measure or
   `id` gives an empty point, where it stopped, and zero rows give an empty

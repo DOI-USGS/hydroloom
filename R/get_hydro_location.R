@@ -1,7 +1,10 @@
 #' Get Hydro Location
 #' @description given a flowline index, returns the hydrologic location (point)
 #' along the specific linear element referenced by the index.
-#' @param indexes data.frame as output from \link{index_points_to_lines}.
+#' @param indexes data.frame as output from \link{index_points_to_lines},
+#' with id and aggregate_id_measure, the position along the flowline's
+#' aggregate feature, or, where it has no aggregate_id_measure, id and
+#' id_measure, the position along the flowline itself.
 #' @param flowpath data.frame with three columns: id, frommeas, and tomeas
 #' as well as geometry.
 #' @returns sfc_POINT simple feature geometry list of length `nrow(indexes)`
@@ -29,6 +32,13 @@ get_hydro_location <- function(indexes, flowpath) {
   check_hydro_location_flowpath(flowpath)
 
   indexes <- hydro_location_indexes(indexes)
+
+  # aggregate_id_measure where indexes carries it, else id_measure on the
+  # flowline itself, 0 to 100 (SPEC G-9); the aggregate measures of flowpath
+  # are read only for the first
+  aggregate <- "aggregate_id_measure" %in% names(indexes)
+
+  if (aggregate) check_hydro_location_flowpath_measures(flowpath)
 
   crs <- st_crs(flowpath)
 
@@ -76,8 +86,9 @@ get_hydro_location <- function(indexes, flowpath) {
       a <- dup[i]
       b <- first[i]
       identical(sf::st_as_binary(geom[a])[[1]], sf::st_as_binary(geom[b])[[1]]) &&
-        identical(flowpath$aggregate_id_from_measure[a], flowpath$aggregate_id_from_measure[b]) &&
-        identical(flowpath$aggregate_id_to_measure[a], flowpath$aggregate_id_to_measure[b])
+        (!aggregate ||
+          (identical(flowpath$aggregate_id_from_measure[a], flowpath$aggregate_id_from_measure[b]) &&
+            identical(flowpath$aggregate_id_to_measure[a], flowpath$aggregate_id_to_measure[b])))
     }, logical(1))
 
     differ <- named_key[named_key %in% fp_key[dup[!same]]]
@@ -117,10 +128,17 @@ get_hydro_location <- function(indexes, flowpath) {
   }
 
   # the measures, checked here so the text names flowpath and indexes; the
-  # same conditions as rescale_measures, which then raises nothing
-  am <- indexes$aggregate_id_measure
-  from <- flowpath$aggregate_id_from_measure[rows]
-  to <- flowpath$aggregate_id_to_measure[rows]
+  # same conditions as rescale_measures, which then raises nothing. An
+  # id_measure is on the flowline's own scale, so its bounds are 0 and 100
+  if (aggregate) {
+    am <- indexes$aggregate_id_measure
+    from <- flowpath$aggregate_id_from_measure[rows]
+    to <- flowpath$aggregate_id_to_measure[rows]
+  } else {
+    am <- indexes$id_measure
+    from <- ifelse(is.na(rows), NA_real_, 0)
+    to <- ifelse(is.na(rows), NA_real_, 100)
+  }
 
   span <- to - from
   low <- from - am
@@ -191,8 +209,7 @@ hydro_location_point <- function(coords, m) {
 }
 
 # flowpath (algorithms/get_hydro_location.md Preconditions; remedies.json keys
-# no_id_column, hydro_location_geometry_required,
-# hydro_location_flowpath_columns_missing).
+# no_id_column, hydro_location_geometry_required).
 check_hydro_location_flowpath <- function(flowpath) {
 
   if (!id %in% names(flowpath)) {
@@ -206,6 +223,13 @@ check_hydro_location_flowpath <- function(flowpath) {
       "flowline's geometry, and flowpath has no geometry column. Read the flowlines ",
       "with their geometry, as sf::read_sf() does, then call again.", call. = FALSE)
   }
+
+  invisible(NULL)
+}
+
+# The aggregate measures of flowpath, read where indexes carries
+# aggregate_id_measure (remedies.json key hydro_location_flowpath_columns_missing).
+check_hydro_location_flowpath_measures <- function(flowpath) {
 
   missing <- setdiff(c(aggregate_id_from_measure, aggregate_id_to_measure), names(flowpath))
 
@@ -221,8 +245,9 @@ check_hydro_location_flowpath <- function(flowpath) {
 }
 
 # indexes, names aligned (remedies.json key
-# hydro_location_indexes_columns_missing). An id column beside a column that
-# aligns to id, with no point_id, is the point, as in the nhdplusTools flowline
+# hydro_location_indexes_columns_missing): id, and aggregate_id_measure or
+# id_measure. An id column beside a column that aligns to id, with no
+# point_id, is the point, as in the nhdplusTools flowline
 # index (id, COMID, REACHCODE, REACHCODE_measure, offset); R only (RULES B-5).
 hydro_location_indexes <- function(indexes) {
 
@@ -235,14 +260,15 @@ hydro_location_indexes <- function(indexes) {
 
   indexes <- align_names(indexes)
 
-  missing <- setdiff(c(id, "aggregate_id_measure"), names(indexes))
+  missing <- c(if (!id %in% names(indexes)) id,
+    if (!any(c("aggregate_id_measure", "id_measure") %in% names(indexes)))
+      c("aggregate_id_measure", "id_measure"))
 
   if (length(missing)) {
-    stop("indexes must carry id and aggregate_id_measure, the flowline and the ",
-      "position along its aggregate feature, and it lacks ",
-      paste(missing, collapse = ", "), ". Pass the output of ",
-      "index_points_to_lines() on flowlines that carry aggregate_id and both ",
-      "aggregate measures, then call again.", call. = FALSE)
+    stop("indexes must carry id, the flowline, and a position on it, either ",
+      "aggregate_id_measure along its aggregate feature or id_measure along the ",
+      "flowline itself, and it lacks ", paste(missing, collapse = ", "), ". Pass ",
+      "the output of index_points_to_lines(), then call again.", call. = FALSE)
   }
 
   as.data.frame(indexes)

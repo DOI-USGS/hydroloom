@@ -1061,7 +1061,7 @@
   },
   "get_hydro_location": {
     "arguments": {
-      "indexes": "data.frame as output from index_points_to_lines.",
+      "indexes": "data.frame as output from index_points_to_lines, with id and aggregate_id_measure, the position along the flowline's aggregate feature, or, where it has no aggregate_id_measure, id and id_measure, the position along the flowline itself.",
       "flowpath": "data.frame with three columns: id, frommeas, and tomeas as well as geometry."
     },
     "description": "given a flowline index, returns the hydrologic location (point) along the specific linear element referenced by the index.",

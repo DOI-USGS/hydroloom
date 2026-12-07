@@ -2453,7 +2453,7 @@
       "placeholders": {
         "columns": "the hydroloom names among aggregate_id_from_measure and aggregate_id_to_measure that flowpath lacks after its names are aligned, in that order, comma separated"
       },
-      "condition": "flowpath lacks aggregate_id_from_measure or aggregate_id_to_measure under a hydroloom name or an alias (NHDPlus FromMeas, ToMeas). The position in indexes is a measure along the aggregate feature, and the two measures of its flowline rescale it to the flowline (SPEC G-9).",
+      "condition": "indexes carries aggregate_id_measure and flowpath lacks aggregate_id_from_measure or aggregate_id_to_measure under a hydroloom name or an alias (NHDPlus FromMeas, ToMeas). The position in indexes is then a measure along the aggregate feature, and the two measures of its flowline rescale it to the flowline (SPEC G-9).",
       "rows": "all",
       "fix": "Pass flowlines that carry both measures, or add them with add_measures(), then call again.",
       "raised_by": ["get_hydro_location"],
@@ -2465,17 +2465,17 @@
     },
     "hydro_location_indexes_columns_missing": {
       "kind": "error",
-      "message": "indexes must carry id and aggregate_id_measure, the flowline and the position along its aggregate feature, and it lacks {columns}. Pass the output of index_points_to_lines() on flowlines that carry aggregate_id and both aggregate measures, then call again.",
+      "message": "indexes must carry id, the flowline, and a position on it, either aggregate_id_measure along its aggregate feature or id_measure along the flowline itself, and it lacks {columns}. Pass the output of index_points_to_lines(), then call again.",
       "placeholders": {
-        "columns": "the hydroloom names among id and aggregate_id_measure that indexes lacks after its names are aligned, in that order, comma separated"
+        "columns": "id where indexes lacks it, then aggregate_id_measure and id_measure where it lacks both, hydroloom names after its names are aligned, comma separated"
       },
-      "condition": "indexes lacks id or aggregate_id_measure under a hydroloom name or an alias (NHDPlus COMID, REACHCODE_measure). index_points_to_lines() returns aggregate_id_measure only for a network that carries aggregate_id and both aggregate measures.",
+      "condition": "indexes lacks id, or lacks both aggregate_id_measure and id_measure, under a hydroloom name or an alias (NHDPlus COMID, REACHCODE_measure). index_points_to_lines() returns id_measure on every call and aggregate_id_measure only for a network that carries aggregate_id and both aggregate measures; get_hydro_location reads aggregate_id_measure where indexes carries it and id_measure, 0 to 100 on the flowline (SPEC G-9), otherwise.",
       "rows": "all",
-      "fix": "Pass the output of index_points_to_lines() on flowlines with aggregate_id and both aggregate measures, then call again.",
+      "fix": "Pass the output of index_points_to_lines(), then call again.",
       "raised_by": ["get_hydro_location"],
       "languages": ["r", "python"],
       "r_text": [
-        "indexes must carry id and aggregate_id_measure, the flowline and the position along its aggregate feature, and it lacks <columns>. Pass the output of index_points_to_lines() on flowlines that carry aggregate_id and both aggregate measures, then call again."
+        "indexes must carry id, the flowline, and a position on it, either aggregate_id_measure along its aggregate feature or id_measure along the flowline itself, and it lacks <columns>. Pass the output of index_points_to_lines(), then call again."
       ],
       "python_class": "HydroloomError"
     },
