@@ -2617,7 +2617,7 @@
     },
     "partial_length_location_columns_missing": {
       "kind": "error",
-      "message": "hydro_location must carry aggregate_id and aggregate_id_measure, the aggregate feature and the position along it, and it lacks {columns}. Pass locations with NHDPlus REACHCODE and REACHCODE_measure, as index_points_to_lines() returns on flowlines that carry aggregate measures, then call again.",
+      "message": "hydro_location must carry aggregate_id and aggregate_id_measure (NHDPlus REACHCODE and REACHCODE_measure), the aggregate feature and the position along it, and it lacks {columns}. Pass locations that carry both, as index_points_to_lines() returns on flowlines that carry aggregate measures, then call again.",
       "placeholders": {
         "columns": "the hydroloom names among aggregate_id and aggregate_id_measure that hydro_location lacks after its names are aligned, in that order, comma separated"
       },
@@ -2627,58 +2627,58 @@
       "raised_by": ["get_partial_length"],
       "languages": ["r", "python"],
       "r_text": [
-        "hydro_location must carry aggregate_id and aggregate_id_measure, the aggregate feature and the position along it, and it lacks <columns>. Pass locations with NHDPlus REACHCODE and REACHCODE_measure, as index_points_to_lines() returns on flowlines that carry aggregate measures, then call again."
+        "hydro_location must carry aggregate_id and aggregate_id_measure (NHDPlus REACHCODE and REACHCODE_measure), the aggregate feature and the position along it, and it lacks <columns>. Pass locations that carry both, as index_points_to_lines() returns on flowlines that carry aggregate measures, then call again."
       ],
       "python_class": "HydroloomError"
     },
     "partial_length_flowlines_columns_missing": {
       "kind": "error",
-      "message": "{argument} must carry aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, and length_km, and it lacks {columns}. Pass flowlines with NHDPlus REACHCODE, FromMeas, ToMeas, and LENGTHKM, or add the measures with add_measures(), then call again.",
+      "message": "{argument} must carry aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, and length_km, and id when hydro_location carries id, and it lacks {columns}. Pass flowlines that carry these columns, as NHDPlus REACHCODE, FromMeas, ToMeas, LENGTHKM, and COMID, then call again.",
       "placeholders": {
         "argument": "network, or flowpath when it is given: the table searched",
         "columns": "the hydroloom names among aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, and length_km that the table lacks after its names are aligned, in that order, comma separated"
       },
-      "condition": "The flowlines lack aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, or length_km under a hydroloom name or an alias (NHDPlus REACHCODE, FromMeas, ToMeas, LENGTHKM). The flowline that holds a location is found from the first three, and the lengths are split from length_km.",
+      "condition": "The flowlines lack aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, or length_km under a hydroloom name or an alias (NHDPlus REACHCODE, FromMeas, ToMeas, LENGTHKM), or lack id (NHDPlus COMID) where hydro_location carries id. The flowline that holds a location is the one its id names, or is found from the first three, and the lengths are split from length_km.",
       "rows": "all",
-      "fix": "Pass flowlines that carry the four columns, or add the measures with add_measures(), then call again.",
+      "fix": "Pass flowlines that carry these columns, then call again.",
       "raised_by": ["get_partial_length"],
       "languages": ["r", "python"],
       "r_text": [
-        "<argument> must carry aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, and length_km, and it lacks <columns>. Pass flowlines with NHDPlus REACHCODE, FromMeas, ToMeas, and LENGTHKM, or add the measures with add_measures(), then call again."
+        "<argument> must carry aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, and length_km, and id when hydro_location carries id, and it lacks <columns>. Pass flowlines that carry these columns, as NHDPlus REACHCODE, FromMeas, ToMeas, LENGTHKM, and COMID, then call again."
       ],
       "python_class": "HydroloomError"
     },
     "partial_length_measures_invalid": {
       "kind": "error",
-      "message": "The flowlines of these aggregate_id values in {argument} include one with a missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure greater than its to-measure: {rows}. The flowline that holds a location is chosen by these measures, so any of them could be the one. Correct the measures of those flowlines, then call again.",
+      "message": "The flowlines of these aggregate_id values in {argument} include one with a missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure greater than its to-measure, or one a location's id names whose from-measure equals its to-measure: {rows}. The flowline that holds a location is chosen by these measures and its length split by them. Correct the measures of those flowlines, then call again.",
       "placeholders": {
         "argument": "network, or flowpath when it is given: the table searched",
         "rows": "the aggregate_id values of locations with a present aggregate_id and aggregate_id_measure whose flowlines include one with a missing or reversed measure, each once, in location row order"
       },
-      "condition": "A flowline of a location's aggregate_id has a missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure greater than its to-measure (SPEC G-9). The flowline that holds the location is picked by these measures, so leaving it out could change which flowline is picked (RULES B-1).",
+      "condition": "A flowline of a location's aggregate_id has a missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure greater than its to-measure, or the flowline a location's id names has a from-measure equal to its to-measure (SPEC G-9). The flowline that holds the location is picked by these measures, so leaving it out could change which flowline is picked (RULES B-1), and a flowline of no extent has no range to split.",
       "rows": "the aggregate_id values",
       "fix": "Correct the measures of the flowlines of those aggregate_id values, then call again.",
       "raised_by": ["get_partial_length"],
       "languages": ["r", "python"],
       "r_text": [
-        "The flowlines of these aggregate_id values in <argument> include one with a missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure greater than its to-measure: <rows>. The flowline that holds a location is chosen by these measures, so any of them could be the one. Correct the measures of those flowlines, then call again."
+        "The flowlines of these aggregate_id values in <argument> include one with a missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure greater than its to-measure, or one a location's id names whose from-measure equals its to-measure: <rows>. The flowline that holds a location is chosen by these measures and its length split by them. Correct the measures of those flowlines, then call again."
       ],
       "python_class": "HydroloomError"
     },
     "partial_length_location_not_found": {
       "kind": "error",
-      "message": "These rows of hydro_location have a position that no flowline of {argument} holds: {rows}, by position counting from 1. A position is on a flowline of its aggregate_id whose aggregate_id_from_measure to aggregate_id_to_measure range includes its aggregate_id_measure. Pass the flowlines the locations were indexed on, then call again.",
+      "message": "These rows of hydro_location have a position that no flowline of {argument} holds: {rows}, by position counting from 1. A location with an id is on that flowline when the flowline has the location's aggregate_id and its aggregate_id_from_measure to aggregate_id_to_measure range includes the aggregate_id_measure, within 0.1; a location without one is on a flowline of its aggregate_id whose range includes it. Pass the flowlines the locations were indexed on, then call again.",
       "placeholders": {
         "argument": "network, or flowpath when it is given: the table searched",
         "rows": "the 1-based positions of the rows of hydro_location with a present aggregate_id and aggregate_id_measure that no flowline holds"
       },
-      "condition": "No flowline of the location's aggregate_id, with a from-measure less than its to-measure, has a range that includes the location's aggregate_id_measure, so the location is on none of them (RULES B-1). The aggregate_id is compared as text (SPEC I-1).",
+      "condition": "A location with an id: the flowline its id names has another aggregate_id, or the location's aggregate_id_measure lies 0.1 or more outside its range. A location without one: no flowline of its aggregate_id, with a from-measure less than its to-measure, has a range that includes its aggregate_id_measure. Either way the location is on none of them (RULES B-1). aggregate_id and id are compared as text (SPEC I-1).",
       "rows": "the rows of hydro_location, by position",
       "fix": "Pass the flowlines the locations were indexed on, then call again.",
       "raised_by": ["get_partial_length"],
       "languages": ["r", "python"],
       "r_text": [
-        "These rows of hydro_location have a position that no flowline of <argument> holds: <rows>, by position counting from 1. A position is on a flowline of its aggregate_id whose aggregate_id_from_measure to aggregate_id_to_measure range includes its aggregate_id_measure. Pass the flowlines the locations were indexed on, then call again."
+        "These rows of hydro_location have a position that no flowline of <argument> holds: <rows>, by position counting from 1. A location with an id is on that flowline when the flowline has the location's aggregate_id and its aggregate_id_from_measure to aggregate_id_to_measure range includes the aggregate_id_measure, within 0.1; a location without one is on a flowline of its aggregate_id whose range includes it. Pass the flowlines the locations were indexed on, then call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -2696,6 +2696,40 @@
       "languages": ["r", "python"],
       "r_text": [
         "These rows of hydro_location have a position that more than one flowline of <argument> holds, and the flowlines do not meet at it end to end: <rows>, by position counting from 1. The flowlines of one aggregate_id cover separate stretches of it, so two share a position only at the end where one meets the next. Correct the measures or length_km of the overlapping flowlines, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "partial_length_id_unknown": {
+      "kind": "error",
+      "message": "These ids of hydro_location are not flowline ids in {argument}: {rows}. A location's id names the flowline it was indexed on. Pass the flowlines the locations were indexed on, then call again.",
+      "placeholders": {
+        "argument": "network, or flowpath when it is given: the table searched",
+        "rows": "the id values of locations with a present aggregate_id, aggregate_id_measure, and id that no flowline carries, each once, in location row order"
+      },
+      "condition": "A location's id is not an id of the flowlines, compared as text (SPEC I-1). The id names the flowline the location was indexed on, so the flowlines are not the network it was indexed on, and no flowline can be trusted to hold it (RULES B-1).",
+      "rows": "the id values",
+      "fix": "Pass the flowlines the locations were indexed on, then call again.",
+      "raised_by": ["get_partial_length"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids of hydro_location are not flowline ids in <argument>: <rows>. A location's id names the flowline it was indexed on. Pass the flowlines the locations were indexed on, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "partial_length_id_repeated": {
+      "kind": "error",
+      "message": "These ids of hydro_location are on more than one row of {argument}, and the rows differ in aggregate_id, a measure, or length_km: {rows}. A location is measured on the one flowline its id names. Pass flowlines with one row per id, or rows of one id that agree, then call again.",
+      "placeholders": {
+        "argument": "network, or flowpath when it is given: the table searched",
+        "rows": "the id values named by locations that are on flowline rows differing in aggregate_id, aggregate_id_from_measure, aggregate_id_to_measure, or length_km, each once, in location row order"
+      },
+      "condition": "The id a location names is on more than one row of the flowlines, and those rows differ in aggregate_id, a measure, or length_km, so the flowline the location is measured on is not one flowline (RULES B-1). Rows that agree, as a flownetwork carries one flowline on several rows, are one flowline.",
+      "rows": "the id values",
+      "fix": "Pass flowlines with one row per id, or rows of one id that agree, then call again.",
+      "raised_by": ["get_partial_length"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids of hydro_location are on more than one row of <argument>, and the rows differ in aggregate_id, a measure, or length_km: <rows>. A location is measured on the one flowline its id names. Pass flowlines with one row per id, or rows of one id that agree, then call again."
       ],
       "python_class": "HydroloomError"
     }

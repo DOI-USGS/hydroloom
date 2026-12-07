@@ -604,7 +604,16 @@ Changes to behavior:
   place of casting them to single-part lines, and a geographic
   coordinate reference system warns that lengths are measured in degrees; a
   later release will stop.
-- `get_partial_length()` puts a position at the shared end of two flowlines
+- `get_partial_length()` measures a location that carries an `id`, as
+  `index_points_to_lines()` returns, on the flowline that `id` names, where
+  it found the flowline from the position, so a measure rounded to four
+  decimals just past the shared end of two flowlines is no longer measured
+  on the neighbouring one; a position less than 0.1 outside that flowline's
+  range reads as its nearer end. It stops where that `id` is not among the
+  flowlines, is on rows that differ, or names a flowline of another
+  `aggregate_id` or one that does not hold the position, and where the
+  locations carry `id` and the flowlines do not. For a location with no
+  `id`, it puts a position at the shared end of two flowlines
   of one `aggregate_id` on the lower flowline, at its upstream end, so `dn`
   is that flowline's `length_km` and `up` 0, where it put the position on
   the upper flowline with `dn` 0; `index_points_to_lines()` places such a
@@ -616,10 +625,12 @@ Changes to behavior:
   locations, and empty vectors for none, where both stopped; returns missing
   lengths for a missing measure or `length_km`, where it stopped or
   returned empty vectors; and reads `network` without `hy()`, so a table
-  with no `id` runs without a warning. It stops, with text from the shared
-  remedies catalog, where flowlines of one `aggregate_id` overlap or one of
-  them has a missing or reversed measure, and on tables without the
-  columns it reads, `length_km` among them.
+  with no `id` runs without a warning when the locations carry none. It
+  stops, with text from the shared remedies catalog, where a location's
+  flowlines overlap at its position or
+  one of the flowlines of its `aggregate_id` has a missing or reversed
+  measure, and on tables without the columns it reads, `length_km` among
+  them.
 
 hydroloom 1.3.0
 ==========
