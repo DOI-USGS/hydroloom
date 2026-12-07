@@ -21,3 +21,14 @@ the Python port read the description, not this file.
     stops name rows of `indexes`; keyed stops for an unknown `id`, missing columns, no
     geometry, and non-line geometry; zero rows give an empty `sfc_POINT`, where 1.3.0
     returned `NULL`.
+- 2026-12-08, suite 0.1.0, M6f run 1 unit 7 fix round (hydro H-01 to H-08, diff D-01 to
+  D-04): a named `id` whose rows of `flowpath` differ in geometry or measures stops with
+  `hydro_location_id_repeated` (B-1; rows that agree run, the first read); the measure stops
+  are the function's own keys, `hydro_location_measure_range_invalid` and
+  `hydro_location_measure_outside_range`, checked before `rescale_measures`; the fix of
+  `lines_multipart_combined` merges the parts rather than casting them; the reason for the
+  unknown-`id` stop, the inverse of `index_points_to_lines` bounded to flowlines whose
+  from-measure is less than their to-measure, the geographic mechanism (cosine of latitude),
+  what `flowpath` holds (OGC 25-045 §9.1), and an NHD reach named by its reachcode; the
+  geographic warning and the zero-row return under a ROADMAP §4 row of their own; cases
+  `get_hydro_location_id_repeated`, `_id_repeated_equal`, `_no_id_column`, `_new_hope`.

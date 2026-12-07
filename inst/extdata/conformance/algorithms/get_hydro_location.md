@@ -20,6 +20,11 @@ has no argument Python drops (RULES B-5).
 | `indexes` | table of positions on flowlines, one row each, carrying `id` and `aggregate_id_measure`, as `index_points_to_lines` returns on a network with aggregate measures (R `data.frame`; Python `pd.DataFrame` or GeoDataFrame) | required |
 | `flowpath` | table of flowlines with `id`, `aggregate_id_from_measure`, `aggregate_id_to_measure`, and a line geometry (sf; Python GeoDataFrame) | required |
 
+`flowpath` keeps R's name (A-9) and takes any table of flowlines that carries the two aggregate
+measures: the flowlines of OGC 25-045, the most resolved class, which may have no catchment, or
+aggregated flowpaths where they carry measures along their aggregate feature. It is not limited
+to the flowpaths of 25-045, one to one with a catchment.
+
 Return: one point per row of `indexes`, in row order, in the coordinate reference system of
 `flowpath`, x and y only.
 
@@ -78,18 +83,30 @@ these problems does not bind:
   how to read it.
 - A row of `indexes` whose `id` is not missing and is not an `id` of `flowpath`, compared as
   text (I-1): stop with `hydro_location_id_unknown`, naming those values, each once, in
-  index row order. No flowline holds that position, and a point dropped from the result
-  would shift every later row (RULES B-1).
+  index row order. A missing value is a gap in an index the caller holds, and its row is
+  returned empty (Postconditions); an `id` that no flowline of `flowpath` carries says
+  `flowpath` is not the network the index was made on, a subset that lacks the flowline or
+  another version of it, so the measures of the other rows may not belong to the flowlines
+  of the same `id` either, and no row's point can be trusted (RULES B-1).
+- An `id` of `flowpath` named by a row of `indexes` on more than one row of `flowpath`, where
+  those rows differ in their geometry (vertex for vertex, as stored) or in either aggregate
+  measure: stop with `hydro_location_id_repeated`, naming those `id` values, each once, in
+  index row order (RULES B-1). A flowline cast or exploded into its parts is this case: every
+  part carries the flowline's `id` and its whole from-measure to to-measure range, so reading
+  one part would place the position on the wrong stretch. Rows of one `id` that agree, as a
+  flownetwork carries one flowline on several rows, run, and their first row is read.
 - A flowline named by a row of `indexes` whose geometry is empty, missing, or not `LINESTRING`
   or `MULTILINESTRING`: stop with `hydro_location_geometry_invalid`, naming the flowlines by
   `id`, each once, in index row order (G-10, G-13). A flowline no row names is not read.
-- The measures, through `rescale_measures` over all rows at once (`algorithms/rescale_measures.md`
-  Preconditions), each with the rows of `indexes` by position counting from 1: a named
-  flowline whose `aggregate_id_from_measure` is not less than its `aggregate_id_to_measure`
-  stops with `measure_range_invalid`; an `aggregate_id_measure` 0.1 or more outside its
-  flowline's range stops with `measure_outside_range`, in that order of precedence. A
-  flowline of zero length on its aggregate feature, as `add_measures` gives one, has equal
-  measures and stops here.
+- The measures, each check with the rows of `indexes` by position counting from 1, made by the
+  function before it calls `rescale_measures` so the text names `flowpath` and `indexes`
+  (`algorithms/rescale_measures.md` Preconditions gives the same two conditions): a row whose
+  `aggregate_id_measure` is present, on a flowline whose `aggregate_id_from_measure` is not
+  less than its `aggregate_id_to_measure`, stops with `hydro_location_measure_range_invalid`;
+  then a row whose `aggregate_id_measure` lies 0.1 or more outside its flowline's range stops
+  with `hydro_location_measure_outside_range`. A row with any of the three values missing is
+  checked by neither. A flowline of zero length on its aggregate feature, as `add_measures`
+  gives one, has equal measures and stops here.
 - The coordinate reference system of `flowpath` (G-4: the fraction is a ratio of lengths, so
   any planar CRS gives the same point and no unit factor is needed; G-5: the function never
   reprojects):
@@ -97,13 +114,17 @@ these problems does not bind:
   - geographic: Python raises `hydro_location_crs_geographic` (`CRSError`), naming the CRS.
     R warns `hydro_location_crs_geographic_degrees` and, for this minor release, measures
     the line in degrees, as 1.3.0 did; a later release raises (ROADMAP §4, G-4 row; RULES
-    B-5). A degree of longitude is a different distance at each latitude, so a share of a
-    line's length in degrees is not its share in meters.
+    B-5). At one place a degree of longitude is shorter on the ground than a degree of
+    latitude, by the cosine of the latitude, so an east-west segment carries more of a
+    line's length in degrees than in meters, and a share of the length in degrees is not
+    its share in meters.
   - none, or one with no axis unit of length: Python raises `hydro_location_crs_missing`
     (`CRSError`). R reads the coordinates as planar, as 1.3.0 did, with no warning, as
     `add_measures` does (`get_hydro_location_no_crs`).
 - A named flowline of more than one part: warn `lines_multipart_combined`, naming the
-  flowlines by `id`, each once, in `flowpath` row order, and return (G-10).
+  flowlines by `id`, each once, in `flowpath` row order, and return (G-10). The warning's fix
+  merges the parts into one line; casting them to single-part rows would stop with
+  `hydro_location_id_repeated`.
 
 In both languages the text of every stop and warning comes from `remedies.json` by key
 (A-10).
@@ -114,7 +135,7 @@ Roxygen: given a flowline index, returns the hydrologic location (point) along t
 linear element referenced by the index.
 
 Each row of `indexes` names a flowline by `id` and a position on its aggregate feature (an
-NHDPlus reachcode, a mainstem) by `aggregate_id_measure`, from 0 at the feature's downstream
+NHD reach, identified by its reachcode, or a mainstem) by `aggregate_id_measure`, from 0 at the feature's downstream
 end to 100 at its upstream end (G-9). The flowline covers the stretch of the feature from its
 `aggregate_id_from_measure` at its downstream end to its `aggregate_id_to_measure` at its
 upstream end, so the position on the flowline's own scale, m, is
@@ -130,7 +151,8 @@ the fraction along the line of G-9, 0 to 1 from the first vertex, converted from
 at the boundary. Length is planar, x and y only, in the CRS; a Z or M value is not read and
 the point has none.
 
-This is the inverse of `index_points_to_lines`: an index it returns gives back the point's
+This is the inverse of `index_points_to_lines` on flowlines whose `aggregate_id_from_measure`
+is less than their `aggregate_id_to_measure`: an index it returns gives back the point's
 projection onto the flowline, within the rounding of `aggregate_id_measure` to four decimals
 (at most 0.00005 percent of the aggregate feature's length along it, 5 mm on a 10 km reach).
 A position at the boundary between two flowlines, as G-9 places one on the lower flowline at
@@ -146,10 +168,12 @@ first vertex, the upper flowline's last.
    `flowpath` (I-11).
 3. Match each row's `id` to the first row of `flowpath` with that `id`, compared as text (I-1);
    a flownetwork carries one flowline on several rows, and its first row is read. Stop on an
-   unknown `id`, then on invalid geometry of a matched flowline; warn on a multipart one.
-4. m = `rescale_measures(aggregate_id_measure, aggregate_id_from_measure, aggregate_id_to_measure)`
-   over every row at once, the bounds those of each row's flowline. A missing `id`, measure,
-   or bound gives a missing m (`rescale_measures` Postconditions).
+   unknown `id`, then on a named `id` whose rows differ, then on invalid geometry of a matched
+   flowline; warn on a multipart one.
+4. Check the measures of the rows (Preconditions), then m = `rescale_measures(aggregate_id_measure, aggregate_id_from_measure, aggregate_id_to_measure)`
+   over every row at once, the bounds those of each row's flowline; it raises nothing after
+   the checks. A missing `id`, measure, or bound gives a missing m (`rescale_measures`
+   Postconditions).
 5. For each row with m present, its flowline's vertices v(0) to v(k) in digitized order, x and
    y; a `MULTILINESTRING` is read as one line through its parts in stored order, the last
    vertex of one part joined to the first of the next by a segment, as `index_points_to_lines`
@@ -169,7 +193,7 @@ Binding: the reading of `indexes` and its R-only `point_id` rule; the rescaling 
 `rescale_measures` with its clamp and stops; G-9's orientation, m = 100 at the first vertex and
 0 at the last, with both ends exact; the distance d along the line with the multipart parts
 joined by a segment; the zero-length rule of step 6 and its skipping of zero-length segments;
-the first row of a repeated `id`; the missing result of step 7; the row order, length, and
+the stop on a named `id` whose rows differ and the first row of one whose rows agree; the missing result of step 7; the row order, length, and
 CRS of the result. The floating-point form of step 6 does not bind: cases compare at `atol`
 1e-6. No tie rule applies: each row is computed from its own flowline. There is no sentinel;
 a row with no position is the language's empty or missing point.
@@ -186,11 +210,12 @@ a row with no position is the language's empty or missing point.
 - Its distance along the line from the first vertex is L · (100 − m) / 100, with m from
   `rescale_measures` as Algorithm step 4 gives, within floating-point rounding; where m is 100
   the point is the first vertex and where m is 0 the last, exactly.
-- For an index row returned by `index_points_to_lines` on a projected network, the point is
+- For an index row returned by `index_points_to_lines` on a projected network, on a flowline
+  whose `aggregate_id_from_measure` is less than its `aggregate_id_to_measure`, the point is
   the projection of the indexed point onto its flowline, within 0.00005 percent of the
   aggregate feature's length along the flowline (Definition).
 - Permuting the rows of `indexes` permutes the result the same way, and permuting the rows of
-  a `flowpath` whose `id` values are unique leaves it unchanged (D-7).
+  `flowpath` leaves it unchanged (D-7): rows that share an `id` agree or the call stops.
 - The inputs are not modified (A-8).
 - Zero rows of `indexes` give a result of length 0 with the CRS of `flowpath` (I-11).
 
@@ -223,7 +248,9 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
   two parts counted, with the warning `lines_multipart_combined`
   (`get_hydro_location_multipart`, `_multipart_warning`; G-10). The point is wrong where the
   parts do not follow one another downstream, as the measures `index_points_to_lines` returns
-  on it are. R 1.3.0 gave the same point with no warning.
+  on it are. R 1.3.0 gave the same point with no warning. The warning's fix is to merge the
+  parts into one line in flow order, as `sf::st_line_merge()` and `shapely.line_merge` do
+  where the parts touch; parts with a gap between them are joined by hand.
 - A flowline digitized against flow: its first vertex is downstream, so the point is mirrored
   along it, at (100 − m) of the way up. The function cannot detect it, as
   `index_points_to_lines` cannot.
@@ -232,27 +259,43 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
   value where TRUE/FALSE needed" (accident, B-3).
 - An `id` not in `flowpath`: stop, `hydro_location_id_unknown` (`get_hydro_location_id_unknown`).
   R 1.3.0 stopped with "missing value where TRUE/FALSE needed".
-- A repeated `id` in `flowpath`, as a flownetwork carries: its first row is read. The rows of
-  one flowline carry the same geometry; where they do not, the result follows the first.
+- A repeated `id` in `flowpath` whose rows agree, as a flownetwork carries: its first row is
+  read (`get_hydro_location_id_repeated_equal`). Rows of one named `id` that differ in
+  geometry or measures, as casting a multipart flowline to `LINESTRING` gives: stop,
+  `hydro_location_id_repeated` (`get_hydro_location_id_repeated`). R 1.3.0 read the first row
+  with no warning, a plausible wrong point (accident, B-1, B-3). A repeated `id` no row of
+  `indexes` names is not read.
 - An index without `aggregate_id_measure`, as `index_points_to_lines` returns on a network
   with no aggregate measures: stop, `hydro_location_indexes_columns_missing`
   (`get_hydro_location_indexes_columns_missing`; R 1.3.0 "undefined columns selected"). Its
   `id_measure` is the measure on the flowline itself, so a flowpath whose aggregate measures
   are 0 and 100 on every flowline reads it: pass `id_measure` as `aggregate_id_measure`.
 - A measure 0.1 or more outside the flowline's range, or a flowline whose range is empty or
-  reversed: stop, `measure_outside_range` or `measure_range_invalid`, naming the rows of
-  `indexes` (`get_hydro_location_outside_range`, `_range_invalid`). R 1.3.0 typed "measure
-  must be between from and to" and returned `NaN` coordinates for an empty range.
-- No measures, no geometry, or a named flowline that is not a line: stop
-  (`get_hydro_location_flowpath_columns_missing`, `_no_geometry`, `_geometry_invalid`). R 1.3.0
-  stopped with typed text, "no applicable method for 'st_coordinates'", and an internal error.
+  reversed: stop, `hydro_location_measure_outside_range` or
+  `hydro_location_measure_range_invalid`, naming the rows of `indexes`
+  (`get_hydro_location_outside_range`, `_range_invalid`). R 1.3.0 typed "measure must be
+  between from and to" and returned `NaN` coordinates for an empty range.
+- An index on a flowline of zero length whose aggregate measures are equal, as
+  `add_measures` gives an aggregate feature of zero length and `index_points_to_lines`
+  returns `id_measure` 0 on it: stop, `hydro_location_measure_range_invalid`. The inverse of
+  the Definition holds only where the from-measure is less than the to-measure. Whether
+  NHDPlusV2's zero-length flowlines carry equal `FromMeas` and `ToMeas` is not confirmed.
+- No `id` column, no measures, no geometry, or a named flowline that is not a line: stop
+  (`get_hydro_location_no_id_column`, `_flowpath_columns_missing`, `_no_geometry`,
+  `_geometry_invalid`). R 1.3.0 stopped with typed text, "no applicable method for
+  'st_coordinates'", and an internal error.
 - The legacy nhdplusTools layout, `id` as the point and `COMID` as the flowline: R reads it
   (`get_hydro_location_legacy_point_id`, R only); Python stops (Preconditions; B-5).
 - A geographic CRS: R warns and measures in degrees (`get_hydro_location_geographic`,
   `hydro_location_crs_geographic_degrees`); Python raises (`_geographic_python`,
   `hydro_location_crs_geographic`). No CRS: R reads the coordinates as planar
   (`get_hydro_location_no_crs`); Python raises (`_no_crs_python`, `hydro_location_crs_missing`).
-- Zero rows: an empty result (`get_hydro_location_zero_rows`, I-11). R 1.3.0 returned `NULL`.
+- Zero rows: an empty result (`get_hydro_location_zero_rows`, I-11). R 1.3.0 returned `NULL`;
+  a caller could test that with `is.null`, so the change is a named step (ROADMAP §4,
+  `get_hydro_location` row; RULES B-3).
+- A real network: thirteen points beside New Hope flowlines in EPSG:5070, indexed with
+  `index_points_to_lines` on REACHCODE and its NHDPlus `FromMeas` and `ToMeas`, give back
+  their projections onto the flowlines (`get_hydro_location_new_hope`).
 - One row, one flowline: one point. A duplicated row of `indexes`: two equal points. Missing
   weight, empty name: not read.
 
@@ -265,19 +308,24 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
 | `flowpath` without both aggregate measures | `hydro_location_flowpath_columns_missing` |
 | `indexes` without `id` or `aggregate_id_measure` | `hydro_location_indexes_columns_missing` |
 | an `id` of `indexes` not in `flowpath` | `hydro_location_id_unknown` |
+| a named `id` on rows of `flowpath` that differ | `hydro_location_id_repeated` |
 | a named flowline with empty, missing, or non-line geometry | `hydro_location_geometry_invalid` |
-| a named flowline's from-measure not less than its to-measure | `measure_range_invalid` |
-| a measure 0.1 or more outside its flowline's range | `measure_outside_range` |
+| a named flowline's from-measure not less than its to-measure | `hydro_location_measure_range_invalid` |
+| a measure 0.1 or more outside its flowline's range | `hydro_location_measure_outside_range` |
 | geographic CRS, Python | `hydro_location_crs_geographic` |
 | geographic CRS, R warning for this release | `hydro_location_crs_geographic_degrees` |
 | no CRS, or no axis unit of length (Python only) | `hydro_location_crs_missing` |
 | a named flowline of more than one part (warning) | `lines_multipart_combined` |
 
-The eight `hydro_location_` keys were drafted for these conditions (agent-drafted, for the M6
-read; RULES P-4). `no_id_column`, `measure_range_invalid`, `measure_outside_range`, and
-`lines_multipart_combined` gain `get_hydro_location` in `raised_by`, their text reused: the two
-measure stops name rows by position, which are the rows of `indexes` here, and the multipart
-text names no function.
+The eleven `hydro_location_` keys were drafted for these conditions (agent-drafted, for the M6
+read; RULES P-4). The two measure keys are this function's own, in place of `rescale_measures`'
+`measure_range_invalid` and `measure_outside_range`, whose text tells the caller to pass
+`from` and `to`, arguments a caller of this function never passes; their fix names
+`flowpath`'s measures and the rows of `indexes`. `no_id_column` and `lines_multipart_combined`
+gain `get_hydro_location` in `raised_by`. The fix of `lines_multipart_combined` merges the
+parts into one line and says not to cast them to single-part rows, which share one `id` and
+one range of measures; the text reads the same for `index_points_to_lines`, where cast parts
+are candidates that carry the whole flowline's measures.
 
 ## References
 
@@ -294,6 +342,9 @@ text names no function.
   NHDFlowline, reachcode measures in percent from 0 at the downstream end; flowlines digitized
   in the direction of flow.
 - GEOS `LengthIndexedLine` (`extractPoint`), behind `shapely.line_interpolate_point`.
+- OGC 25-045 (Blodgett, ed., 2026), Logical data model for hydrographic data based on
+  HY_Features concepts, https://docs.ogc.org/per/25-045.html: §9.1 Three Classes of
+  HY_Flowpath (flowline, flowpath, mainstem), the classes `flowpath` may hold.
 - Descriptions: `algorithms/index_points_to_lines.md` (its output columns, the digitized
   direction and `id_measure`, the multipart reading, the G-9 boundary rule),
   `algorithms/rescale_measures.md` (the rescaling, its clamp and stops),
