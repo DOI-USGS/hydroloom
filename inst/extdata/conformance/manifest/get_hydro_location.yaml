@@ -237,10 +237,24 @@ cases:
     raises_key: hydro_location_measure_range_invalid
 
   # indexes from a network without aggregate measures: id_measure and no
-  # aggregate_id_measure. R 1.3.0: "undefined columns selected"
-  - id: get_hydro_location_indexes_columns_missing
+  # aggregate_id_measure, read on the flowline itself, 0 to 100 (G-9), on that
+  # network: the worked example's points, (0, 250), (30, 160), (60, 20), and
+  # (90, 120). R 1.3.0: "undefined columns selected"; the stop of M6f run 1
+  # unit 7 reversed (REVIEW_12062026-M6f-run1)
+  - id: get_hydro_location_id_measure
     function: get_hydro_location
     fixture: get_hydro_location_no_measures_indexes.gpkg
+    args: {flowpath: get_hydro_location_no_measures.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # indexes with neither id_measure nor aggregate_id_measure
+  - id: get_hydro_location_indexes_columns_missing
+    function: get_hydro_location
+    fixture: get_hydro_location_no_position_indexes.gpkg
     args: {flowpath: get_hydro_location_hy_names.gpkg}
     compare: exact
     order: exact

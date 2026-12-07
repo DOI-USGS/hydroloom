@@ -3740,6 +3740,19 @@ fixtures:
   rules:
   - G-9
   bytes: 73728
+- file: get_hydro_location_no_position_indexes.gpkg
+  source: get_hydro_location_hy_names_indexes without id_measure and aggregate_id_measure
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - offset
+  exercises: 'an index with neither measure: hydro_location_indexes_columns_missing'
+  rules:
+  - G-9
+  bytes: 73728
 - file: get_hydro_location_outside_range_indexes.gpkg
   source: synthetic; positions on get_hydro_location_hy_names
   rows: 2

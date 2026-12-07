@@ -146,6 +146,14 @@ fixture(ghl_index(no_meas), "get_hydro_location_no_measures_indexes",
   "index_points_to_lines output with id_measure and no aggregate_id_measure",
   c("G-9"))
 
+no_position <- ghl_index(ghl_net(ghl_hy_names))
+no_position <- no_position[, setdiff(names(no_position), c("id_measure", "aggregate_id_measure"))]
+
+fixture(no_position, "get_hydro_location_no_position_indexes",
+  "get_hydro_location_hy_names_indexes without id_measure and aggregate_id_measure",
+  "an index with neither measure: hydro_location_indexes_columns_missing",
+  c("G-9"))
+
 fixture(sf::st_drop_geometry(ghl_net(ghl_hy_names)), "get_hydro_location_no_geometry",
   "get_hydro_location_hy_names without its geometry",
   "a flowpath table with no geometry column",
