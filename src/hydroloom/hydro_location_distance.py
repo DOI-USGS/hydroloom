@@ -19,6 +19,7 @@ from hydroloom._hy import (
     _route,
     requires,
 )
+from hydroloom._kernels.axis import chain_axis
 from hydroloom.errors import HydroloomError, HydroloomWarning, _stack_level, msg
 
 __all__ = ["get_confluences"]
@@ -129,56 +130,17 @@ def _aggregate_flowpath_axis(net: pd.DataFrame, fun: str, *, node: bool) -> _Axi
 
     codes_raw, uniques = pd.factorize(pd.Series(agg, dtype=object))
     codes = np.asarray(codes_raw, dtype=np.int64)
-    groups = len(uniques)
-    bad = np.zeros(groups, dtype=bool)
 
-    # Links, and the three ways a link breaks the chain: a flowline with two
-    # candidates to link to, two flowlines linking to one, and not exactly one
-    # flowline with no link.
+    # The links, then the walk and the one-chain checks below the boundary.
     if node:
         link, split = _node_links(net, agg)
-        bad[np.unique(codes[split & has])] = True
     else:
         link = _topo_links(net, agg)
-    linked = np.flatnonzero(link >= 0)
-    indegree = np.bincount(link[linked], minlength=n)
-    bad[np.unique(codes[(indegree > 1) & has])] = True
-    bottom = has & (link < 0)
-    bad[np.bincount(codes[bottom], minlength=groups) != 1] = True
-
-    # Walk up from each bottom, summing length_km; a flowline the walk does
-    # not reach is on a cycle, or on a run of its own.
-    up = np.full(n, -1, dtype=np.int64)
-    up[link[linked]] = linked
-    rank = np.full(n, -1, dtype=np.int64)
-    from_km = np.full(n, np.nan, dtype=np.float64)
-    to_km = np.full(n, np.nan, dtype=np.float64)
-    # Padded so that code -1, a flowline on no aggregate flowpath, reads False.
-    frontier = np.flatnonzero(bottom & ~np.append(bad, False)[codes])
-    from_km[frontier] = 0.0
-    step = 0
-    while len(frontier) and step <= n:
-        rank[frontier] = step
-        to_km[frontier] = from_km[frontier] + length[frontier]
-        above = up[frontier]
-        keep = above >= 0
-        from_km[above[keep]] = to_km[frontier[keep]]
-        frontier = above[keep]
-        step += 1
-    bad[np.unique(codes[has & (rank < 0)])] = True
-
-    # topo_sort, where the table has it, must be the chain order: it increases
-    # upstream, and a tie or a missing value tells no order.
-    if "topo_sort" in net.columns:
-        topo_sort = _floats(net["topo_sort"])
-        chained = np.flatnonzero(has & ~np.append(bad, False)[codes])
-        order = chained[np.lexsort((rank[chained], codes[chained]))]
-        same = codes[order][1:] == codes[order][:-1]
-        step_up = topo_sort[order][1:] - topo_sort[order][:-1]
-        with np.errstate(invalid="ignore"):
-            wrong = same & ~(step_up > 0)
-        bad[np.unique(codes[order[1:][wrong]])] = True
-        bad[np.unique(codes[order[np.isnan(topo_sort[order])]])] = True
+        split = np.zeros(n, dtype=bool)
+    topo_sort = _floats(net["topo_sort"]) if "topo_sort" in net.columns else None
+    rank, from_km, to_km, bad = chain_axis(
+        link, codes, length, split, topo_sort, len(uniques)
+    )
 
     if bad.any():
         raise HydroloomError(
@@ -254,7 +216,8 @@ def _node_receivers(
         ((joined["n_through"] == 1) & joined["through"])
         | ((joined["n_through"] != 1) & (joined["n"] == 1))
     ]
-    told = pick.sort_values("b")
+    # `pick` keeps the order of `ask`, which is ascending: no sort is needed.
+    told = pick
     unsure = joined[(joined["n"] > 1) & (joined["n_through"] != 1)]
     unsure_bottoms = np.unique(unsure["b"].to_numpy(dtype=np.int64))
 

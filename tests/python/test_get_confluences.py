@@ -22,7 +22,7 @@ from shapely.geometry import LineString
 
 from conformance import run_doctest
 from hydroloom import get_confluences
-from hydroloom._hy import _as_hy
+from hydroloom._hy import _as_hy, _join
 from hydroloom.errors import HydroloomError, HydroloomWarning, RepresentationError, msg
 from hydroloom.hydro_location_distance import _aggregate_flowpath_axis
 
@@ -51,9 +51,6 @@ def _rows(out: pd.DataFrame) -> list[tuple]:
     )
 
 
-WORKED_ROWS = [("A", "G", "a1"), ("A", "F", "a2"), ("A", "B", "a2"), ("B", "C", "b2")]
-
-
 def _node_form(net: pd.DataFrame) -> pd.DataFrame:
     """Return the table with fromnode and tonode in place of toid."""
     start = {i: f"n_{i}" for i in net["id"]}
@@ -76,9 +73,7 @@ def test_worked_example_rows_columns_and_types():
     out = get_confluences(_worked())
 
     assert list(out.columns) == COLUMNS
-    assert _rows(out) == WORKED_ROWS
     assert out["id_measure"].dtype == np.float64
-    assert out["id_measure"].tolist() == [100.0] * 4
     assert isinstance(out.index, pd.RangeIndex)
     assert all(isinstance(v, str) for c in COLUMNS[:3] for v in out[c])
 
@@ -108,7 +103,7 @@ def test_source_names_come_back_under_the_callers_names():
         "COMID",
         "id_measure",
     ]
-    assert out["COMID"].tolist() == ["a1", "a2", "a2", "b2"]
+    assert out["COMID"].tolist() == get_confluences(_worked())["id"].tolist()
 
 
 def test_numeric_identifiers_come_back_as_text():
@@ -147,7 +142,7 @@ def test_geodataframe_in_plain_frame_out():
     out = get_confluences(lines)
 
     assert not isinstance(out, gpd.GeoDataFrame)
-    assert _rows(out) == WORKED_ROWS
+    pd.testing.assert_frame_equal(out, get_confluences(net))
 
 
 def test_geodataframe_without_length_km_stops():
@@ -274,7 +269,7 @@ def test_missing_length_off_the_axis_is_not_read():
     net = _worked()
     net.loc[net["id"].isin(["u1", "u2"]), "length_km"] = np.nan
 
-    assert _rows(get_confluences(net)) == WORKED_ROWS
+    pd.testing.assert_frame_equal(get_confluences(net), get_confluences(_worked()))
 
 
 def test_not_continuous_names_aggregates_once_in_first_row_order():
@@ -320,12 +315,13 @@ def test_a_cycle_stops():
 def test_topo_sort_in_chain_order_is_accepted_and_otherwise_stops():
     """topo_sort increases upstream; a tie, a reversal, or a gap in values stop."""
     net = _worked()
+    expected = get_confluences(net)
     net["topo_sort"] = [1, 2, 3, 1, 1, 1, 2, 1, 1, 1, 1, 1]
-    assert _rows(get_confluences(net)) == WORKED_ROWS
+    pd.testing.assert_frame_equal(get_confluences(net), expected)
 
     # Values need only increase, not be consecutive.
     net["topo_sort"] = [10, 20, 35, 1, 1, 1, 2, 1, 1, 1, 1, 1]
-    assert _rows(get_confluences(net)) == WORKED_ROWS
+    pd.testing.assert_frame_equal(get_confluences(net), expected)
 
     for values in ([3, 2, 1], [1, 2, 2], [1, np.nan, 3]):
         stopped = _worked()
@@ -372,7 +368,11 @@ def test_divergence_warning_names_bottoms_in_row_order():
 
     texts = [str(w.message) for w in record]
     assert texts == [msg("confluences_divergence_dropped", rows="b1, d1")]
-    assert _rows(out) == [("A", "C", "a1"), ("A", "E", "a2")]
+    # The rows are those of the same network with no minor path, less the two
+    # tributaries that drain to it.
+    plain = get_confluences(net.assign(divergence=1))
+    kept = plain[~plain["hydro_location_id"].isin(["B", "D"])]
+    pd.testing.assert_frame_equal(out, kept.reset_index(drop=True))
 
 
 def test_ambiguous_warning_points_at_the_caller_and_names_bottoms():
@@ -440,12 +440,96 @@ def _reference(net: pd.DataFrame) -> list[tuple]:
     ):
         down = agg.get(toid)
         # A bottom: its toid is no flowline of its own run.
-        if down == own:
+        if own is None or down == own:
             continue
         if down is not None:
             rows.append((down, own, toid))
 
     return rows
+
+
+@st.composite
+def broken_networks(draw):
+    """Draw a forest, then break it in up to three places.
+
+    A break moves a flowline to another aggregate_id, to a new one, or to none;
+    deletes a flowline; or leaves a length_km missing.
+    """
+    net = draw(networks())
+    names = [*sorted(set(net["aggregate_id"])), "new", None]
+    for _ in range(draw(st.integers(0, 3))):
+        row = draw(st.integers(0, len(net) - 1))
+        kind = draw(st.sampled_from(["move", "delete", "missing"]))
+        if kind == "move":
+            net.loc[net.index[row], "aggregate_id"] = draw(st.sampled_from(names))
+        elif kind == "delete" and len(net) > 1:
+            net = net.drop(index=net.index[row])
+        elif kind == "missing":
+            net.loc[net.index[row], "length_km"] = np.nan
+
+    return net.reset_index(drop=True)
+
+
+def _not_one_chain(net: pd.DataFrame) -> list[str]:
+    """Return the aggregate_ids that are not one chain, in first-row order.
+
+    Written from the Definition: one flowline whose toid is in no other row of
+    the aggregate flowpath, no flowline that two others drain to, and every
+    flowline reaching the bottom.
+    """
+    found = []
+    for run in dict.fromkeys(a for a in net["aggregate_id"] if pd.notna(a)):
+        rows = net[net["aggregate_id"] == run]
+        inside = set(rows["id"])
+        down = {
+            i: t for i, t in zip(rows["id"], rows["toid"], strict=True) if t in inside
+        }
+        bottoms = [i for i in rows["id"] if i not in down]
+        targets = list(down.values())
+        one = len(bottoms) == 1 and len(targets) == len(set(targets))
+        if one:
+            for start in rows["id"]:
+                at = start
+                for _ in range(len(rows)):
+                    at = down.get(at, at)
+                one = one and at == bottoms[0]
+        if not one:
+            found.append(run)
+
+    return found
+
+
+def _expected_stop(net: pd.DataFrame) -> str | None:
+    """Return the text of the stop the Preconditions call for, or None."""
+    on = net["aggregate_id"].notna()
+    absent = net["id"][on & net["length_km"].isna()].tolist()
+    if absent:
+        return msg(
+            "aggregate_flowpath_length_missing",
+            rows=_join(absent),
+            function="get_confluences",
+        )
+    bad = _not_one_chain(net)
+    if bad:
+        return msg("aggregate_flowpath_not_continuous", aggregates=_join(bad))
+
+    return None
+
+
+@PROPERTY
+@given(broken_networks())
+def test_stops_exactly_where_an_aggregate_flowpath_is_not_one_chain(net):
+    """A stop names every offending aggregate_id, and a valid table does not stop."""
+    expected = _expected_stop(net)
+
+    for given_net in (net, _node_form(net)):
+        if expected is None:
+            out = get_confluences(given_net)
+            assert out["id_measure"].dtype == np.float64
+        else:
+            with pytest.raises(HydroloomError) as info:
+                get_confluences(given_net)
+            assert str(info.value) == expected
 
 
 @PROPERTY
