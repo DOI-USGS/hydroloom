@@ -5,6 +5,7 @@
 \alias{add_hydro_location_distance.data.frame}
 \alias{add_hydro_location_distance.hy}
 \alias{add_hydro_location_distance.hy_topo}
+\alias{add_hydro_location_distance.hy_flownetwork}
 \alias{add_hydro_location_distance.hy_node}
 \title{Add distance from the nearest hydro location}
 \usage{
@@ -15,6 +16,8 @@ add_hydro_location_distance(indexes, hydro_locations, x)
 \method{add_hydro_location_distance}{hy}(indexes, hydro_locations, x)
 
 \method{add_hydro_location_distance}{hy_topo}(indexes, hydro_locations, x)
+
+\method{add_hydro_location_distance}{hy_flownetwork}(indexes, hydro_locations, x)
 
 \method{add_hydro_location_distance}{hy_node}(indexes, hydro_locations, x)
 }

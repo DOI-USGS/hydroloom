@@ -10,7 +10,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph() and make_index_ids(), which stop here; add_toids() builds toid for them. Where the network has neither, it holds identifiers and no downstream connections. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths", "get_confluences"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths", "get_confluences", "add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs toid, each flowline's downstream flowline, and the network has none. All rows are affected. Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again."
@@ -28,7 +28,7 @@
       "condition": "The function follows one downstream flowline from each flowline, and the network is a flownetwork: it repeats id, one row per downstream connection below a divergence (a place where a river splits), so some flowlines have more than one toid.",
       "rows": "the flowlines with more than one toid, by id",
       "fix": "Keep each listed flowline's main path, its row with downmain TRUE, then call again.",
-      "raised_by": ["add_pathlength", "get_confluences"],
+      "raised_by": ["add_pathlength", "get_confluences", "add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs one downstream flowline per flowline, and this network gives these flowlines more than one toid, one per path below a divergence (a place where a river splits): <rows>. Keep each listed flowline's main path, its row with downmain TRUE, and call again."
@@ -2805,7 +2805,7 @@
       "condition": "No input column is aggregate_id or one of its aliases (mainstemid, an NHDPlus REACHCODE), so no flowline is on an aggregate flowpath and the aggregate flowpath axis (algorithms/get_confluences.md Definition) has nothing to order.",
       "rows": "all",
       "fix": "Add an aggregate_id column, or register its name as an alias of aggregate_id (hydroloom_names() in R, register_names() in Python), then call again.",
-      "raised_by": ["get_confluences"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() reads aggregate_id, the mainstem or other aggregate flowpath each flowline is on, and no column was recognized as aggregate_id. Add the column, or register its name as an alias of aggregate_id with hydroloom_names(), then call again."
@@ -2822,7 +2822,7 @@
       "condition": "The network has no length_km column under a hydroloom name or an alias (NHDPlus LENGTHKM, 3DHP lengthkm). The aggregate flowpath axis measures each aggregate flowpath in km from its bottom flowline by length_km (SPEC G-9). R measures the length from the geometry of an sf network instead, as 1.3.0 did; Python reads length_km only (RULES B-5).",
       "rows": "all",
       "fix": "Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
-      "raised_by": ["get_confluences"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() builds each aggregate flowpath from its bottom flowline up by length_km, the length of each flowline in km, and the network has no length_km and no geometry to measure it from. Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
@@ -2839,7 +2839,7 @@
       "condition": "The length_km column is present, but one or more flowlines with an aggregate_id have no value in it. The aggregate flowpath axis adds up length_km along each aggregate flowpath from its bottom flowline (SPEC G-9), so a missing length would leave every flowline above it without a distance. The stop is raised whether or not the call reads a position above the flowline, and by get_confluences, which reads no km, too (RULES B-1: a missing value in a column a function adds up along the network stops the call). A flowline with no aggregate_id is on no aggregate flowpath and is not read.",
       "rows": "the flowlines with an aggregate_id and no length_km value, by id",
       "fix": "Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
-      "raised_by": ["get_confluences"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
         "length_km has no value on these flowlines: <rows>. <function>() adds up length_km along each aggregate flowpath from its bottom flowline, so a flowline with no length leaves every flowline above it on its aggregate flowpath without a distance. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
@@ -2855,7 +2855,7 @@
       "condition": "The flowlines that share an aggregate_id are not one chain from a single bottom flowline up: two of them drain to no flowline of the aggregate flowpath (a gap, or two runs given one id), two drain to one flowline of it (a confluence within it), one has two flowlines of it to drain to (one id on both paths below a divergence, node tables only), their links form a cycle, or a topo_sort the network carries does not increase up the chain (SPEC G-9, RULES B-1). The aggregate flowpath axis has no single order to measure along.",
       "rows": "the aggregate flowpaths, by aggregate_id",
       "fix": "Correct the aggregate_id, toid (or fromnode and tonode), or topo_sort of their flowlines, or give each run its own aggregate_id, then call again.",
-      "raised_by": ["get_confluences"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
         "The flowlines of these aggregate flowpaths do not link one to the next from bottom to top: <aggregates>. Each aggregate_id must be one unbroken run of flowlines, each draining to the one below it. A missing flowline, a toid down a minor path, one aggregate_id on both paths below a divergence, two runs given one aggregate_id, or a topo_sort that does not increase up the run breaks this. Correct the aggregate_id, toid or fromnode and tonode, or topo_sort of their flowlines, or give each run its own aggregate_id, then call again."
@@ -2893,6 +2893,73 @@
         "These tributary flowlines end where flowlines of more than one other aggregate flowpath begin (a node, the point where flowlines meet), and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: <rows>. Add the flowline of the receiving aggregate flowpath that ends at that point, or pass a network with toid, then call again."
       ],
       "python_class": "HydroloomWarning"
+    },
+    "hydro_location_distance_columns_missing": {
+      "kind": "error",
+      "message": "{argument} lacks {columns}, which add_hydro_location_distance() reads. indexes carries id and id_measure, a position on each flowline, as index_points_to_lines() returns; hydro_locations carries hydro_location_id, id, and id_measure, as get_confluences() returns. Pass a table with these columns, then call again.",
+      "placeholders": {
+        "argument": "indexes or hydro_locations: the table that lacks columns, indexes checked first",
+        "columns": "the hydroloom names of the columns read that the table lacks, after its names are aligned"
+      },
+      "condition": "indexes has no id or id_measure, or hydro_locations no hydro_location_id, id, or id_measure, under a hydroloom name or an alias, so the positions or the hydro locations cannot be placed on the aggregate flowpath axis (algorithms/add_hydro_location_distance.md Preconditions).",
+      "rows": "all",
+      "fix": "Pass a table with these columns, as index_points_to_lines() returns for indexes and get_confluences() for hydro_locations, then call again.",
+      "raised_by": ["add_hydro_location_distance"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> lacks <columns>, which add_hydro_location_distance() reads. indexes carries id and id_measure, a position on each flowline, as index_points_to_lines() returns; hydro_locations carries hydro_location_id, id, and id_measure, as get_confluences() returns. Pass a table with these columns, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_distance_id_unknown": {
+      "kind": "error",
+      "message": "These ids of {argument} are not flowline ids in x: {rows}. Each row of {argument} names the flowline its position is on. Pass the network the positions were made on as x, then call again.",
+      "placeholders": {
+        "argument": "indexes or hydro_locations: the table with the unknown ids, indexes checked first",
+        "rows": "the id values of that table that are not missing and that no flowline of x carries, each once, in its row order"
+      },
+      "condition": "A row of indexes or hydro_locations names a flowline that is not in x, compared as text (SPEC I-1), so x is not the network the position was made on, and no distance measured on x can be trusted (RULES B-1).",
+      "rows": "the unknown id values",
+      "fix": "Pass the network the positions and hydro locations were made on as x, then call again.",
+      "raised_by": ["add_hydro_location_distance"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids of <argument> are not flowline ids in x: <rows>. Each row of <argument> names the flowline its position is on. Pass the network the positions were made on as x, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_distance_measure_outside": {
+      "kind": "error",
+      "message": "id_measure is outside 0 to 100 on these rows of {argument}: {rows}. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines. Correct the id_measure of the listed rows, then call again.",
+      "placeholders": {
+        "argument": "indexes or hydro_locations: the table with the measures, indexes checked first",
+        "rows": "the rows of that table whose id_measure is present and below 0 or above 100, by position counting from 1"
+      },
+      "condition": "An id_measure is below 0 or above 100. It is a percent along the flowline from its downstream end (SPEC G-9), so the row is not on its flowline, and its km on the aggregate flowpath axis would lie on another flowline or past the end (RULES B-1).",
+      "rows": "the rows, by position counting from 1",
+      "fix": "Correct the id_measure of the listed rows, then call again.",
+      "raised_by": ["add_hydro_location_distance"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "id_measure is outside 0 to 100 on these rows of <argument>: <rows>. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines. Correct the id_measure of the listed rows, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_distance_value_missing": {
+      "kind": "error",
+      "message": "These rows of hydro_locations have no id, id_measure, or hydro_location_id: {rows}. A hydro location that cannot be placed or named could be the nearest one to a position, so no distance could be trusted. Drop the listed rows or fill their values, then call again.",
+      "placeholders": {
+        "rows": "the rows of hydro_locations with a missing hydro_location_id, id, or id_measure, by position counting from 1"
+      },
+      "condition": "A hydro location has no id or id_measure, so it cannot be placed on the aggregate flowpath axis, or no hydro_location_id, so a position it measures could not name it. Each could be the nearest hydro location to some position, so leaving it out could change the answer (RULES B-1).",
+      "rows": "the rows, by position counting from 1",
+      "fix": "Drop the listed rows or fill their values, then call again.",
+      "raised_by": ["add_hydro_location_distance"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These rows of hydro_locations have no id, id_measure, or hydro_location_id: <rows>. A hydro location that cannot be placed or named could be the nearest one to a position, so no distance could be trusted. Drop the listed rows or fill their values, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }

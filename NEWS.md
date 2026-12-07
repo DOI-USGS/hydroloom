@@ -671,6 +671,21 @@ Changes to behavior:
   `aggregate_id` is not read.
 - `hy_capabilities()` reports `get_confluences()` available only on a
   network with `aggregate_id` and `length_km`, which it needs.
+- `add_hydro_location_distance()` stops where a position or hydro location
+  names a flowline that is not in `x`, where it returned missing values for
+  the position and left the hydro location out; where an `id_measure` is
+  outside 0 to 100, where it measured past the end of the flowline; and
+  where a hydro location has no `id`, `id_measure`, or `hydro_location_id`,
+  where it left it out. Of several hydro locations at one place below a
+  position it takes the one with the smallest `hydro_location_id`, as
+  documented, where it took the largest, and it compares
+  `hydro_location_id` in byte order, not the session's collation, when one
+  below and one above are equally near. It reads `indexes` and
+  `hydro_locations` through `align_names()`, so NHDPlus `COMID` is `id`,
+  where `indexes` in those names gave missing values; stops with text from
+  the shared remedies catalog on a table without the columns it reads; and
+  on a flownetwork stops and says to keep each flowline's main path, where
+  it recursed until "evaluation nested too deeply".
 
 hydroloom 1.3.0
 ==========

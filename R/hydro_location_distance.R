@@ -597,24 +597,134 @@ add_hydro_location_distance.hy <- function(indexes, hydro_locations, x) {
 #' @name add_hydro_location_distance
 #' @export
 add_hydro_location_distance.hy_topo <- function(indexes, hydro_locations, x) {
-  add_hydro_location_dist_impl(indexes, hydro_locations, aggregate_flowpath_axis(x))
+  add_hydro_location_dist_impl(indexes, hydro_locations, x,
+    aggregate_flowpath_axis(x, "add_hydro_location_distance"))
+}
+
+#' @name add_hydro_location_distance
+#' @export
+add_hydro_location_distance.hy_flownetwork <- function(indexes, hydro_locations, x) {
+
+  hy_representation_error("add_hydro_location_distance() needs one downstream ",
+    "flowline per flowline, and this network gives these flowlines more than one ",
+    "toid, one per path below a divergence (a place where a river splits): ",
+    paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+    ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+    "call again.", call. = FALSE)
 }
 
 #' @name add_hydro_location_distance
 #' @export
 add_hydro_location_distance.hy_node <- function(indexes, hydro_locations, x) {
-  add_hydro_location_dist_impl(indexes, hydro_locations, aggregate_flowpath_axis(x))
+  add_hydro_location_dist_impl(indexes, hydro_locations, x,
+    aggregate_flowpath_axis(x, "add_hydro_location_distance"))
+}
+
+#' Read indexes or hydro_locations for add_hydro_location_distance
+#' @description Names aligned (RULES B-4), geometry dropped, and the columns
+#' read checked (remedies.json key hydro_location_distance_columns_missing).
+#' @param tbl data.frame
+#' @param argument name of the argument, for the stop text
+#' @param needed hydroloom names read
+#' @returns data.frame with names aligned
+#' @noRd
+hydro_location_distance_table <- function(tbl, argument, needed) {
+
+  if (inherits(tbl, "sf")) tbl <- sf::st_drop_geometry(tbl)
+
+  tbl <- align_names(as.data.frame(tbl))
+
+  missing <- setdiff(needed, names(tbl))
+  if (length(missing))
+    stop(argument, " lacks ", paste(missing, collapse = ", "), ", which ",
+      "add_hydro_location_distance() reads. indexes carries id and id_measure, ",
+      "a position on each flowline, as index_points_to_lines() returns; ",
+      "hydro_locations carries hydro_location_id, id, and id_measure, as ",
+      "get_confluences() returns. Pass a table with these columns, then call ",
+      "again.", call. = FALSE)
+
+  tbl
+}
+
+#' Check the rows of indexes or hydro_locations against x
+#' @description An id that is not an id of x, compared as text (SPEC I-1),
+#' stops (RULES B-1; remedies.json key hydro_location_distance_id_unknown);
+#' then an id_measure outside 0 to 100 (SPEC G-9; key
+#' hydro_location_distance_measure_outside), rows by position from 1.
+#' @param tbl aligned table
+#' @param argument name of the argument, for the stop text
+#' @param x_id ids of the network
+#' @noRd
+hydro_location_distance_check <- function(tbl, argument, x_id) {
+
+  ids <- tbl[[id]]
+
+  known <- if (is.numeric(ids) && is.numeric(x_id)) {
+    ids %in% x_id
+  } else {
+    as.character(ids) %in% as.character(x_id)
+  }
+
+  unknown <- !is.na(ids) & !known
+  if (any(unknown))
+    stop("These ids of ", argument, " are not flowline ids in x: ",
+      paste(unique(ids[unknown]), collapse = ", "), ". Each row of ", argument,
+      " names the flowline its position is on. Pass the network the positions ",
+      "were made on as x, then call again.", call. = FALSE)
+
+  m <- tbl[[id_measure]]
+
+  outside <- !is.na(m) & (m < 0 | m > 100)
+  if (any(outside))
+    stop("id_measure is outside 0 to 100 on these rows of ", argument, ": ",
+      paste(which(outside), collapse = ", "), ". id_measure is a percent along ",
+      "the flowline, 0 at its downstream end and 100 at its upstream end, so ",
+      "these positions are not on their flowlines. Correct the id_measure of the ",
+      "listed rows, then call again.", call. = FALSE)
+
+  invisible(NULL)
+}
+
+#' Elementwise a <= b with strings compared in byte order
+#' @description SPEC D-1: sort(method = "radix") orders character vectors in
+#' the C locale, so the comparison does not follow the session's collation.
+#' @noRd
+string_le_bytes <- function(a, b) {
+
+  u <- sort(unique(c(a, b)), method = "radix")
+
+  match(a, u) <= match(b, u)
 }
 
 #' Shared body for add_hydro_location_distance
 #' @noRd
-add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
+add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
 
-  pos <- position_to_km(indexes$id, indexes$id_measure, axis)
-  ref <- position_to_km(hydro_locations$id, hydro_locations$id_measure, axis)
+  pos_in <- hydro_location_distance_table(indexes, "indexes", c(id, id_measure))
+  ref_in <- hydro_location_distance_table(hydro_locations, "hydro_locations",
+    c(hydro_location_id, id, id_measure))
+
+  hydro_location_distance_check(pos_in, "indexes", x$id)
+  hydro_location_distance_check(ref_in, "hydro_locations", x$id)
+
+  # a hydro location with no id or id_measure cannot be placed and one with no
+  # hydro_location_id cannot be named, and either could be the nearest one to
+  # a position (RULES B-1; remedies.json key
+  # hydro_location_distance_value_missing)
+  no_value <- is.na(ref_in[[hydro_location_id]]) | is.na(ref_in[[id]]) |
+    is.na(ref_in[[id_measure]])
+  if (any(no_value))
+    stop("These rows of hydro_locations have no id, id_measure, or ",
+      "hydro_location_id: ", paste(which(no_value), collapse = ", "), ". A hydro ",
+      "location that cannot be placed or named could be the nearest one to a ",
+      "position, so no distance could be trusted. Drop the listed rows or fill ",
+      "their values, then call again.", call. = FALSE)
+
+  pos <- position_to_km(pos_in[[id]], pos_in[[id_measure]], axis)
+  ref <- position_to_km(ref_in[[id]], ref_in[[id_measure]], axis)
 
   ref_tbl <- tibble(aggregate_id = ref$aggregate_id,
-    hydro_location_id = hydro_locations$hydro_location_id,
+    hydro_location_id = ref_in[[hydro_location_id]],
     ref_km = ref$km)
 
   ref_tbl <- ref_tbl[!is.na(ref_tbl$aggregate_id) & !is.na(ref_tbl$ref_km), ]
@@ -640,10 +750,12 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
   if (nrow(ref_dt) > 0 && nrow(pos_dt) > 0) {
 
     # hydro locations sorted so coincident ones put the smaller
-    # hydro_location_id string first; the rolling joins below keep the first
-    # match, so a tie resolves to the smaller string. See the mainstem
-    # referencing article.
+    # hydro_location_id string first (setorderv sorts in the C locale, SPEC
+    # D-1), and of each coincident set only that first one kept: it is the
+    # nearest whichever side the position is on, and the rolling joins below
+    # then meet one row per km. See the mainstem referencing article.
     data.table::setorderv(ref_dt, c("aggregate_id", "ref_km", "hl_str"))
+    ref_dt <- unique(ref_dt, by = c("aggregate_id", "ref_km"))
     data.table::setkey(ref_dt, aggregate_id, ref_km)
 
     q <- data.table::data.table(.row = pos_dt$.row,
@@ -666,22 +778,23 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
     d_above <- pos_km - above$ref_km_val
 
     # smaller absolute difference wins; an exact tie between a hydro location
-    # below and one above takes the smaller hydro_location_id string
+    # below and one above takes the smaller hydro_location_id string, in byte
+    # order (SPEC D-1, D-17)
     tie <- !is.na(d_below) & !is.na(d_above) & abs(d_below) == abs(d_above)
-    tie_below <- tie & below$hl_str <= above$hl_str
+    tie_below <- tie & string_le_bytes(below$hl_str, above$hl_str)
 
     take_below <- !is.na(d_below) &
       (is.na(d_above) | (abs(d_below) < abs(d_above)) | tie_below)
 
-    best_hl <- ifelse(take_below, below$hydro_location_id,
-      above$hydro_location_id)
+    best_hl <- ifelse(take_below, below$hl_str, above$hl_str)
     best_d <- ifelse(take_below, d_below, d_above)
 
     hl[pos_dt$.row] <- best_hl
     dist[pos_dt$.row] <- best_d
   }
 
-  if (any(is.na(hl) & !is.na(pos$aggregate_id)))
+  # a position with a km on an aggregate flowpath that has no hydro location
+  if (any(is.na(hl) & !is.na(pos$aggregate_id) & !is.na(pos$km)))
     message("some positions are on a mainstem with no hydro location; ",
       "distance_km is NA there.")
 
