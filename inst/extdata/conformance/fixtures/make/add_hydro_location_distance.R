@@ -170,6 +170,48 @@ fixture(rbind(ahld_conf(),
   "a hydro location with a missing value stops (RULES B-1: a candidate with a missing attribute)",
   c("B-1"))
 
+fixture(rbind(ahld_conf(),
+  data.frame(aggregate_id = "A", hydro_location_id = "Q", id = NA, id_measure = 50)),
+  "add_hydro_location_distance_hydro_locations_id_missing",
+  "add_hydro_location_distance_worked_example_confluences with a hydro location Q with no id",
+  "a hydro location with no id stops (RULES B-1: a candidate with a missing attribute)",
+  c("B-1"))
+
+fixture(rbind(ahld_conf(),
+  data.frame(aggregate_id = "A", hydro_location_id = NA, id = "a1", id_measure = 50)),
+  "add_hydro_location_distance_hydro_locations_hydro_location_id_missing",
+  "add_hydro_location_distance_worked_example_confluences with a hydro location on a1 with no hydro_location_id",
+  "a hydro location with no hydro_location_id stops (RULES B-1: a candidate with a missing attribute)",
+  c("B-1"))
+
+fixture(transform(ahld_indexes(), id_measure = ifelse(point_id == 6, 100.2, id_measure)),
+  "add_hydro_location_distance_indexes_measure_near",
+  "add_hydro_location_distance_worked_example_indexes with point 6 at id_measure 100.2",
+  "an id_measure 0.1 or more above 100, past the rescale_measures tolerance, stops",
+  c("B-1", "B-4", "G-9"))
+
+# fix round: the tolerance, a headwater, a flowline boundary --------------------------
+
+fixture(data.frame(point_id = 1:3, id = c("a1", "a3", "a3"),
+  id_measure = c(-0.05, 100.05, 100.1)),
+  "add_hydro_location_distance_tolerance_indexes",
+  "synthetic; a1 at id_measure -0.05 and a3 at 100.05 and 100.1 on get_confluences_worked_example",
+  "an id_measure less than 0.1 outside 0 to 100 reads as the nearer end, the rescale_measures tolerance",
+  c("B-4", "G-9"))
+
+fixture(data.frame(point_id = 1:2, id = c("c1", "g1"), id_measure = 50),
+  "add_hydro_location_distance_headwater_indexes",
+  "synthetic; the middles of c1 and g1 on get_confluences_worked_example",
+  "a headwater mainstem no other mainstem joins has no confluence: missing hydro_location_id and distance_km",
+  c("G-9"))
+
+fixture(data.frame(point_id = 1:4, id = c("a2", "a3", "a1", "a2"),
+  id_measure = c(100, 0, 100, 0)),
+  "add_hydro_location_distance_boundary_indexes",
+  "synthetic; a2 at 100 and a3 at 0 (3 km), a1 at 100 and a2 at 0 (1 km) on get_confluences_worked_example",
+  "a flowline boundary named from the flowline below and from the one above gives one result",
+  c("G-9"))
+
 # real network ----------------------------------------------------------------------------
 
 # new_hope (make_fixtures.R), its confluences, and the thirteen points of

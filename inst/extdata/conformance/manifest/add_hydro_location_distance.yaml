@@ -135,6 +135,43 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # B-4, G-9: -0.05 on a1, 100.05 and 100.1 on a3, each less than 0.1 outside
+  # 0 to 100, read as the nearer end: (A, G, -1), (A, B, 3), (A, B, 3), the
+  # results of worked example points 1 and 6
+  - id: add_hydro_location_distance_tolerance
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_tolerance_indexes.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9: c1 and g1, headwater mainstems no other mainstem joins, have no
+  # confluence: (C, NA, NA), (G, NA, NA)
+  - id: add_hydro_location_distance_headwater
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_headwater_indexes.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9: one boundary named from both flowlines: a2 at 100 and a3 at 0 give
+  # (A, B, 0); a1 at 100 and a2 at 0 give (A, G, 0). The km are exact in binary
+  - id: add_hydro_location_distance_boundary
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_boundary_indexes.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # length from geometry --------------------------------------------------------
   # R measures length_km from the lines where the column is absent, each 1 km
   # here, as 1.3.0 did
@@ -326,18 +363,75 @@ cases:
     raises: error
     raises_key: hydro_location_distance_value_missing
 
+  # B-1: a hydro location with no id
+  - id: add_hydro_location_distance_value_missing_id
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_worked_example_indexes.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_id_missing.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_value_missing
+
+  # B-1: a hydro location with no hydro_location_id
+  - id: add_hydro_location_distance_value_missing_hydro_location_id
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_worked_example_indexes.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_hydro_location_id_missing.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_value_missing
+
+  # B-4, G-9: point 6 at id_measure 100.2, 0.2 past the end of a3 and past the
+  # 0.1 tolerance (_tolerance reads 100.1 as 100)
+  - id: add_hydro_location_distance_measure_outside_near
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_indexes_measure_near.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_measure_outside
+
   # real network --------------------------------------------------------------------
   # new_hope, a node table in NHDPlus names with mainstemid; its 172
   # confluences (mainstemid, hydro_location_id, COMID, id_measure); thirteen
   # points indexed on it by index_points_to_lines() (point_id, COMID,
   # mainstemid, id_measure, mainstemid_measure, offset), read through
-  # align_names: ten measured from a confluence, three on mainstems with none
+  # align_names: ten measured from a confluence, three on mainstems with none.
+  # The aggregate flowpath is written into mainstemid (RULES B-4)
   - id: add_hydro_location_distance_new_hope
     function: add_hydro_location_distance
     fixture: add_hydro_location_distance_new_hope_indexes.gpkg
     args: {hydro_locations: add_hydro_location_distance_new_hope_confluences.gpkg,
       x: new_hope.gpkg}
-    columns: [point_id, aggregate_id, hydro_location_id, distance_km]
+    columns: [point_id, mainstemid, hydro_location_id, distance_km]
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1, B-4: the new_hope case's result passed again runs and gives its rows
+  - id: add_hydro_location_distance_new_hope_twice
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_new_hope_indexes.gpkg
+    prepare: {function: add_hydro_location_distance,
+      args: {hydro_locations: add_hydro_location_distance_new_hope_confluences.gpkg,
+        x: new_hope.gpkg}}
+    args: {hydro_locations: add_hydro_location_distance_new_hope_confluences.gpkg,
+      x: new_hope.gpkg}
+    columns: [point_id, mainstemid, hydro_location_id, distance_km]
     compare: tolerance
     atol: 1.0e-9
     order: exact

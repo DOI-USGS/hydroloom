@@ -623,6 +623,20 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: add_hydro_location_distance_boundary_indexes.gpkg
+  source: synthetic; a2 at 100 and a3 at 0 (3 km), a1 at 100 and a2 at 0 (1 km) on
+    get_confluences_worked_example
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  exercises: a flowline boundary named from the flowline below and from the one above
+    gives one result
+  rules:
+  - G-9
+  bytes: 73728
 - file: add_hydro_location_distance_chain.gpkg
   source: synthetic; t5 -> t4 -> t3 -> t2 -> t1, each 1 km, aggregate_id T
   rows: 5
@@ -675,6 +689,49 @@ fixtures:
     leaves the result unchanged
   rules:
   - D-7
+  bytes: 73728
+- file: add_hydro_location_distance_headwater_indexes.gpkg
+  source: synthetic; the middles of c1 and g1 on get_confluences_worked_example
+  rows: 2
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  exercises: 'a headwater mainstem no other mainstem joins has no confluence: missing
+    hydro_location_id and distance_km'
+  rules:
+  - G-9
+  bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_hydro_location_id_missing.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with a hydro location
+    on a1 with no hydro_location_id
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'a hydro location with no hydro_location_id stops (RULES B-1: a candidate
+    with a missing attribute)'
+  rules:
+  - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_id_missing.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with a hydro location
+    Q with no id
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'a hydro location with no id stops (RULES B-1: a candidate with a missing
+    attribute)'
+  rules:
+  - B-1
   bytes: 73728
 - file: add_hydro_location_distance_hydro_locations_id_unknown.gpkg
   source: add_hydro_location_distance_worked_example_confluences with a hydro location
@@ -746,6 +803,24 @@ fixtures:
   exercises: an index id not in the network stops
   rules:
   - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_indexes_measure_near.gpkg
+  source: add_hydro_location_distance_worked_example_indexes with point 6 at id_measure
+    100.2
+  rows: 10
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - id_measure
+  - offset
+  exercises: an id_measure 0.1 or more above 100, past the rescale_measures tolerance,
+    stops
+  rules:
+  - B-1
+  - B-4
+  - G-9
   bytes: 73728
 - file: add_hydro_location_distance_indexes_measure_outside.gpkg
   source: add_hydro_location_distance_worked_example_indexes with point 2 at id_measure
@@ -900,6 +975,20 @@ fixtures:
   - D-1
   - D-17
   - I-1
+  bytes: 73728
+- file: add_hydro_location_distance_tolerance_indexes.gpkg
+  source: synthetic; a1 at id_measure -0.05 and a3 at 100.05 and 100.1 on get_confluences_worked_example
+  rows: 3
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  exercises: an id_measure less than 0.1 outside 0 to 100 reads as the nearer end,
+    the rescale_measures tolerance
+  rules:
+  - B-4
+  - G-9
   bytes: 73728
 - file: add_hydro_location_distance_worked_example_confluences.gpkg
   source: get_confluences() on get_confluences_worked_example
