@@ -1,0 +1,286 @@
+# hydroloom conformance cases for get_hydro_location (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the indexes, an attribute table,
+# as index_points_to_lines() returns it or typed; the `flowpath` argument names
+# a flowline fixture. The layer is one row per row of the indexes, in their
+# order, with the point's `x` and `y`, missing for a row with no position
+# (algorithms/get_hydro_location.md Signature). The languages interpolate with
+# different floating-point operations, so the cases compare at atol 1e-6 m.
+# fixtures/make/get_hydro_location.R tabulates the networks and points.
+cases:
+  # get_hydro_location ---------------------------------------------------------
+  # worked example, NHDPlus names: the indexes of four points 10 m from their
+  # flowlines give back their projections, (0, 250), (30, 160), (60, 20), and
+  # (90, 120). Point 2 is 150 m along flowline 1, past its bend at (0, 200)
+  - id: get_hydro_location_worked_example
+    function: get_hydro_location
+    fixture: get_hydro_location_worked_example_indexes.gpkg
+    args: {flowpath: get_hydro_location_worked_example.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same in hydroloom names (point_id, id, aggregate_id_measure), as
+  # index_points_to_lines() returns for an hy network. R 1.3.0 renamed id to
+  # point_id and stopped (accident, B-3)
+  - id: get_hydro_location_hy_names
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9: measure 100, 75 (the bend), and 50 on flowline 1, and 50 and 0 on 2:
+  # (0, 300), (0, 200), (60, 120), (60, 120), (60, -80). Aggregate 50, the
+  # boundary of 1 and 2, is one point on either
+  - id: get_hydro_location_vertices
+    function: get_hydro_location
+    fixture: get_hydro_location_vertices_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # within 0.1 outside the flowline's range reads as the nearer end
+  # (rescale_measures): 49.95 on 1 (50 to 100) is its last vertex (60, 120),
+  # 100.05 its first (0, 300), and 50.05 on 2 (0 to 50) its first (60, 120)
+  - id: get_hydro_location_tolerance
+    function: get_hydro_location
+    fixture: get_hydro_location_tolerance_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # repeated vertices are segments of length 0, never interpolated on: on 11
+  # (first and last vertex repeated) 100, 50, 0 give (0, 100), (0, 50),
+  # (0, 0); on 12 (a vertex repeated inside) 50 and 25 give (200, 50) and
+  # (200, 25). R 1.3.0 returned POINT EMPTY for the first row, and the R of
+  # 0bec37d stopped (D-03 of the unit 3 diff review; accident, B-3)
+  - id: get_hydro_location_repeated_vertex
+    function: get_hydro_location
+    fixture: get_hydro_location_repeated_vertex_indexes.gpkg
+    args: {flowpath: get_hydro_location_edge.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: a zero-length flowline gives its one place, (300, 50), at any
+  # measure. R 1.3.0 stopped with an internal error
+  - id: get_hydro_location_zero_length
+    function: get_hydro_location
+    fixture: get_hydro_location_zero_length_indexes.gpkg
+    args: {flowpath: get_hydro_location_edge.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-10: the two parts of 14 joined in stored order, the 10 m between them
+  # counted, 200 m in all: 50 is 100 m from (400, 200), the end of the first
+  # part, (400, 100); 25 is 150 m, (400, 50)
+  - id: get_hydro_location_multipart
+    function: get_hydro_location
+    fixture: get_hydro_location_multipart_indexes.gpkg
+    args: {flowpath: get_hydro_location_multipart.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same call warns lines_multipart_combined, naming 14
+  - id: get_hydro_location_multipart_warning
+    function: get_hydro_location
+    fixture: get_hydro_location_multipart_indexes.gpkg
+    args: {flowpath: get_hydro_location_multipart.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: lines_multipart_combined
+
+  # B-1, I-7: a missing measure (row 2) and a missing id (row 3) give no
+  # position; rows 1 and 4 are (0, 250) and (90, 120). R 1.3.0 stopped
+  - id: get_hydro_location_missing
+    function: get_hydro_location
+    fixture: get_hydro_location_missing_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows give an empty result. R 1.3.0 returned NULL
+  - id: get_hydro_location_zero_rows
+    function: get_hydro_location
+    fixture: get_hydro_location_zero_rows_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # R only (B-5): the nhdplusTools layout, id the point beside COMID, read as
+  # 1.3.0 read it: the worked example's points
+  - id: get_hydro_location_legacy_point_id
+    function: get_hydro_location
+    fixture: get_hydro_location_legacy_indexes.gpkg
+    args: {flowpath: get_hydro_location_worked_example.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: get_hydro_location.md §Preconditions
+
+  # G-4: no CRS; R reads the coordinates as planar, as 1.3.0 did: the worked
+  # example's points
+  - id: get_hydro_location_no_crs
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_no_crs.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: get_hydro_location.md §Preconditions
+
+  # G-4, B-5: Python raises
+  - id: get_hydro_location_no_crs_python
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_no_crs.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: hydro_location_crs_missing
+
+  # G-4, ROADMAP §4: a geographic CRS; R warns for one minor release and
+  # measures in degrees, then raises
+  - id: get_hydro_location_geographic
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_geographic.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: get_hydro_location.md §Preconditions
+    raises: warning
+    raises_key: hydro_location_crs_geographic_degrees
+
+  # G-4, B-5: Python raises from its first release
+  - id: get_hydro_location_geographic_python
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_geographic.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: hydro_location_crs_geographic
+
+  # B-1: id 99 is not in the flowlines, on rows 2 and 4; named once
+  - id: get_hydro_location_id_unknown
+    function: get_hydro_location
+    fixture: get_hydro_location_id_unknown_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_id_unknown
+
+  # measure_outside_range: 20 is 30 below flowline 1 (50 to 100), row 2
+  - id: get_hydro_location_outside_range
+    function: get_hydro_location
+    fixture: get_hydro_location_outside_range_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measure_outside_range
+
+  # measure_range_invalid: flowline 15's from and to are both 60, row 2
+  - id: get_hydro_location_range_invalid
+    function: get_hydro_location
+    fixture: get_hydro_location_range_invalid_indexes.gpkg
+    args: {flowpath: get_hydro_location_edge.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: measure_range_invalid
+
+  # indexes from a network without aggregate measures: id_measure and no
+  # aggregate_id_measure. R 1.3.0: "undefined columns selected"
+  - id: get_hydro_location_indexes_columns_missing
+    function: get_hydro_location
+    fixture: get_hydro_location_no_measures_indexes.gpkg
+    args: {flowpath: get_hydro_location_hy_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_indexes_columns_missing
+
+  # flowlines without aggregate_id_from_measure and aggregate_id_to_measure
+  - id: get_hydro_location_flowpath_columns_missing
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_no_measures.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_flowpath_columns_missing
+
+  # no geometry column on flowpath, a representation error
+  - id: get_hydro_location_no_geometry
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_no_geometry.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_geometry_required
+
+  # G-10, G-13: the named flowlines are POINT geometry
+  - id: get_hydro_location_geometry_invalid
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_geometry_invalid

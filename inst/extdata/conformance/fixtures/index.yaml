@@ -3502,6 +3502,318 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: get_hydro_location_edge.gpkg
+  source: synthetic; the edge network in make/get_hydro_location.R
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: repeated first, last, and interior vertices, a zero-length flowline,
+    and a flowline whose measures are equal
+  rules:
+  - G-9
+  - S-6
+  bytes: 98304
+- file: get_hydro_location_geographic.gpkg
+  source: get_hydro_location_hy_names transformed to EPSG:4326
+  rows: 3
+  geometry: EPSG:4326
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: flowlines in a geographic CRS
+  rules:
+  - G-4
+  bytes: 98304
+- file: get_hydro_location_hy_names.gpkg
+  source: get_hydro_location_worked_example in hydroloom names
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: the worked example network under id, aggregate_id, aggregate_id_from_measure,
+    aggregate_id_to_measure
+  rules:
+  - G-9
+  bytes: 98304
+- file: get_hydro_location_hy_names_indexes.gpkg
+  source: index_points_to_lines() on get_hydro_location_hy_names for the four points
+    of the worked example
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  - aggregate_id
+  - aggregate_id_measure
+  - offset
+  exercises: index_points_to_lines output in hydroloom names (point_id, id, id_measure,
+    aggregate_id, aggregate_id_measure, offset)
+  rules:
+  - G-9
+  - B-3
+  bytes: 73728
+- file: get_hydro_location_id_unknown_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_hy_names
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: an id not in the flowlines, on two rows
+  rules:
+  - B-1
+  - I-1
+  bytes: 73728
+- file: get_hydro_location_legacy_indexes.gpkg
+  source: get_hydro_location_worked_example_indexes in the nhdplusTools flowline-index
+    layout (id, COMID, REACHCODE, REACHCODE_measure, offset)
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - COMID
+  - REACHCODE
+  - REACHCODE_measure
+  - offset
+  exercises: an id column that is the point, beside COMID, with no point_id (R only)
+  rules:
+  - B-5
+  bytes: 73728
+- file: get_hydro_location_missing_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_hy_names
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: a missing measure and a missing id among present rows
+  rules:
+  - I-7
+  - B-1
+  bytes: 73728
+- file: get_hydro_location_multipart.gpkg
+  source: synthetic; a two-part MULTILINESTRING with a 10 m gap between its parts
+  rows: 1
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: a multipart flowline read as its parts joined in stored order
+  rules:
+  - G-10
+  bytes: 98304
+- file: get_hydro_location_multipart_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_multipart
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: a position at the end of the first part and one inside the second
+  rules:
+  - G-10
+  bytes: 73728
+- file: get_hydro_location_no_crs.gpkg
+  source: get_hydro_location_hy_names with no CRS (GDAL writes an undefined Cartesian
+    CRS)
+  rows: 3
+  geometry: EPSG:NA
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: flowlines with no coordinate reference system
+  rules:
+  - G-4
+  bytes: 98304
+- file: get_hydro_location_no_geometry.gpkg
+  source: get_hydro_location_hy_names without its geometry
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: a flowpath table with no geometry column
+  rules:
+  - G-14
+  bytes: 73728
+- file: get_hydro_location_no_measures.gpkg
+  source: get_hydro_location_hy_names without its aggregate measures
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  exercises: flowlines with id and aggregate_id and no aggregate_id_from_measure or
+    aggregate_id_to_measure
+  rules:
+  - G-9
+  bytes: 98304
+- file: get_hydro_location_no_measures_indexes.gpkg
+  source: index_points_to_lines() on get_hydro_location_no_measures for the four points
+    of the worked example
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  - aggregate_id
+  - offset
+  exercises: index_points_to_lines output with id_measure and no aggregate_id_measure
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_hydro_location_outside_range_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_hy_names
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: a measure 30 below the range of flowline 1 (50 to 100), on row 2
+  rules:
+  - G-9
+  - B-1
+  bytes: 73728
+- file: get_hydro_location_points.gpkg
+  source: get_hydro_location_hy_names with each flowline replaced by its first vertex
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: flowlines that are POINT geometry
+  rules:
+  - G-10
+  - G-13
+  bytes: 98304
+- file: get_hydro_location_range_invalid_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_edge
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: a position on a flowline whose from and to measures are equal, on row
+    2
+  rules:
+  - G-9
+  - B-1
+  bytes: 73728
+- file: get_hydro_location_repeated_vertex_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_edge
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: measure 100 where the first two vertices repeat (D-03 of the M6f run
+    1 unit 3 diff review), 0 where the last two do, and positions at and below a repeated
+    interior vertex
+  rules:
+  - G-9
+  - B-3
+  bytes: 73728
+- file: get_hydro_location_tolerance_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_hy_names
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: measures within 0.1 outside their flowline's range, read as the nearer
+    end
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_hydro_location_vertices_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_hy_names
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: measure 100, an interior vertex, and 0 on flowline 1, and the boundary
+    of 1 and 2 named on 2 and its last vertex
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_hydro_location_worked_example.gpkg
+  source: synthetic, NHDPlus column names (COMID, REACHCODE, FromMeas, ToMeas); the
+    worked example in algorithms/get_hydro_location.md
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - COMID
+  - REACHCODE
+  - FromMeas
+  - ToMeas
+  exercises: a two-flowline reachcode with a bend and a tributary joining at its interior
+    boundary
+  rules:
+  - G-9
+  bytes: 98304
+- file: get_hydro_location_worked_example_indexes.gpkg
+  source: index_points_to_lines() on get_hydro_location_worked_example for four points
+    10 m from their flowlines
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - REACHCODE
+  - REACHCODE_measure
+  - offset
+  exercises: index_points_to_lines output in NHDPlus names (point_id, COMID, id_measure,
+    REACHCODE, REACHCODE_measure, offset)
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_hydro_location_zero_length_indexes.gpkg
+  source: synthetic; positions on get_hydro_location_edge
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - aggregate_id_measure
+  exercises: two positions on a zero-length flowline
+  rules:
+  - S-6
+  bytes: 73728
+- file: get_hydro_location_zero_rows_indexes.gpkg
+  source: get_hydro_location_hy_names_indexes with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  - aggregate_id
+  - aggregate_id_measure
+  - offset
+  exercises: 'zero indexes: an empty result'
+  rules:
+  - I-11
+  bytes: 73728
 - file: huc12_implicit_outlets.gpkg
   source: synthetic (tests/testthat/test_sort_network.R "no stated outlet"; WBD HUC12
     identifiers)

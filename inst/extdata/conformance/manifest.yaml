@@ -164,5 +164,11 @@ functions:
   add_measures:
     requires: algorithms/add_measures.md#requires
     returns: frame
+  # One point per row of the indexes, in their order, stored as an x and a y
+  # column, missing for a row with no position (RULES B-4); phase 3, so the
+  # cases compare under order: exact.
+  get_hydro_location:
+    requires: algorithms/get_hydro_location.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

@@ -104,6 +104,8 @@ named_vector_frame <- function(x) {
 # (get_bridge_flowlines), written as one id column in vector order.
 frame_to_layer <- function(x) {
 
+  if (inherits(x, "sfc")) return(points_to_layer(x))
+
   if (is.atomic(x) && is.null(names(x)) && is.logical(x) && length(x) == 1)
     return(scalar_to_layer(x))
 
@@ -119,6 +121,22 @@ frame_to_layer <- function(x) {
   if (inherits(x, "sf")) out <- sf::st_sf(out, geom = sf::st_geometry(x))
 
   out
+}
+
+# A geometry list of points (get_hydro_location) as an x and a y column, one
+# row per element in element order, missing for an empty point (RULES B-4,
+# algorithms/get_hydro_location.md Signature). The coordinates compare as
+# doubles at a case's atol, which a WKB comparison cannot do.
+points_to_layer <- function(x) {
+
+  if (length(x) && !all(as.character(sf::st_geometry_type(x)) == "POINT"))
+    stop("a geometry return converts to a layer only when every element is a POINT")
+
+  xy <- matrix(NA_real_, length(x), 2)
+  full <- !sf::st_is_empty(x)
+  if (any(full)) xy[full, ] <- sf::st_coordinates(x[full])[, c("X", "Y"), drop = FALSE]
+
+  list2DF(list(x = xy[, 1], y = xy[, 2]))
 }
 
 # Graph layer (S-7): id, position (0-based rank in the neighbor list as R
