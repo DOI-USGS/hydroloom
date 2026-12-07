@@ -212,7 +212,7 @@ cases:
     raises: error
     raises_key: hydro_location_id_unknown
 
-  # measure_outside_range: 20 is 30 below flowline 1 (50 to 100), row 2
+  # hydro_location_measure_outside_range: 20 is 30 below flowline 1 (50 to 100), row 2
   - id: get_hydro_location_outside_range
     function: get_hydro_location
     fixture: get_hydro_location_outside_range_indexes.gpkg
@@ -222,9 +222,9 @@ cases:
     supported_by: [r, python]
     generator: [r]
     raises: error
-    raises_key: measure_outside_range
+    raises_key: hydro_location_measure_outside_range
 
-  # measure_range_invalid: flowline 15's from and to are both 60, row 2
+  # hydro_location_measure_range_invalid: flowline 15's from and to are both 60, row 2
   - id: get_hydro_location_range_invalid
     function: get_hydro_location
     fixture: get_hydro_location_range_invalid_indexes.gpkg
@@ -234,7 +234,7 @@ cases:
     supported_by: [r, python]
     generator: [r]
     raises: error
-    raises_key: measure_range_invalid
+    raises_key: hydro_location_measure_range_invalid
 
   # indexes from a network without aggregate measures: id_measure and no
   # aggregate_id_measure. R 1.3.0: "undefined columns selected"
@@ -284,3 +284,53 @@ cases:
     generator: [r]
     raises: error
     raises_key: hydro_location_geometry_invalid
+
+  # B-1: flowline 1 on two equal rows, as a flownetwork carries it, reads as
+  # one: the worked example's points
+  - id: get_hydro_location_id_repeated_equal
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_id_repeated_equal.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1: flowline 14 cast to LINESTRING, its two parts on two rows of id 14
+  # with the whole 0 to 100 range each; R 1.3.0 read the first part (accident)
+  - id: get_hydro_location_id_repeated
+    function: get_hydro_location
+    fixture: get_hydro_location_multipart_indexes.gpkg
+    args: {flowpath: get_hydro_location_id_repeated.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_id_repeated
+
+  # no column of flowpath read as id, a representation error
+  - id: get_hydro_location_no_id_column
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_no_id_column.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: no_id_column
+
+  # real network: the thirteen New Hope points of index_points_to_lines_new_hope,
+  # indexed on REACHCODE with NHDPlus FromMeas and ToMeas, give back their
+  # projections onto the flowlines
+  - id: get_hydro_location_new_hope
+    function: get_hydro_location
+    fixture: get_hydro_location_new_hope_indexes.gpkg
+    args: {flowpath: index_points_to_lines_new_hope.gpkg}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

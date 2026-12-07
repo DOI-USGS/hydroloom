@@ -43,4 +43,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `disambiguate_indexes` | `disambiguate_indexes` | r, python | 21 | 0 | 0 |
 | `rescale_measures` | `rescale_measures` | r, python | 11 | 0 | 0 |
 | `add_measures` | `add_measures` | r, python | 30 | 3 | 3 |
-| `get_hydro_location` | `get_hydro_location` | r, python | 22 | 3 | 2 |
+| `get_hydro_location` | `get_hydro_location` | r, python | 26 | 3 | 2 |

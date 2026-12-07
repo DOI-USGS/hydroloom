@@ -3562,6 +3562,38 @@ fixtures:
   - G-9
   - B-3
   bytes: 73728
+- file: get_hydro_location_id_repeated.gpkg
+  source: 'get_hydro_location_multipart cast to LINESTRING: its two parts on two rows
+    of id 14, each with measures 0 to 100'
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: a repeated id whose rows differ in geometry, as casting a multipart flowline
+    gives
+  rules:
+  - B-1
+  - G-10
+  bytes: 98304
+- file: get_hydro_location_id_repeated_equal.gpkg
+  source: get_hydro_location_hy_names with flowline 1 on two equal rows, as a flownetwork
+    carries it
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: 'a repeated id whose rows agree in geometry and measures: the first row
+    is read'
+  rules:
+  - B-1
+  - D-7
+  bytes: 102400
 - file: get_hydro_location_id_unknown_indexes.gpkg
   source: synthetic; positions on get_hydro_location_hy_names
   rows: 4
@@ -3625,6 +3657,23 @@ fixtures:
   rules:
   - G-10
   bytes: 73728
+- file: get_hydro_location_new_hope_indexes.gpkg
+  source: index_points_to_lines() on index_points_to_lines_new_hope for the thirteen
+    points of index_points_to_lines_new_hope_points
+  rows: 13
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - REACHCODE
+  - REACHCODE_measure
+  - offset
+  exercises: reachcode positions of points beside a real network, located on its NHDPlus
+    FromMeas and ToMeas
+  rules:
+  - G-9
+  bytes: 73728
 - file: get_hydro_location_no_crs.gpkg
   source: get_hydro_location_hy_names with no CRS (GDAL writes an undefined Cartesian
     CRS)
@@ -3652,6 +3701,18 @@ fixtures:
   rules:
   - G-14
   bytes: 73728
+- file: get_hydro_location_no_id_column.gpkg
+  source: get_hydro_location_hy_names without its id column
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: flowlines with no column read as id
+  rules:
+  - I-1
+  bytes: 98304
 - file: get_hydro_location_no_measures.gpkg
   source: get_hydro_location_hy_names without its aggregate measures
   rows: 3

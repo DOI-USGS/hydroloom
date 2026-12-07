@@ -32,7 +32,9 @@
 #   15  (500, 100), (500, 0), measures 60 to 60       an empty range
 #
 # The multipart flowline 14 is (400, 200) to (400, 100), then (400, 90) to
-# (400, 0): 200 m with the 10 m between its parts.
+# (400, 0): 200 m with the 10 m between its parts. get_hydro_location_id_repeated
+# is 14 cast to LINESTRING, two rows of id 14. The real-network case reads the
+# index_points_to_lines New Hope fixtures from their files.
 
 ghl_net <- function(names = c("COMID", "REACHCODE", "FromMeas", "ToMeas")) {
   x <- data.frame(1:3, c("A", "A", "B"), c(50, 0, 0), c(100, 50, 100))
@@ -48,10 +50,12 @@ ghl_hy_names <- c("id", "aggregate_id", "aggregate_id_from_measure", "aggregate_
 ghl_points <- sf::st_sfc(lapply(list(c(10, 250), c(38, 166), c(70, 20), c(90, 130)),
   sf::st_point), crs = 5070)
 
-ghl_index <- function(net) {
+ghl_index <- function(net) ghl_index_on(net, ghl_points)
+
+ghl_index_on <- function(net, points) {
   if (!requireNamespace("pkgload", quietly = TRUE)) stop("pkgload is needed to build the indexes")
   pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
-  as.data.frame(index_points_to_lines(net, ghl_points))
+  as.data.frame(index_points_to_lines(net, points))
 }
 
 ghl_ids <- function(id, measure) {
@@ -216,3 +220,33 @@ fixture(ghl_ids(c(14L, 14L), c(50, 25)),
   "synthetic; positions on get_hydro_location_multipart",
   "a position at the end of the first part and one inside the second",
   c("G-10"))
+
+# fix round (hydro H-01, H-08; diff D-03) ------------------------------------------
+
+fixture(ghl_net(ghl_hy_names)[, c("aggregate_id", "aggregate_id_from_measure",
+  "aggregate_id_to_measure")], "get_hydro_location_no_id_column",
+  "get_hydro_location_hy_names without its id column",
+  "flowlines with no column read as id",
+  c("I-1"))
+
+fixture(ghl_net(ghl_hy_names)[c(1, 1, 2, 3), ], "get_hydro_location_id_repeated_equal",
+  "get_hydro_location_hy_names with flowline 1 on two equal rows, as a flownetwork carries it",
+  "a repeated id whose rows agree in geometry and measures: the first row is read",
+  c("B-1", "D-7"))
+
+fixture(sf::st_cast(sf::read_sf(file.path(out_dir, "get_hydro_location_multipart.gpkg")),
+  "LINESTRING", warn = FALSE), "get_hydro_location_id_repeated",
+  "get_hydro_location_multipart cast to LINESTRING: its two parts on two rows of id 14, each with measures 0 to 100",
+  "a repeated id whose rows differ in geometry, as casting a multipart flowline gives",
+  c("B-1", "G-10"))
+
+# The real network: the thirteen points of index_points_to_lines_new_hope_points
+# indexed on index_points_to_lines_new_hope (REACHCODE with NHDPlus FromMeas and
+# ToMeas), read from their fixture files (make/index_points_to_lines.R).
+fixture(ghl_index_on(
+  sf::read_sf(file.path(out_dir, "index_points_to_lines_new_hope.gpkg")),
+  sf::st_geometry(sf::read_sf(file.path(out_dir, "index_points_to_lines_new_hope_points.gpkg")))),
+  "get_hydro_location_new_hope_indexes",
+  "index_points_to_lines() on index_points_to_lines_new_hope for the thirteen points of index_points_to_lines_new_hope_points",
+  "reachcode positions of points beside a real network, located on its NHDPlus FromMeas and ToMeas",
+  c("G-9"))
