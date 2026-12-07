@@ -95,6 +95,19 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
     }
   }
 
+  # the axis adds up length_km along each aggregate flowpath, so a flowline
+  # on one with no length leaves the km above it unknown (RULES B-1;
+  # remedies.json key aggregate_flowpath_length_missing). A flowline with no
+  # aggregate_id is not on the axis and is not read.
+  no_length <- !is.na(x$aggregate_id) & is.na(x$length_km)
+  if (any(no_length))
+    stop("length_km has no value on these flowlines: ",
+      paste(x$id[no_length], collapse = ", "), ". ", fun, "() adds up length_km ",
+      "along each aggregate flowpath from its bottom flowline, so a flowline with no ",
+      "length leaves every flowline above it on its aggregate flowpath without a ",
+      "distance. Take each listed flowline's length in km from the source data ",
+      "(NHDPlus LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
+
   if (inherits(x, "hy_node")) {
     link <- aggregate_flowpath_link_node(x)
   } else {
@@ -358,12 +371,12 @@ get_confluences.hy_node <- function(x) {
     # key confluences_receiver_ambiguous)
     ambiguous <- unique(x$id[j$r_idx[drop]][order(j$.ord[drop])])
     if (length(ambiguous) > 0)
-      warning("These tributary flowlines end at a node where more than one other ",
-        "aggregate flowpath begins and not exactly one of them passes through, so ",
-        "no confluence is placed for their aggregate flowpaths: ",
-        paste(ambiguous, collapse = ", "), ". Add the flowline of the receiving ",
-        "aggregate flowpath that ends at the node, or pass a network with toid, ",
-        "then call again.", call. = FALSE)
+      warning("These tributary flowlines end where flowlines of more than one other ",
+        "aggregate flowpath begin (a node, the point where flowlines meet), and not ",
+        "exactly one of them passes through, so no confluence is placed for their ",
+        "aggregate flowpaths: ", paste(ambiguous, collapse = ", "), ". Add the ",
+        "flowline of the receiving aggregate flowpath that ends at that point, or pass ",
+        "a network with toid, then call again.", call. = FALSE)
 
     sel <- j[pick, ]
     data.table::setorder(sel, .ord)

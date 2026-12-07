@@ -663,6 +663,12 @@ Changes to behavior:
   stops and warnings of `get_confluences()` come from the shared remedies
   catalog, and the node-table warning names the tributary's bottom flowline
   by `id`, where it named its `aggregate_id`.
+- `get_confluences()`, `add_hydro_location_distance()`,
+  `index_hydro_location_distance()`, and `get_subpath()` stop on a missing
+  `length_km` on a flowline with an `aggregate_id`, naming the flowlines,
+  where the distances above it were missing and `get_confluences()`
+  returned its rows. A missing `length_km` on a flowline with no
+  `aggregate_id` is not read.
 - `hy_capabilities()` reports `get_confluences()` available only on a
   network with `aggregate_id` and `length_km`, which it needs.
 

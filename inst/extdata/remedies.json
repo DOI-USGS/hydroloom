@@ -2829,6 +2829,23 @@
       ],
       "python_class": "HydroloomError"
     },
+    "aggregate_flowpath_length_missing": {
+      "kind": "error",
+      "message": "length_km has no value on these flowlines: {rows}. {function}() adds up length_km along each aggregate flowpath from its bottom flowline, so a flowline with no length leaves every flowline above it on its aggregate flowpath without a distance. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines with an aggregate_id and no length_km value, in input row order",
+        "function": "the function called"
+      },
+      "condition": "The length_km column is present, but one or more flowlines with an aggregate_id have no value in it. The aggregate flowpath axis adds up length_km along each aggregate flowpath from its bottom flowline (SPEC G-9), so a missing length would leave every flowline above it without a distance. The stop is raised whether or not the call reads a position above the flowline, and by get_confluences, which reads no km, too (RULES B-1: a missing value in a column a function adds up along the network stops the call). A flowline with no aggregate_id is on no aggregate flowpath and is not read.",
+      "rows": "the flowlines with an aggregate_id and no length_km value, by id",
+      "fix": "Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "raised_by": ["get_confluences"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "length_km has no value on these flowlines: <rows>. <function>() adds up length_km along each aggregate flowpath from its bottom flowline, so a flowline with no length leaves every flowline above it on its aggregate flowpath without a distance. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "aggregate_flowpath_not_continuous": {
       "kind": "error",
       "message": "The flowlines of these aggregate flowpaths do not link one to the next from bottom to top: {aggregates}. Each aggregate_id must be one unbroken run of flowlines, each draining to the one below it. A missing flowline, a toid down a minor path, one aggregate_id on both paths below a divergence, two runs given one aggregate_id, or a topo_sort that does not increase up the run breaks this. Correct the aggregate_id, toid or fromnode and tonode, or topo_sort of their flowlines, or give each run its own aggregate_id, then call again.",
@@ -2863,17 +2880,17 @@
     },
     "confluences_receiver_ambiguous": {
       "kind": "warning",
-      "message": "These tributary flowlines end at a node where more than one other aggregate flowpath begins and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: {rows}. Add the flowline of the receiving aggregate flowpath that ends at the node, or pass a network with toid, then call again.",
+      "message": "These tributary flowlines end where flowlines of more than one other aggregate flowpath begin (a node, the point where flowlines meet), and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: {rows}. Add the flowline of the receiving aggregate flowpath that ends at that point, or pass a network with toid, then call again.",
       "placeholders": {
         "rows": "the ids of the bottom flowlines of the tributary aggregate flowpaths, each once, in input row order"
       },
       "condition": "In a node table, the bottom flowline of an aggregate flowpath ends at a node where flowlines of two or more other aggregate flowpaths begin, and the receiving one cannot be told: none of those aggregate flowpaths, or more than one, also has a flowline ending at the node. The other confluences are returned (algorithms/get_confluences.md Definition).",
       "rows": "the tributary bottom flowlines, by id",
-      "fix": "Add the flowline of the receiving aggregate flowpath that ends at the node, or pass a network with toid, then call again.",
+      "fix": "Add the flowline of the receiving aggregate flowpath that ends at that point, or pass a network with toid, then call again.",
       "raised_by": ["get_confluences"],
       "languages": ["r", "python"],
       "r_text": [
-        "These tributary flowlines end at a node where more than one other aggregate flowpath begins and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: <rows>. Add the flowline of the receiving aggregate flowpath that ends at the node, or pass a network with toid, then call again."
+        "These tributary flowlines end where flowlines of more than one other aggregate flowpath begin (a node, the point where flowlines meet), and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: <rows>. Add the flowline of the receiving aggregate flowpath that ends at that point, or pass a network with toid, then call again."
       ],
       "python_class": "HydroloomWarning"
     }
