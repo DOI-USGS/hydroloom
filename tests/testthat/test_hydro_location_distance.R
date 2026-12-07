@@ -25,7 +25,7 @@ test_that("a divergence == 2 tributary warns and yields no confluence", {
     divergence = c(0, 2, 0, 0, 0))
 
   expect_warning(conf <- get_confluences(hy(base)),
-    "connect down a divergence")
+    "drain to a minor path")
 
   expect_equal(nrow(conf), 0)
 })
@@ -41,12 +41,12 @@ test_that("a broken aggregate flowpath stops building the axis", {
   # two runs given one mainstem id: b2 relabeled A but not linked into A
   two_runs <- base
   two_runs$aggregate_id[two_runs$id == "b2"] <- "A"
-  expect_error(get_confluences(hy(two_runs)), "not continuous")
+  expect_error(get_confluences(hy(two_runs)), "do not link one to the next")
 
   # a toid set to the outlet value mid-aggregate-flowpath breaks A above a2
   mid_outlet <- base
   mid_outlet$toid[mid_outlet$id == "a2"] <- ""
-  expect_error(get_confluences(hy(mid_outlet)), "not continuous")
+  expect_error(get_confluences(hy(mid_outlet)), "do not link one to the next")
 })
 
 test_that("a bare hy gets a guided error, not a recursion", {

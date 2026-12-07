@@ -911,7 +911,7 @@ hy_requires <- local({
     index_points_to_lines   = none("any", "geom"),
 
     # mainstem confluence distances and subpaths
-    get_confluences               = none(c("hy_topo", "hy_node")),
+    get_confluences               = none(c("hy_topo", "hy_node"), aggregate_flowpath),
     add_hydro_location_distance   = none(c("hy_topo", "hy_node"), aggregate_flowpath),
     index_hydro_location_distance = none(c("hy_topo", "hy_node"), aggregate_flowpath),
     get_subpath                   = none(c("hy_topo", "hy_node"), aggregate_flowpath)

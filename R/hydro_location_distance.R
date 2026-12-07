@@ -43,7 +43,11 @@ aggregate_flowpath_link_node <- function(x) {
   key_down <- paste(x$aggregate_id, x$tonode)
   key_up   <- paste(x$aggregate_id, x$fromnode)
 
-  m <- match(key_down, key_up)
+  # a missing node links nothing (RULES B-1)
+  key_up[is.na(x$fromnode)] <- NA
+
+  m <- match(key_down, key_up, incomparables = NA)
+  m[is.na(x$tonode)] <- NA
 
   link <- x$id[m]
   link[is.na(x$aggregate_id)] <- NA
@@ -58,26 +62,36 @@ aggregate_flowpath_link_node <- function(x) {
 #' @param x hy_topo (id, toid, aggregate_id, length_km) or hy_node
 #' (fromnode, tonode in place of toid). Rows with NA aggregate_id are
 #' dropped. If length_km is absent and x is sf, st_length() supplies it.
+#' @param fun name of the calling function, for the stop text
+#' (remedies.json keys aggregate_flowpath_aggregate_id_required and
+#' aggregate_flowpath_length_required).
 #' @returns tibble with id, aggregate_id, topo_sort, length_km, link,
 #' from_km, to_km, one row per identified flowline, ordered bottom first
 #' within each mainstem.
 #' @noRd
-aggregate_flowpath_axis <- function(x) {
+aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
 
   if (inherits(x, "hy_flownetwork"))
     stop("aggregate_flowpath_axis() needs a unique link per flowline; a hy_flownetwork ",
       "has a duplicated id where one flowline has two downstream rows. ",
       "Drop divergence == 2 rows first.", call. = FALSE)
 
-  check_names(x, aggregate_id, "aggregate_flowpath_axis")
+  if (!aggregate_id %in% names(x))
+    stop(fun, "() reads aggregate_id, the mainstem or other aggregate flowpath ",
+      "each flowline is on, and no column was recognized as aggregate_id. Add the ",
+      "column, or register its name as an alias of aggregate_id with ",
+      "hydroloom_names(), then call again.", call. = FALSE)
 
   if (!length_km %in% names(x)) {
     if (inherits(x, "sf")) {
       x[[length_km]] <- as.numeric(units::set_units(sf::st_length(x),
         "km", mode = "standard"))
     } else {
-      stop("aggregate_flowpath_axis() requires length_km, or an sf x to measure it from.",
-        call. = FALSE)
+      stop(fun, "() builds each aggregate flowpath from its bottom flowline up by ",
+        "length_km, the length of each flowline in km, and the network has no ",
+        "length_km and no geometry to measure it from. Add the length of each ",
+        "flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), ",
+        "then call again.", call. = FALSE)
     }
   }
 
@@ -113,13 +127,24 @@ aggregate_flowpath_axis <- function(x) {
 
   broken <- check_axis_continuity(axis)
 
+  # a topo_sort tied within an aggregate flowpath gives no one order, so
+  # whether the walk passes would depend on row order (SPEC D-7)
+  tied <- duplicated(axis[, c("aggregate_id", "topo_sort")])
+  broken <- unique(c(broken, axis$aggregate_id[tied]))
+
+  # named in the order of each one's first row in x (remedies.json key
+  # aggregate_flowpath_not_continuous)
+  broken <- broken[order(match(broken, x$aggregate_id))]
+
   if (length(broken) > 0)
-    stop("the aggregate flowpath axis is not continuous on aggregate_id(s): ",
-      paste(broken, collapse = ", "),
-      ".\n  Each flowline must link to the one below it on its aggregate ",
-      "flowpath. A missing flowline, a toid down a minor path, one ",
-      "mainstem id on both branches of a divergence, or two runs given ",
-      "one id breaks this. Fix how x was assembled.", call. = FALSE)
+    stop("The flowlines of these aggregate flowpaths do not link one to the next ",
+      "from bottom to top: ", paste(broken, collapse = ", "), ". Each aggregate_id ",
+      "must be one unbroken run of flowlines, each draining to the one below it. A ",
+      "missing flowline, a toid down a minor path, one aggregate_id on both paths ",
+      "below a divergence, two runs given one aggregate_id, or a topo_sort that does ",
+      "not increase up the run breaks this. Correct the aggregate_id, toid or ",
+      "fromnode and tonode, or topo_sort of their flowlines, or give each run its ",
+      "own aggregate_id, then call again.", call. = FALSE)
 
   axis
 }
@@ -233,7 +258,7 @@ get_confluences.hy_topo <- function(x) {
 
   # the axis's continuity check makes the bottom flowline unique per
   # mainstem, so each tributary yields at most one confluence
-  aggregate_flowpath_axis(x)
+  aggregate_flowpath_axis(x, "get_confluences")
 
   agg <- x$aggregate_id
   m <- match(x$toid, x$id)
@@ -243,13 +268,27 @@ get_confluences.hy_topo <- function(x) {
   if (divergence %in% names(x)) {
     minor <- !is.na(x$divergence[m]) & x$divergence[m] == 2
     if (any(rows & minor))
-      warning("tributary flowline(s) ", paste(x$id[rows & minor], collapse = ", "),
-        " connect down a divergence (divergence == 2); dropped.",
-        call. = FALSE)
+      warning("These tributary flowlines drain to a minor path, a flowline with ",
+        "divergence 2, so no confluence is placed for their aggregate flowpaths: ",
+        paste(x$id[rows & minor], collapse = ", "), ". Where a tributary joins ",
+        "at the split, set its toid to the main path flowline below the split, ",
+        "then call again.", call. = FALSE)
     rows <- rows & !minor
   }
 
   get_confluences_rows(agg[m[rows]], agg[rows], x$id[m[rows]])
+}
+
+#' @name get_confluences
+#' @export
+get_confluences.hy_flownetwork <- function(x) {
+
+  hy_representation_error("get_confluences() needs one downstream flowline per ",
+    "flowline, and this network gives these flowlines more than one toid, one ",
+    "per path below a divergence (a place where a river splits): ",
+    paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+    ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+    "call again.", call. = FALSE)
 }
 
 #' @name get_confluences
@@ -260,7 +299,7 @@ get_confluences.hy_node <- function(x) {
   # mainstem; the axis already carries the link to the next flowline down
   # the aggregate flowpath, so map it
   # back to x by id rather than recomputing it
-  axis <- aggregate_flowpath_axis(x)
+  axis <- aggregate_flowpath_axis(x, "get_confluences")
 
   # downstream end of each aggregate flowpath (link NA). The axis
   # dropped NA-aggregate_id rows and reordered, so index into it by id.
@@ -277,8 +316,10 @@ get_confluences.hy_node <- function(x) {
     r_idx = which(bottoms))
 
   # candidates: identified flowlines starting at a node; c_agg is a character
-  # join key, c_idx indexes back into x for the output
-  ident <- !is.na(x$aggregate_id)
+  # join key, c_idx indexes back into x for the output. A missing node joins
+  # nothing: a bottom with no tonode is a terminal, and a flowline with no
+  # fromnode receives no tributary (RULES B-1)
+  ident <- !is.na(x$aggregate_id) & !is.na(x$fromnode)
   cand <- data.table::data.table(
     c_agg = as.character(x$aggregate_id[ident]),
     c_node = x$fromnode[ident],
@@ -286,15 +327,17 @@ get_confluences.hy_node <- function(x) {
 
   # a candidate's mainstem enters the node when its (aggregate_id, node)
   # appears as a (aggregate_id, tonode) among the identified rows
+  ident <- !is.na(x$aggregate_id) & !is.na(x$tonode)
   enters_key <- paste(x$aggregate_id[ident], x$tonode[ident])
 
   # one join of bottoms to candidates on node = fromnode, dropping a
   # candidate on the tributary's own mainstem
+  trib <- trib[!is.na(trib$r_node), ]
   j <- cand[trib, on = c(c_node = "r_node"), allow.cartesian = TRUE,
     nomatch = NULL]
   j <- j[j$c_agg != j$r_agg, ]
 
-  conf <- get_confluences_rows(character(0), character(0), x$id[0])
+  conf <- get_confluences_rows(x$aggregate_id[0], x$aggregate_id[0], x$id[0])
 
   if (nrow(j) > 0) {
 
@@ -311,11 +354,16 @@ get_confluences.hy_node <- function(x) {
 
     drop <- j$n_enters != 1 & j$n_cand > 1
 
-    ambiguous <- unique(x$aggregate_id[j$r_idx[drop]][order(j$.ord[drop])])
+    # named by the tributary's bottom flowline, in x row order (remedies.json
+    # key confluences_receiver_ambiguous)
+    ambiguous <- unique(x$id[j$r_idx[drop]][order(j$.ord[drop])])
     if (length(ambiguous) > 0)
-      warning(paste0("tributary ", ambiguous, " enters a node with more ",
-        "than one candidate receiver; dropped.", collapse = "\n"),
-        call. = FALSE)
+      warning("These tributary flowlines end at a node where more than one other ",
+        "aggregate flowpath begins and not exactly one of them passes through, so ",
+        "no confluence is placed for their aggregate flowpaths: ",
+        paste(ambiguous, collapse = ", "), ". Add the flowline of the receiving ",
+        "aggregate flowpath that ends at the node, or pass a network with toid, ",
+        "then call again.", call. = FALSE)
 
     sel <- j[pick, ]
     data.table::setorder(sel, .ord)

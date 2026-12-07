@@ -652,6 +652,19 @@ Changes to behavior:
   a missing `length_km`, where it returned a missing distance, and on
   `outlets` in no form it reads, an outlet not in the network, a repeated
   `id`, and a network without `length_km`.
+- `get_confluences()` on a flownetwork stops and says to keep each
+  flowline's main path, where it recursed until "evaluation nested too
+  deeply". In a node table a flowline with no `tonode` joins no flowline
+  with no `fromnode`, where it placed a confluence at the missing node; the
+  same holds for the link along each mainstem in
+  `add_hydro_location_distance()`, `index_hydro_location_distance()`, and
+  `get_subpath()`. The four stop on a `topo_sort` that ties two flowlines of
+  one aggregate flowpath, which ran or stopped depending on row order. The
+  stops and warnings of `get_confluences()` come from the shared remedies
+  catalog, and the node-table warning names the tributary's bottom flowline
+  by `id`, where it named its `aggregate_id`.
+- `hy_capabilities()` reports `get_confluences()` available only on a
+  network with `aggregate_id` and `length_km`, which it needs.
 
 hydroloom 1.3.0
 ==========

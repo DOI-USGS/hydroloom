@@ -10,7 +10,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph() and make_index_ids(), which stop here; add_toids() builds toid for them. Where the network has neither, it holds identifiers and no downstream connections. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths", "get_confluences"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs toid, each flowline's downstream flowline, and the network has none. All rows are affected. Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again."
@@ -28,7 +28,7 @@
       "condition": "The function follows one downstream flowline from each flowline, and the network is a flownetwork: it repeats id, one row per downstream connection below a divergence (a place where a river splits), so some flowlines have more than one toid.",
       "rows": "the flowlines with more than one toid, by id",
       "fix": "Keep each listed flowline's main path, its row with downmain TRUE, then call again.",
-      "raised_by": ["add_pathlength"],
+      "raised_by": ["add_pathlength", "get_confluences"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs one downstream flowline per flowline, and this network gives these flowlines more than one toid, one per path below a divergence (a place where a river splits): <rows>. Keep each listed flowline's main path, its row with downmain TRUE, and call again."
@@ -2794,6 +2794,88 @@
         "length_km has no value on these flowlines: <rows>. navigate_connected_paths() adds up length_km along the path between two outlets, so a path through a flowline with no length has no distance. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
       ],
       "python_class": "HydroloomError"
+    },
+    "aggregate_flowpath_aggregate_id_required": {
+      "kind": "error",
+      "message": "{function}() reads aggregate_id, the mainstem or other aggregate flowpath each flowline is on, and no column was recognized as aggregate_id. Add the column, or register its name as an alias of aggregate_id with hydroloom_names(), then call again.",
+      "message_python": "{function}() reads aggregate_id, the mainstem or other aggregate flowpath each flowline is on, and no column was recognized as aggregate_id. Add the column, or register its name as an alias of aggregate_id with register_names(), then call again.",
+      "placeholders": {
+        "function": "the function called"
+      },
+      "condition": "No input column is aggregate_id or one of its aliases (mainstemid, an NHDPlus REACHCODE), so no flowline is on an aggregate flowpath and the aggregate flowpath axis (algorithms/get_confluences.md Definition) has nothing to order.",
+      "rows": "all",
+      "fix": "Add an aggregate_id column, or register its name as an alias of aggregate_id (hydroloom_names() in R, register_names() in Python), then call again.",
+      "raised_by": ["get_confluences"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<function>() reads aggregate_id, the mainstem or other aggregate flowpath each flowline is on, and no column was recognized as aggregate_id. Add the column, or register its name as an alias of aggregate_id with hydroloom_names(), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "aggregate_flowpath_length_required": {
+      "kind": "error",
+      "message": "{function}() builds each aggregate flowpath from its bottom flowline up by length_km, the length of each flowline in km, and the network has no length_km and no geometry to measure it from. Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "message_python": "{function}() builds each aggregate flowpath from its bottom flowline up by length_km, the length of each flowline in km, and the network has no length_km. Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "placeholders": {
+        "function": "the function called"
+      },
+      "condition": "The network has no length_km column under a hydroloom name or an alias (NHDPlus LENGTHKM, 3DHP lengthkm). The aggregate flowpath axis measures each aggregate flowpath in km from its bottom flowline by length_km (SPEC G-9). R measures the length from the geometry of an sf network instead, as 1.3.0 did; Python reads length_km only (RULES B-5).",
+      "rows": "all",
+      "fix": "Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "raised_by": ["get_confluences"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<function>() builds each aggregate flowpath from its bottom flowline up by length_km, the length of each flowline in km, and the network has no length_km and no geometry to measure it from. Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "aggregate_flowpath_not_continuous": {
+      "kind": "error",
+      "message": "The flowlines of these aggregate flowpaths do not link one to the next from bottom to top: {aggregates}. Each aggregate_id must be one unbroken run of flowlines, each draining to the one below it. A missing flowline, a toid down a minor path, one aggregate_id on both paths below a divergence, two runs given one aggregate_id, or a topo_sort that does not increase up the run breaks this. Correct the aggregate_id, toid or fromnode and tonode, or topo_sort of their flowlines, or give each run its own aggregate_id, then call again.",
+      "placeholders": {
+        "aggregates": "the aggregate_id values of the aggregate flowpaths that are not one run, each once, in the order of each one's first row in the input"
+      },
+      "condition": "The flowlines that share an aggregate_id are not one chain from a single bottom flowline up: two of them drain to no flowline of the aggregate flowpath (a gap, or two runs given one id), two drain to one flowline of it (a confluence within it), one has two flowlines of it to drain to (one id on both paths below a divergence, node tables only), their links form a cycle, or a topo_sort the network carries does not increase up the chain (SPEC G-9, RULES B-1). The aggregate flowpath axis has no single order to measure along.",
+      "rows": "the aggregate flowpaths, by aggregate_id",
+      "fix": "Correct the aggregate_id, toid (or fromnode and tonode), or topo_sort of their flowlines, or give each run its own aggregate_id, then call again.",
+      "raised_by": ["get_confluences"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The flowlines of these aggregate flowpaths do not link one to the next from bottom to top: <aggregates>. Each aggregate_id must be one unbroken run of flowlines, each draining to the one below it. A missing flowline, a toid down a minor path, one aggregate_id on both paths below a divergence, two runs given one aggregate_id, or a topo_sort that does not increase up the run breaks this. Correct the aggregate_id, toid or fromnode and tonode, or topo_sort of their flowlines, or give each run its own aggregate_id, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "confluences_divergence_dropped": {
+      "kind": "warning",
+      "message": "These tributary flowlines drain to a minor path, a flowline with divergence 2, so no confluence is placed for their aggregate flowpaths: {rows}. Where a tributary joins at the split, set its toid to the main path flowline below the split, then call again.",
+      "placeholders": {
+        "rows": "the ids of the bottom flowlines of tributary aggregate flowpaths whose toid is a flowline with divergence 2, in input row order"
+      },
+      "condition": "The bottom flowline of an aggregate flowpath drains, by its toid, to a flowline of another aggregate flowpath that is a minor path (divergence 2). The receiving flowline is not on the main path below the junction, so no confluence is placed there, and the other confluences are returned (algorithms/get_confluences.md Definition).",
+      "rows": "the tributary bottom flowlines, by id",
+      "fix": "Where a tributary joins at the split, set its toid to the main path flowline below the split, then call again.",
+      "raised_by": ["get_confluences"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These tributary flowlines drain to a minor path, a flowline with divergence 2, so no confluence is placed for their aggregate flowpaths: <rows>. Where a tributary joins at the split, set its toid to the main path flowline below the split, then call again."
+      ],
+      "python_class": "HydroloomWarning"
+    },
+    "confluences_receiver_ambiguous": {
+      "kind": "warning",
+      "message": "These tributary flowlines end at a node where more than one other aggregate flowpath begins and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: {rows}. Add the flowline of the receiving aggregate flowpath that ends at the node, or pass a network with toid, then call again.",
+      "placeholders": {
+        "rows": "the ids of the bottom flowlines of the tributary aggregate flowpaths, each once, in input row order"
+      },
+      "condition": "In a node table, the bottom flowline of an aggregate flowpath ends at a node where flowlines of two or more other aggregate flowpaths begin, and the receiving one cannot be told: none of those aggregate flowpaths, or more than one, also has a flowline ending at the node. The other confluences are returned (algorithms/get_confluences.md Definition).",
+      "rows": "the tributary bottom flowlines, by id",
+      "fix": "Add the flowline of the receiving aggregate flowpath that ends at the node, or pass a network with toid, then call again.",
+      "raised_by": ["get_confluences"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These tributary flowlines end at a node where more than one other aggregate flowpath begins and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: <rows>. Add the flowline of the receiving aggregate flowpath that ends at the node, or pass a network with toid, then call again."
+      ],
+      "python_class": "HydroloomWarning"
     }
   }
 }

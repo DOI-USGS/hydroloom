@@ -5,6 +5,7 @@
 \alias{get_confluences.data.frame}
 \alias{get_confluences.hy}
 \alias{get_confluences.hy_topo}
+\alias{get_confluences.hy_flownetwork}
 \alias{get_confluences.hy_node}
 \title{Get confluences of aggregate flowpaths}
 \usage{
@@ -15,6 +16,8 @@ get_confluences(x)
 \method{get_confluences}{hy}(x)
 
 \method{get_confluences}{hy_topo}(x)
+
+\method{get_confluences}{hy_flownetwork}(x)
 
 \method{get_confluences}{hy_node}(x)
 }
