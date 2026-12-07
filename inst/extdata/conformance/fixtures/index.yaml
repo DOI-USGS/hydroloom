@@ -623,6 +623,329 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: add_hydro_location_distance_chain.gpkg
+  source: synthetic; t5 -> t4 -> t3 -> t2 -> t1, each 1 km, aggregate_id T
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: one aggregate flowpath for the tie cases
+  rules: []
+  bytes: 73728
+- file: add_hydro_location_distance_coincident_hydro_locations.gpkg
+  source: synthetic; b and B at the middle of t1 (0.5 km), y and Y at the middle of
+    t5 (4.5 km)
+  rows: 4
+  geometry: none
+  columns:
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'hydro locations at one km below and above a position: the smallest in
+    byte order'
+  rules:
+  - D-1
+  - D-17
+  bytes: 73728
+- file: add_hydro_location_distance_coincident_indexes.gpkg
+  source: synthetic; positions at 1, 3, 0.5, and 2.5 km on add_hydro_location_distance_chain
+  rows: 4
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  exercises: positions above, below, at, and between two sets of hydro locations at
+    one km
+  rules: []
+  bytes: 73728
+- file: add_hydro_location_distance_confluences_permuted.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with its rows reversed
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: permuting the hydro locations, with the network permuted (get_confluences_permuted),
+    leaves the result unchanged
+  rules:
+  - D-7
+  bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_id_unknown.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with a hydro location
+    Q on zz, a flowline not in the network
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location id not in the network stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_measure_outside.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with a hydro location
+    Q at id_measure -5 on a1
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location id_measure below 0 stops
+  rules:
+  - B-1
+  - G-9
+  bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_no_measure.gpkg
+  source: add_hydro_location_distance_worked_example_confluences without id_measure
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  exercises: hydro_locations without a column read stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_value_missing.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with a hydro location
+    Q on a1 with no id_measure
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'a hydro location with a missing value stops (RULES B-1: a candidate
+    with a missing attribute)'
+  rules:
+  - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_indexes_id_unknown.gpkg
+  source: add_hydro_location_distance_worked_example_indexes with point 3 on zz, a
+    flowline not in the network
+  rows: 10
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - id_measure
+  - offset
+  exercises: an index id not in the network stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_indexes_measure_outside.gpkg
+  source: add_hydro_location_distance_worked_example_indexes with point 2 at id_measure
+    150; points at 0 and 100 kept
+  rows: 10
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - id_measure
+  - offset
+  exercises: an id_measure above 100 stops; 0 and 100 are on the flowline
+  rules:
+  - B-1
+  - G-9
+  bytes: 73728
+- file: add_hydro_location_distance_indexes_no_measure.gpkg
+  source: add_hydro_location_distance_worked_example_indexes without id_measure
+  rows: 10
+  geometry: none
+  columns:
+  - point_id
+  - id
+  exercises: indexes without a column read stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_missing_indexes.gpkg
+  source: synthetic; positions on get_confluences_worked_example with a missing id,
+    a missing id_measure, and neither
+  rows: 3
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  exercises: a missing id or id_measure on a position gives missing values on its
+    row and stops nothing
+  rules:
+  - B-1
+  bytes: 73728
+- file: add_hydro_location_distance_new_hope_confluences.gpkg
+  source: get_confluences() on new_hope; columns mainstemid, hydro_location_id, COMID,
+    id_measure
+  rows: 172
+  geometry: none
+  columns:
+  - mainstemid
+  - hydro_location_id
+  - COMID
+  - id_measure
+  exercises: 172 confluences of a real network as hydro locations, two of them at
+    the top of 8893218
+  rules: []
+  bytes: 94208
+- file: add_hydro_location_distance_new_hope_indexes.gpkg
+  source: index_points_to_lines() on new_hope for the thirteen points of index_points_to_lines_new_hope_points
+  rows: 13
+  geometry: none
+  columns:
+  - point_id
+  - COMID
+  - id_measure
+  - mainstemid
+  - mainstemid_measure
+  - offset
+  exercises: positions of points beside a real network, in NHDPlus names, read through
+    align_names
+  rules:
+  - G-9
+  - B-4
+  bytes: 73728
+- file: add_hydro_location_distance_new_hope_midpoints.gpkg
+  source: the midpoint of each new_hope flowline, in new_hope row order
+  rows: 746
+  geometry: none
+  columns:
+  - COMID
+  - id_measure
+  exercises: every flowline of a real network, those with no aggregate_id and those
+    past two confluences at one km among them
+  rules:
+  - D-17
+  bytes: 86016
+- file: add_hydro_location_distance_no_hydro_locations.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'no hydro locations: every hydro_location_id and distance_km missing;
+    with zero-row indexes, the tables of the network stop cases'
+  rules:
+  - I-11
+  bytes: 73728
+- file: add_hydro_location_distance_off_axis_confluences.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with a hydro location
+    U at the middle of u1, which has no aggregate_id
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location on a flowline with no aggregate_id measures no position
+  rules: []
+  bytes: 73728
+- file: add_hydro_location_distance_tie_hydro_locations.gpkg
+  source: synthetic; a at the middle of t4 (3.5 km) and B at the middle of t2 (1.5
+    km)
+  rows: 2
+  geometry: none
+  columns:
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: equally near hydro locations above and below, B before a in byte order
+    and after it in a collation that ignores case
+  rules:
+  - D-1
+  - D-17
+  bytes: 73728
+- file: add_hydro_location_distance_tie_indexes.gpkg
+  source: synthetic; t3 at its middle (2.5 km), its downstream end (2 km), and its
+    upstream end (3 km)
+  rows: 3
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  exercises: a position equidistant from two hydro locations and two on either side
+    of it
+  rules: []
+  bytes: 73728
+- file: add_hydro_location_distance_tie_integer_hydro_locations.gpkg
+  source: synthetic; integer hydro_location_id 10 at the middle of t4 (3.5 km) and
+    9 at the middle of t2 (1.5 km)
+  rows: 2
+  geometry: none
+  columns:
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'an integer hydro_location_id compared as text: 10 before 9'
+  rules:
+  - D-1
+  - D-17
+  - I-1
+  bytes: 73728
+- file: add_hydro_location_distance_worked_example_confluences.gpkg
+  source: get_confluences() on get_confluences_worked_example
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: confluences as hydro locations, two of them at one km
+  rules: []
+  bytes: 73728
+- file: add_hydro_location_distance_worked_example_indexes.gpkg
+  source: synthetic; ten positions on get_confluences_worked_example, typed as index_points_to_lines()
+    returns them for an hy network
+  rows: 10
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - id_measure
+  - offset
+  exercises: negative, zero, and positive distances; a tie of three; hydro locations
+    at one km; a position with no aggregate_id and one on an aggregate flowpath with
+    no hydro location
+  rules:
+  - G-9
+  - D-14
+  - D-17
+  bytes: 73728
+- file: add_hydro_location_distance_zero_rows.gpkg
+  source: add_hydro_location_distance_worked_example_indexes with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - id_measure
+  - offset
+  exercises: 'zero positions: zero rows with the three columns typed'
+  rules:
+  - I-11
+  bytes: 73728
 - file: add_levelpaths_empty_names.gpkg
   source: synthetic
   rows: 4
