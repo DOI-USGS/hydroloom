@@ -507,6 +507,11 @@ def _text_array(column: pd.Series, name: str) -> NDArray[np.object_]:
     return values
 
 
+def _not_missing(values: NDArray[np.object_]) -> NDArray[np.bool_]:
+    # A bool array even for zero rows, where a list comprehension gives float64.
+    return np.fromiter((v is not None for v in values), dtype=bool, count=len(values))
+
+
 def _flowline_stops(
     n: int,
     argument: str,
@@ -565,7 +570,7 @@ def _flowline_stops(
     # measure, or, for a named row, the flowline its id names with no extent.
     with np.errstate(invalid="ignore"):
         broken = np.isnan(low) | np.isnan(high) | (low > high)
-    bad = pd.unique(flow_agg[broken & np.array([a is not None for a in flow_agg])])
+    bad = pd.unique(flow_agg[broken & _not_missing(flow_agg)])
     invalid = present & pd.Series(agg).isin(bad).to_numpy()
     if named.any():
         at = np.where(named, pos, 0)
@@ -670,7 +675,7 @@ def _get_partial_length_impl(
         table = pd.DataFrame({"agg": flow_agg, "low": low, "high": high, "len": length})
         table["row"] = np.arange(len(table))
         # One flowline for each distinct triple of measures and length_km.
-        table = table[[a is not None for a in flow_agg]]
+        table = table[_not_missing(flow_agg)]
         table = table.drop_duplicates(["agg", "low", "high", "len"])
         table = table[table["low"] < table["high"]]
         rows = pd.DataFrame(
@@ -714,10 +719,12 @@ def _get_partial_length_impl(
 
     # Steps 4 and 5: m from the flowline's measures, then the split of its length.
     has = chosen >= 0
-    at = np.where(has, chosen, 0)
-    row_low = np.where(has, low[at], np.nan)
-    row_high = np.where(has, high[at], np.nan)
-    row_length = np.where(has, length[at], np.nan)
+    row_low = np.full(n, np.nan, dtype=np.float64)
+    row_high = np.full(n, np.nan, dtype=np.float64)
+    row_length = np.full(n, np.nan, dtype=np.float64)
+    row_low[has] = low[chosen[has]]
+    row_high[has] = high[chosen[has]]
+    row_length[has] = length[chosen[has]]
     m = rescale_measures(np.where(has, measure, np.nan), row_low, row_high)
     fraction = m / 100
     dn: NDArray[np.float64] = row_length * fraction

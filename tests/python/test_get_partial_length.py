@@ -197,6 +197,35 @@ def test_zero_rows_give_an_empty_float_frame():
     assert (result.dtypes == np.float64).all()
 
 
+def _no_flowlines():
+    return _feature([1.0]).iloc[:0]
+
+
+def test_zero_flowlines_leave_a_present_position_not_found():
+    """No flowline holds a present position, so the call stops (step 3)."""
+    loc = pd.DataFrame(
+        {"aggregate_id": ["a", None], "aggregate_id_measure": [5.0, 5.0]}
+    )
+
+    text = _message(
+        "partial_length_location_not_found",
+        lambda: get_partial_length(loc, _no_flowlines()),
+    )
+    assert "1, by position" in text
+
+
+def test_zero_flowlines_give_missing_for_a_missing_position():
+    """A location with no position is missing, whatever the flowlines (step 3)."""
+    loc = pd.DataFrame(
+        {"aggregate_id": ["a", None], "aggregate_id_measure": [np.nan, 5.0]}
+    )
+    result = get_partial_length(loc, _no_flowlines())
+
+    assert list(result.columns) == ["dn", "up"]
+    assert result["dn"].isna().all() and result["up"].isna().all()
+    assert len(result) == 2
+
+
 def test_mapping_of_scalars_is_one_row():
     """A mapping of one scalar per name is one row, on a RangeIndex of length 1."""
     flow = _feature([2.0, 2.0])
