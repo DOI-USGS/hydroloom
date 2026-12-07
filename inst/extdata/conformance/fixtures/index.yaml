@@ -3502,6 +3502,251 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: get_confluences_divergence.gpkg
+  source: synthetic; a1 splits into a2 (A, main path) and c1 (C, minor path, divergence
+    2); b1 (B) drains to c1, d1 (D) to a1
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - divergence
+  - length_km
+  exercises: a tributary whose toid is a minor path (divergence 2) gives no confluence,
+    with a warning; the others are kept
+  rules: []
+  bytes: 73728
+- file: get_confluences_flownetwork.gpkg
+  source: synthetic; 1 has a row for each of two downstream flowlines, 2 and 3
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: an id on more than one row (a flownetwork) stops
+  rules: []
+  bytes: 73728
+- file: get_confluences_geometry.gpkg
+  source: synthetic; get_confluences_worked_example without length_km, each flowline
+    a 1 km line in EPSG:5070
+  rows: 12
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  exercises: R measures length_km from the geometry where the column is absent; Python
+    stops
+  rules: []
+  bytes: 98304
+- file: get_confluences_no_aggregate_id.gpkg
+  source: synthetic; get_confluences_worked_example without aggregate_id
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: a network with no aggregate_id stops
+  rules: []
+  bytes: 73728
+- file: get_confluences_no_length.gpkg
+  source: synthetic; get_confluences_worked_example without length_km
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  exercises: a network with no length_km, and in R no geometry, stops
+  rules: []
+  bytes: 73728
+- file: get_confluences_no_topology.gpkg
+  source: synthetic; get_confluences_worked_example without toid
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - length_km
+  exercises: a network with no toid and no fromnode and tonode stops (needs_topo)
+  rules: []
+  bytes: 73728
+- file: get_confluences_node.gpkg
+  source: synthetic; get_confluences_worked_example as a node table (fromnode, tonode,
+    no toid)
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - aggregate_id
+  - length_km
+  exercises: the hy_node form of the worked example gives the same rows in the same
+    order
+  rules: []
+  bytes: 73728
+- file: get_confluences_node_ambiguous.gpkg
+  source: synthetic node table; at n1, b1 (B) ends and c1 (C) and d1 (D) start with
+    no flowline passing through; at n3, x1 (X) joins C at c2
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - aggregate_id
+  - length_km
+  exercises: a tributary at a node where two aggregate flowpaths start and none passes
+    through gives no confluence, with a warning; the others are kept
+  rules: []
+  bytes: 73728
+- file: get_confluences_node_missing.gpkg
+  source: synthetic node table; d1 (D) joins A at the start of a2; b1 (B) has no tonode
+    and c1 (C) no fromnode
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - aggregate_id
+  - length_km
+  exercises: 'a missing node joins nothing: no confluence for b1, none on c1 (RULES
+    B-1)'
+  rules: []
+  bytes: 73728
+- file: get_confluences_node_split.gpkg
+  source: synthetic node table; a1 (A) ends at n1, where a2 and a3, both A, start
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - aggregate_id
+  - length_km
+  exercises: one aggregate_id on both paths below a divergence stops
+  rules: []
+  bytes: 73728
+- file: get_confluences_node_through.gpkg
+  source: synthetic node table; at n1, A passes through (a_up ends, a_dn starts),
+    C starts (c1), and b1 (B) ends
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - aggregate_id
+  - length_km
+  exercises: of two aggregate flowpaths that start at the node, the one that passes
+    through it receives the tributary
+  rules: []
+  bytes: 73728
+- file: get_confluences_permuted.gpkg
+  source: synthetic; get_confluences_worked_example with its rows reversed
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: the same rows, in the reversed tributary row order (D-7, D-14)
+  rules:
+  - D-7
+  - D-14
+  bytes: 73728
+- file: get_confluences_topo_sort.gpkg
+  source: synthetic; get_confluences_worked_example with a topo_sort that increases
+    upstream along every toid
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  - topo_sort
+  exercises: a topo_sort that orders each aggregate flowpath bottom first is read
+    in place of a sort
+  rules: []
+  bytes: 73728
+- file: get_confluences_topo_sort_reversed.gpkg
+  source: synthetic; get_confluences_worked_example with a1 and a3 swapped in topo_sort,
+    so A's topo_sort decreases upstream
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  - topo_sort
+  exercises: a topo_sort that does not order an aggregate flowpath bottom first stops
+  rules: []
+  bytes: 73728
+- file: get_confluences_topo_sort_tied.gpkg
+  source: synthetic; get_confluences_worked_example with topo_sort 2 on both a2 and
+    a3, a2 the earlier row
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  - topo_sort
+  exercises: a topo_sort tied within an aggregate flowpath stops whatever the row
+    order (D-7)
+  rules:
+  - D-7
+  bytes: 73728
+- file: get_confluences_two_runs.gpkg
+  source: synthetic; get_confluences_worked_example with c1 given aggregate_id A,
+    so A has two bottom flowlines
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: two runs of flowlines given one aggregate_id stop, naming it
+  rules: []
+  bytes: 73728
+- file: get_confluences_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/get_confluences.md
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: four confluences, two at one position, one at the top flowline of the
+    receiver; tributaries with no aggregate_id or draining to one without are not
+    confluences; output in tributary row order
+  rules: []
+  bytes: 73728
+- file: get_confluences_zero_rows.gpkg
+  source: synthetic; get_confluences_worked_example with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: a network with no rows (I-11)
+  rules:
+  - I-11
+  bytes: 73728
 - file: get_hydro_location_edge.gpkg
   source: synthetic; the edge network in make/get_hydro_location.R
   rows: 4

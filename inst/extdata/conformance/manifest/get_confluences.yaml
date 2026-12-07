@@ -1,0 +1,298 @@
+# hydroloom conformance cases for get_confluences (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the network, an attribute table
+# except get_confluences_geometry and the real networks, which carry lines.
+# The layer is one row per confluence, aggregate_id, hydro_location_id, and id
+# as text and id_measure (always 100), in the row order of each tributary's
+# bottom flowline in the input (algorithms/get_confluences.md Signature), so
+# every case is `order: exact`. id and aggregate_id keep the caller's names
+# on a table in source names (COMID, mainstemid, id3dhp).
+# fixtures/make/get_confluences.R tabulates the networks.
+cases:
+  # get_confluences -----------------------------------------------------------
+  # worked example: (A, G, a1), (A, F, a2), (A, B, a2), (B, C, b2), in the row
+  # order of g1, f1, b1, c1. F and B are at one position, F first by row, not
+  # by hydro_location_id; C joins B at its top flowline b2. u1 and e1 give no
+  # row: u1 has no aggregate_id, and e1 drains to u2, which has none
+  - id: get_confluences_worked_example
+    function: get_confluences
+    fixture: get_confluences_worked_example.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the node form of the worked example (fromnode, tonode, no toid): the same
+  # rows in the same order. At b2's start node only c1 ends and b2 starts, so
+  # b2 is C's sole candidate though B passes through no flowline above it
+  - id: get_confluences_node
+    function: get_confluences
+    fixture: get_confluences_node.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same rows in the
+  # reversed tributary order, (B, C, b2), (A, B, a2), (A, F, a2), (A, G, a1)
+  - id: get_confluences_permuted
+    function: get_confluences
+    fixture: get_confluences_permuted.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a topo_sort that increases upstream along every toid is read in place of
+  # a sort: the worked example's rows
+  - id: get_confluences_topo_sort
+    function: get_confluences
+    fixture: get_confluences_topo_sort.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: no rows; zero rows, four columns
+  - id: get_confluences_zero_rows
+    function: get_confluences
+    fixture: get_confluences_zero_rows.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # b1 (B) drains to c1, a minor path (divergence 2): no row for B; d1 (D)
+  # gives (A, D, a1)
+  - id: get_confluences_divergence
+    function: get_confluences
+    fixture: get_confluences_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same call warns confluences_divergence_dropped, naming b1
+  - id: get_confluences_divergence_warning
+    function: get_confluences
+    fixture: get_confluences_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: confluences_divergence_dropped
+
+  # node table: at n1 A passes through (a_up ends, a_dn starts) and C starts
+  # (c1); b1 (B) ends there and joins A: (A, B, a_dn)
+  - id: get_confluences_node_through
+    function: get_confluences
+    fixture: get_confluences_node_through.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # node table: at n1 C and D start and none passes through, so b1 (B) gives
+  # no row; x1 (X) joins C at c2, where C passes through: (C, X, c2)
+  - id: get_confluences_node_ambiguous
+    function: get_confluences
+    fixture: get_confluences_node_ambiguous.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same call warns confluences_receiver_ambiguous, naming b1
+  - id: get_confluences_node_ambiguous_warning
+    function: get_confluences
+    fixture: get_confluences_node_ambiguous.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: confluences_receiver_ambiguous
+
+  # node table: b1 (B) has no tonode and c1 (C) no fromnode, and a missing
+  # node joins nothing: (A, D, a2) only. R 1.3.0 matched b1's missing tonode
+  # to c1's missing fromnode (accident, B-1, B-3)
+  - id: get_confluences_node_missing
+    function: get_confluences
+    fixture: get_confluences_node_missing.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # stops ----------------------------------------------------------------------
+  # an id on more than one row (a flownetwork). R 1.3.0 recursed until
+  # "evaluation nested too deeply" (accident, B-3)
+  - id: get_confluences_flownetwork
+    function: get_confluences
+    fixture: get_confluences_flownetwork.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_one_toid
+
+  # no toid and no fromnode and tonode
+  - id: get_confluences_no_topology
+    function: get_confluences
+    fixture: get_confluences_no_topology.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # no aggregate_id column
+  - id: get_confluences_no_aggregate_id
+    function: get_confluences
+    fixture: get_confluences_no_aggregate_id.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_aggregate_id_required
+
+  # no length_km column, and no geometry
+  - id: get_confluences_no_length
+    function: get_confluences
+    fixture: get_confluences_no_length.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_required
+
+  # c1 given aggregate_id A: A has two bottom flowlines, a1 and c1
+  - id: get_confluences_two_runs
+    function: get_confluences
+    fixture: get_confluences_two_runs.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_not_continuous
+
+  # A's topo_sort decreases upstream (a1 and a3 swapped)
+  - id: get_confluences_topo_sort_reversed
+    function: get_confluences
+    fixture: get_confluences_topo_sort_reversed.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_not_continuous
+
+  # D-7: topo_sort 2 on both a2 and a3 gives A no one order; it stops
+  # whatever the row order. R 1.3.0 ran when a2 was the earlier row and
+  # stopped otherwise (accident, B-3)
+  - id: get_confluences_topo_sort_tied
+    function: get_confluences
+    fixture: get_confluences_topo_sort_tied.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_not_continuous
+
+  # node table: A on both paths below the split at n1
+  - id: get_confluences_node_split
+    function: get_confluences
+    fixture: get_confluences_node_split.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_not_continuous
+
+  # length from geometry ---------------------------------------------------------
+  # R measures length_km from the lines where the column is absent, as 1.3.0
+  # did: the worked example's rows
+  - id: get_confluences_geometry
+    function: get_confluences
+    fixture: get_confluences_geometry.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: get_confluences.md §Preconditions
+
+  # B-5: Python reads length_km only and stops
+  - id: get_confluences_geometry_python
+    function: get_confluences
+    fixture: get_confluences_geometry.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: aggregate_flowpath_length_required
+
+  # real networks ------------------------------------------------------------------
+  # new_hope, a node table in NHDPlus names (COMID, FromNode, ToNode,
+  # mainstemid): 172 confluences on 173 mainstems, two of them at the top of
+  # 8893218; the layer keeps the names mainstemid and COMID
+  - id: get_confluences_new_hope
+    function: get_confluences
+    fixture: new_hope.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # new_hope with toid from add_toids(): a table with toid is read as hy_topo,
+  # and gives the node form's 172 rows in the same order
+  - id: get_confluences_new_hope_topo
+    function: get_confluences
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # new_hope_3dhp, an id/toid table in 3DHP names (id3dhp, mainstemid,
+  # lengthkm, divergence)
+  - id: get_confluences_new_hope_3dhp
+    function: get_confluences
+    fixture: new_hope_3dhp.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
