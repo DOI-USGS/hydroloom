@@ -1786,18 +1786,18 @@
     },
     "lines_multipart_combined": {
       "kind": "warning",
-      "message": "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: {rows}. Cast the flowlines to single-part lines, as sf::st_cast(x, \"LINESTRING\") does, or merge their parts, then call again.",
-      "message_python": "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: {rows}. Cast the flowlines to single-part lines, as lines.explode() does, or merge their parts, then call again.",
+      "message": "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: {rows}. Merge the parts of each flowline into one line in flow order, as sf::st_line_merge() does where they touch, then call again. Do not cast them to single-part lines, whose rows would share one id and its whole range of measures.",
+      "message_python": "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: {rows}. Merge the parts of each flowline into one line in flow order, as shapely.line_merge() does where they touch, then call again. Do not cast them to single-part lines, whose rows would share one id and its whole range of measures.",
       "placeholders": {
         "rows": "the ids of the flowlines with more than one part, each once, in input row order"
       },
       "condition": "One or more flowlines are MULTILINESTRING with more than one part (SPEC G-10). Each is read as one line through its parts in stored order, so its measures are right only when the parts follow one another downstream.",
       "rows": "the multipart flowlines, by id",
-      "fix": "Cast the flowlines to single-part lines, or merge their parts, then call again.",
+      "fix": "Merge the parts of each flowline into one line in flow order, as sf::st_line_merge() or shapely.line_merge() does where they touch, then call again. Do not cast them to single-part lines: the parts would share one id and its whole range of measures.",
       "raised_by": ["index_points_to_lines", "get_hydro_location"],
       "languages": ["r", "python"],
       "r_text": [
-        "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: <rows>. Cast the flowlines to single-part lines, as sf::st_cast(x, \"LINESTRING\") does, or merge their parts, then call again."
+        "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: <rows>. Merge the parts of each flowline into one line in flow order, as sf::st_line_merge() does where they touch, then call again. Do not cast them to single-part lines, whose rows would share one id and its whole range of measures."
       ],
       "python_class": "HydroloomWarning"
     },
@@ -2286,7 +2286,7 @@
       "condition": "A flowline's from-measure is not less than its to-measure. Measures increase upstream, 0 at the aggregate feature's downstream end (SPEC G-9), so the pair is reversed or the flowline has no extent on the aggregate feature, and no measure along it exists (RULES B-1). R 1.3.0 returned NaN where from equals to and a value near one end on a reversed pair.",
       "rows": "the positions of the elements whose from is not less than to",
       "fix": "Pass each flowline's aggregate_id_from_measure as from and its aggregate_id_to_measure as to, then call again.",
-      "raised_by": ["rescale_measures", "get_hydro_location"],
+      "raised_by": ["rescale_measures"],
       "languages": ["r", "python"],
       "r_text": [
         "These elements have from not less than to: <rows>, by position counting from 1. A flowline's from-measure is at its downstream end and its to-measure at its upstream end, so from must be less than to. Pass each flowline's aggregate_id_from_measure as from and its aggregate_id_to_measure as to, then call again."
@@ -2303,7 +2303,7 @@
       "condition": "A measure along the aggregate feature lies 0.1 or more outside the from-measure to to-measure range of the flowline it is rescaled to, so the position is not on that flowline (RULES B-1). A measure less than 0.1 outside reads as the nearer end, 0 or 100.",
       "rows": "the positions of the measures outside their flowline's range",
       "fix": "Pair each measure with the from and to of the flowline it was indexed to, as index_points_to_lines() returns them, then call again.",
-      "raised_by": ["rescale_measures", "get_hydro_location"],
+      "raised_by": ["rescale_measures"],
       "languages": ["r", "python"],
       "r_text": [
         "These measures lie 0.1 or more outside the from to to range of their flowline: <rows>, by position counting from 1. A measure along the aggregate feature rescales to a flowline only where the flowline covers it. Pair each measure with the from and to of the flowline it was indexed to, then call again."
@@ -2495,6 +2495,54 @@
       ],
       "python_class": "HydroloomError"
     },
+    "hydro_location_id_repeated": {
+      "kind": "error",
+      "message": "These flowline ids are on more than one row of flowpath, and their rows differ in geometry or measures: {rows}. Each row of indexes names its flowline by id, so the rows of one id must be one flowline. Merge the rows of each listed id into one line in flow order, or pass one row for each flowline, then call again.",
+      "placeholders": {
+        "rows": "the ids named by indexes whose rows of flowpath differ in geometry or in either aggregate measure, each once, in index row order"
+      },
+      "condition": "An id that a row of indexes names is on more than one row of flowpath, and those rows differ in geometry or in aggregate_id_from_measure or aggregate_id_to_measure, as casting a multipart flowline to single-part lines gives. Reading one row would place the position on one part with the whole flowline's range of measures, a plausible wrong point (RULES B-1). Rows of one id that agree, as a flownetwork carries, are read as one.",
+      "rows": "the ids whose rows differ",
+      "fix": "Merge the rows of each listed id into one line in flow order, or pass one row for each flowline, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowline ids are on more than one row of flowpath, and their rows differ in geometry or measures: <rows>. Each row of indexes names its flowline by id, so the rows of one id must be one flowline. Merge the rows of each listed id into one line in flow order, or pass one row for each flowline, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_measure_range_invalid": {
+      "kind": "error",
+      "message": "These rows of indexes are on flowlines whose aggregate_id_from_measure is not less than their aggregate_id_to_measure: {rows}, by position counting from 1. A flowline's from-measure is at its downstream end and its to-measure at its upstream end, so a flowline with the two equal has no extent on its aggregate feature and no position along it exists. Correct those flowlines' measures in flowpath, or drop those rows of indexes, then call again.",
+      "placeholders": {
+        "rows": "the 1-based positions of the rows of indexes whose aggregate_id_measure and flowline measures are present and whose flowline's aggregate_id_from_measure is not less than its aggregate_id_to_measure"
+      },
+      "condition": "A row of indexes is on a flowline whose aggregate_id_from_measure is not less than its aggregate_id_to_measure (SPEC G-9), reversed or of no extent on its aggregate feature, so no position along it exists (RULES B-1). A flowline of zero length whose measures add_measures made equal is one. The condition is rescale_measures' measure_range_invalid, checked by get_hydro_location so the text names flowpath and indexes.",
+      "rows": "the rows of indexes, by position",
+      "fix": "Correct those flowlines' aggregate_id_from_measure and aggregate_id_to_measure in flowpath, or drop those rows of indexes, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These rows of indexes are on flowlines whose aggregate_id_from_measure is not less than their aggregate_id_to_measure: <rows>, by position counting from 1. A flowline's from-measure is at its downstream end and its to-measure at its upstream end, so a flowline with the two equal has no extent on its aggregate feature and no position along it exists. Correct those flowlines' measures in flowpath, or drop those rows of indexes, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_measure_outside_range": {
+      "kind": "error",
+      "message": "These rows of indexes have an aggregate_id_measure 0.1 or more outside the aggregate_id_from_measure to aggregate_id_to_measure range of their flowline in flowpath: {rows}, by position counting from 1. A position along the aggregate feature is on a flowline only where the flowline covers it. Pass as flowpath the flowlines indexes was made on, with the measures index_points_to_lines() read, then call again.",
+      "placeholders": {
+        "rows": "the 1-based positions of the rows of indexes whose aggregate_id_measure lies 0.1 or more below its flowline's aggregate_id_from_measure or above its aggregate_id_to_measure"
+      },
+      "condition": "A row's aggregate_id_measure lies 0.1 or more outside its flowline's aggregate_id_from_measure to aggregate_id_to_measure range, so the position is not on that flowline (RULES B-1); less than 0.1 outside reads as the nearer end. The condition is rescale_measures' measure_outside_range, checked by get_hydro_location so the text names flowpath and indexes.",
+      "rows": "the rows of indexes, by position",
+      "fix": "Pass as flowpath the flowlines indexes was made on, with the measures index_points_to_lines() read, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These rows of indexes have an aggregate_id_measure 0.1 or more outside the aggregate_id_from_measure to aggregate_id_to_measure range of their flowline in flowpath: <rows>, by position counting from 1. A position along the aggregate feature is on a flowline only where the flowline covers it. Pass as flowpath the flowlines indexes was made on, with the measures index_points_to_lines() read, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "hydro_location_geometry_invalid": {
       "kind": "error",
       "message": "These flowlines have no line geometry: {rows}. get_hydro_location() places each position along its flowline, so every flowline indexes names must be a non-empty LINESTRING or MULTILINESTRING. Give the listed flowlines their line geometry, then call again.",
@@ -2517,7 +2565,7 @@
       "placeholders": {
         "crs": "the name of the flowlines' coordinate reference system"
       },
-      "condition": "flowpath is in a geographic coordinate reference system (SPEC G-4, G-5). A degree of longitude is a different distance at each latitude, so a share of a line's length in degrees is not its share in meters. Python raises; R warns with hydro_location_crs_geographic_degrees for one minor release, then raises this key.",
+      "condition": "flowpath is in a geographic coordinate reference system (SPEC G-4, G-5). At one place a degree of longitude is shorter on the ground than a degree of latitude, by the cosine of the latitude, so an east-west segment carries more of a line's length in degrees than in meters, and a share of the length in degrees is not its share in meters. Python raises; R warns with hydro_location_crs_geographic_degrees for one minor release, then raises this key.",
       "rows": "all",
       "fix": "Project the flowlines, as flowpath.to_crs(5070) does for the conterminous United States, then call again.",
       "raised_by": ["get_hydro_location"],

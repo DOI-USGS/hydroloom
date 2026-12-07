@@ -64,6 +64,34 @@ get_hydro_location <- function(indexes, flowpath) {
   geom <- st_geometry(flowpath)
   named <- unique(rows[!is.na(rows)])
 
+  # rows of one named id must be one flowline: a flownetwork repeats a row, a
+  # cast multipart flowline gives parts that share its id and measures (B-1)
+  fp_key <- as.character(flowpath$id)
+  named_key <- unique(fp_key[named])
+  dup <- which(duplicated(fp_key) & fp_key %in% named_key)
+
+  if (length(dup)) {
+    first <- match(fp_key[dup], fp_key)
+    same <- vapply(seq_along(dup), function(i) {
+      a <- dup[i]
+      b <- first[i]
+      identical(sf::st_as_binary(geom[a])[[1]], sf::st_as_binary(geom[b])[[1]]) &&
+        identical(flowpath$aggregate_id_from_measure[a], flowpath$aggregate_id_from_measure[b]) &&
+        identical(flowpath$aggregate_id_to_measure[a], flowpath$aggregate_id_to_measure[b])
+    }, logical(1))
+
+    differ <- named_key[named_key %in% fp_key[dup[!same]]]
+
+    if (length(differ)) {
+      stop("These flowline ids are on more than one row of flowpath, and their ",
+        "rows differ in geometry or measures: ", paste(differ, collapse = ", "),
+        ". Each row of indexes names its flowline by id, so the rows of one id ",
+        "must be one flowline. Merge the rows of each listed id into one line in ",
+        "flow order, or pass one row for each flowline, then call again.",
+        call. = FALSE)
+    }
+  }
+
   bad <- named[st_is_empty(geom[named]) |
     !as.character(st_geometry_type(geom[named])) %in% c("LINESTRING", "MULTILINESTRING")]
 
@@ -82,15 +110,49 @@ get_hydro_location <- function(indexes, flowpath) {
     warning("These flowlines have more than one part, which are joined end to end ",
       "in their stored order to measure along them, so a measure on them can be ",
       "wrong where the parts are not in flow order: ",
-      paste(flowpath$id[multi], collapse = ", "), ". Cast the flowlines to ",
-      "single-part lines, as sf::st_cast(x, \"LINESTRING\") does, or merge their ",
-      "parts, then call again.", call. = FALSE)
+      paste(flowpath$id[multi], collapse = ", "), ". Merge the parts of each ",
+      "flowline into one line in flow order, as sf::st_line_merge() does where ",
+      "they touch, then call again. Do not cast them to single-part lines, whose ",
+      "rows would share one id and its whole range of measures.", call. = FALSE)
+  }
+
+  # the measures, checked here so the text names flowpath and indexes; the
+  # same conditions as rescale_measures, which then raises nothing
+  am <- indexes$aggregate_id_measure
+  from <- flowpath$aggregate_id_from_measure[rows]
+  to <- flowpath$aggregate_id_to_measure[rows]
+
+  span <- to - from
+  low <- from - am
+  high <- am - to
+
+  present <- !is.na(am) & !is.na(from) & !is.na(to)
+
+  reversed <- which(present & span <= 0)
+  if (length(reversed)) {
+    stop("These rows of indexes are on flowlines whose aggregate_id_from_measure ",
+      "is not less than their aggregate_id_to_measure: ",
+      paste(reversed, collapse = ", "), ", by position counting from 1. A ",
+      "flowline's from-measure is at its downstream end and its to-measure at its ",
+      "upstream end, so a flowline with the two equal has no extent on its ",
+      "aggregate feature and no position along it exists. Correct those ",
+      "flowlines' measures in flowpath, or drop those rows of indexes, then call ",
+      "again.", call. = FALSE)
+  }
+
+  outside <- which(present & (low >= 0.1 | high >= 0.1))
+  if (length(outside)) {
+    stop("These rows of indexes have an aggregate_id_measure 0.1 or more outside ",
+      "the aggregate_id_from_measure to aggregate_id_to_measure range of their ",
+      "flowline in flowpath: ", paste(outside, collapse = ", "), ", by position ",
+      "counting from 1. A position along the aggregate feature is on a flowline ",
+      "only where the flowline covers it. Pass as flowpath the flowlines indexes ",
+      "was made on, with the measures index_points_to_lines() read, then call ",
+      "again.", call. = FALSE)
   }
 
   # the position on each flowline's own 0 to 100 scale (algorithms/rescale_measures.md)
-  m <- rescale_measures(indexes$aggregate_id_measure,
-    flowpath$aggregate_id_from_measure[rows],
-    flowpath$aggregate_id_to_measure[rows])
+  m <- rescale_measures(am, from, to)
 
   out <- lapply(seq_len(n), function(i) {
     if (is.na(m[i])) return(st_point())

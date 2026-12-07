@@ -588,15 +588,20 @@ Changes to behavior:
   renamed `id` to `point_id` and stopped; an `id` column beside `COMID` with
   no `point_id`, as nhdplusTools' flowline index has, is still read as the
   point. The point is placed by distance along the line, so a repeated vertex
-  no longer gives an empty point or a stop at measure 100, and a flowline of
-  zero length gives its one place, where it stopped. A missing measure or
+  no longer gives an empty point, and a flowline of zero length gives its one
+  place, where it stopped. A missing measure or
   `id` gives an empty point, where it stopped, and zero rows give an empty
   `sfc_POINT`, where it returned `NULL`. It stops, with text from the shared
   remedies catalog, on an `id` that is not in `flowpath`, on `indexes` or
   `flowpath` without the columns it reads, and on flowlines without line
-  geometry, where it raised internal errors; a measure outside its
-  flowline's range is named by its row of `indexes`. A multipart flowline
-  warns that its parts are joined in stored order, and a geographic
+  geometry, where it raised internal errors; on an `id` whose rows of
+  `flowpath` differ in geometry or measures, as casting a multipart flowline
+  to single-part lines gives, where it read the first row; and on a measure
+  outside its flowline's range or a flowline whose from-measure is not less
+  than its to-measure, naming the rows of `indexes` and the measures of
+  `flowpath`. A multipart flowline warns that its parts are joined in stored
+  order and says to merge them, as `index_points_to_lines()` now says in
+  place of casting them to single-part lines, and a geographic
   coordinate reference system warns that lengths are measured in degrees; a
   later release will stop.
 

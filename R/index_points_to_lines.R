@@ -375,9 +375,11 @@ index_line_coords <- function(x) {
       warning("These flowlines have more than one part, which are joined end ",
         "to end in their stored order to measure along them, so a measure on ",
         "them can be wrong where the parts are not in flow order: ",
-        paste(unique(x$id[multi]), collapse = ", "), ". Cast the flowlines to ",
-        "single-part lines, as sf::st_cast(x, \"LINESTRING\") does, or merge ",
-        "their parts, then call again.", call. = FALSE)
+        paste(unique(x$id[multi]), collapse = ", "), ". Merge the parts of ",
+        "each flowline into one line in flow order, as sf::st_line_merge() does ",
+        "where they touch, then call again. Do not cast them to single-part ",
+        "lines, whose rows would share one id and its whole range of measures.",
+        call. = FALSE)
     }
   }
 
