@@ -277,3 +277,28 @@ test_that("a {value, unit} map arg is a value with units (S-4, G-3)", {
   expect_equal(as.numeric(units::set_units(d, "km")), 3.218688)
   expect_identical(case_args(y$b)$distance, 2L)
 })
+
+test_that("a sequence of sequences arg is a list of atomic vectors (S-4)", {
+  skip_if_no_conformance()
+  skip_if_not_installed("yaml")
+
+  f <- tempfile(fileext = ".yaml")
+  on.exit(unlink(f))
+  writeLines('a: {outlets: [["1", "2"], ["3", null]]}', f)
+
+  y <- read_conformance_yaml(f)
+
+  expect_identical(case_args(y$a)$outlets, list(c("1", "2"), c("3", NA)))
+})
+
+test_that("a path list column is one row per pair, its ids joined by a comma", {
+  x <- data.frame(id_1 = c(5L, 1L), id_2 = c(1L, 2L), network_distance_km = c(8, 0))
+  x$path <- list(c(5L, 3L), integer(0))
+
+  layer <- frame_to_layer(x)
+
+  expect_identical(layer$id_1, c("5", "1"))
+  expect_identical(layer$id_2, c("1", "2"))
+  expect_identical(layer$path, c("5,3", ""))
+  expect_identical(layer$network_distance_km, c(8, 0))
+})

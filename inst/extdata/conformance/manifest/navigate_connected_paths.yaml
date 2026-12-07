@@ -1,0 +1,239 @@
+# hydroloom conformance cases for navigate_connected_paths (SPEC S-4); one file
+# per function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the network, an attribute table;
+# `outlets` is a sequence of ids, a sequence of two sequences (froms and tos),
+# or a two-column fixture table. The layer is one row per connected pair in
+# the order of algorithms/navigate_connected_paths.md Algorithm step 1, so
+# every case is `order: exact`: id_1 and id_2 as text, network_distance_km in
+# km, and path as its identifiers joined by "," in walk order from id_1 to
+# id_2, "" for an empty path (Signature). The cases compare at atol 1e-9 km.
+# fixtures/make/navigate_connected_paths.R tabulates the networks.
+cases:
+  # navigate_connected_paths ---------------------------------------------------
+  # worked example: (5, 1) 8 over 5,3 (up from the terminal); (5, 4) 5 over 5;
+  # (5, 2) 8 over 5,3; (1, 4) 3 over 3; (1, 2) 0, empty (siblings); (4, 2) 3
+  # over 3; the four pairs with 6 (another terminal) have no row. R 1.3.0 gave
+  # (1, 4) and (4, 2) 8 km, left out (1, 2), and held index positions in path
+  # (ROADMAP section 4)
+  - id: navigate_connected_paths_worked_example
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_worked_example.gpkg
+    args: {outlets: ["5", "1", "4", "2", "6"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: the worked example network with its rows reversed; the same layer
+  - id: navigate_connected_paths_permuted
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_permuted.gpkg
+    args: {outlets: ["5", "1", "4", "2", "6"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # list of two of one length, element by element: (1, 4) 3 over 3; (2, 2) 0,
+  # empty (an outlet with itself); (5, 6) no row
+  - id: navigate_connected_paths_list
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_worked_example.gpkg
+    args: {outlets: [["1", "2", "5"], ["4", "2", "6"]]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # list of two of lengths 2 and 3: every from with every to, the first
+  # varying fastest: (1, 3) 3 over 3, (2, 3) 3, (1, 4) 3, (2, 4) 3, (1, 5) 8
+  # over 3,5, (2, 5) 8
+  - id: navigate_connected_paths_list_grid
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_worked_example.gpkg
+    args: {outlets: [["1", "2"], ["3", "4", "5"]]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # table of two columns, one pair per row: (1, 4) 3 over 3; (5, 2) 8 over
+  # 5,3; (6, 1) no row; (3, 3) 0, empty
+  - id: navigate_connected_paths_table
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_worked_example.gpkg
+    args: {outlets: navigate_connected_paths_table_outlets.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # one unique outlet: no pair, zero rows. R 1.3.0 stopped with combn's
+  # "n < m" (accident, B-3)
+  - id: navigate_connected_paths_one_outlet
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_worked_example.gpkg
+    args: {outlets: ["1", "1"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: a network with no rows and no pair: zero rows, four columns
+  - id: navigate_connected_paths_zero_rows
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_zero_rows.gpkg
+    args: {outlets: navigate_connected_paths_zero_rows_outlets.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4: 3 and 4 name 99, outside the table, so each is its own terminal:
+  # (1, 2) 0, empty; (1, 4) and (2, 4) no row
+  - id: navigate_connected_paths_outside_toid
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_outside_toid.gpkg
+    args: {outlets: ["1", "2", "4"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # one row per id, 3 a minor path with divergence 2: walked along toid,
+  # (1, 3) 2 over 2
+  - id: navigate_connected_paths_divergence
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_divergence.gpkg
+    args: {outlets: ["1", "3"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a node table, the worked example network, converted with add_toids():
+  # (1, 4) 3 over 3; (1, 6) and (4, 6) no row. R 1.3.0 stopped with a dplyr
+  # error (accident, B-3)
+  - id: navigate_connected_paths_node
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_node.gpkg
+    args: {outlets: ["1", "4", "6"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # NHDPlus names COMID, toCOMID, LENGTHKM: (5, 1) 8 over 5,3 and (1, 2) 0
+  - id: navigate_connected_paths_nhdplus_names
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_nhdplus_names.gpkg
+    args: {outlets: ["5", "1", "2"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the roxygen example: walker.gpkg as a node table, six outlets, fifteen
+  # pairs, all connected; 5329303 to 5329357 18.742 km. The distances are
+  # 1.3.0's
+  - id: navigate_connected_paths_walker
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_walker.gpkg
+    args: {outlets: ["5329303", "5329357", "5329317", "5329365", "5329435", "5329817"]}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # stops ----------------------------------------------------------------------
+  - id: navigate_connected_paths_outlet_unknown
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_worked_example.gpkg
+    args: {outlets: ["1", "9"]}
+    raises: error
+    raises_key: outlet_not_in_network
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a list of three
+  - id: navigate_connected_paths_outlets_form
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_worked_example.gpkg
+    args: {outlets: [["1"], ["2"], ["4"]]}
+    raises: error
+    raises_key: connected_paths_outlets_form
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: navigate_connected_paths_not_dendritic
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_not_dendritic.gpkg
+    args: {outlets: ["2", "3"]}
+    raises: error
+    raises_key: connected_paths_not_dendritic
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: navigate_connected_paths_length_required
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_length_required.gpkg
+    args: {outlets: ["1", "4"]}
+    raises: error
+    raises_key: connected_paths_length_required
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-1: a missing length_km on 3 stops, whether or not a path reaches
+  # it. R 1.3.0 returned a missing distance (ROADMAP section 4)
+  - id: navigate_connected_paths_length_missing
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_length_missing.gpkg
+    args: {outlets: ["1", "4"]}
+    raises: error
+    raises_key: connected_paths_length_missing
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: navigate_connected_paths_cycle
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_cycle.gpkg
+    args: {outlets: ["1", "4"]}
+    raises: error
+    raises_key: network_cycle
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: navigate_connected_paths_no_toid
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_no_toid.gpkg
+    args: {outlets: ["1", "4"]}
+    raises: error
+    raises_key: needs_topo
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

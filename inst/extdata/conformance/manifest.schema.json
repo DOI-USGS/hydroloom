@@ -89,7 +89,12 @@
         "anyOf": [
           { "$ref": "#/definitions/literal" },
           { "$ref": "#/definitions/quantity" },
-          { "type": "array", "items": { "$ref": "#/definitions/literal" } }
+          { "type": "array", "items": { "$ref": "#/definitions/literal" } },
+          {
+            "description": "A sequence of sequences of literals, as navigate_connected_paths' froms and tos; R reads it as a list of atomic vectors.",
+            "type": "array",
+            "items": { "type": "array", "items": { "$ref": "#/definitions/literal" } }
+          }
         ]
       }
     },

@@ -106,6 +106,8 @@ frame_to_layer <- function(x) {
 
   if (inherits(x, "sfc")) return(points_to_layer(x))
 
+  if (is.data.frame(x) && is.list(x[["path"]])) return(paths_to_layer(x))
+
   if (is.atomic(x) && is.null(names(x)) && is.logical(x) && length(x) == 1)
     return(scalar_to_layer(x))
 
@@ -121,6 +123,20 @@ frame_to_layer <- function(x) {
   if (inherits(x, "sf")) out <- sf::st_sf(out, geom = sf::st_geometry(x))
 
   out
+}
+
+# A frame with a list column path of identifier vectors
+# (navigate_connected_paths) as one row per element: each path as the decimal
+# strings of its identifiers joined by "," in path order, "" for an empty one,
+# and id_1 and id_2 as text (S-7, I-1; algorithms/navigate_connected_paths.md
+# Signature). A layer holds atomic columns, and a long table of one row per
+# identifier would drop the rows whose path is empty.
+paths_to_layer <- function(x) {
+
+  x[["path"]] <- vapply(x[["path"]], function(p) paste(id_to_text(p), collapse = ","), "")
+  for (n in intersect(c("id_1", "id_2"), names(x))) x[[n]] <- id_to_text(x[[n]])
+
+  layer_columns(x)
 }
 
 # A geometry list of points (get_hydro_location) as an x and a y column, one
@@ -467,20 +483,27 @@ read_fixture <- function(path) {
 
 # Case args (S-4): literal values, a sequence becomes an atomic vector (a
 # null element becomes NA, so `[null]` is a missing value rather than an
-# empty vector), a map of `value` and `unit` is a value with units (G-3),
-# and a string naming a file under fixtures/ is read as a second table.
+# empty vector), a sequence of sequences becomes a list of atomic vectors
+# (navigate_connected_paths' froms and tos), a map of `value` and `unit` is a
+# value with units (G-3), and a string naming a file under fixtures/ is read
+# as a second table.
 case_args <- function(args, dir = conformance_dir()) {
 
   if (is.null(args)) return(list())
+
+  atomic <- function(v) {
+    v[vapply(v, is.null, TRUE)] <- list(NA)
+    unlist(v)
+  }
 
   lapply(args, function(v) {
     if (is.list(v) && setequal(names(v), c("value", "unit")))
       return(units::set_units(v$value, v$unit, mode = "standard"))
 
-    if (is.list(v)) {
-      v[vapply(v, is.null, TRUE)] <- list(NA)
-      v <- unlist(v)
-    }
+    if (is.list(v) && length(v) && all(vapply(v, is.list, TRUE)))
+      return(lapply(v, atomic))
+
+    if (is.list(v)) v <- atomic(v)
 
     if (is.character(v) && length(v) == 1 && grepl("\\.gpkg$", v)) {
       f <- file.path(dir, "fixtures", v)

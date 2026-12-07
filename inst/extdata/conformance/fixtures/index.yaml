@@ -5973,6 +5973,187 @@ fixtures:
   rules:
   - S-6
   bytes: 73728
+- file: navigate_connected_paths_cycle.gpkg
+  source: synthetic; 1, 2, and 3 drain into each other; 4 a terminal
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: a cycle stops, from make_index_ids (D-8)
+  rules:
+  - D-8
+  bytes: 73728
+- file: navigate_connected_paths_divergence.gpkg
+  source: synthetic; one row per id, 3 a minor path (divergence 2) joining 2 at the
+    top of 4
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  - length_km
+  exercises: a table of one row per id whose minor path carries divergence 2 is walked
+    along toid
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_length_missing.gpkg
+  source: synthetic; navigate_connected_paths_worked_example with no length_km on
+    3
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: a missing length_km stops, naming the flowline (RULES B-1)
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_length_required.gpkg
+  source: synthetic; navigate_connected_paths_worked_example without length_km
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  exercises: a network without length_km stops
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_nhdplus_names.gpkg
+  source: synthetic, NHDPlus column names (COMID, toCOMID, LENGTHKM); navigate_connected_paths_worked_example
+  rows: 6
+  geometry: none
+  columns:
+  - COMID
+  - toCOMID
+  - LENGTHKM
+  exercises: NHDPlus names read as id, toid, length_km
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_no_toid.gpkg
+  source: synthetic; navigate_connected_paths_worked_example without toid
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - length_km
+  exercises: a network with no toid and no fromnode and tonode stops (needs_topo)
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_node.gpkg
+  source: synthetic; navigate_connected_paths_worked_example as a node table (fromnode,
+    tonode, divergence)
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - length_km
+  exercises: a node table converted with add_toids()
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_not_dendritic.gpkg
+  source: synthetic; 1 has a row for each of two downstream flowlines, 2 and 3
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: an id on more than one row (a flownetwork) stops
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_outside_toid.gpkg
+  source: synthetic; 1 and 2 join at the top of 3; 3 and 4 name 99, outside the table
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: a toid outside the table makes a terminal; two terminals naming one outside
+    flowline are not connected (I-4)
+  rules:
+  - I-4
+  bytes: 73728
+- file: navigate_connected_paths_permuted.gpkg
+  source: synthetic; navigate_connected_paths_worked_example with its rows reversed
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: the same result, row and path order included, for permuted rows
+  rules:
+  - D-7
+  bytes: 73728
+- file: navigate_connected_paths_table_outlets.gpkg
+  source: synthetic; outlets for navigate_connected_paths_worked_example, one pair
+    per row
+  rows: 4
+  geometry: none
+  columns:
+  - from
+  - to
+  exercises: 'the table form of outlets: (1, 4), (5, 2), (6, 1) unconnected, (3, 3)
+    itself'
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_walker.gpkg
+  source: inst/extdata/walker.gpkg, columns COMID, FromNode, ToNode, Divergence, LENGTHKM,
+    attributes only
+  rows: 62
+  geometry: none
+  columns:
+  - COMID
+  - FromNode
+  - ToNode
+  - Divergence
+  - LENGTHKM
+  exercises: the roxygen example on a real network, a node table converted with add_toids()
+  rules: []
+  bytes: 73728
+- file: navigate_connected_paths_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/navigate_connected_paths.md
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: 'two confluences above one terminal and a second terminal: walks down
+    and up, siblings at 0 km, unconnected pairs left out'
+  rules:
+  - D-7
+  bytes: 73728
+- file: navigate_connected_paths_zero_rows.gpkg
+  source: synthetic; navigate_connected_paths_worked_example with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - toid
+  - length_km
+  exercises: a network with no rows (I-11)
+  rules:
+  - I-11
+  bytes: 73728
+- file: navigate_connected_paths_zero_rows_outlets.gpkg
+  source: synthetic; a two-column outlets table with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - from
+  - to
+  exercises: no pair of outlets (I-11)
+  rules:
+  - I-11
+  bytes: 73728
 - file: navigate_hydro_network_attributes_only.gpkg
   source: navigate_hydro_network_worked_example without toid
   rows: 13
