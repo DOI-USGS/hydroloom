@@ -531,7 +531,7 @@ def _flowline_stops(
     The result holds the first row of the flowline each named row's ``id``
     names, and -1 for a row that is not named.
     """
-    pos = np.full(n, -1, dtype=np.int64)
+    pos: NDArray[np.int64] = np.full(n, -1, dtype=np.int64)
     if flow_id is not None and named.any():
         codes, uniques = pd.factorize(pd.Series(flow_id, dtype=object))
         first = np.full(len(uniques), -1, dtype=np.int64)

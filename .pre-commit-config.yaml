@@ -62,5 +62,5 @@ repos:
     rev: v2.4.3
     hooks:
       - id: codespell
-        args: [--ignore-words-list, "gage,gages,froms,unqiue"]
+        args: [--ignore-words-list, "gage,gages,froms,unqiue,abd"]
         files: ^(src/hydroloom/|tests/python/|\.github/|inst/extdata/conformance/algorithms/|inst/extdata/conformance/manifest(\.yaml|/.*\.yaml)$|inst/extdata/(hy_vocab|abbreviations|remedies)\.json$|\.pre-commit-config\.yaml$|pyproject\.toml$)

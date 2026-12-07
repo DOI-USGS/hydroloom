@@ -3313,10 +3313,10 @@ def _connected_paths_impl(net: pd.DataFrame, *, outlets: Any) -> pd.DataFrame:
 
     p = len(first)
     if p == 0:
-        keep = np.zeros(0, dtype=bool)
+        keep: NDArray[np.bool_] = np.zeros(0, dtype=bool)
         ids = uniques.to_numpy(dtype=object)
-        path_ptr = np.zeros(1, dtype=np.int64)
-        path_nodes = np.zeros(0, dtype=np.int64)
+        path_ptr: NDArray[np.int64] = np.zeros(1, dtype=np.int64)
+        path_nodes: NDArray[np.int64] = np.zeros(0, dtype=np.int64)
         a = b = np.zeros(0, dtype=np.int64)
     else:
         a = uniques.get_indexer(pd.Index(first, dtype=object)).astype(np.int64)
