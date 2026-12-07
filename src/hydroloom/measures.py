@@ -17,6 +17,7 @@ from hydroloom._hy import (
     _hy_reverse,
     _join,
     _route,
+    align_names,
     requires,
 )
 from hydroloom._kernels import along, match
@@ -27,10 +28,10 @@ from hydroloom.errors import (
     _stack_level,
     msg,
 )
-from hydroloom.geometry import _endpoints, _meters_per_unit
+from hydroloom.geometry import _endpoints, _meters_per_unit, _text_values
 from hydroloom.network import _put_column
 
-__all__ = ["add_measures", "rescale_measures"]
+__all__ = ["add_measures", "get_hydro_location", "rescale_measures"]
 
 # rescale_measures.md Definition: a measure less than this far outside the
 # flowline's range reads as the nearer end; this far or more stops the call.
@@ -240,3 +241,226 @@ def add_measures(lines: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     out.index = lines.index
 
     return _hy_reverse(out, names)
+
+
+# get_hydro_location --------------------------------------------------------
+
+_FLOW_MEASURES = ("aggregate_id_from_measure", "aggregate_id_to_measure")
+_INDEX_COLUMNS = ("id", "aggregate_id_measure")
+
+
+def _numeric(column: pd.Series) -> NDArray[np.float64]:
+    values: NDArray[np.float64] = pd.to_numeric(column).to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+
+    return values
+
+
+def _named_ids(id_text: NDArray[np.object_], rows: NDArray[np.bool_]) -> str:
+    # The ids of the marked index rows, each once, in index row order.
+    return _join(list(dict.fromkeys(id_text[rows].tolist())))
+
+
+def _points_along(
+    lines: NDArray[np.object_], fraction: NDArray[np.float64]
+) -> NDArray[np.object_]:
+    """Return the point at ``fraction`` of the length of each line (step 6).
+
+    Fraction 0 and 1 are the first and last vertex exactly, and a line of
+    zero length is its first vertex; GEOS places the others (G-11).
+    """
+    length = shapely.length(lines)
+    points: NDArray[np.object_] = np.asarray(shapely.get_point(lines, 0), dtype=object)
+    last = shapely.get_point(lines, -1)
+    end = (length > 0) & (fraction >= 1)
+    points[end] = last[end]
+    inner = (length > 0) & (fraction > 0) & (fraction < 1)
+    if inner.any():
+        points[inner] = shapely.line_interpolate_point(
+            lines[inner], fraction[inner], normalized=True
+        )
+
+    return points
+
+
+def _get_hydro_location_impl(
+    flow: gpd.GeoDataFrame, *, indexes: pd.DataFrame
+) -> gpd.GeoSeries:
+    """Place each row of ``indexes`` along its flowline (get_hydro_location.md).
+
+    Checks, the match of ids, the measures, and one interpolation per row.
+    """
+    absent = [c for c in _FLOW_MEASURES if c not in flow.columns]
+    if absent:
+        raise HydroloomError(
+            msg("hydro_location_flowpath_columns_missing", columns=_join(absent))
+        )
+    aligned = align_names(indexes)
+    absent = [c for c in _INDEX_COLUMNS if c not in aligned.columns]
+    if absent:
+        raise HydroloomError(
+            msg("hydro_location_indexes_columns_missing", columns=_join(absent))
+        )
+
+    # Step 2: the fraction is a ratio of lengths, so the CRS is only checked.
+    _meters_per_unit(
+        flow.crs,
+        geographic="hydro_location_crs_geographic",
+        missing="hydro_location_crs_missing",
+    )
+    n = len(aligned)
+    if n == 0:
+        return gpd.GeoSeries(
+            np.empty(0, dtype=object), index=aligned.index, crs=flow.crs
+        )
+
+    # Step 3: each id to the first row of flowpath with it, as text (I-1).
+    id_text = np.asarray(_text_values(aligned["id"].tolist()), dtype=object)
+    given = np.array([v is not None for v in id_text], dtype=bool)
+    codes, uniques = pd.factorize(flow["id"])
+    codes = codes.astype(np.int64)
+    first_row = np.unique(codes, return_index=True)[1].astype(np.int64)
+    found = uniques.get_indexer(pd.Index(np.where(given, id_text, ""), dtype=object))
+    pos = np.where(given, found, -1).astype(np.int64)
+    known = pos >= 0
+
+    unknown = given & ~known
+    if unknown.any():
+        raise HydroloomError(
+            msg("hydro_location_id_unknown", rows=_named_ids(id_text, unknown))
+        )
+
+    # A named id on rows that differ in geometry or either measure.
+    base = first_row[codes]
+    wkb = shapely.to_wkb(flow.geometry.array)
+    low = _numeric(flow[_FLOW_MEASURES[0]])
+    high = _numeric(flow[_FLOW_MEASURES[1]])
+    same = wkb == wkb[base]
+    for values in (low, high):
+        same &= (values == values[base]) | (np.isnan(values) & np.isnan(values[base]))
+    differ = np.unique(codes[~same])
+    repeated = known & np.isin(pos, differ)
+    if repeated.any():
+        raise HydroloomError(
+            msg("hydro_location_id_repeated", rows=_named_ids(id_text, repeated))
+        )
+
+    # A named flowline whose geometry is not a line (G-13, G-10).
+    lines = flow.geometry.iloc[first_row]
+    at = np.where(known, pos, 0)
+    blank = (lines.isna() | lines.is_empty | ~lines.geom_type.isin(_LINES)).to_numpy()
+    invalid = known & blank[at]
+    if invalid.any():
+        raise HydroloomError(
+            msg("hydro_location_geometry_invalid", rows=_named_ids(id_text, invalid))
+        )
+
+    # Step 4: the stops of rescale_measures, with this function's text, then m.
+    measure = _numeric(aligned["aggregate_id_measure"])
+    row_low = np.where(known, low[first_row[at]], np.nan)
+    row_high = np.where(known, high[first_row[at]], np.nan)
+    with np.errstate(invalid="ignore"):
+        present = ~(np.isnan(measure) | np.isnan(row_low) | np.isnan(row_high))
+        reversed_range = present & ~((row_high - row_low) > 0)
+        if reversed_range.any():
+            raise HydroloomError(
+                msg(
+                    "hydro_location_measure_range_invalid",
+                    rows=_positions(reversed_range),
+                )
+            )
+        outside = present & (
+            (row_low - measure >= _TOLERANCE) | (measure - row_high >= _TOLERANCE)
+        )
+        if outside.any():
+            raise HydroloomError(
+                msg("hydro_location_measure_outside_range", rows=_positions(outside))
+            )
+    rescaled = rescale_measures(measure, row_low, row_high)
+
+    # A named flowline of more than one part, in flowpath row order.
+    parts = shapely.get_num_geometries(lines.array)
+    named = np.unique(pos[known])
+    multi = named[parts[named] > 1]
+    if len(multi):
+        warnings.warn(
+            msg(
+                "lines_multipart_combined",
+                rows=_join(uniques.to_numpy(dtype=object)[multi].tolist()),
+            ),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+
+    # Steps 5 to 7: one line through the parts in stored order, for each
+    # flowline a row with a position names; the fraction from the first vertex.
+    want = np.flatnonzero(~np.isnan(rescaled))
+    values = np.full(n, None, dtype=object)
+    if len(want):
+        need, inverse = np.unique(pos[want], return_inverse=True)
+        parts_xy, owner = shapely.get_coordinates(
+            np.asarray(lines.array[need], dtype=object), return_index=True
+        )
+        joined = shapely.linestrings(parts_xy, indices=owner)
+        fraction = (100.0 - rescaled[want]) / 100.0
+        values[want] = _points_along(joined[inverse], fraction)
+
+    return gpd.GeoSeries(values, index=aligned.index, crs=flow.crs)
+
+
+@requires(
+    Representation.TOPO,
+    Representation.HY,
+    Representation.NODE,
+    Representation.FLOWNETWORK,
+    columns=["aggregate_id_from_measure", "aggregate_id_to_measure", "geom"],
+)
+@doc("get_hydro_location")
+def get_hydro_location(
+    indexes: pd.DataFrame, flowpath: gpd.GeoDataFrame
+) -> gpd.GeoSeries:
+    """Get hydro location.
+
+    Examples
+    --------
+    >>> import geopandas as gpd
+    >>> import pandas as pd
+    >>> from shapely.geometry import LineString
+    >>> from hydroloom import get_hydro_location
+    >>> flowpath = gpd.GeoDataFrame(
+    ...     {
+    ...         "id": [1, 2],
+    ...         "aggregate_id_from_measure": [50.0, 0.0],
+    ...         "aggregate_id_to_measure": [100.0, 50.0],
+    ...     },
+    ...     geometry=[
+    ...         LineString([(0, 300), (0, 200), (60, 120)]),
+    ...         LineString([(60, 120), (60, -80)]),
+    ...     ],
+    ...     crs=5070,
+    ... )
+    >>> indexes = pd.DataFrame({"id": [1, 1, 2], "aggregate_id_measure": [87.5, 62.5, 25]})
+    >>> points = get_hydro_location(indexes, flowpath)
+    >>> points.x.round(6).tolist(), points.y.round(6).tolist()
+    ([0.0, 30.0, 60.0], [250.0, 160.0, 20.0])
+    """
+    try:
+        active = (
+            isinstance(flowpath, gpd.GeoDataFrame) and flowpath.geometry is not None
+        )
+    except AttributeError:
+        active = False
+    if not active:
+        raise RepresentationError(msg("hydro_location_geometry_required"))
+
+    df, _ = _as_hy(flowpath)
+    native = {
+        Representation.HY: _get_hydro_location_impl,
+        Representation.TOPO: _get_hydro_location_impl,
+        Representation.NODE: _get_hydro_location_impl,
+        Representation.FLOWNETWORK: _get_hydro_location_impl,
+    }
+    out: gpd.GeoSeries = _route(df, get_hydro_location, native, indexes=indexes)
+
+    return out

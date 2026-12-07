@@ -19,7 +19,7 @@ from hydroloom.geometry import (
     index_points_to_waterbodies,
     make_attribute_topology,
 )
-from hydroloom.measures import add_measures, rescale_measures
+from hydroloom.measures import add_measures, get_hydro_location, rescale_measures
 from hydroloom.network import (
     accumulate_downstream,
     add_divergence,
@@ -62,6 +62,7 @@ __all__ = [
     "check_hy_graph",
     "disambiguate_indexes",
     "get_bridge_flowlines",
+    "get_hydro_location",
     "hy_reverse",
     "index_points_to_lines",
     "index_points_to_waterbodies",

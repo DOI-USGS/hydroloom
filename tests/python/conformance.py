@@ -252,10 +252,13 @@ def frame_to_layer(
     (get_bridge_flowlines.md Signature); a per-row ``pd.Series`` of numbers becomes
     the one-column ``value`` frame in row order, as the R harness writes an unnamed
     double vector (accumulate_downstream.md Signature); a one-dimensional array
-    becomes the same frame (rescale_measures.md Signature).
+    becomes the same frame (rescale_measures.md Signature); a GeoSeries of
+    points becomes the ``x``, ``y`` frame (get_hydro_location.md Signature).
     """
     if isinstance(result, bool | np.bool_):
         return scalar_to_layer(bool(result))
+    if isinstance(result, gpd.GeoSeries):
+        return points_to_layer(result)
     if isinstance(result, pd.Series):
         return series_to_layer(result)
     if isinstance(result, np.ndarray):
@@ -294,6 +297,21 @@ def layer_to_frame(layer: pd.DataFrame) -> pd.DataFrame:
         layer[col] = _text(layer[col], col, "convert")
 
     return layer
+
+
+def points_to_layer(points: gpd.GeoSeries) -> pd.DataFrame:
+    """Convert a point result to its ``x``, ``y`` layer, in row order.
+
+    A missing or empty point is NaN in both columns, as the R harness writes
+    ``POINT EMPTY`` (get_hydro_location.md Signature).
+    """
+    x = np.full(len(points), np.nan, dtype=np.float64)
+    y = np.full(len(points), np.nan, dtype=np.float64)
+    for i, point in enumerate(points.tolist()):
+        if point is not None and not point.is_empty:
+            x[i], y[i] = point.x, point.y
+
+    return pd.DataFrame({"x": x, "y": y})
 
 
 def series_to_layer(series: pd.Series) -> pd.DataFrame:
