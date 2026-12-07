@@ -1,0 +1,23 @@
+# get_hydro_location: Changes
+
+The dated history of `get_hydro_location.md` (SPEC S-8), one entry per change, tied to the
+suite version. Description-side sessions write here; the implementer and the reviewers of
+the Python port read the description, not this file.
+
+- 2026-12-06, suite 0.1.0, M6f run 1 unit 7: first description. Python keeps R's argument
+  names (A-9: neither is the network `x`) and returns a GeoSeries with the index of `indexes`;
+  R's reading of an `id` column as the point beside a `COMID` (the nhdplusTools layout) is
+  R-only (B-5). The expectation layer is `x`, `y` in row order. R changes that land with it,
+  with NEWS:
+  - ROADMAP §4 G-4 row: a geographic CRS warns (`hydro_location_crs_geographic_degrees`).
+  - SPEC G-10, as `index_points_to_lines` reads a multipart flowline: the warning
+    `lines_multipart_combined`; the point is unchanged.
+  - RULES B-1, B-3 (accidents): an `indexes` in hydroloom names (`point_id`, `id`) is read,
+    where `id` was renamed to `point_id` and the call stopped; the point is interpolated by
+    distance along the line, so a repeated vertex is never a segment interpolated on (at
+    m = 100 with the first two vertices repeated 1.3.0 returned `POINT EMPTY` and `0bec37d`
+    stopped; D-03 of the unit 3 diff review); a zero-length flowline gives its one place; a
+    missing value gives an empty point; `rescale_measures` runs once over every row, so its
+    stops name rows of `indexes`; keyed stops for an unknown `id`, missing columns, no
+    geometry, and non-line geometry; zero rows give an empty `sfc_POINT`, where 1.3.0
+    returned `NULL`.
