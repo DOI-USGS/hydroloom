@@ -19,3 +19,15 @@ the Python port read the description, not this file.
     candidate stop, where 1.3.0 returned lengths; `network` is read through `align_names`, not
     `hy()`, so a table with no `id` runs without a warning; keyed stops for a missing table and
     missing columns, `length_km` among them.
+- 2026-12-06, suite 0.1.0, M6f run 1 unit 9 fix round (hydro H-01 to H-05, diff D-01 to
+  D-04, D-06): a location with an `id` is measured on the flowline that `id` names, of its
+  `aggregate_id` and within `rescale_measures`' 0.1, so a four-decimal measure just past a
+  shared end stays on its own flowline (RULES B-1; ROADMAP §4 row, this round's `plan:`
+  commit); new keys `partial_length_id_unknown` and `partial_length_id_repeated`, the
+  flowlines need `id` where the locations carry it, and a named flowline of no extent stops
+  with `partial_length_measures_invalid`; SPEC G-2 and G-5 no longer list the function
+  (RULES B-3); `dn` and `up` stated as unsigned lengths; the `flowpath` lineage (OGC
+  25-045 §9.1); the measures "intended to be" proportional; nhdplusTools in References;
+  cases `get_partial_length_id`, `_id_outside`, `_id_unknown`, `_id_repeated`,
+  `_id_repeated_rows`, `_id_zero_extent`, `_id_flowpath`, `_ambiguous_length`,
+  `_missing_repeated`, `_measures_reversed`, `_measures_other`.
