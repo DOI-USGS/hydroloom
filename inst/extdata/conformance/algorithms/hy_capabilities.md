@@ -107,13 +107,13 @@ phase-1 entry is its description's `requires` (D3-42); the other entries keep hy
 | `make_index_ids` | hy_topo, hy_flownetwork | | hy_node: `add_toids` |
 | `make_attribute_topology` | any | `geom` | |
 | `index_points_to_lines` | any | `geom` | |
-| `get_confluences` | hy_topo, hy_node | | |
+| `get_confluences` | hy_topo, hy_node | `aggregate_id`, `length_km` | |
 | `add_hydro_location_distance` | hy_topo, hy_node | `aggregate_id`, `length_km` | |
 | `index_hydro_location_distance` | hy_topo, hy_node | `aggregate_id`, `length_km` | |
 | `get_subpath` | hy_topo, hy_node | `aggregate_id`, `length_km` | |
 
-The last three rows are the aggregate-flowpath group, which reads `aggregate_id` and
-`length_km`. `geom` stands for a geometry column: R tests that
+The last four rows are the aggregate-flowpath group, which reads `aggregate_id` and
+`length_km`; the `get_confluences` row is `algorithms/get_confluences.md`'s `requires`. `geom` stands for a geometry column: R tests that
 the input is an `sf` object; Python tests for a geometry column (G-14).
 
 For a function `f` and input with representation `r`:
@@ -212,12 +212,12 @@ only the rows its `@requires` registry holds (B-4).
   `hy_capabilities_duplicated_id_python` on `hy_duplicated_id.gpkg`.
 - Real NextGen table (`sort_network_dups_distinct.gpkg`, which is
   `sort_network_dups.gpkg` with its three repeated (`id`, `toid`) pairs removed): every
-  `id` is unique, so `hy()` stamps `hy_topo`. Eleven rows are available, and
+  `id` is unique, so `hy()` stamps `hy_topo`. Ten rows are available, and
   `add_divergence`, `add_return_divergence`, and `subset_network` have
-  `via = "make_node_topology"`; with `include_conversions = TRUE` (R only) fourteen are
+  `via = "make_node_topology"`; with `include_conversions = TRUE` (R only) thirteen are
   available. `add_toids` has `via = ""`, since the table has `toid`, and `add_pathlength`
   is not available, since it has no `length_km`, nor `navigate_hydro_network`, since it
-  has no `levelpath`. Cases
+  has no `levelpath`, nor `get_confluences`, since it has no `aggregate_id`. Cases
   `hy_capabilities_sort_network_dups` and
   `hy_capabilities_sort_network_dups_conversions` (D3-57, D3-210).
 - Node table without a `divergence` column (`divergence_no_attribute.gpkg`):
@@ -255,14 +255,14 @@ Fixture `fixtures/capabilities_leveled.gpkg`, aspatial, run after `hy()` (case
 | 2 | 3 | 2 | 1 | 3 | 0 |
 | 3 | 0 | 1 | 1 | 3 | 0 |
 
-With `include_conversions = FALSE`, fourteen rows are available: `make_node_topology`,
+With `include_conversions = FALSE`, thirteen rows are available: `make_node_topology`,
 `to_flownetwork`, `sort_network`, `add_topo_sort`, `add_levelpaths`,
 `add_streamorder`, `accumulate_downstream`, `check_hy_graph`, `get_bridge_flowlines`,
 `navigate_hydro_network`, `add_streamlevel`, `navigate_network_dfs`,
-`make_index_ids`, `get_confluences`. The other eleven are not. Of those eleven, `add_divergence`,
+`make_index_ids`. The other twelve are not. Of those twelve, `add_divergence`,
 `add_return_divergence`, and `subset_network` have `via = "make_node_topology"`; `add_toids`,
 `add_pathlength` (the table has no `length_km`), `add_pfafstetter` (it has no
-`total_da_sqkm`), and the geometry and aggregate-flowpath rows
-have `via = ""`. The fourteen are rows of
+`total_da_sqkm`), the geometry rows, and the four aggregate-flowpath rows (it has no
+`aggregate_id`) have `via = ""`. The thirteen are rows of
 R's code table; Python reports only the rows its `@requires` registry holds (B-4). With
-`include_conversions = TRUE` (R only) those three become available too, seventeen in all.
+`include_conversions = TRUE` (R only) those three become available too, sixteen in all.

@@ -175,7 +175,7 @@ cases:
     generator: [python]
 
   # changes_with: A-4; worked example; hy_leveled satisfies the hy_topo via
-  # key; seventeen rows TRUE
+  # key; sixteen rows TRUE
   - id: hy_capabilities_leveled_conversions
     function: hy_capabilities
     fixture: capabilities_leveled.gpkg
@@ -392,8 +392,8 @@ cases:
     r_only: hy_capabilities.md §Signature
 
   # changes_with: A-4; hy_node without a divergence column; add_toids,
-  # add_divergence, subset_network, get_confluences TRUE; add_return_divergence
-  # FALSE (columns gate)
+  # add_streamorder, add_divergence, subset_network TRUE; add_return_divergence
+  # FALSE (columns gate); get_confluences FALSE (no aggregate_id)
   - id: hy_capabilities_divergence_no_attribute
     function: hy_capabilities
     fixture: divergence_no_attribute.gpkg
@@ -430,8 +430,8 @@ cases:
     r_only: hy_capabilities.md §Signature
 
   # changes_with: A-4; hy_node with aggregate_id and length_km;
-  # add_hydro_location_distance, index_hydro_location_distance, get_subpath
-  # TRUE (test_hy_classes.R)
+  # get_confluences, add_hydro_location_distance, index_hydro_location_distance,
+  # get_subpath TRUE (test_hy_classes.R)
   - id: hy_capabilities_node_aggregate
     function: hy_capabilities
     fixture: capabilities_node_aggregate.gpkg
