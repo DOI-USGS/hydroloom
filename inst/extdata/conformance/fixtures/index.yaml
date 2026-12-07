@@ -3890,6 +3890,21 @@ fixtures:
   rules:
   - G-9
   bytes: 73728
+- file: get_partial_length_ambiguous_length.gpkg
+  source: get_partial_length_hy_names with flowline 6, the measures of flowline 1
+    and length_km 3
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: two flowlines that agree on both measures and differ in length_km
+  rules:
+  - G-9
+  bytes: 73728
 - file: get_partial_length_boundary_locations.gpkg
   source: synthetic, hydroloom names
   rows: 5
@@ -3964,7 +3979,73 @@ fixtures:
   - aggregate_id
   - aggregate_id_measure
   - offset
-  exercises: locations whose point_id, id, id_measure, and offset are not read
+  exercises: locations whose id names the flowline each is measured on; point_id,
+    id_measure, and offset are not read
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_id_locations.gpkg
+  source: synthetic, hydroloom names, an id on three of four locations
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: 'locations near the shared end of flowlines 1 and 2: id 1 at 50, id 2
+    at a rounded 50.00004 just past its end, id 1 at 49.95 just below its range, and
+    a missing id at 50'
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_id_outside_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 2
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: an id whose flowline's range the position lies 0.2 outside, and an id
+    whose flowline has another aggregate_id
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_id_repeated.gpkg
+  source: get_partial_length_hy_names with a second row of id 1 whose length_km is
+    3
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: an id on two rows that differ in length_km
+  rules: []
+  bytes: 73728
+- file: get_partial_length_id_unknown_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: an id no flowline carries
+  rules: []
+  bytes: 73728
+- file: get_partial_length_id_zero_extent_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: an id that names flowline 4 of get_partial_length_zero_extent, of no
+    extent
   rules:
   - G-9
   bytes: 73728
@@ -3979,6 +4060,36 @@ fixtures:
   - aggregate_id_to_measure
   - length_km
   exercises: a candidate flowline with a missing measure
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_measures_other.gpkg
+  source: get_partial_length_hy_names with flowline 7 of C, whose from-measure is
+    missing
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: a bad flowline of an aggregate_id no location names, which is not read
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_measures_reversed.gpkg
+  source: get_partial_length_hy_names with the measures of flowline 2 reversed, from
+    50 to 0
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: a candidate flowline with a from-measure greater than its to-measure
   rules:
   - G-9
   bytes: 73728
@@ -4007,6 +4118,21 @@ fixtures:
     no length_km, and a complete one
   rules:
   - I-7
+  bytes: 73728
+- file: get_partial_length_missing_repeated.gpkg
+  source: get_partial_length_missing_length with flowline 3 on two identical rows
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: two rows that agree, each with a missing length_km
+  rules:
+  - I-7
+  - G-9
   bytes: 73728
 - file: get_partial_length_no_length.gpkg
   source: get_partial_length_hy_names without length_km

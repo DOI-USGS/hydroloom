@@ -58,7 +58,7 @@ fixture(data.frame(point_id = 1:2, id = c(1L, 3L), id_measure = c(25, 30),
   aggregate_id = c("A", "B"), aggregate_id_measure = c(62.5, 30), offset = c(10, 10)),
   "get_partial_length_hy_names_locations",
   "synthetic, the columns index_points_to_lines() returns on an hy network with aggregate measures",
-  "locations whose point_id, id, id_measure, and offset are not read",
+  "locations whose id names the flowline each is measured on; point_id, id_measure, and offset are not read",
   c("G-9"))
 
 # G-9: the shared end of 1 and 2, and each feature's ends --------------------
@@ -167,6 +167,74 @@ fixture(gpl_net(gpl_hy_names)[, setdiff(gpl_hy_names, "length_km")],
   "get_partial_length_hy_names without length_km",
   "flowlines without length_km",
   character())
+
+# a location's id names its flowline (hydro H-01 of the unit 9 fix round) -----
+
+fixture(data.frame(id = c(1L, 2L, 1L, NA), aggregate_id = "A",
+  aggregate_id_measure = c(50, 50.00004, 49.95, 50)),
+  "get_partial_length_id_locations",
+  "synthetic, hydroloom names, an id on three of four locations",
+  "locations near the shared end of flowlines 1 and 2: id 1 at 50, id 2 at a rounded 50.00004 just past its end, id 1 at 49.95 just below its range, and a missing id at 50",
+  c("G-9"))
+
+fixture(data.frame(id = c(2L, 3L), aggregate_id = "A", aggregate_id_measure = c(50.2, 30)),
+  "get_partial_length_id_outside_locations",
+  "synthetic, hydroloom names",
+  "an id whose flowline's range the position lies 0.2 outside, and an id whose flowline has another aggregate_id",
+  c("G-9"))
+
+fixture(data.frame(id = 9L, aggregate_id = "A", aggregate_id_measure = 75),
+  "get_partial_length_id_unknown_locations",
+  "synthetic, hydroloom names",
+  "an id no flowline carries",
+  character())
+
+fixture(rbind(gpl_net(gpl_hy_names),
+  data.frame(id = 1L, aggregate_id = "A", aggregate_id_from_measure = 50,
+    aggregate_id_to_measure = 100, length_km = 3)),
+  "get_partial_length_id_repeated",
+  "get_partial_length_hy_names with a second row of id 1 whose length_km is 3",
+  "an id on two rows that differ in length_km",
+  character())
+
+fixture(data.frame(id = 4L, aggregate_id = "A", aggregate_id_measure = 50),
+  "get_partial_length_id_zero_extent_locations",
+  "synthetic, hydroloom names",
+  "an id that names flowline 4 of get_partial_length_zero_extent, of no extent",
+  c("G-9"))
+
+# step 3 rules for locations found by position (diff D-02) ---------------------
+
+fixture(rbind(gpl_net(gpl_hy_names),
+  data.frame(id = 6L, aggregate_id = "A", aggregate_id_from_measure = 50,
+    aggregate_id_to_measure = 100, length_km = 3)),
+  "get_partial_length_ambiguous_length",
+  "get_partial_length_hy_names with flowline 6, the measures of flowline 1 and length_km 3",
+  "two flowlines that agree on both measures and differ in length_km",
+  c("G-9"))
+
+fixture(within(gpl_net(gpl_hy_names), length_km[3] <- NA)[c(1, 2, 3, 3), ],
+  "get_partial_length_missing_repeated",
+  "get_partial_length_missing_length with flowline 3 on two identical rows",
+  "two rows that agree, each with a missing length_km",
+  c("I-7", "G-9"))
+
+fixture(within(gpl_net(gpl_hy_names), {
+  aggregate_id_from_measure[2] <- 50
+  aggregate_id_to_measure[2] <- 0
+}),
+  "get_partial_length_measures_reversed",
+  "get_partial_length_hy_names with the measures of flowline 2 reversed, from 50 to 0",
+  "a candidate flowline with a from-measure greater than its to-measure",
+  c("G-9"))
+
+fixture(rbind(gpl_net(gpl_hy_names),
+  data.frame(id = 7L, aggregate_id = "C", aggregate_id_from_measure = NA,
+    aggregate_id_to_measure = 100, length_km = 1)),
+  "get_partial_length_measures_other",
+  "get_partial_length_hy_names with flowline 7 of C, whose from-measure is missing",
+  "a bad flowline of an aggregate_id no location names, which is not read",
+  c("G-9"))
 
 # real network: the roxygen example on walker.gpkg ------------------------------
 
