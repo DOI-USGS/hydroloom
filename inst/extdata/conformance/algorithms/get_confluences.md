@@ -54,7 +54,8 @@ identifier and flag checks). A table with `toid` is read as `hy_topo`, whatever 
 also carries, and `hy_leveled` is read as `hy_topo` (A-3); a table with `fromnode` and
 `tonode` and no `toid` is read as `hy_node`. The function reads `id`, `aggregate_id`, `toid`
 (`hy_topo`) or `fromnode` and `tonode` (`hy_node`), `topo_sort` where the table has it,
-`divergence` where an `hy_topo` table has it, and whether `length_km` is present. No other
+`divergence` where an `hy_topo` table has it, and `length_km`, which builds the axis and
+reaches no output column. No other
 column is read or returned. What is raised, in both languages unless marked; which comes
 first on an input with two of these problems does not bind:
 
@@ -69,8 +70,12 @@ first on an input with two of these problems does not bind:
   code table requires `length_km` (`requires`). R only: an sf network with no `length_km`
   runs, with `length_km` measured from its geometry in km (`sf::st_length()`), as 1.3.0 did
   (`get_confluences_geometry`); Python reads `length_km` only and stops (RULES B-5,
-  `get_confluences_geometry_python`). No `length_km` value changes a row of the result
-  (Definition), so a missing value does not stop this function.
+  `get_confluences_geometry_python`).
+- A flowline with an `aggregate_id` and no `length_km` value (Definition, the aggregate
+  flowpath axis): stop with `aggregate_flowpath_length_missing`, naming those flowlines by
+  `id`, in input row order (RULES B-1). A missing `length_km` on a flowline with no
+  `aggregate_id` is not read. R 1.3.0 left the km above it missing and returned the rows
+  (ROADMAP §4).
 - An aggregate flowpath that is not one chain (Definition, the aggregate flowpath axis): stop
   with `aggregate_flowpath_not_continuous`, naming the `aggregate_id` values, each once, in
   the order of each one's first row in the input (G-9: the axis is refused when the
@@ -132,9 +137,14 @@ downstream end and 100 at its upstream end (G-9). The axis is built from `length
 and does not read `aggregate_id_from_measure` or `aggregate_id_to_measure` (G-9), so it
 needs no measures from `add_measures`. An aggregate flowpath cut by the edge of the table is
 measured from its lowest flowline present: the km of one position differ between a full
-and a truncated network, and the difference between two positions above the cut does not. A
-missing `length_km` leaves the km of that flowline and every flowline above it missing;
-`get_confluences` reads no km, and the functions that do say what follows.
+and a truncated network, and the difference between two positions above the cut does not. The
+axis sums `length_km` over every flowline with an `aggregate_id`, so a missing `length_km`
+on any of them stops the call with `aggregate_flowpath_length_missing`, naming those
+flowlines by `id` in input row order (RULES B-1: a missing value in a column a function adds
+up along the network stops the call). The stop holds in every function that builds the
+axis, `get_confluences` among them though it reads no km, and whether or not a position the
+call reads lies above the flowline. A missing `length_km` on a flowline with no
+`aggregate_id` is not on the axis and is not read.
 
 ### Confluences
 
@@ -162,7 +172,17 @@ A tributary whose bottom flowline drains to a terminal, to a flowline with no
 no `aggregate_id`. Each aggregate flowpath has one bottom flowline, so each tributary gives
 at most one row, and `hydro_location_id` is unique in the result. Two tributaries that join
 one receiving flowline give two rows with the same `aggregate_id`, `id`, and `id_measure`.
-Only topology is read: no km, no geometry, and no `length_km` value decides a row.
+Only topology decides a row: no km, no geometry, and no `length_km` value, though a missing
+one stops the call (the aggregate flowpath axis).
+
+A row is a junction between two aggregate flowpaths, and it is a tributary confluence only
+where `aggregate_id` is a mainstem, the predominant pathway of a drainage basin that
+continues up the main inflow at each confluence (OGC 25-045 §7.5; Blodgett et al. 2021),
+such as `mainstemid` or a level path (NHDPlus `LevelPathI`). On an `aggregate_id` that cuts
+one river into pieces, such as an NHDPlus `REACHCODE`, which the catalog reads as an alias of
+`aggregate_id`, or the flowpaths of a hydrofabric, every boundary between two pieces of one
+river is a row too: the piece above is returned as the `hydro_location_id` beside the true
+tributaries.
 
 The two representations read different columns and answer the same question. Where no node
 has more than one flowline leaving it, each tributary bottom has one candidate and it is the
@@ -190,7 +210,8 @@ through gives no row in the node form where the edge list follows its `toid`.
    one, in the input row order of the bottoms, `id_measure` 100. Return the rows.
 
 Binding: the link rules of step 2, the missing-node rule among them; the chain rule and its
-stop, the `topo_sort` reading among them; the receiver rules of each representation, the
+stop, the `topo_sort` reading among them; the missing `length_km` stop and the flowlines it
+reads; the receiver rules of each representation, the
 `divergence` 2 rule and the pass-through rule with their warnings; the placement at
 `id_measure` 100 on the receiving flowline; the columns, their types and names; and the row
 order of step 5 (D-14). Tie rule: two tributaries that join one receiving flowline both give
@@ -218,6 +239,8 @@ does not bind.
 - Zero rows in, or no confluence, give zero rows with the four columns, typed (I-11).
 - The call stops with `aggregate_flowpath_not_continuous` exactly where some aggregate
   flowpath is not one chain, naming every such `aggregate_id`.
+- The call stops with `aggregate_flowpath_length_missing` exactly where some flowline with
+  an `aggregate_id` has no `length_km`, naming every such flowline.
 
 ## Complexity
 
@@ -229,7 +252,11 @@ flowpath a sort (or `topo_sort`); O(n) space.
 - The worked example (`get_confluences_worked_example`) and its node form
   (`get_confluences_node`): four confluences, two of them at one receiving flowline, one at
   the top flowline of its receiver, and none for a tributary with no `aggregate_id` or one
-  that drains to a flowline with none.
+  that drains to a flowline with none. On mainstems a single inflow at the top of a
+  receiver continues the receiver, so a confluence at the receiver's top flowline happens
+  only where the receiver is cut above the junction, by the edge of the table or a gap in
+  its `aggregate_id`; that is the case the placement at `id_measure` 100 is chosen for, and
+  the row stays on the receiver (Confluences).
 - Rows permuted: the same rows in the permuted tributary order (`get_confluences_permuted`,
   D-7).
 - A `topo_sort` that orders each aggregate flowpath bottom first is read in place of a sort
@@ -238,18 +265,25 @@ flowpath a sort (or `topo_sort`); O(n) space.
   aggregate flowpath (`get_confluences_topo_sort_tied`). R 1.3.0 ran on a tie when the
   input rows happened to be in chain order and stopped otherwise (accident, D-7, B-3).
 - A tributary draining down a minor path (`divergence` 2) in an edge list: no row, with
-  `confluences_divergence_dropped` (`get_confluences_divergence`, `_divergence_warning`).
+  `confluences_divergence_dropped` (`get_confluences_divergence`, `_divergence_warning`). A
+  receiving flowline with a missing `divergence` is not a minor path: its row is kept, with
+  no warning (`get_confluences_divergence_missing`).
 - A node table where the receiving aggregate flowpath passes through the node beside a
   starting distributary: the one that passes through (`get_confluences_node_through`). Two
   that start and none that passes through: no row, with `confluences_receiver_ambiguous`
-  (`get_confluences_node_ambiguous`, `_node_ambiguous_warning`). R 1.3.0 named the tributary
-  by its `aggregate_id`; the warning names its bottom flowline by `id` (B-2).
+  (`get_confluences_node_ambiguous`, `_node_ambiguous_warning`); so do two that both pass
+  through the node (`get_confluences_node_two_through`, `_node_two_through_warning`). R
+  1.3.0 named the tributary by its `aggregate_id`; the warning names its bottom flowline by
+  `id` (B-2).
 - A missing `tonode` on a tributary bottom, or a missing `fromnode` on a flowline: no
   confluence through it (`get_confluences_node_missing`). R 1.3.0 joined a missing `tonode`
   to a missing `fromnode`, giving a confluence at a node that does not exist (accident, B-1,
   B-3).
 - A flownetwork, no topology, no `aggregate_id`, no `length_km`: stop
-  (`get_confluences_flownetwork`, `_no_topology`, `_no_aggregate_id`, `_no_length`).
+  (`get_confluences_flownetwork`, `_no_topology`, `_no_aggregate_id`, `_no_length`). A
+  missing `length_km` on a flowline with an `aggregate_id`: stop
+  (`get_confluences_length_missing`); on one with none: the rows, unchanged
+  (`get_confluences_length_missing_off_axis`).
 - Two runs given one `aggregate_id`, and one `aggregate_id` on both paths below a split in a
   node table: stop (`get_confluences_two_runs`, `_node_split`).
 - An sf network without `length_km`: R measures the lines and runs; Python stops
@@ -258,14 +292,15 @@ flowpath a sort (or `topo_sort`); O(n) space.
 - One flowline, or no aggregate flowpath draining to another (every flowline on its own
   aggregate flowpath to a terminal, or no `aggregate_id` values): zero rows.
 - A tributary whose bottom flowline's `toid` names a flowline outside the table: a terminal,
-  no row.
+  no row (`get_confluences_toid_outside`).
 - Real networks: `new_hope`, a node table in NHDPlus names with `mainstemid`, gives 172
   confluences on 173 mainstems, two at the top of flowline 8893218
   (`get_confluences_new_hope`); with `toid` from `add_toids` it gives the same rows in the
   same order (`get_confluences_new_hope_topo`); `new_hope_3dhp`, an edge list in 3DHP names,
   gives 884 (`get_confluences_new_hope_3dhp`).
-- Duplicated row: a flownetwork, stop. Missing weight: a missing `length_km` value does not
-  stop (Preconditions). Zero-length line, empty name: not read.
+- Duplicated row: a flownetwork, stop. Missing weight: a missing `length_km` value on a
+  flowline with an `aggregate_id` stops (Preconditions). Zero-length line, empty name: not
+  read.
 
 ## Remedies
 
@@ -275,12 +310,14 @@ flowpath a sort (or `topo_sort`); O(n) space.
 | no `toid` and no `fromnode` and `tonode` | `needs_topo` |
 | no `aggregate_id` column | `aggregate_flowpath_aggregate_id_required` |
 | no `length_km` column (R: and not sf) | `aggregate_flowpath_length_required` |
+| a flowline with an `aggregate_id` and no `length_km` value | `aggregate_flowpath_length_missing` |
 | an aggregate flowpath that is not one chain | `aggregate_flowpath_not_continuous` |
 | a tributary bottom whose `toid` has `divergence` 2 (warning, `hy_topo`) | `confluences_divergence_dropped` |
 | a tributary bottom whose receiver cannot be told (warning, `hy_node`) | `confluences_receiver_ambiguous` |
 
-The three `aggregate_flowpath_` keys and the two `confluences_` keys were drafted for these
-conditions (agent-drafted, for the M6 read; RULES P-4). The `aggregate_flowpath_` keys name
+The four `aggregate_flowpath_` keys and the two `confluences_` keys were drafted for these
+conditions (agent-drafted, for the M6 read; RULES P-4), `aggregate_flowpath_length_missing`
+in the fix round. The `aggregate_flowpath_` keys name
 the function called, so the three later functions of the group raise them too.
 `needs_one_toid` and `needs_topo` gain `get_confluences` in `raised_by`.
 
@@ -300,14 +337,21 @@ the function called, so the three later functions of the group raise them too.
   HY_Features concepts, https://docs.ogc.org/per/25-045.html: §9.1 Three Classes of
   HY_Flowpath (flowline, flowpath, mainstem); the `hydrolocation` feature type.
 - NHDPlus Version 2 User Guide (McKay and others, 2012): `Divergence` 1 on the main path and
-  2 on a minor path below a split; `Hydroseq`, increasing upstream.
+  2 on a minor path below a split; `Hydroseq`, increasing upstream; PlusFlowlineVAA
+  `LevelPathI`, the level path a flowline is on, the NHDPlus aggregate flowpath that mainstem
+  identifiers derive from; `LENGTHKM`, the length of a flowline in km, the length the axis
+  sums.
+- Blodgett et al. 2021, Environmental Modelling & Software 135,
+  doi:10.1016/j.envsoft.2020.104927: a mainstem as the predominant flowpath of a drainage
+  basin, nested basins giving nested mainstems.
 - Descriptions: `algorithms/add_toids.md` (`toid` from node columns, the main path at a
   split), `algorithms/make_node_topology.md` (the node form of an edge list),
   `algorithms/sort_network.md` and `algorithms/add_topo_sort.md` (the sort and `topo_sort`),
   `algorithms/add_measures.md` (aggregate-id measures and its one-unbroken-line rule, which
   the axis does not read), `algorithms/get_partial_length.md` (`length_km` read in km).
 - SPEC G-2, G-9, D-1, D-7, D-14, I-1, I-4, I-11, K-1, K-4, K-6, A-2, A-3, A-4, A-8,
-  A-9, A-10, S-2, S-7; RULES B-1, B-2, B-3, B-4, B-5, P-3.
+  A-9, A-10, S-2, S-7; RULES B-1, B-2, B-3, B-4, B-5, P-3; ROADMAP §4 (the missing
+  `length_km` stop).
 
 ## Worked example
 

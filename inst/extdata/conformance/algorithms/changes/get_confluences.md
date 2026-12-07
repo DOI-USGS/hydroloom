@@ -19,3 +19,17 @@ the Python port read the description, not this file.
   `confluences_receiver_ambiguous`), and the node-table warning names the tributary's bottom
   flowline by `id` where 1.3.0 named its `aggregate_id` (B-2). R keeps measuring `length_km`
   from an sf network's geometry; Python reads `length_km` only (B-5).
+- 2026-12-07, suite 0.1.0, M6g run 1 unit 2 fix round (hydro H-01 to H-06, diff D-02 to
+  D-04; RULES B-1, P-3, P-4): the aggregate flowpath axis stops on a missing `length_km` on a
+  flowline with an `aggregate_id`, naming the flowlines by `id` (drafted key
+  `aggregate_flowpath_length_missing`), in every function that builds it, `get_confluences`
+  among them, where the first description let the value through as 1.3.0 did (B-1; ROADMAP
+  §4 row, with NEWS); a missing `length_km` on a flowline with no `aggregate_id` is not read.
+  Definition says a row is a tributary confluence only where `aggregate_id` is a mainstem,
+  and a reach boundary on a `REACHCODE` or flowpath `aggregate_id`; Edge cases say a
+  confluence at the receiver's top flowline means the receiver is cut above the junction.
+  New cases: a missing `divergence` on a receiving flowline, a `toid` outside the table, two
+  node-table receivers that both pass through the node (no row, warning), and the missing
+  `length_km` stop and its off-axis counterpart. References add NHDPlus `LevelPathI` and
+  `LENGTHKM` and Blodgett et al. 2021. The drafted `confluences_receiver_ambiguous` text
+  names the point where flowlines meet beside "node" (P-4).
