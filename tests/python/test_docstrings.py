@@ -56,7 +56,7 @@ EXPECTED_FIRES = {
     r"\bsfc\b": 7,
     r"data,frame": 5,
     r"\bdataframe\b": 1,
-    r"data\.frame": 124,
+    r"data\.frame": 123,
     r"an `hy` object": 7,
     r"`hy` object": 2,
     r"\bhy object": 12,

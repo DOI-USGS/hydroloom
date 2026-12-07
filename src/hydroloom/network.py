@@ -3213,3 +3213,169 @@ def add_return_divergence(network: pd.DataFrame) -> pd.DataFrame:
         out = _add_return_divergence_impl(df, names)
 
     return _hy_reverse(out, names)
+
+
+def _outlet_text(values: Any) -> list[str | None]:
+    # Outlets typed as `id` is on ingest (I-2); a missing outlet is None.
+    return _identifier_values(pd.Series(list(values), dtype=object), "outlets")
+
+
+def _is_outlet_scalar(value: Any) -> bool:
+    return isinstance(value, str | int | float | np.integer | np.floating) or _missing(
+        value
+    )
+
+
+def _is_outlet_vector(value: Any) -> bool:
+    if isinstance(value, pd.Series | pd.Index):
+        return True
+    if isinstance(value, np.ndarray):
+        return value.ndim == 1
+    if isinstance(value, list | tuple):
+        return all(_is_outlet_scalar(v) for v in value)
+
+    return False
+
+
+def _connected_outlets(
+    outlets: Any,
+) -> tuple[list[str | None], list[str | None], list[str | None]]:
+    """Read the forms of ``outlets`` (navigate_connected_paths.md Preconditions).
+
+    Returns every value given, in the order given, then the first and second
+    outlet of each pair in the order of Algorithm step 1.
+    """
+    form = HydroloomError(msg("connected_paths_outlets_form"))
+    if isinstance(outlets, pd.DataFrame):
+        geometry = _geometry_name(outlets)
+        table = outlets if geometry is None else outlets.drop(columns=geometry)
+        if table.shape[1] != 2:
+            raise form
+        first = _outlet_text(table.iloc[:, 0])
+        second = _outlet_text(table.iloc[:, 1])
+
+        return first + second, first, second
+    if outlets is None or isinstance(outlets, Mapping):
+        raise form
+    if _is_outlet_scalar(outlets):
+        outlets = [outlets]
+    if _is_outlet_vector(outlets):
+        # Every pair of the unique values, as R's combn(k, 2) gives them.
+        values = _outlet_text(outlets)
+        unique = list(dict.fromkeys(values))
+        pairs = [
+            (unique[i], unique[j])
+            for i in range(len(unique))
+            for j in range(i + 1, len(unique))
+        ]
+
+        return values, [a for a, _ in pairs], [b for _, b in pairs]
+    if (
+        isinstance(outlets, list | tuple)
+        and len(outlets) == 2
+        and all(_is_outlet_vector(v) for v in outlets)
+    ):
+        first = _outlet_text(outlets[0])
+        second = _outlet_text(outlets[1])
+        if len(first) == len(second):
+            return first + second, first, second
+        # Every from with every to, the first varying fastest (R's expand.grid).
+        grid = [(a, b) for b in second for a in first]
+
+        return first + second, [a for a, _ in grid], [b for _, b in grid]
+
+    raise form
+
+
+def _connected_paths_impl(net: pd.DataFrame, *, outlets: Any) -> pd.DataFrame:
+    """Measure the path between pairs of outlets (navigate_connected_paths.md).
+
+    The index build is the D-8 cycle check. Dense positions follow first
+    appearance of each id, and a table with one row per id has one downstream
+    flowline per flowline, so position i is row i.
+    """
+    if "length_km" not in net.columns:
+        raise HydroloomError(msg("connected_paths_length_required"))
+
+    length = _numbers_or_stop(
+        net, "length_km", key="connected_paths_length_missing", label="length_km"
+    )
+    down = cast(IndexIds, _make_index_ids_impl(net[["id", "toid"]], mode="to"))
+    uniques = down.uniques
+
+    values, first, second = _connected_outlets(outlets)
+    found = uniques.get_indexer(pd.Index(values, dtype=object))
+    absent = [v for v, f in zip(values, found, strict=True) if f < 0]
+    if absent:
+        raise HydroloomError(
+            msg("outlet_not_in_network", outlets=_join(list(dict.fromkeys(absent))))
+        )
+
+    p = len(first)
+    if p == 0:
+        keep = np.zeros(0, dtype=bool)
+        ids = uniques.to_numpy(dtype=object)
+        path_ptr = np.zeros(1, dtype=np.int64)
+        path_nodes = np.zeros(0, dtype=np.int64)
+        a = b = np.zeros(0, dtype=np.int64)
+    else:
+        a = uniques.get_indexer(pd.Index(first, dtype=object)).astype(np.int64)
+        b = uniques.get_indexer(pd.Index(second, dtype=object)).astype(np.int64)
+        starts, inverse = np.unique(np.concatenate([a, b]), return_inverse=True)
+        inverse = inverse.astype(np.int64)
+        keep, path_ptr, path_nodes = walk.connected_paths(
+            down.indptr, down.indices, starts, inverse[:p], inverse[p:]
+        )
+        ids = uniques.to_numpy(dtype=object)
+
+    q = len(path_ptr) - 1
+    segment = np.repeat(np.arange(q, dtype=np.int64), np.diff(path_ptr))
+    distance = np.bincount(segment, weights=length[path_nodes], minlength=q)
+    path_ids = ids[path_nodes]
+    paths = [path_ids[path_ptr[i] : path_ptr[i + 1]].tolist() for i in range(q)]
+
+    return pd.DataFrame(
+        {
+            "id_1": pd.Series(ids[a[keep]], dtype=object),
+            "id_2": pd.Series(ids[b[keep]], dtype=object),
+            "network_distance_km": pd.Series(distance, dtype=np.float64),
+            "path": pd.Series(paths, dtype=object),
+        }
+    )
+
+
+@requires(
+    Representation.TOPO,
+    convert={Representation.NODE: _node_to_topo},
+    columns=["length_km"],
+    via={Representation.NODE: "add_toids"},
+)
+@doc("navigate_connected_paths")
+def navigate_connected_paths(network: pd.DataFrame, outlets: Any) -> pd.DataFrame:
+    """Navigate connected paths.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import navigate_connected_paths
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3, 4, 5, 6],
+    ...         "toid": [3, 3, 5, 5, 0, 0],
+    ...         "length_km": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+    ...     }
+    ... )
+    >>> out = navigate_connected_paths(net, [5, 1, 4])
+    >>> list(zip(out["id_1"], out["id_2"], out["network_distance_km"], out["path"]))
+    [('5', '1', 8.0, ['5', '3']), ('5', '4', 5.0, ['5']), ('1', '4', 3.0, ['3'])]
+    """
+    df, _ = _as_hy(network)
+    if "id" in df.columns and not df["id"].is_unique:
+        raise HydroloomError(
+            msg("connected_paths_not_dendritic", rows=_join(_repeated_ids(df)))
+        )
+
+    native = {Representation.TOPO: _connected_paths_impl}
+    out: pd.DataFrame = _route(df, navigate_connected_paths, native, outlets=outlets)
+
+    return out

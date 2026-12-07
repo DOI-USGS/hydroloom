@@ -69,6 +69,11 @@ WATERBODY_TYPES = {
     "near_wbid": "id",
     "in_wbid": "id",
     "wb_outlet_id": "id",
+    # navigate_connected_paths.md Signature: the outlet identifiers and the
+    # path, identifiers joined by "," as text in the layer.
+    "id_1": "id",
+    "id_2": "id",
+    "path": "text",
 }
 
 TEXT_TYPES = {"id", "text"}
@@ -268,6 +273,8 @@ def frame_to_layer(
         return pd.DataFrame({"id": ids})
 
     df = result
+    if isinstance(df, pd.DataFrame) and "path" in df.columns:
+        df = _join_paths(df)
     keep = list(columns) if columns else None
     if isinstance(df, gpd.GeoDataFrame):
         if geometry:
@@ -281,6 +288,23 @@ def frame_to_layer(
         df = df[keep]
 
     return df.reset_index(drop=True)
+
+
+def _join_paths(df: pd.DataFrame) -> pd.DataFrame:
+    """Store a ``path`` column of lists as identifiers joined by ``,``.
+
+    ``""`` is an empty path (navigate_connected_paths.md Signature); no
+    identifier in a case fixture contains a comma.
+    """
+    cells = df["path"]
+    if not cells.map(lambda cell: isinstance(cell, list)).all():
+        return df
+    out = df.copy()
+    out["path"] = pd.Series(
+        [",".join(str(i) for i in cell) for cell in cells], index=df.index, dtype=object
+    )
+
+    return out
 
 
 def layer_to_frame(layer: pd.DataFrame) -> pd.DataFrame:

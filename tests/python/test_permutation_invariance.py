@@ -18,6 +18,9 @@ fails the test; per the harness rule it becomes a fixture and a manifest case.
   layers compare unsorted. So does ``make_node_topology`` on its dendritic
   route, which returns ``sort_network`` order; its ``add_div = TRUE`` route
   keeps each id's first input row and is checked as a non-sorting function.
+- ``navigate_connected_paths``: one row per connected pair of outlets, in the pair
+  order of its Algorithm step 1, which the outlets give and the network's row order
+  does not change, so the layers compare unsorted.
 - ``navigate_network_dfs``: the traversal layer holds identifiers with their
   ``start``, ``path`` and ``order`` (S-7, D-6); it compares on those columns, so
   visit order binds.
@@ -53,7 +56,12 @@ from conformance import (
 PROPERTY = settings(derandomize=True, max_examples=10, deadline=None)
 
 MANIFEST = load_manifest()
-ORDERED = {"sort_network", "add_topo_sort", "navigate_network_dfs"}
+ORDERED = {
+    "sort_network",
+    "add_topo_sort",
+    "navigate_network_dfs",
+    "navigate_connected_paths",
+}
 
 
 def _ordered(case: dict[str, Any]) -> bool:
