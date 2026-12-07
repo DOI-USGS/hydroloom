@@ -10,4 +10,4 @@ Interface tests (argument validation, error classes, ingest dtypes) live here; s
 
 A Python-side session never opens `R/` or `tests/testthat/` (AGENTS rule 1). Error text checked by a case comes from `inst/extdata/remedies.json` by its `raises_key` (A-10). Package code under `src/hydroloom/_kernels/` imports no pandas, geopandas, shapely, or `hydroloom._hy` (K-9).
 
-Done means `pixi run lint` and `pixi run test` both pass. Run them yourself; hooks do not fire in sub-agents.
+Done means `pixi run lint` and `pixi run test` both pass. Run them yourself; hooks do not fire in sub-agents. While iterating on one function, run `pixi run test-fn <function>`.

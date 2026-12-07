@@ -27,8 +27,9 @@ with `pixi run python <path>`; a `python -c` one-liner is denied. To run one tes
 use `pixi run python -m pytest tests/python/<file>`.
 
 The shell runs exactly these, one command per call: `pixi run lint`, `pixi run format`,
-`pixi run test`, `pixi run test-summary` (counts and one line per failure; use it while
-iterating and read nothing longer), `pixi run install`, `pixi run spec <anchors>`,
+`pixi run test-fn <function>` (that function's tests, counts and one line per failure; use
+it while iterating and read nothing longer), `pixi run test` (the whole suite, about ten
+minutes; once, before you say you are done), `pixi run test-summary`, `pixi run install`, `pixi run spec <anchors>`,
 `pixi run remedy <keys>`, `pixi run exemplar [kernel]`, `pixi run gate <function>`, `pixi run write-expected -k <function>` (the
 Python-generated expectation layers; never set the environment variable yourself),
 `pixi run python <path>`, `git status --short`, `git diff -- <path>` on `src/hydroloom/`,

@@ -81,7 +81,8 @@ Rules that hold in every session:
    item, or a named source document. A finding with no anchor is severity `verify`; it
    goes to the maintainer and never blocks.
 5. Done means `pixi run lint` and `pixi run test` pass. Run them yourself; hook triggers
-   do not fire in sub-agents.
+   do not fire in sub-agents. While iterating on one function, run
+   `pixi run test-fn <function>`, not the whole suite.
 6. Write only where your agent's permissions allow. Findings, PR bodies, and reports go
    under `.kiro/workflow-output/<function or milestone>/`.
 7. Hand off through files and your final message. Do not paste another agent's

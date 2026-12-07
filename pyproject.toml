@@ -184,6 +184,10 @@ format = "ruff format ."
 test = { cmd = "pytest", depends-on = ["install"] }
 # pytest with the output an agent reads: counts and one line per failure.
 test-summary = { cmd = "pytest -q --tb=line -rf --no-header --disable-warnings", depends-on = ["install"] }
+# One function's tests while iterating: `pixi run test-fn <function>` appends the name to
+# `-k`, selecting its test file and its rows of the conformance, harness, and permutation
+# tests; the `fn` hypothesis profile (conftest.py) runs 20 examples. `test` before done.
+test-fn = { cmd = "pytest -q --tb=line -rf --no-header --disable-warnings --hypothesis-profile=fn -k", depends-on = ["install"] }
 # Mechanical workflow steps and targeted reads (dev/hl.py explains each).
 gate = "python dev/hl.py gate"
 merge-findings = "python dev/hl.py merge"

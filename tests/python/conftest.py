@@ -8,6 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from hypothesis import settings
+
+# `pixi run test-fn <function>` selects this with --hypothesis-profile=fn; the default
+# profile (100 examples) stays for `pixi run test` and CI.
+settings.register_profile("fn", max_examples=20)
 
 SCALE_ENV = "HYDROLOOM_SCALE_FIXTURE"
 BENCHMARKS = Path(__file__).resolve().parents[2] / "benchmarks"

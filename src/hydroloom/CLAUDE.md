@@ -10,4 +10,4 @@ Error text comes from `inst/extdata/remedies.json` by key with `str.format` plac
 
 `hydroloom.__all__` holds exactly the manifest functions whose `supported_by` includes `python`; `tests/python/test_api.py` asserts it (A-18).
 
-Done means `pixi run lint` (ruff check, ruff format check, import-linter, mypy) and `pixi run test` (pytest over `tests/python/`) both pass. Run them yourself; hooks do not fire in sub-agents.
+Done means `pixi run lint` (ruff check, ruff format check, import-linter, mypy) and `pixi run test` (pytest over `tests/python/`) both pass. Run them yourself; hooks do not fire in sub-agents. While iterating on one function, run `pixi run test-fn <function>`.
