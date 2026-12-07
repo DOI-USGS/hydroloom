@@ -182,6 +182,53 @@ if (build("get_confluences_geometry")) {
     "R measures length_km from the geometry where the column is absent; Python stops")
 }
 
+# fix round: sentinels and stops (diff D-02 to D-04, hydro H-02, H-04) ---------
+
+# the divergence fixture without b1, and a1's divergence missing: a missing
+# divergence is not 2, so d1 (D) joins A at a1 with no warning
+fixture(data.frame(
+  id = c("a2", "a1", "c1", "d1"),
+  toid = c("", "a2", "", "a1"),
+  aggregate_id = c("A", "A", "C", "D"),
+  divergence = c(1L, NA, 2L, 0L),
+  length_km = 1),
+  "get_confluences_divergence_missing",
+  "synthetic; a2 (A, main path) and c1 (C, minor path, divergence 2) as in get_confluences_divergence, without b1; d1 (D) drains to a1, whose divergence is missing",
+  "a receiving flowline with a missing divergence is not a minor path: the confluence is kept, with no warning")
+
+# the worked example with g1's toid naming x9, a flowline not in the table:
+# g1 is a terminal and G gives no row
+fixture(transform(gc_net(), toid = ifelse(gc_net()$id == "g1", "x9", gc_net()$toid)),
+  "get_confluences_toid_outside",
+  "synthetic; get_confluences_worked_example with g1's toid x9, a flowline not in the table",
+  "a tributary whose bottom flowline drains to a flowline outside the table is a terminal and gives no confluence")
+
+# node n1: b1 (B) ends there; C passes through (c_up ends, c_dn starts) and
+# so does D (d_up ends, d_dn starts), so B's receiver cannot be told; x1 (X)
+# ends at n2, where only c_up starts: (C, X, c_up)
+fixture(data.frame(
+  id = c("c_dn", "c_up", "d_dn", "d_up", "b1", "x1"),
+  fromnode = c("n1", "n2", "n1", "n3", "n4", "n5"),
+  tonode = c("n9", "n1", "n8", "n1", "n1", "n2"),
+  aggregate_id = c("C", "C", "D", "D", "B", "X"),
+  length_km = 1),
+  "get_confluences_node_two_through",
+  "synthetic node table; at n1, b1 (B) ends and both C (c_up to c_dn) and D (d_up to d_dn) pass through; at n2, x1 (X) joins C at c_up",
+  "a tributary at a node where two aggregate flowpaths both pass through gives no confluence, with a warning; the others are kept")
+
+# the worked example with no length_km on b2 (B): the axis stops, naming b2
+fixture(transform(gc_net(), length_km = ifelse(gc_net()$id == "b2", NA, gc_net()$length_km)),
+  "get_confluences_length_missing",
+  "synthetic; get_confluences_worked_example with no length_km on b2",
+  "a missing length_km on a flowline with an aggregate_id stops (RULES B-1)")
+
+# the worked example with no length_km on u1, which has no aggregate_id: not
+# on the axis, not read; the worked example's rows
+fixture(transform(gc_net(), length_km = ifelse(gc_net()$id == "u1", NA, gc_net()$length_km)),
+  "get_confluences_length_missing_off_axis",
+  "synthetic; get_confluences_worked_example with no length_km on u1, which has no aggregate_id",
+  "a missing length_km on a flowline with no aggregate_id is not read: the worked example's rows")
+
 # real networks ------------------------------------------------------------------
 
 # new_hope (VERIFICATION 2.1), a node table in NHDPlus names with mainstemid as

@@ -3517,6 +3517,22 @@ fixtures:
     with a warning; the others are kept
   rules: []
   bytes: 73728
+- file: get_confluences_divergence_missing.gpkg
+  source: synthetic; a2 (A, main path) and c1 (C, minor path, divergence 2) as in
+    get_confluences_divergence, without b1; d1 (D) drains to a1, whose divergence
+    is missing
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - divergence
+  - length_km
+  exercises: 'a receiving flowline with a missing divergence is not a minor path:
+    the confluence is kept, with no warning'
+  rules: []
+  bytes: 73728
 - file: get_confluences_flownetwork.gpkg
   source: synthetic; 1 has a row for each of two downstream flowlines, 2 and 3
   rows: 5
@@ -3542,6 +3558,32 @@ fixtures:
     stops
   rules: []
   bytes: 98304
+- file: get_confluences_length_missing.gpkg
+  source: synthetic; get_confluences_worked_example with no length_km on b2
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: a missing length_km on a flowline with an aggregate_id stops (RULES B-1)
+  rules: []
+  bytes: 73728
+- file: get_confluences_length_missing_off_axis.gpkg
+  source: synthetic; get_confluences_worked_example with no length_km on u1, which
+    has no aggregate_id
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: 'a missing length_km on a flowline with no aggregate_id is not read:
+    the worked example''s rows'
+  rules: []
+  bytes: 73728
 - file: get_confluences_no_aggregate_id.gpkg
   source: synthetic; get_confluences_worked_example without aggregate_id
   rows: 12
@@ -3648,6 +3690,21 @@ fixtures:
     through it receives the tributary
   rules: []
   bytes: 73728
+- file: get_confluences_node_two_through.gpkg
+  source: synthetic node table; at n1, b1 (B) ends and both C (c_up to c_dn) and D
+    (d_up to d_dn) pass through; at n2, x1 (X) joins C at c_up
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - aggregate_id
+  - length_km
+  exercises: a tributary at a node where two aggregate flowpaths both pass through
+    gives no confluence, with a warning; the others are kept
+  rules: []
+  bytes: 73728
 - file: get_confluences_permuted.gpkg
   source: synthetic; get_confluences_worked_example with its rows reversed
   rows: 12
@@ -3661,6 +3718,20 @@ fixtures:
   rules:
   - D-7
   - D-14
+  bytes: 73728
+- file: get_confluences_toid_outside.gpkg
+  source: synthetic; get_confluences_worked_example with g1's toid x9, a flowline
+    not in the table
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: a tributary whose bottom flowline drains to a flowline outside the table
+    is a terminal and gives no confluence
+  rules: []
   bytes: 73728
 - file: get_confluences_topo_sort.gpkg
   source: synthetic; get_confluences_worked_example with a topo_sort that increases
