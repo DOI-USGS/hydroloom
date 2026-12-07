@@ -550,9 +550,12 @@ km_to_position <- function(aggregate_id, km, axis) {
 #' the aggregate flowpath axis cheap; without it a full topological sort is
 #' run.
 #' @returns `indexes` with `aggregate_id`, `hydro_location_id` and
-#' `distance_km` added. `aggregate_id` is `NA` for a position on a flowline
-#' without one. A position on an aggregate flowpath with no hydro location
-#' gets `NA` `hydro_location_id` and `distance_km`, with a message.
+#' `distance_km` added. `aggregate_id` is written into the column of
+#' `indexes` that [align_names()] reads as `aggregate_id`, such as
+#' `mainstemid`, where there is one. `aggregate_id` is `NA` for a position
+#' on a flowline without one. A position on an aggregate flowpath with no
+#' hydro location gets `NA` `hydro_location_id` and `distance_km`, with a
+#' message.
 #' @inheritSection index_points_to_lines Measures
 #' @name add_hydro_location_distance
 #' @export
@@ -649,7 +652,7 @@ hydro_location_distance_table <- function(tbl, argument, needed) {
 #' Check the rows of indexes or hydro_locations against x
 #' @description An id that is not an id of x, compared as text (SPEC I-1),
 #' stops (RULES B-1; remedies.json key hydro_location_distance_id_unknown);
-#' then an id_measure outside 0 to 100 (SPEC G-9; key
+#' then an id_measure 0.1 or more outside 0 to 100 (SPEC G-9; key
 #' hydro_location_distance_measure_outside), rows by position from 1.
 #' @param tbl aligned table
 #' @param argument name of the argument, for the stop text
@@ -669,18 +672,21 @@ hydro_location_distance_check <- function(tbl, argument, x_id) {
   if (any(unknown))
     stop("These ids of ", argument, " are not flowline ids in x: ",
       paste(unique(ids[unknown]), collapse = ", "), ". Each row of ", argument,
-      " names the flowline its position is on. Pass the network the positions ",
-      "were made on as x, then call again.", call. = FALSE)
+      " identifies the flowline it is on. Pass the network the positions and ",
+      "hydro locations were made on as x, then call again.", call. = FALSE)
 
   m <- tbl[[id_measure]]
 
-  outside <- !is.na(m) & (m < 0 | m > 100)
+  # within 0.1 of 0 to 100 reads as the nearer end, the rescale_measures
+  # tolerance get_hydro_location reads id_measure with (RULES B-4)
+  outside <- !is.na(m) & (0 - m >= 0.1 | m - 100 >= 0.1)
   if (any(outside))
-    stop("id_measure is outside 0 to 100 on these rows of ", argument, ": ",
-      paste(which(outside), collapse = ", "), ". id_measure is a percent along ",
-      "the flowline, 0 at its downstream end and 100 at its upstream end, so ",
-      "these positions are not on their flowlines. Correct the id_measure of the ",
-      "listed rows, then call again.", call. = FALSE)
+    stop("id_measure is 0.1 or more outside 0 to 100 on these rows of ", argument,
+      ": ", paste(which(outside), collapse = ", "), ". id_measure is a percent ",
+      "along the flowline, 0 at its downstream end and 100 at its upstream end, ",
+      "so these positions are not on their flowlines; a value less than 0.1 ",
+      "outside is read as the nearer end. Correct the id_measure of the listed ",
+      "rows, then call again.", call. = FALSE)
 
   invisible(NULL)
 }
@@ -720,8 +726,8 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
       "position, so no distance could be trusted. Drop the listed rows or fill ",
       "their values, then call again.", call. = FALSE)
 
-  pos <- position_to_km(pos_in[[id]], pos_in[[id_measure]], axis)
-  ref <- position_to_km(ref_in[[id]], ref_in[[id_measure]], axis)
+  pos <- position_to_km(pos_in[[id]], pmin(pmax(pos_in[[id_measure]], 0), 100), axis)
+  ref <- position_to_km(ref_in[[id]], pmin(pmax(ref_in[[id_measure]], 0), 100), axis)
 
   ref_tbl <- tibble(aggregate_id = ref$aggregate_id,
     hydro_location_id = ref_in[[hydro_location_id]],
@@ -795,12 +801,21 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
 
   # a position with a km on an aggregate flowpath that has no hydro location
   if (any(is.na(hl) & !is.na(pos$aggregate_id) & !is.na(pos$km)))
-    message("some positions are on a mainstem with no hydro location; ",
+    message("some positions are on an aggregate flowpath with no hydro location; ",
       "distance_km is NA there.")
 
-  indexes[[aggregate_id]] <- pos$aggregate_id
-  indexes[[hydro_location_id]] <- hl
-  indexes[[distance_km]] <- dist
+  # each column goes where align_names reads its term, under the caller's
+  # name (mainstemid, REACHCODE), else appended under the hydroloom name, so
+  # a second call on the result runs (RULES B-4, B-1)
+  aligned <- names(suppressWarnings(align_names(as.data.frame(indexes)[0, , drop = FALSE])))
+  column <- function(term) {
+    j <- match(term, aligned)
+    if (is.na(j)) term else names(indexes)[j]
+  }
+
+  indexes[[column(aggregate_id)]] <- pos$aggregate_id
+  indexes[[column(hydro_location_id)]] <- hl
+  indexes[[column(distance_km)]] <- dist
 
   indexes
 }

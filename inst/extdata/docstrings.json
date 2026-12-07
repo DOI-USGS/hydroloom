@@ -164,7 +164,7 @@
       "Measures": "`id_measure` is an interpolative measure along a single flowline: a percent of the line from its outlet, 0 at the outlet (downstream end) and 100 at the inlet (upstream, head end)."
     },
     "title": "Add distance from the nearest hydro location",
-    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
+    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is written into the column of `indexes` that `align_names()` reads as `aggregate_id`, such as `mainstemid`, where there is one. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
   },
   "add_hydro_location_distance.data.frame": {
     "arguments": {
@@ -178,7 +178,7 @@
       "Measures": "`id_measure` is an interpolative measure along a single flowline: a percent of the line from its outlet, 0 at the outlet (downstream end) and 100 at the inlet (upstream, head end)."
     },
     "title": "Add distance from the nearest hydro location",
-    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
+    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is written into the column of `indexes` that `align_names()` reads as `aggregate_id`, such as `mainstemid`, where there is one. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
   },
   "add_hydro_location_distance.hy": {
     "arguments": {
@@ -192,7 +192,7 @@
       "Measures": "`id_measure` is an interpolative measure along a single flowline: a percent of the line from its outlet, 0 at the outlet (downstream end) and 100 at the inlet (upstream, head end)."
     },
     "title": "Add distance from the nearest hydro location",
-    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
+    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is written into the column of `indexes` that `align_names()` reads as `aggregate_id`, such as `mainstemid`, where there is one. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
   },
   "add_hydro_location_distance.hy_flownetwork": {
     "arguments": {
@@ -206,7 +206,7 @@
       "Measures": "`id_measure` is an interpolative measure along a single flowline: a percent of the line from its outlet, 0 at the outlet (downstream end) and 100 at the inlet (upstream, head end)."
     },
     "title": "Add distance from the nearest hydro location",
-    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
+    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is written into the column of `indexes` that `align_names()` reads as `aggregate_id`, such as `mainstemid`, where there is one. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
   },
   "add_hydro_location_distance.hy_node": {
     "arguments": {
@@ -220,7 +220,7 @@
       "Measures": "`id_measure` is an interpolative measure along a single flowline: a percent of the line from its outlet, 0 at the outlet (downstream end) and 100 at the inlet (upstream, head end)."
     },
     "title": "Add distance from the nearest hydro location",
-    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
+    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is written into the column of `indexes` that `align_names()` reads as `aggregate_id`, such as `mainstemid`, where there is one. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
   },
   "add_hydro_location_distance.hy_topo": {
     "arguments": {
@@ -234,7 +234,7 @@
       "Measures": "`id_measure` is an interpolative measure along a single flowline: a percent of the line from its outlet, 0 at the outlet (downstream end) and 100 at the inlet (upstream, head end)."
     },
     "title": "Add distance from the nearest hydro location",
-    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
+    "value": "`indexes` with `aggregate_id`, `hydro_location_id` and `distance_km` added. `aggregate_id` is written into the column of `indexes` that `align_names()` reads as `aggregate_id`, such as `mainstemid`, where there is one. `aggregate_id` is `NA` for a position on a flowline without one. A position on an aggregate flowpath with no hydro location gets `NA` `hydro_location_id` and `distance_km`, with a message."
   },
   "add_levelpaths": {
     "arguments": {

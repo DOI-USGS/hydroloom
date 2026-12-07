@@ -2913,7 +2913,7 @@
     },
     "hydro_location_distance_id_unknown": {
       "kind": "error",
-      "message": "These ids of {argument} are not flowline ids in x: {rows}. Each row of {argument} names the flowline its position is on. Pass the network the positions were made on as x, then call again.",
+      "message": "These ids of {argument} are not flowline ids in x: {rows}. Each row of {argument} identifies the flowline it is on. Pass the network the positions and hydro locations were made on as x, then call again.",
       "placeholders": {
         "argument": "indexes or hydro_locations: the table with the unknown ids, indexes checked first",
         "rows": "the id values of that table that are not missing and that no flowline of x carries, each once, in its row order"
@@ -2924,24 +2924,24 @@
       "raised_by": ["add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
-        "These ids of <argument> are not flowline ids in x: <rows>. Each row of <argument> names the flowline its position is on. Pass the network the positions were made on as x, then call again."
+        "These ids of <argument> are not flowline ids in x: <rows>. Each row of <argument> identifies the flowline it is on. Pass the network the positions and hydro locations were made on as x, then call again."
       ],
       "python_class": "HydroloomError"
     },
     "hydro_location_distance_measure_outside": {
       "kind": "error",
-      "message": "id_measure is outside 0 to 100 on these rows of {argument}: {rows}. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines. Correct the id_measure of the listed rows, then call again.",
+      "message": "id_measure is 0.1 or more outside 0 to 100 on these rows of {argument}: {rows}. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines; a value less than 0.1 outside is read as the nearer end. Correct the id_measure of the listed rows, then call again.",
       "placeholders": {
         "argument": "indexes or hydro_locations: the table with the measures, indexes checked first",
-        "rows": "the rows of that table whose id_measure is present and below 0 or above 100, by position counting from 1"
+        "rows": "the rows of that table whose id_measure is present and 0.1 or more below 0 or above 100, by position counting from 1"
       },
-      "condition": "An id_measure is below 0 or above 100. It is a percent along the flowline from its downstream end (SPEC G-9), so the row is not on its flowline, and its km on the aggregate flowpath axis would lie on another flowline or past the end (RULES B-1).",
+      "condition": "An id_measure is 0.1 or more below 0 or above 100. It is a percent along the flowline from its downstream end (SPEC G-9), so the row is not on its flowline; a value less than 0.1 outside is read as the nearer end, the rescale_measures tolerance get_hydro_location reads id_measure with (RULES B-4), and its km on the aggregate flowpath axis would lie on another flowline or past the end (RULES B-1).",
       "rows": "the rows, by position counting from 1",
       "fix": "Correct the id_measure of the listed rows, then call again.",
       "raised_by": ["add_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
-        "id_measure is outside 0 to 100 on these rows of <argument>: <rows>. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines. Correct the id_measure of the listed rows, then call again."
+        "id_measure is 0.1 or more outside 0 to 100 on these rows of <argument>: <rows>. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines; a value less than 0.1 outside is read as the nearer end. Correct the id_measure of the listed rows, then call again."
       ],
       "python_class": "HydroloomError"
     },

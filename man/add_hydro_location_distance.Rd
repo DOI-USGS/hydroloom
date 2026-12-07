@@ -35,9 +35,12 @@ run.}
 }
 \value{
 \code{indexes} with \code{aggregate_id}, \code{hydro_location_id} and
-\code{distance_km} added. \code{aggregate_id} is \code{NA} for a position on a flowline
-without one. A position on an aggregate flowpath with no hydro location
-gets \code{NA} \code{hydro_location_id} and \code{distance_km}, with a message.
+\code{distance_km} added. \code{aggregate_id} is written into the column of
+\code{indexes} that \code{\link[=align_names]{align_names()}} reads as \code{aggregate_id}, such as
+\code{mainstemid}, where there is one. \code{aggregate_id} is \code{NA} for a position
+on a flowline without one. A position on an aggregate flowpath with no
+hydro location gets \code{NA} \code{hydro_location_id} and \code{distance_km}, with a
+message.
 }
 \description{
 Records each position as a signed distance along its
