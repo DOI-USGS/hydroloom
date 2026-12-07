@@ -13,7 +13,10 @@ test_that("get location", {
 
   indexes <- suppressWarnings(index_points_to_lines(sample_flines, points))
 
-  locations <- get_hydro_location(indexes, sample_flines)
+  # geographic sample flowlines: measured in degrees, with a warning for this
+  # release (ROADMAP §4, G-4 row)
+  expect_warning(locations <- get_hydro_location(indexes, sample_flines),
+    "geographic coordinate reference system")
 
   expect_equal(as.numeric(sf::st_coordinates(locations)[, 1:2]),
     c(-76.8693382, -76.9171064, -76.8807536, 39.4932735,
@@ -24,7 +27,10 @@ test_that("get location", {
 
   indexes <- suppressWarnings(index_points_to_lines(sample_flines, points))
 
-  locations <- get_hydro_location(indexes, sample_flines)
+  # geographic sample flowlines: measured in degrees, with a warning for this
+  # release (ROADMAP §4, G-4 row)
+  expect_warning(locations <- get_hydro_location(indexes, sample_flines),
+    "geographic coordinate reference system")
 
   expect_equal(sf::st_coordinates(locations),
     sf::st_coordinates(sf::st_sfc(sf::st_point(c(-76.8694, 39.49326)), crs = 4326)),

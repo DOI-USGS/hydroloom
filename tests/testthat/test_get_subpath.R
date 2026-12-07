@@ -233,16 +233,17 @@ test_that("piece geometry end points coincide with the positions' points", {
   expect_true(all(sf::st_geometry_type(sub) == "LINESTRING"))
 
   # the from position's point via get_hydro_location; the flowline id is given
-  # under the comid alias so get_hydro_location keeps it (it renames an `id`
-  # column to point_id), and the aggregate measures span the whole flowline
+  # under the comid alias, and the aggregate measures span the whole flowline;
+  # the 3DHP sample is geographic, which warns for this release (ROADMAP §4,
+  # G-4 row)
   fp <- d3
   fp$comid <- fp$id
   fp$aggregate_id_from_measure <- 0
   fp$aggregate_id_to_measure <- 100
-  from_pt <- get_hydro_location(
+  expect_warning(from_pt <- get_hydro_location(
     dplyr::tibble(comid = from$id, aggregate_id_measure = from$id_measure),
     dplyr::select(fp, comid, aggregate_id_from_measure,
-      aggregate_id_to_measure))
+      aggregate_id_to_measure)), "geographic coordinate reference system")
 
   # the downstream end of the first piece is the from position's point; the
   # piece keeps the flowline's vertex order, upstream to downstream

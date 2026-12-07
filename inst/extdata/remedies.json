@@ -1327,7 +1327,7 @@
       "condition": "No input column is id or one of its aliases, so the catchments or flowlines have no identifier, and the functions that read id stop. Registering the identifier column's name as an alias of id (hydroloom_names() in R, register_names() in Python) is the alternative to renaming it. In R, hy() warns and returns the table with its names unchanged.",
       "rows": "all",
       "fix": "Rename the identifier column to id, or register its name as an alias of id (hydroloom_names() in R, register_names() in Python), then call again.",
-      "raised_by": ["hy", "hy_network_type", "is_dendritic", "make_attribute_topology", "index_points_to_lines", "add_measures"],
+      "raised_by": ["hy", "hy_network_type", "is_dendritic", "make_attribute_topology", "index_points_to_lines", "add_measures", "get_hydro_location"],
       "languages": ["r", "python"],
       "r_text": [
         "Unknown or uninitialised column: `id`.",
@@ -1794,7 +1794,7 @@
       "condition": "One or more flowlines are MULTILINESTRING with more than one part (SPEC G-10). Each is read as one line through its parts in stored order, so its measures are right only when the parts follow one another downstream.",
       "rows": "the multipart flowlines, by id",
       "fix": "Cast the flowlines to single-part lines, or merge their parts, then call again.",
-      "raised_by": ["index_points_to_lines"],
+      "raised_by": ["index_points_to_lines", "get_hydro_location"],
       "languages": ["r", "python"],
       "r_text": [
         "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: <rows>. Cast the flowlines to single-part lines, as sf::st_cast(x, \"LINESTRING\") does, or merge their parts, then call again."
@@ -2286,7 +2286,7 @@
       "condition": "A flowline's from-measure is not less than its to-measure. Measures increase upstream, 0 at the aggregate feature's downstream end (SPEC G-9), so the pair is reversed or the flowline has no extent on the aggregate feature, and no measure along it exists (RULES B-1). R 1.3.0 returned NaN where from equals to and a value near one end on a reversed pair.",
       "rows": "the positions of the elements whose from is not less than to",
       "fix": "Pass each flowline's aggregate_id_from_measure as from and its aggregate_id_to_measure as to, then call again.",
-      "raised_by": ["rescale_measures"],
+      "raised_by": ["rescale_measures", "get_hydro_location"],
       "languages": ["r", "python"],
       "r_text": [
         "These elements have from not less than to: <rows>, by position counting from 1. A flowline's from-measure is at its downstream end and its to-measure at its upstream end, so from must be less than to. Pass each flowline's aggregate_id_from_measure as from and its aggregate_id_to_measure as to, then call again."
@@ -2303,7 +2303,7 @@
       "condition": "A measure along the aggregate feature lies 0.1 or more outside the from-measure to to-measure range of the flowline it is rescaled to, so the position is not on that flowline (RULES B-1). A measure less than 0.1 outside reads as the nearer end, 0 or 100.",
       "rows": "the positions of the measures outside their flowline's range",
       "fix": "Pair each measure with the from and to of the flowline it was indexed to, as index_points_to_lines() returns them, then call again.",
-      "raised_by": ["rescale_measures"],
+      "raised_by": ["rescale_measures", "get_hydro_location"],
       "languages": ["r", "python"],
       "r_text": [
         "These measures lie 0.1 or more outside the from to to range of their flowline: <rows>, by position counting from 1. A measure along the aggregate feature rescales to a flowline only where the flowline covers it. Pair each measure with the from and to of the flowline it was indexed to, then call again."
@@ -2430,6 +2430,128 @@
         "These flowlines have zero length, so their from and to measures are equal, and both are 0 where every flowline of an aggregate feature has zero length: <rows>. Merge the zero-length flowlines into the flowlines beside them to measure along those."
       ],
       "python_class": "HydroloomWarning"
+    },
+    "hydro_location_geometry_required": {
+      "kind": "error",
+      "message": "get_hydro_location() places each position along its flowline's geometry, and flowpath has no geometry column. Read the flowlines with their geometry, as sf::read_sf() does, then call again.",
+      "message_python": "get_hydro_location() places each position along its flowline's geometry, and flowpath has no geometry column. Read the flowlines with their geometry, as geopandas.read_file() does, then call again.",
+      "placeholders": {},
+      "condition": "flowpath has no geometry column: in R it is not an sf object, in Python not a GeoDataFrame with an active geometry column (SPEC G-14). The point is found along each flowline's line, so a table of attributes alone cannot give it.",
+      "rows": "all",
+      "fix": "Read the flowlines with their geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "get_hydro_location() places each position along its flowline's geometry, and flowpath has no geometry column. Read the flowlines with their geometry, as sf::read_sf() does, then call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "hydro_location_flowpath_columns_missing": {
+      "kind": "error",
+      "message": "flowpath must carry aggregate_id_from_measure and aggregate_id_to_measure, the measures of each flowline's ends along its aggregate feature, and it lacks {columns}. Pass flowlines with NHDPlus FromMeas and ToMeas, or add them with add_measures(), then call again.",
+      "placeholders": {
+        "columns": "the hydroloom names among aggregate_id_from_measure and aggregate_id_to_measure that flowpath lacks after its names are aligned, in that order, comma separated"
+      },
+      "condition": "flowpath lacks aggregate_id_from_measure or aggregate_id_to_measure under a hydroloom name or an alias (NHDPlus FromMeas, ToMeas). The position in indexes is a measure along the aggregate feature, and the two measures of its flowline rescale it to the flowline (SPEC G-9).",
+      "rows": "all",
+      "fix": "Pass flowlines that carry both measures, or add them with add_measures(), then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "flowpath must carry aggregate_id_from_measure and aggregate_id_to_measure, the measures of each flowline's ends along its aggregate feature, and it lacks <columns>. Pass flowlines with NHDPlus FromMeas and ToMeas, or add them with add_measures(), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_indexes_columns_missing": {
+      "kind": "error",
+      "message": "indexes must carry id and aggregate_id_measure, the flowline and the position along its aggregate feature, and it lacks {columns}. Pass the output of index_points_to_lines() on flowlines that carry aggregate_id and both aggregate measures, then call again.",
+      "placeholders": {
+        "columns": "the hydroloom names among id and aggregate_id_measure that indexes lacks after its names are aligned, in that order, comma separated"
+      },
+      "condition": "indexes lacks id or aggregate_id_measure under a hydroloom name or an alias (NHDPlus COMID, REACHCODE_measure). index_points_to_lines() returns aggregate_id_measure only for a network that carries aggregate_id and both aggregate measures.",
+      "rows": "all",
+      "fix": "Pass the output of index_points_to_lines() on flowlines with aggregate_id and both aggregate measures, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "indexes must carry id and aggregate_id_measure, the flowline and the position along its aggregate feature, and it lacks <columns>. Pass the output of index_points_to_lines() on flowlines that carry aggregate_id and both aggregate measures, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_id_unknown": {
+      "kind": "error",
+      "message": "These ids of indexes are not flowline ids in flowpath: {rows}. Each row of indexes names the flowline its position is on. Pass the flowlines the indexes were made on as flowpath, then call again.",
+      "placeholders": {
+        "rows": "the ids of indexes that are not an id of flowpath, each once, in index row order"
+      },
+      "condition": "A row of indexes names a flowline that is not in flowpath, so no line holds its position (RULES B-1). Identifiers are compared as text (SPEC I-1).",
+      "rows": "the unknown ids",
+      "fix": "Pass the flowlines the indexes were made on as flowpath, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids of indexes are not flowline ids in flowpath: <rows>. Each row of indexes names the flowline its position is on. Pass the flowlines the indexes were made on as flowpath, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_geometry_invalid": {
+      "kind": "error",
+      "message": "These flowlines have no line geometry: {rows}. get_hydro_location() places each position along its flowline, so every flowline indexes names must be a non-empty LINESTRING or MULTILINESTRING. Give the listed flowlines their line geometry, then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines named in indexes whose geometry is empty, missing, or not a LINESTRING or MULTILINESTRING, each once, in index row order"
+      },
+      "condition": "A flowline that a row of indexes names has empty or missing geometry, or geometry that is not a line (SPEC G-10, G-13), so there is no line to place the position on. Flowlines no row names are not read.",
+      "rows": "the flowlines without line geometry, by id",
+      "fix": "Give the listed flowlines their line geometry, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines have no line geometry: <rows>. get_hydro_location() places each position along its flowline, so every flowline indexes names must be a non-empty LINESTRING or MULTILINESTRING. Give the listed flowlines their line geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_crs_geographic": {
+      "kind": "error",
+      "message": "The flowlines are in {crs}, a geographic coordinate reference system in degrees, so their lengths are not distances and a point placed by a share of a flowline's length would be in the wrong place. Project the flowlines first, as flowpath.to_crs(5070) does for the conterminous United States, then call again.",
+      "placeholders": {
+        "crs": "the name of the flowlines' coordinate reference system"
+      },
+      "condition": "flowpath is in a geographic coordinate reference system (SPEC G-4, G-5). A degree of longitude is a different distance at each latitude, so a share of a line's length in degrees is not its share in meters. Python raises; R warns with hydro_location_crs_geographic_degrees for one minor release, then raises this key.",
+      "rows": "all",
+      "fix": "Project the flowlines, as flowpath.to_crs(5070) does for the conterminous United States, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["python"],
+      "r_text": [],
+      "python_class": "CRSError"
+    },
+    "hydro_location_crs_geographic_degrees": {
+      "kind": "warning",
+      "message": "The flowlines are in {crs}, a geographic coordinate reference system in degrees, so their lengths are not distances. For this release get_hydro_location() measures along them in degrees; a later release will stop. Project the flowlines first, as sf::st_transform(flowpath, 5070) does for the conterminous United States, then call again.",
+      "placeholders": {
+        "crs": "the name of the flowlines' coordinate reference system, as sf::st_crs() gives its input"
+      },
+      "condition": "flowpath is in a geographic coordinate reference system (SPEC G-4, G-5). For one minor release R warns and measures along the flowlines in degrees, as 1.3.0 did; a later release stops with hydro_location_crs_geographic, as Python does (ROADMAP §4, G-4 row).",
+      "rows": "all",
+      "fix": "Project the flowlines, as sf::st_transform(flowpath, 5070) does for the conterminous United States, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r"],
+      "r_text": [
+        "The flowlines are in <crs>, a geographic coordinate reference system in degrees, so their lengths are not distances. For this release get_hydro_location() measures along them in degrees; a later release will stop. Project the flowlines first, as sf::st_transform(flowpath, 5070) does for the conterminous United States, then call again."
+      ],
+      "python_class": null
+    },
+    "hydro_location_crs_missing": {
+      "kind": "error",
+      "message": "The flowlines have no coordinate reference system with a unit of length, so get_hydro_location() cannot tell whether their coordinates give distances. Set the coordinate reference system the coordinates are in, as flowpath.set_crs(5070) does, then call again.",
+      "placeholders": {},
+      "condition": "flowpath carries no coordinate reference system, or one whose axes have no unit of length, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). Longitude and latitude read as planar coordinates place the point by a wrong share of the line. R reads the coordinates as planar, as 1.3.0 did.",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["python"],
+      "r_text": [],
+      "python_class": "CRSError"
     }
   }
 }

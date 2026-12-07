@@ -583,6 +583,22 @@ Changes to behavior:
   shared remedies catalog. With no `toid`, ends and starts link within
   0.0001 m, converted to the units of the projection, where the distance was
   0.0001 in those units.
+- `get_hydro_location()` reads `indexes` in hydroloom names, as
+  `index_points_to_lines()` returns them for an `hy()` network, where it
+  renamed `id` to `point_id` and stopped; an `id` column beside `COMID` with
+  no `point_id`, as nhdplusTools' flowline index has, is still read as the
+  point. The point is placed by distance along the line, so a repeated vertex
+  no longer gives an empty point or a stop at measure 100, and a flowline of
+  zero length gives its one place, where it stopped. A missing measure or
+  `id` gives an empty point, where it stopped, and zero rows give an empty
+  `sfc_POINT`, where it returned `NULL`. It stops, with text from the shared
+  remedies catalog, on an `id` that is not in `flowpath`, on `indexes` or
+  `flowpath` without the columns it reads, and on flowlines without line
+  geometry, where it raised internal errors; a measure outside its
+  flowline's range is named by its row of `indexes`. A multipart flowline
+  warns that its parts are joined in stored order, and a geographic
+  coordinate reference system warns that lengths are measured in degrees; a
+  later release will stop.
 
 hydroloom 1.3.0
 ==========
