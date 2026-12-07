@@ -10,7 +10,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph() and make_index_ids(), which stop here; add_toids() builds toid for them. Where the network has neither, it holds identifiers and no downstream connections. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs toid, each flowline's downstream flowline, and the network has none. All rows are affected. Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again."
@@ -533,7 +533,7 @@
       "condition": "Some flowlines drain back into themselves: following their downstream connections (toid, or tonode to fromnode on a node table) from one of them returns to it, so the network has no upstream-to-downstream order.",
       "rows": "the flowlines on each cycle, by id",
       "fix": "Correct the connection that leads back, toid or the tonode and fromnode that join them, then call again; check_hy_graph() lists each cycle, through to_flownetwork() on a node table.",
-      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_divergence", "add_return_divergence", "accumulate_downstream"],
+      "raised_by": ["make_index_ids", "sort_network", "add_topo_sort", "navigate_network_dfs", "make_node_topology", "add_pathlength", "add_divergence", "add_return_divergence", "accumulate_downstream", "navigate_connected_paths"],
       "languages": ["r", "python"],
       "r_text": [
         "Some flowlines drain back into themselves: following them downstream returns to the flowline it started from (a cycle). These flowlines lie on a cycle: <rows>. Run check_hy_graph() to list each cycle, or check_hy_graph(to_flownetwork(x)) on a node table, then correct the connection that leads back, toid or the tonode and fromnode that join them, and call again."
@@ -625,7 +625,7 @@
       "condition": "An outlet passed to the function is not the id of any flowline in the network, so the function has no flowline to start from for it.",
       "rows": "the outlets not found among id",
       "fix": "Pass values of id as outlets.",
-      "raised_by": ["sort_network", "add_topo_sort", "subset_network"],
+      "raised_by": ["sort_network", "add_topo_sort", "subset_network", "navigate_connected_paths"],
       "languages": ["r", "python"],
       "r_text": [
         "These outlets are not ids in the network: <outlets>. Every outlet must be the id of a flowline in it; pass values of id as outlets."
@@ -2730,6 +2730,68 @@
       "languages": ["r", "python"],
       "r_text": [
         "These ids of hydro_location are on more than one row of <argument>, and the rows differ in aggregate_id, a measure, or length_km: <rows>. A location is measured on the one flowline its id names. Pass flowlines with one row per id, or rows of one id that agree, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "connected_paths_length_required": {
+      "kind": "error",
+      "message": "navigate_connected_paths() adds up length_km, the length of each flowline in km, along the path between two outlets, and the network has no length_km. Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "placeholders": {},
+      "condition": "The network has no length_km column under a hydroloom name or an alias (NHDPlus LENGTHKM). The distance between two outlets is the sum of length_km over the flowlines between them.",
+      "rows": "all",
+      "fix": "Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "raised_by": ["navigate_connected_paths"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "navigate_connected_paths() adds up length_km, the length of each flowline in km, along the path between two outlets, and the network has no length_km. Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "connected_paths_outlets_form": {
+      "kind": "error",
+      "message": "outlets is not one of the forms navigate_connected_paths() reads: a vector of ids, every pair of which is connected; a list of two vectors of ids, from and to, paired element by element, or every from with every to where their lengths differ; or a table of two columns of ids, one pair per row. Pass outlets in one of these forms, then call again.",
+      "message_python": "outlets is not one of the forms navigate_connected_paths() reads: a list-like of ids, every pair of which is connected; a list or tuple of two list-likes of ids, from and to, paired element by element, or every from with every to where their lengths differ; or a DataFrame of two columns of ids, one pair per row. Pass outlets in one of these forms, then call again.",
+      "placeholders": {},
+      "condition": "outlets is not a vector of ids, a list of two vectors of ids, or a table of two columns of ids: a list of other than two elements, a list element that is not a vector, a table of other than two columns, a matrix, or no value. Reading the first two columns of a wider table, or one element of a longer list, would pair outlets the caller did not pair (RULES B-1).",
+      "rows": "all",
+      "fix": "Pass outlets as a vector of ids, a list of two vectors of ids, or a table of two columns of ids, then call again.",
+      "raised_by": ["navigate_connected_paths"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "outlets is not one of the forms navigate_connected_paths() reads: a vector of ids, every pair of which is connected; a list of two vectors of ids, from and to, paired element by element, or every from with every to where their lengths differ; or a table of two columns of ids, one pair per row. Pass outlets in one of these forms, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "connected_paths_not_dendritic": {
+      "kind": "error",
+      "message": "These ids are on more than one row of the network: {rows}. navigate_connected_paths() follows the one downstream flowline of each flowline, so the network must be dendritic, one row per flowline. A flowline with a row for each downstream flowline, as a flownetwork has where flow splits, has more than one path downstream. Pass a network with one downstream flowline per flowline, as add_toids() returns with return_dendritic = TRUE, then call again.",
+      "message_python": "These ids are on more than one row of the network: {rows}. navigate_connected_paths() follows the one downstream flowline of each flowline, so the network must be dendritic, one row per flowline. A flowline with a row for each downstream flowline, as a flownetwork has where flow splits, has more than one path downstream. Pass a network with one downstream flowline per flowline, as add_toids() returns with return_dendritic=True, then call again.",
+      "placeholders": {
+        "rows": "the ids on more than one row, each once, in the order of each one's first repeat in the input"
+      },
+      "condition": "An id is on more than one row of the network (the flownetwork pattern, SPEC I-6), so a flowline has more than one downstream flowline and more than one path can join two outlets; the function measures the one path of a dendritic network.",
+      "rows": "the repeated ids",
+      "fix": "Pass a network with one downstream flowline per flowline, as add_toids() returns with return_dendritic = TRUE, then call again.",
+      "raised_by": ["navigate_connected_paths"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids are on more than one row of the network: <rows>. navigate_connected_paths() follows the one downstream flowline of each flowline, so the network must be dendritic, one row per flowline. A flowline with a row for each downstream flowline, as a flownetwork has where flow splits, has more than one path downstream. Pass a network with one downstream flowline per flowline, as add_toids() returns with return_dendritic = TRUE, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "connected_paths_length_missing": {
+      "kind": "error",
+      "message": "length_km has no value on these flowlines: {rows}. navigate_connected_paths() adds up length_km along the path between two outlets, so a path through a flowline with no length has no distance. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines with no length_km value, in input row order"
+      },
+      "condition": "The length_km column is present, but one or more flowlines have no value in it. The stop is raised whether or not a path between the outlets reaches those flowlines (RULES B-1: a missing value in a column a function adds up along the network stops the call).",
+      "rows": "the flowlines with no length_km value, by id",
+      "fix": "Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "raised_by": ["navigate_connected_paths"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "length_km has no value on these flowlines: <rows>. navigate_connected_paths() adds up length_km along the path between two outlets, so a path through a flowline with no length has no distance. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
       ],
       "python_class": "HydroloomError"
     }

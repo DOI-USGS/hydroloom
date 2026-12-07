@@ -16,7 +16,8 @@
 #'
 #' @returns data.frame containing the distance between pairs of network outlets
 #' and a list column containing flowpath identifiers along path that connect outlets.
-#' For a network with one terminal outlet, the data.frame will have `nrow(x)^2` rows.
+#' A pair of outlets that no path connects, on a network with more than one
+#' terminal, has no row.
 #' @export
 #' @examples
 #' x <- sf::read_sf(system.file("extdata", "walker.gpkg", package = "hydroloom"))
@@ -28,117 +29,180 @@
 #' navigate_connected_paths(x, outlets)
 #'
 navigate_connected_paths <- function(x, outlets, status = FALSE) {
+
   x <- hy(x)
+
+  # a node table is converted with add_toids()
+  # (algorithms/navigate_connected_paths.md Preconditions)
+  if (inherits(x, "hy_node") && !toid %in% names(x))
+    return(hy_node_to_topo(x, "navigate_connected_paths", outlets = outlets, status = status))
+
+  # needs_topo (A-10)
+  if (!toid %in% names(x))
+    hy_representation_error("navigate_connected_paths", hy_guidance_topo, call. = FALSE)
+
+  # connected_paths_length_required (A-10)
+  if (!length_km %in% names(x)) {
+    stop("navigate_connected_paths() adds up length_km, the length of each flowline in km, ",
+      "along the path between two outlets, and the network has no length_km. Add the length ",
+      "of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then ",
+      "call again.", call. = FALSE)
+  }
 
   if (!status) {
     pbopts <- pboptions(type = "none")
     on.exit(pboptions(pbopts), add = TRUE)
   }
 
-  outlet_ids <- if (is.list(outlets)) {
-    stopifnot(length(outlets) == 2)
-    unique(unlist(outlets))
-  } else {
-    stopifnot(is.vector(outlets))
-    unique(outlets)
-  }
+  pairs <- connected_paths_pairs(outlets)
 
-  if (!all(outlet_ids %in% x$id))
-    stop("All outlets must be in x.")
+  # outlet_not_in_network (A-10); identifiers compared as text (SPEC I-1)
+  given <- pairs$given
+  absent <- unique(given[is.na(given) | !id_text(given) %in% id_text(x$id)])
+  if (length(absent)) {
+    stop("These outlets are not ids in the network: ", paste(absent, collapse = ", "),
+      ". Every outlet must be the id of a flowline in it; pass values of id as outlets.",
+      call. = FALSE)
+  }
 
   x <- st_drop_geometry(x)
 
-  if (any(duplicated(x$id)))
-    stop("x contains duplicate ids. Please remove duplicates before proceeding.")
-
-  index <- make_index_ids(distinct(select(x, id, toid)))
-
-  if (dim(index$to)[1] != 1) stop("network must be dendritic")
-
-  get_dwn <- function(indid, toindid) {
-    next_dn <- toindid[indid]
-    out <- list(indid)
-    i <- 2
-    while (next_dn != 0) {
-      indid <- next_dn
-      next_dn <- toindid[indid]
-      out[[i]] <- indid
-      i <- i + 1
-    }
-    unlist(out)
+  # connected_paths_not_dendritic (A-10)
+  repeated <- unique(x$id[duplicated(x$id)])
+  if (length(repeated)) {
+    stop("These ids are on more than one row of the network: ", paste(repeated, collapse = ", "),
+      ". navigate_connected_paths() follows the one downstream flowline of each flowline, so ",
+      "the network must be dendritic, one row per flowline. A flowline with a row for each ",
+      "downstream flowline, as a flownetwork has where flow splits, has more than one path ",
+      "downstream. Pass a network with one downstream flowline per flowline, as add_toids() ",
+      "returns with return_dendritic = TRUE, then call again.", call. = FALSE)
   }
 
-  id_match <- match(outlet_ids, index$to_list$id)
-  
-  if (status)
-    message("Finding all downstream paths.")
-
-  # we could in theory be storing these as we go and looking up
-  # subsequences but that gets pretty complicated
-  all_dn <- pblapply(id_match, function(indid, toindid) {
-    out <- get_dwn(indid, toindid)
-    if ((lo <- length(out)) > 1) {
-      out[2:lo] # don't want to include the starting flowpath
-    } else {
-      out[1]
-    }
-  }, toindid = index$to)
-
-  if (status)
-    message("Finding all connected pairs.")    
-
-  get_path <- function(p, all_dn) {
-    x <- all_dn[[p[1]]]
-    y <- all_dn[[p[2]]]
-    x_len <- length(x)
-    y_len <- length(y)
-
-    if (x_len == 1) # if one end is a terminal
-      return(y)
-    
-    if (y_len == 1)
-      return(x)
-    
-    if (x[x_len] == y[y_len]) {
-      return(c(x[match(x, y, nomatch = 0) == 0], y[match(y, x, nomatch = 0) == 0]))
-    }
-    
-    numeric(0)
+  # connected_paths_length_missing (A-10), whether or not a path reaches the
+  # flowline (RULES B-1)
+  no_length <- is.na(x$length_km)
+  if (any(no_length)) {
+    stop("length_km has no value on these flowlines: ", paste(x$id[no_length], collapse = ", "),
+      ". navigate_connected_paths() adds up length_km along the path between two outlets, so ",
+      "a path through a flowline with no length has no distance. Take each listed flowline's ",
+      "length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      call. = FALSE)
   }
 
-  # outlet_ids and id_match are interchangeable in combn
-  # but for outlet list we need to get to an index
-  pairs <- if(is.list(outlets)) {
-    if (is.data.frame(outlets) || diff(lengths(outlets)) == 0) {
-      # if the lengths are equal no recycling should be applied
-      sapply(outlets, \(x) match(x, outlet_ids))
-    } else {
-      expand.grid(lapply(outlets, \(x) match(x, outlet_ids)))
+  empty <- data.frame(id_1 = x$id[0], id_2 = x$id[0], network_distance_km = numeric(0))
+  empty$path <- list()
+
+  if (length(pairs$from) == 0) return(empty)
+
+  # network_cycle from make_index_ids (A-10)
+  index <- make_index_ids(select(x, id, toid))
+
+  ids <- index$to_list$id
+  to_pos <- as.integer(index$to[1, ])
+  len <- x$length_km[match(ids, x$id)]
+
+  from_pos <- match(id_text(pairs$from), id_text(ids))
+  to_pos_pair <- match(id_text(pairs$to), id_text(ids))
+
+  # the flowlines below each outlet, downstream order, the outlet excluded
+  # (algorithms/navigate_connected_paths.md Algorithm step 3)
+  below <- function(p) {
+    out <- integer()
+    nxt <- to_pos[p]
+    while (nxt != 0) {
+      out <- c(out, nxt)
+      nxt <- to_pos[nxt]
     }
-  } else {
-    t(combn(length(id_match), 2))
+    out
   }
 
-  length_km <- x$length_km
+  if (status) message("Finding all downstream paths.")
 
-  paths <- pbapply(pairs, 1, \(p) {
-    path <- get_path(p, all_dn)
-    if (length(path) != 0) {
-      list(
-        id_1 = p[1],
-        id_2 = p[2],
-        network_distance_km = sum(length_km[path]),
-        path = list(path)
-      )  
-    }
-  }, simplify = FALSE)
+  starts <- unique(c(from_pos, to_pos_pair))
+  dn <- pblapply(starts, below)
 
-  df <- rbindlist(paths)
+  if (status) message("Finding all connected pairs.")
 
-  df$id_1 <- outlet_ids[match(df$id_1, seq_along(id_match))]
-  df$id_2 <- outlet_ids[match(df$id_2, seq_along(id_match))]
+  # the path from the outlet of a to the outlet of b, walk order
+  # (algorithms/navigate_connected_paths.md Algorithm step 4); NULL where the
+  # two reach different terminals
+  connect <- function(k) {
+    a <- from_pos[k]
+    b <- to_pos_pair[k]
+    da <- dn[[match(a, starts)]]
+    db <- dn[[match(b, starts)]]
 
-  as.data.frame(df)
+    ta <- if (length(da)) da[length(da)] else a
+    tb <- if (length(db)) db[length(db)] else b
+    if (ta != tb) return(NULL)
+
+    c(da[!da %in% db], rev(db[!db %in% da]))
+  }
+
+  paths <- pblapply(seq_along(from_pos), connect)
+
+  keep <- !vapply(paths, is.null, logical(1))
+  if (!any(keep)) return(empty)
+
+  paths <- paths[keep]
+
+  out <- data.frame(
+    id_1 = ids[from_pos[keep]],
+    id_2 = ids[to_pos_pair[keep]],
+    network_distance_km = vapply(paths, function(p) sum(len[p]), numeric(1)))
+
+  out$path <- lapply(paths, function(p) ids[p])
+
+  out
+}
+
+# The pairs of outlets navigate_connected_paths() connects, a list of from,
+# to, and every value given (algorithms/navigate_connected_paths.md Algorithm
+# step 1): every combination of a vector's unique values; the elements of a
+# list of two vectors of one length, or the rows of a two-column table; or
+# every from with every to, the first varying fastest as expand.grid() gives
+# them, where the two lengths differ.
+connected_paths_pairs <- function(outlets) {
+
+  if (is.data.frame(outlets)) {
+    if (inherits(outlets, "sf")) outlets <- st_drop_geometry(outlets)
+    if (ncol(outlets) != 2) stop_connected_paths_outlets_form()
+
+    outlets <- as.list(outlets)
+  }
+
+  if (is.list(outlets)) {
+    if (length(outlets) != 2 ||
+        !all(vapply(outlets, function(o) is.atomic(o) && is.null(dim(o)), logical(1))))
+      stop_connected_paths_outlets_form()
+
+    a <- outlets[[1]]
+    b <- outlets[[2]]
+
+    if (length(a) == length(b)) return(list(from = a, to = b, given = c(a, b)))
+
+    return(list(from = rep(a, times = length(b)), to = rep(b, each = length(a)),
+      given = c(a, b)))
+  }
+
+  if (!is.atomic(outlets) || !is.null(dim(outlets))) stop_connected_paths_outlets_form()
+
+  u <- unique(outlets)
+  if (length(u) < 2) return(list(from = u[0], to = u[0], given = u))
+
+  cm <- utils::combn(length(u), 2)
+
+  list(from = u[cm[1, ]], to = u[cm[2, ]], given = u)
+}
+
+# Text of remedies.json key connected_paths_outlets_form (A-10).
+stop_connected_paths_outlets_form <- function() {
+
+  stop("outlets is not one of the forms navigate_connected_paths() reads: a vector of ids, ",
+    "every pair of which is connected; a list of two vectors of ids, from and to, paired ",
+    "element by element, or every from with every to where their lengths differ; or a ",
+    "table of two columns of ids, one pair per row. Pass outlets in one of these forms, then ",
+    "call again.", call. = FALSE)
 }
 
 #' @title Get Partial Flowpath Length

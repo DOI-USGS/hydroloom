@@ -26,7 +26,7 @@ test_that("navigate connected paths", {
     5.8, tolerance = 0.01)
 
   expect_error(navigate_connected_paths(fline, c(outlets, 12345)),
-    "All outlets must be in x.")
+    "These outlets are not ids in the network: 12345")
 
   mess <- capture_messages(navigate_connected_paths(fline, outlets, status = TRUE))
 

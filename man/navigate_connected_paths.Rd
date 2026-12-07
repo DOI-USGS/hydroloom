@@ -19,7 +19,8 @@ source names hydroloom knows.}
 \value{
 data.frame containing the distance between pairs of network outlets
 and a list column containing flowpath identifiers along path that connect outlets.
-For a network with one terminal outlet, the data.frame will have \code{nrow(x)^2} rows.
+A pair of outlets that no path connects, on a network with more than one
+terminal, has no row.
 }
 \description{
 Given a dendritic network and set of ids, finds paths or

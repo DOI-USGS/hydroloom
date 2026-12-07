@@ -1620,7 +1620,7 @@
     "details": "If `outlets` is a vector, all combinations (combn) of the given `outlets` will be produced. If `outlets` is a list, it must be of length 2 (froms, tos). Recycling is performed via expand.grid if child vector lengths do not match. `outlets` may also be a 2-column dataframe.",
     "sections": {},
     "title": "Navigate Connected Paths",
-    "value": "data.frame containing the distance between pairs of network outlets and a list column containing flowpath identifiers along path that connect outlets. For a network with one terminal outlet, the data.frame will have `nrow(x)^2` rows."
+    "value": "data.frame containing the distance between pairs of network outlets and a list column containing flowpath identifiers along path that connect outlets. A pair of outlets that no path connects, on a network with more than one terminal, has no row."
   },
   "navigate_hydro_network": {
     "arguments": {

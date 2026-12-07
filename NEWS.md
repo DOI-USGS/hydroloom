@@ -631,6 +631,20 @@ Changes to behavior:
   one of the flowlines of its `aggregate_id` has a missing or reversed
   measure, and on tables without the columns it reads, `length_km` among
   them.
+- `navigate_connected_paths()` returns in `path` the identifiers of the
+  flowlines between the two outlets, from `id_1` to `id_2`, where it
+  returned their positions in an internal index, and returns `id_1` and
+  `id_2` in the type of `id`. It measures from outlet to outlet where one
+  outlet is a terminal or one flowline above it, where it returned the
+  other outlet's whole path to the terminal, and returns no row for
+  outlets on separate trees, where it paired them. Two flowlines that join
+  at a confluence, and an outlet paired with itself, are 0 km apart, where
+  the pair had no row. One outlet, or a list of two single outlets,
+  returns a result where it stopped, and a node table is converted with
+  `add_toids()`. It stops, with text from the shared remedies catalog, on
+  a missing `length_km`, where it returned a missing distance, and on
+  `outlets` in no form it reads, an outlet not in the network, a repeated
+  `id`, and a network without `length_km`.
 
 hydroloom 1.3.0
 ==========
