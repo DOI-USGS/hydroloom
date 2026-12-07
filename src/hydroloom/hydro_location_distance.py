@@ -13,16 +13,23 @@ from numpy.typing import NDArray
 from hydroloom._docstrings import doc
 from hydroloom._hy import (
     Representation,
+    _align,
     _as_hy,
+    _geometry_name,
     _hy_reverse,
+    _identifier_values,
     _join,
     _route,
     requires,
 )
 from hydroloom._kernels.axis import chain_axis
+from hydroloom._kernels.nearest import nearest_in_group
+from hydroloom._kernels.running import running_sum
 from hydroloom.errors import HydroloomError, HydroloomWarning, _stack_level, msg
+from hydroloom.measures import _TOLERANCE
+from hydroloom.network import _put_column
 
-__all__ = ["get_confluences"]
+__all__ = ["add_hydro_location_distance", "get_confluences"]
 
 
 @dataclass(frozen=True)
@@ -306,3 +313,241 @@ def get_confluences(network: pd.DataFrame) -> pd.DataFrame:
     out: pd.DataFrame = _route(df, get_confluences, native)
 
     return _hy_reverse(out, names)
+
+
+# add_hydro_location_distance ---------------------------------------------------
+
+_NAME = "add_hydro_location_distance"
+
+
+@dataclass(frozen=True)
+class _Table:
+    """A table of positions or hydro locations, read through ``align_names``.
+
+    ``frame`` is the table as given; ``columns`` maps each hydroloom name the
+    function writes or reads to the column of ``frame`` that carries it;
+    ``id`` is the identifier of each row as text, ``None`` where missing, and
+    ``measure`` is ``id_measure`` as float64, NaN where missing.
+    """
+
+    frame: pd.DataFrame
+    columns: dict[str, Any]
+    id: NDArray[np.object_]
+    measure: NDArray[np.float64]
+    name: NDArray[np.object_] | None
+
+
+def _read_table(table: pd.DataFrame, argument: str, needed: tuple[str, ...]) -> _Table:
+    # Preconditions: the table is read through align_names, geometry is not read.
+    geometry = _geometry_name(table)
+    columns = [c for c in table.columns if c != geometry]
+    names = _align(columns, {})
+    aligned = pd.DataFrame(table.drop(columns=[] if geometry is None else [geometry]))
+    aligned = aligned.rename(columns=names)
+
+    absent = [c for c in needed if c not in aligned.columns]
+    if absent:
+        raise HydroloomError(
+            msg(
+                "hydro_location_distance_columns_missing",
+                argument=argument,
+                columns=_join(absent),
+            )
+        )
+
+    inverse = {hy: column for column, hy in names.items()}
+    ids = _identifier_values(aligned["id"], inverse.get("id", "id"))
+    identifier = np.empty(len(ids), dtype=object)
+    identifier[:] = ids
+    name = None
+    if "hydro_location_id" in needed:
+        values = _identifier_values(
+            aligned["hydro_location_id"],
+            inverse.get("hydro_location_id", "hydro_location_id"),
+        )
+        name = np.empty(len(values), dtype=object)
+        name[:] = values
+
+    return _Table(table, inverse, identifier, _floats(aligned["id_measure"]), name)
+
+
+def _rows(mask: NDArray[np.bool_]) -> str:
+    # Positions in the messages count from 1.
+    return _join((np.flatnonzero(mask) + 1).tolist())
+
+
+def _on_axis(table: _Table, net: pd.DataFrame, argument: str) -> NDArray[np.int64]:
+    # Step 3: each id matched to the axis as text; a flowline not in x stops
+    # the call. Returns the position of each row's flowline, -1 where the id
+    # is missing.
+    given = np.array([v is not None for v in table.id], dtype=bool)
+    pos = np.full(len(table.id), -1, dtype=np.int64)
+    if given.any():
+        pos[given] = pd.Index(net["id"]).get_indexer(table.id[given])
+    unknown = given & (pos < 0)
+    if unknown.any():
+        rows = _join(list(dict.fromkeys(table.id[unknown].tolist())))
+        raise HydroloomError(
+            msg("hydro_location_distance_id_unknown", argument=argument, rows=rows)
+        )
+
+    return pos
+
+
+def _clamped(table: _Table, argument: str) -> NDArray[np.float64]:
+    # A value less than the rescale_measures tolerance outside 0 to 100 is the
+    # nearer end; the comparisons are strict, on float64 differences.
+    m = table.measure
+    with np.errstate(invalid="ignore"):
+        outside = ~np.isnan(m) & ((0 - m >= _TOLERANCE) | (m - 100 >= _TOLERANCE))
+    if outside.any():
+        raise HydroloomError(
+            msg(
+                "hydro_location_distance_measure_outside",
+                argument=argument,
+                rows=_rows(outside),
+            )
+        )
+    clamped: NDArray[np.float64] = np.clip(m, 0, 100)
+
+    return clamped
+
+
+def _padded(values: NDArray[Any], fill: Any) -> NDArray[Any]:
+    # One more element, so that position -1 reads the fill.
+    return np.append(values, np.array([fill], dtype=values.dtype))
+
+
+def _distance_impl(
+    net: pd.DataFrame,
+    *,
+    node: bool,
+    indexes: pd.DataFrame,
+    hydro_locations: pd.DataFrame,
+) -> pd.DataFrame:
+    """Measure each position from its nearest hydro location (add_hydro_location_distance.md).
+
+    ``net`` is a ``hy_topo`` frame, or a ``hy_node`` frame where ``node`` is
+    true. Rows stay in the order of ``indexes`` (D-14).
+    """
+    axis = _aggregate_flowpath_axis(net, _NAME, node=node)
+
+    # Step 2: read and check the two tables, ``indexes`` first.
+    positions = _read_table(indexes, "indexes", ("id", "id_measure"))
+    holders = _read_table(
+        hydro_locations, "hydro_locations", ("hydro_location_id", "id", "id_measure")
+    )
+    position_on = _on_axis(positions, net, "indexes")
+    holder_on = _on_axis(holders, net, "hydro_locations")
+    position_m = _clamped(positions, "indexes")
+    holder_m = _clamped(holders, "hydro_locations")
+
+    assert holders.name is not None
+    lacking = pd.isna(holders.id) | pd.isna(holders.name) | np.isnan(holders.measure)
+    if lacking.any():
+        raise HydroloomError(
+            msg("hydro_location_distance_value_missing", rows=_rows(lacking))
+        )
+
+    # Step 3: k = from_km + (length_km * id_measure) / 100 in float64, NaN
+    # where the row has no flowline on the axis or no measure. from_km is the
+    # sum of the lengths below, rounded once, as the expectation layers carry it
+    # (running_sum); the chain's own float64 sum differs from it in the last
+    # place and decides exact ties.
+    length = _padded(_floats(net["length_km"]), np.nan)
+    from_km = _padded(running_sum(axis.link, axis.rank, length[:-1]), np.nan)
+    codes = _padded(axis.codes, -1)
+
+    def km(on: NDArray[np.int64], m: NDArray[np.float64]) -> NDArray[np.float64]:
+        k: NDArray[np.float64] = from_km[on] + (length[on] * m) / 100
+
+        return k
+
+    position_k = km(position_on, position_m)
+    holder_k = km(holder_on, holder_m)
+
+    # Steps 4 and 5: the nearest hydro location, ties on the byte order of
+    # hydro_location_id (D-1, D-17); np.unique sorts by code point.
+    rank = np.unique(holders.name, return_inverse=True)[1].astype(np.int64)
+    chosen = nearest_in_group(
+        codes[position_on], position_k, codes[holder_on], holder_k, rank
+    )
+    has = chosen >= 0
+    at = np.where(has, chosen, 0)
+
+    n = len(positions.id)
+    aggregate = np.empty(n, dtype=object)
+    aggregate[:] = _padded(axis.agg, None)[position_on].tolist()
+    hydro_id = np.full(n, None, dtype=object)
+    distance = np.full(n, np.nan, dtype=np.float64)
+    if has.any():
+        hydro_id[has] = holders.name[at[has]]
+        distance[has] = position_k[has] - holder_k[at[has]]
+
+    # Step 6: each term is written into the column of ``indexes`` that aligns
+    # to it, or appended under its hydroloom name.
+    out = indexes.copy()
+    index = indexes.index
+    for term, values in (
+        ("aggregate_id", aggregate),
+        ("hydro_location_id", hydro_id),
+        ("distance_km", distance),
+    ):
+        name = positions.columns.get(term, term)
+        out = _put_column(out, name, pd.Series(values, index=index))
+
+    return out
+
+
+def _distance_topo(net: pd.DataFrame, **kw: Any) -> pd.DataFrame:
+    return _distance_impl(net, node=False, **kw)
+
+
+def _distance_node(net: pd.DataFrame, **kw: Any) -> pd.DataFrame:
+    return _distance_impl(net, node=True, **kw)
+
+
+@requires(
+    Representation.TOPO,
+    Representation.NODE,
+    columns=["aggregate_id", "length_km"],
+)
+@doc("add_hydro_location_distance")
+def add_hydro_location_distance(
+    indexes: pd.DataFrame, hydro_locations: pd.DataFrame, x: pd.DataFrame
+) -> pd.DataFrame:
+    """Add hydro location distance.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from hydroloom import add_hydro_location_distance, get_confluences
+    >>> net = pd.DataFrame(
+    ...     {
+    ...         "id": [1, 2, 3],
+    ...         "toid": [0, 1, 2],
+    ...         "aggregate_id": ["A", "A", "B"],
+    ...         "length_km": [1.0, 2.0, 1.0],
+    ...     }
+    ... )
+    >>> points = pd.DataFrame({"id": [1, 2, 3], "id_measure": [50.0, 50.0, 50.0]})
+    >>> out = add_hydro_location_distance(points, get_confluences(net), net)
+    >>> out[["aggregate_id", "distance_km"]].values.tolist()
+    [['A', -2.5], ['A', -1.0], ['B', nan]]
+    >>> out["hydro_location_id"].fillna("none").tolist()
+    ['B', 'B', 'none']
+    """
+    df, _ = _as_hy(x)
+    native: dict[Representation, Any] = {
+        Representation.TOPO: _distance_topo,
+        Representation.NODE: _distance_node,
+    }
+    out: pd.DataFrame = _route(
+        df,
+        add_hydro_location_distance,
+        native,
+        indexes=indexes,
+        hydro_locations=hydro_locations,
+    )
+
+    return out

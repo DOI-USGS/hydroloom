@@ -89,9 +89,11 @@ INT32 = np.iinfo(np.int32)
 
 # Functions whose input is a result table that no ingest types (pattern none,
 # A-4), as `index_points_to_lines` returns it in Python: identifiers are text
-# (I-1, I-2). The harness reads the identifier columns of their fixtures as
-# decimal strings; every other column is read as the fixture stores it.
-TEXT_IDENTIFIER_FIXTURES = {"disambiguate_indexes"}
+# (I-1, I-2). `add_hydro_location_distance` returns its positions table with
+# every column as given, so its fixture is read the same way. The harness reads
+# the identifier columns of their fixtures as decimal strings; every other
+# column is read as the fixture stores it.
+TEXT_IDENTIFIER_FIXTURES = {"disambiguate_indexes", "add_hydro_location_distance"}
 
 
 # Shared artifacts ----------------------------------------------------------
@@ -204,14 +206,14 @@ def read_fixture(fixture: str) -> pd.DataFrame:
     return pyogrio.read_dataframe(FIXTURES_DIR / fixture)
 
 
-def case_args(case: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a case's ``args``, each fixture path read as its table (S-4).
+def read_args(args: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Return ``args`` with each fixture path read as its table (S-4).
 
     A ``{value, unit}`` map becomes a ``pint.Quantity`` from the module's one
     registry (S-4, G-3). The harness is test code; hydroloom imports no unit
     library.
     """
-    args = dict(case.get("args") or {})
+    args = dict(args or {})
     # `from` is a Python keyword; the function spells it `from_`
     # (rescale_measures.md Signature).
     if "from" in args:
@@ -223,6 +225,16 @@ def case_args(case: Mapping[str, Any]) -> dict[str, Any]:
             args[name] = UNITS.Quantity(value["value"], value["unit"])
 
     return args
+
+
+def case_args(case: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a case's ``args``, each fixture path read as its table (S-4)."""
+    return read_args(case.get("args"))
+
+
+def prepare_args(prepare: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the ``args`` of a case's ``prepare`` step, read as ``case_args`` does."""
+    return read_args(prepare.get("args"))
 
 
 def write_layer(layer: pd.DataFrame, path: Path, name: str) -> None:
@@ -921,7 +933,7 @@ def run_case(case: Mapping[str, Any], manifest: Mapping[str, Any]) -> None:
         if "prepare" in case:
             prepare = case["prepare"]
             fn = getattr(hydroloom, python_name(prepare["function"]))
-            network = fn(network, **(prepare.get("args") or {}))
+            network = fn(network, **prepare_args(prepare))
 
         def call() -> Any:
             return target(network, **args)

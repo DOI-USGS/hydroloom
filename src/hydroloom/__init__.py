@@ -19,7 +19,10 @@ from hydroloom.geometry import (
     index_points_to_waterbodies,
     make_attribute_topology,
 )
-from hydroloom.hydro_location_distance import get_confluences
+from hydroloom.hydro_location_distance import (
+    add_hydro_location_distance,
+    get_confluences,
+)
 from hydroloom.measures import (
     add_measures,
     get_hydro_location,
@@ -54,6 +57,7 @@ __version__ = _version("hydroloom")
 __all__ = [
     "accumulate_downstream",
     "add_divergence",
+    "add_hydro_location_distance",
     "add_levelpaths",
     "add_measures",
     "add_pathlength",

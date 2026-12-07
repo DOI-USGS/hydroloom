@@ -47,6 +47,7 @@ from conformance import (
     assert_layer_equal,
     case_args,
     load_manifest,
+    prepare_args,
     python_name,
     read_case_fixture,
     result_to_layer,
@@ -140,7 +141,7 @@ def _prepare(case: dict[str, Any], network: pd.DataFrame) -> Any:
     if "prepare" in case:
         prepare = case["prepare"]
         fn = getattr(hydroloom, python_name(prepare["function"]))
-        network = fn(network, **(prepare.get("args") or {}))
+        network = fn(network, **prepare_args(prepare))
 
     return network
 
