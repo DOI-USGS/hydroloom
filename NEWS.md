@@ -569,12 +569,15 @@ Changes to behavior:
   below the other. It measures each flowline from its own line: a flowline
   at a split is read once, where its vertices were read once for each
   flowline below it, which gave the flowlines above it too small a share
-  (on `new_hope` four flowlines moved by more than 1, and every flowline is
-  now within 0.45 of NHDPlus `FromMeas` and `ToMeas`); neither a gap that
-  `toid` spans nor the gap between two parts of a flowline adds length; and
+  (on `new_hope` 1.3.0 was off NHDPlus `FromMeas` by more than 1 on four
+  flowlines, and every flowline is now within 0.45 of NHDPlus `FromMeas`
+  and `ToMeas`); neither a gap that `toid` spans nor the gap between two
+  parts of a flowline adds length; and
   a multipart flowline is measured as its parts, where each part became its
-  own row. An aggregate feature of zero length gets measures 0 and 0 with a
-  warning, where it got `NaN`, and a geographic coordinate reference system
+  own row. A flowline of zero length gets equal from and to measures with a
+  warning: an aggregate feature of zero length gets 0 and 0, where it got
+  `NaN`, and a zero-length flowline inside a longer feature, which got no
+  warning, now gets one. A geographic coordinate reference system
   warns that lengths are measured in degrees; a later release will stop.
   Input measure columns (NHDPlus `FromMeas`, `ToMeas`) are replaced, where
   they were kept with `.x` and `.y` suffixes; a flownetwork and a table of

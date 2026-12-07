@@ -106,7 +106,7 @@ For V boundary vertices, P points, W waterbodies, and K point-vertex hits: the i
 - A waterbody with two outflows carrying its `wbid`, a main path and a minor divergence leaving it: the outlet rule of Algorithm step 7 reads `topo_sort` alone and not `divergence`, so `wb_outlet_id` is whichever outflow has the lower `topo_sort`, the minor one where it ranks lower; byte order decides only an equal `topo_sort` (D-1).
 - A waterbody no flowline carries: `wb_outlet_id` missing. NHDPlus codes a flowline outside every waterbody with `WBAreaComI` 0, which matches no waterbody unless one has identifier 0.
 - Waterbodies in NHDPlus names (`COMID`): `COMID` is read as `wbid` and the result columns keep the hydroloom names (`_comid`), where R 1.3.0 named them `near_wb_COMID`, `in_wb_COMID`, and `outlet_fline_COMID`. A table with both `wbid` and `COMID` stops with `waterbodies_wbid_conflict` (`_wbid_conflict`); R 1.3.0 raised an internal error on it.
-- Waterbodies from 3DHP, identified by `id3dhp`, a 7-character base-36 text identifier: read as `wbid`, text in both languages (`_3dhp`). Waterbodies from NHDPlusHR are identified by `Permanent_Identifier`, the 40-character identifier NHDPlusHR flowlines carry as `WBArea_Permanent_Identifier`; their `NHDPlusID` is not a waterbody alias, so a table with both reads `Permanent_Identifier`. The flowlines' waterbody field is read through `hy()` or `as_hy` as `wbid` or one of its flowline aliases (NHDPlus `WBAreaComI`); the NHDPlusHR `WBArea_Permanent_Identifier` and 3DHP `waterbodyid3dhp` fields are not flowline aliases of `wbid`, so `flines` from those sources needs that field renamed to `wbid`, or registered as an alias of it, for an outlet.
+- Waterbodies from 3DHP, identified by `id3dhp`, a 7-character base-36 text identifier: read as `wbid`, text in both languages (`_3dhp`). Waterbodies from NHDPlusHR are identified by `Permanent_Identifier`, the 40-character identifier NHDPlusHR flowlines carry as `WBArea_Permanent_Identifier`; their `NHDPlusID` is not a waterbody alias, so a table with both reads `Permanent_Identifier`. The flowlines' waterbody field is read through `hy()` or `as_hy` as `wbid` or one of its flowline aliases (NHDPlus `WBAreaComI`); the NHDPlusHR `WBArea_Permanent_Identifier` and 3DHP `waterbodyid3dhp` fields are not flowline aliases of `wbid`, so `flines` from those sources needs that field renamed to `wbid`, or registered as an alias of it, for an outlet. Adding the two as flowline aliases is the BACKLOG M6 row on the flowlines' waterbody field.
 - A repeated waterbody identifier (two rows, one identifier) is read as two waterbodies with the same identifier, which ties with itself; the result is that identifier either way.
 - Zero points: zero rows (`index_points_to_waterbodies_zero_points`, I-11). Zero waterbodies: every identifier and distance missing.
 - Z and M values are not read.
@@ -125,6 +125,9 @@ For V boundary vertices, P points, W waterbodies, and K point-vertex hits: the i
 | no column on the waterbodies named `wbid` or a waterbody alias of it | `waterbodies_wbid_required` |
 | more than one such column | `waterbodies_wbid_conflict` |
 | a waterbody with a missing identifier | `waterbodies_wbid_missing` |
+| a waterbody identifier with a fractional part, at I-2 ingest | `identifier_not_whole` |
+| an infinite waterbody identifier, at I-2 ingest | `identifier_not_finite` |
+| a waterbody identifier column holding both text and numbers, Python, at I-2 ingest (I-3) | `identifier_mixed_type` |
 | a waterbody with empty, missing, or non-polygon geometry | `waterbodies_geometry_invalid` |
 | a waterbody of more than one polygon part | `waterbodies_multipart` |
 | points not POINT geometry, or empty | `waterbodies_points_invalid` |

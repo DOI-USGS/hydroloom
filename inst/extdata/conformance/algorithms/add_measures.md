@@ -231,7 +231,7 @@ O(n²); a kd-tree gives O(n log n).
   it links to that flowline, since its own start is never a candidate
   (`add_measures_own_start`; `make_attribute_topology.md` Definition). R 1.3.0 matched the
   loop to its own start, left it unlinked, and gave the feature two bottoms (accident, B-3;
-  BACKLOG M6 own-start row).
+  `8825b2e` closed the BACKLOG M6 own-start row).
 - A flowline on two rows of a flownetwork: both rows carry its measures. R 1.3.0 recursed
   until it raised an evaluation-depth error (accident, B-3).
 - Zero rows: zero rows with both columns (`add_measures_zero_rows`, I-11). R 1.3.0 raised

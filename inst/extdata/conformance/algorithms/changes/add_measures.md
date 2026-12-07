@@ -21,4 +21,5 @@ the Python port read the description, not this file.
     zero-row input return; the keyed stops for no `aggregate_id` and for missing or
     non-line geometry; the link radius of 0.0001 m in place of 0.0001 CRS units. The
     own-start exclusion of `attribute_topology()`, already in NEWS, is captured as the
-    intended behavior (`add_measures_own_start`; BACKLOG M6 own-start row).
+    intended behavior (`add_measures_own_start`; `8825b2e` closed the BACKLOG M6 own-start
+    row).
