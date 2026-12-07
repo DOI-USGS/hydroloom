@@ -44,3 +44,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `rescale_measures` | `rescale_measures` | r, python | 11 | 0 | 0 |
 | `add_measures` | `add_measures` | r, python | 30 | 3 | 3 |
 | `get_hydro_location` | `get_hydro_location` | r, python | 26 | 3 | 2 |
+| `get_partial_length` | `get_partial_length` | r, python | 16 | 0 | 0 |

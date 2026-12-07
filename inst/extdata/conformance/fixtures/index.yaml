@@ -3875,6 +3875,279 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: get_partial_length_ambiguous.gpkg
+  source: get_partial_length_hy_names with flowline 5 of A from 50 to 80, overlapping
+    flowline 1
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: two flowlines of one aggregate_id whose ranges overlap
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_boundary_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: the boundary of flowlines 1 and 2 (A 50), and the downstream and upstream
+    ends of A and B
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_flowpath.gpkg
+  source: synthetic, one flowline of A from 50 to 100 with length_km 4 and no id column
+  rows: 1
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: a one-row flowpath, which differs from the network's flowline 1 in length_km
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_flowpath_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 2
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: two positions on the flowpath
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_flowpath_outside_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 1
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: a position 0.05 below the range of the one-row flowpath
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_hy_names.gpkg
+  source: get_partial_length_worked_example in hydroloom names
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: the worked example network under id, aggregate_id, the two aggregate
+    measures, and length_km
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_hy_names_locations.gpkg
+  source: synthetic, the columns index_points_to_lines() returns on an hy network
+    with aggregate measures
+  rows: 2
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  - aggregate_id
+  - aggregate_id_measure
+  - offset
+  exercises: locations whose point_id, id, id_measure, and offset are not read
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_measures_invalid.gpkg
+  source: get_partial_length_hy_names with the from-measure of flowline 2 missing
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: a candidate flowline with a missing measure
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_missing_length.gpkg
+  source: get_partial_length_hy_names with length_km missing on flowline 3
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: a missing length_km
+  rules:
+  - I-7
+  bytes: 73728
+- file: get_partial_length_missing_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: a missing measure, a missing aggregate_id, a location on a flowline with
+    no length_km, and a complete one
+  rules:
+  - I-7
+  bytes: 73728
+- file: get_partial_length_no_length.gpkg
+  source: get_partial_length_hy_names without length_km
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  exercises: flowlines without length_km
+  rules: []
+  bytes: 73728
+- file: get_partial_length_no_measure_locations.gpkg
+  source: synthetic, a REACHCODE column and no measure
+  rows: 1
+  geometry: none
+  columns: REACHCODE
+  exercises: a location without aggregate_id_measure
+  rules: []
+  bytes: 73728
+- file: get_partial_length_not_found_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 3
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: a location on a reachcode the flowlines lack (C) and one above every
+    range (A 100.5)
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_repeated_rows.gpkg
+  source: get_partial_length_hy_names with flowline 1 on two identical rows
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: a flowline on two rows that agree, read as one
+  rules:
+  - G-9
+  - D-7
+  bytes: 73728
+- file: get_partial_length_walker.gpkg
+  source: inst/extdata/walker.gpkg, columns COMID, REACHCODE, FromMeas, ToMeas, LENGTHKM,
+    attributes only
+  rows: 62
+  geometry: none
+  columns:
+  - COMID
+  - REACHCODE
+  - FromMeas
+  - ToMeas
+  - LENGTHKM
+  exercises: a real network whose aggregate_id, REACHCODE, is the one FromMeas and
+    ToMeas measure along
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_walker_locations.gpkg
+  source: the roxygen example's location (comid, reachcode, reach_meas) and the boundary
+    of the two flowlines of reachcode 18050005000094, ToMeas of 5329327
+  rows: 2
+  geometry: none
+  columns:
+  - comid
+  - reachcode
+  - reach_meas
+  exercises: the roxygen example, and an interior boundary on a real reachcode
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_worked_example.gpkg
+  source: synthetic, NHDPlus column names (COMID, REACHCODE, FromMeas, ToMeas, LENGTHKM);
+    the worked example in algorithms/get_partial_length.md
+  rows: 3
+  geometry: none
+  columns:
+  - COMID
+  - REACHCODE
+  - FromMeas
+  - ToMeas
+  - LENGTHKM
+  exercises: a two-flowline reachcode and a one-flowline reachcode, attributes only
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_worked_example_locations.gpkg
+  source: synthetic, NHDPlus column names (REACHCODE, REACHCODE_measure)
+  rows: 4
+  geometry: none
+  columns:
+  - REACHCODE
+  - REACHCODE_measure
+  exercises: four locations, one inside each flowline's range and two on flowline
+    1
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_zero_extent.gpkg
+  source: get_partial_length_hy_names with flowline 4, of no extent at A 50, as add_measures
+    gives a zero-length flowline
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - aggregate_id
+  - aggregate_id_from_measure
+  - aggregate_id_to_measure
+  - length_km
+  exercises: a flowline whose from-measure equals its to-measure, which holds no position
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_zero_extent_locations.gpkg
+  source: synthetic, hydroloom names
+  rows: 2
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: the position of the flowline of no extent and one above it
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_partial_length_zero_rows_locations.gpkg
+  source: synthetic, hydroloom names, no rows
+  rows: 0
+  geometry: none
+  columns:
+  - aggregate_id
+  - aggregate_id_measure
+  exercises: 'zero locations: an empty result'
+  rules:
+  - I-11
+  bytes: 73728
 - file: huc12_implicit_outlets.gpkg
   source: synthetic (tests/testthat/test_sort_network.R "no stated outlet"; WBD HUC12
     identifiers)

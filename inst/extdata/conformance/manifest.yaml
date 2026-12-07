@@ -170,5 +170,11 @@ functions:
   get_hydro_location:
     requires: algorithms/get_hydro_location.md#requires
     returns: frame
+  # One row per location, in their order, with dn and up in km, missing for a
+  # row with no answer (RULES B-4); phase 3, so the cases compare under
+  # order: exact.
+  get_partial_length:
+    requires: algorithms/get_partial_length.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

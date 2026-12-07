@@ -1,0 +1,209 @@
+# hydroloom conformance cases for get_partial_length (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the locations, an attribute table,
+# passed as hydro_location; the `network` and `flowpath` arguments name
+# flowline fixtures, attribute tables. The layer is one row per location, in
+# their order, with `dn` and `up` in km, missing for a row with no answer
+# (algorithms/get_partial_length.md Signature). The cases compare at atol
+# 1e-9 km, so the floating-point order of Algorithm step 5 does not bind.
+# fixtures/make/get_partial_length.R tabulates the networks and locations.
+cases:
+  # get_partial_length ---------------------------------------------------------
+  # worked example, NHDPlus names: A 75 and 87.5 on flowline 1 (50 to 100,
+  # 2 km), A 25 on 2 (0 to 50, 1 km), B 30 on 3 (0.5 km): dn 1, 1.5, 0.5,
+  # 0.15 and up 1, 0.5, 0.5, 0.35. R 1.3.0 stopped on more than one location
+  # (accident, B-3)
+  - id: get_partial_length_worked_example
+    function: get_partial_length
+    fixture: get_partial_length_worked_example_locations.gpkg
+    args: {network: get_partial_length_worked_example.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # hydroloom names, with the columns index_points_to_lines returns; point_id,
+  # id, id_measure, and offset are not read: A 62.5 on 1 is dn 0.5, up 1.5;
+  # B 30 is dn 0.15, up 0.35
+  - id: get_partial_length_hy_names
+    function: get_partial_length
+    fixture: get_partial_length_hy_names_locations.gpkg
+    args: {network: get_partial_length_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9: A 50, the end 1 and 2 share, is on the lower, 2, at 100: dn 1, up 0.
+  # R 1.3.0 put it on the upper at 0, dn 0, up 2 (ROADMAP section 4). A 0 is
+  # on 2 at 0, A 100 on 1 at 100, B 0 and B 100 on 3 at 0 and 100
+  - id: get_partial_length_boundary
+    function: get_partial_length
+    fixture: get_partial_length_boundary_locations.gpkg
+    args: {network: get_partial_length_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a flowline of no extent (4, A 50 to 50) holds nothing: A 50 is on 2 at
+  # 100, dn 1, up 0; A 60 on 1, dn 0.4, up 1.6
+  - id: get_partial_length_zero_extent
+    function: get_partial_length
+    fixture: get_partial_length_zero_extent_locations.gpkg
+    args: {network: get_partial_length_zero_extent.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # flowline 1 on two rows that agree is one flowline: the worked example's
+  # answers
+  - id: get_partial_length_repeated_rows
+    function: get_partial_length
+    fixture: get_partial_length_worked_example_locations.gpkg
+    args: {network: get_partial_length_repeated_rows.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # flowpath is read in place of network: its one flowline of A, 50 to 100,
+  # has length_km 4 and no id, so A 75 is dn 2, up 2 and A 62.5 dn 1, up 3,
+  # where network's flowline 1 (2 km) would give half
+  - id: get_partial_length_flowpath
+    function: get_partial_length
+    fixture: get_partial_length_flowpath_locations.gpkg
+    args: {network: get_partial_length_hy_names.gpkg, flowpath: get_partial_length_flowpath.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # missing values: A with no measure, no aggregate_id, and B 30 on flowline
+  # 3 whose length_km is missing give missing dn and up; A 75 is dn 1, up 1.
+  # R 1.3.0 stopped on the missing measure (accident, B-3)
+  - id: get_partial_length_missing
+    function: get_partial_length
+    fixture: get_partial_length_missing_locations.gpkg
+    args: {network: get_partial_length_missing_length.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero locations give an empty result. R 1.3.0 stopped
+  - id: get_partial_length_zero_rows
+    function: get_partial_length
+    fixture: get_partial_length_zero_rows_locations.gpkg
+    args: {network: get_partial_length_hy_names.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, walker.gpkg: the roxygen example, reachcode 18050005000078
+  # at 30 on its one flowline 5329339 (LENGTHKM 4.786), dn 1.4358 and up
+  # 3.3502; and the boundary of the two flowlines of 18050005000094, on the
+  # lower, 5329327, dn its LENGTHKM and up 0
+  - id: get_partial_length_walker
+    function: get_partial_length
+    fixture: get_partial_length_walker_locations.gpkg
+    args: {network: get_partial_length_walker.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a position 0.05 below the range of a one-row flowpath is on no flowline.
+  # R 1.3.0 read it as the flowpath's lower end, dn 0 (ROADMAP section 4)
+  - id: get_partial_length_flowpath_outside
+    function: get_partial_length
+    fixture: get_partial_length_flowpath_outside_locations.gpkg
+    args: {flowpath: get_partial_length_flowpath.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: partial_length_location_not_found
+
+  # C 30 (no flowline of C) and A 100.5 (above every range) are not found
+  - id: get_partial_length_not_found
+    function: get_partial_length
+    fixture: get_partial_length_not_found_locations.gpkg
+    args: {network: get_partial_length_hy_names.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: partial_length_location_not_found
+
+  # flowline 5 of A, 50 to 80, overlaps flowline 1, so A 75 is held by both
+  - id: get_partial_length_ambiguous
+    function: get_partial_length
+    fixture: get_partial_length_worked_example_locations.gpkg
+    args: {network: get_partial_length_ambiguous.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: partial_length_location_ambiguous
+
+  # flowline 2 of A has no from-measure, so it could hold A 25 (B-1)
+  - id: get_partial_length_measures_invalid
+    function: get_partial_length
+    fixture: get_partial_length_worked_example_locations.gpkg
+    args: {network: get_partial_length_measures_invalid.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: partial_length_measures_invalid
+
+  # neither network nor flowpath
+  - id: get_partial_length_network_required
+    function: get_partial_length
+    fixture: get_partial_length_worked_example_locations.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: partial_length_network_required
+
+  # a location with no aggregate_id_measure
+  - id: get_partial_length_location_columns_missing
+    function: get_partial_length
+    fixture: get_partial_length_no_measure_locations.gpkg
+    args: {network: get_partial_length_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: partial_length_location_columns_missing
+
+  # flowlines with no length_km. R 1.3.0 returned two empty vectors
+  - id: get_partial_length_flowlines_columns_missing
+    function: get_partial_length
+    fixture: get_partial_length_worked_example_locations.gpkg
+    args: {network: get_partial_length_no_length.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: partial_length_flowlines_columns_missing
