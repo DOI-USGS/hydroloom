@@ -19,6 +19,7 @@ from hydroloom.geometry import (
     index_points_to_waterbodies,
     make_attribute_topology,
 )
+from hydroloom.hydro_location_distance import get_confluences
 from hydroloom.measures import (
     add_measures,
     get_hydro_location,
@@ -68,6 +69,7 @@ __all__ = [
     "check_hy_graph",
     "disambiguate_indexes",
     "get_bridge_flowlines",
+    "get_confluences",
     "get_hydro_location",
     "get_partial_length",
     "hy_reverse",
