@@ -33,3 +33,9 @@ of the Python port read the description, not this file.
   the R message says "aggregate flowpath"; References add `FromMeas`, `ToMeas` and Blodgett et
   al. 2021. Cases added: tolerance, near-boundary stop, headwater, boundary, the second call on
   new_hope, and the missing `id` and `hydro_location_id` stops.
+- 2026-12-07, suite 0.1.0, M6g run 1 unit 6 fix round (M6g run 1 unit 5 spec S-01;
+  unit 6 hydro H-01, diff D-04; RULES P-4, an implementer finding): Algorithm step 3
+  gives `from_km` as the exact sum of the `length_km` below the flowline rounded once to
+  float64 and `to_km` as `from_km` plus `length_km` rounded once, citing
+  `get_confluences.md` Definition, where it said "in float64, the running sum"; the Python
+  `running_sum` of unit 5 already computes it. No R change and no layer changes.

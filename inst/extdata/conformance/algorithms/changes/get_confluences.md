@@ -33,3 +33,12 @@ the Python port read the description, not this file.
   `length_km` stop and its off-axis counterpart. References add NHDPlus `LevelPathI` and
   `LENGTHKM` and Blodgett et al. 2021. The drafted `confluences_receiver_ambiguous` text
   names the point where flowlines meet beside "node" (P-4).
+- 2026-12-07, suite 0.1.0, M6g run 1 unit 6 fix round (M6g run 1 unit 5 spec S-01;
+  unit 6 hydro H-01, diff D-04; RULES P-4, an implementer finding): Definition, "The
+  aggregate flowpath axis", gives the axis arithmetic R computes: `from_km` the exact sum
+  of the `length_km` below the flowline rounded once to float64 (R's `cumsum` with an
+  extended `long double`), `to_km` that `from_km` plus `length_km` rounded once, so `to_km`
+  of one flowline and `from_km` of the next can differ in the last place, where it said
+  `from_km` of f(j + 1) is `to_km` of f(j). Where `long double` is `double` the plain
+  float64 sum can differ in the last place, and real-network cases compare with the
+  harness atol. No R change and no layer changes.

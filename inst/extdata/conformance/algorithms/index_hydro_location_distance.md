@@ -31,7 +31,7 @@ set:
 | --- | --- | --- |
 | `id` | `id`, the type of `x`'s `id` (I-1) | the flowline of `x` the record is placed on |
 | `id_measure` | `measure`, percent (S-2 unit `percent`): R `double`, Python `float64` | the position along that flowline, 0 at its downstream end and 100 at its upstream end (G-9) |
-| `past_end_km` | `length`, km (S-2 unit `km`): R `double`, Python `float64` | how far the record's km lies past the end of its aggregate flowpath in `x`; 0 where it does not |
+| `past_end_km` | `length`, km (S-2 unit `km`): R `double`, Python `float64` | how far the record's km lies past an end of its aggregate flowpath in `x`, positive at either end and not signed by G-9: past the bottom where `id_measure` is 0, past the top where it is 100; 0 on a `placed` record; missing where `id` is missing (Definition) |
 | `status` | text: R `character`, Python `str` | `placed`, `past_end`, `hydro_location_not_in_x`, or missing (Definition) |
 
 `id` and `id_measure` are written into the column of `positions` that `align_names` reads as
@@ -39,8 +39,11 @@ each term, under the caller's name and where it stands, as `add_hydro_location_d
 Signature writes its three columns (RULES B-4: a function that recomputes a term replaces the
 column): on records in NHDPlus names, as `add_hydro_location_distance` returns them for
 positions from `index_points_to_lines`, `id` is written into `COMID`; on a table in hydroloom
-names, into `id`. A term no column aligns to is appended under its hydroloom name, in the
-order of the table (D-14). `past_end_km` has no source alias in the vocabulary and `status`
+names, into `id`. The records keep their own names when they move to another fabric, so
+records made on NHDPlusV2 and placed on a 3DHP `x` get 3DHP flowline identifiers, text,
+written into `COMID`: the column then names flowlines of `x`, not NHDPlusV2 COMIDs, and takes
+the type of `x`'s `id`. A term no column aligns to is appended under its hydroloom name, in
+the order of the table (D-14). `past_end_km` has no source alias in the vocabulary and `status`
 is not a vocabulary term, so both are appended or replaced under those names. R returns
 `positions` in its own class (data.frame, tibble, or sf, with its geometry); Python returns a
 copy of `positions`, a DataFrame or GeoDataFrame on its index (RULES B-4: one row per input
@@ -145,28 +148,19 @@ Roxygen: places distances from hydro locations on the flowlines of `x`, the inve
 
 The aggregate flowpaths of `x`, their flowlines in chain order f(1), f(2), … from the bottom,
 and their km are the aggregate flowpath axis (`get_confluences.md` Definition, "The aggregate
-flowpath axis"). This function compares a km with the km of flowline ends, so the arithmetic
-binds, in float64:
+flowpath axis"), with `from_km` and `to_km` rounded as that Definition gives them: `from_km`
+the exact sum of the `length_km` below the flowline rounded once, `to_km` that `from_km` plus
+`length_km` rounded once, so `to_km` of one flowline and `from_km` of the next can differ in
+the last place. This function compares a km with the km of flowline ends, so that arithmetic
+binds here. The float64 recurrence, `from_km` of f(j + 1) taken as `to_km` of f(j), differs
+from it by at most 2e-14 km on `new_hope`, whose longest aggregate flowpath is 53 km (133 of
+679 axis rows differ), and by about 1e-13 km on a 1000 km mainstem, far below the meter
+precision of `LENGTHKM` and the 1e-9 km boundary tolerance below. Such a difference changes
+the flowline or `status` only of a target within that distance of a flowline boundary plus
+1e-9 km, and the real-network cases compare at atol 1e-9; every synthetic network's sums are
+exact in binary. The bottom of an aggregate flowpath is at 0 and its top at the largest
+`to_km` of its flowlines.
 
-- `from_km` of f(1) is 0, and `from_km` of f(j) is the exact sum of the float64 `length_km`
-  of f(1) to f(j − 1), rounded once to float64. R forms it with `cumsum` over the lengths
-  below each flowline, which carries the running sum in C `long double` and rounds each
-  partial sum to float64 as it stores it (R `src/main/cum.c`). On x86-64 Windows and Linux,
-  where the expectation layers are generated, `long double` is the x87 80-bit format with a
-  64-bit significand, so the sum R rounds is the exact sum or within about 2^-64 of it
-  relative; on `new_hope` R's `from_km` equals the exact sum rounded once on all 679 axis
-  rows. Python computes the exact sum, or one carried in more than 64 significand bits (a
-  double-double pair, as the running sum of `add_hydro_location_distance` carries it), and
-  rounds it once. The float64 recurrence (`from_km` plus `length_km`, rounded at each step)
-  is not this sum: on `new_hope` it differs from R's `from_km` in the last place on 133 of
-  679 axis rows. R's result depends on the platform: where `long double` is `double` (R on
-  aarch64 macOS, or R built without it) its `cumsum` is the float64 recurrence, and a layer
-  generated there could differ in the last place. The real-network cases compare at an
-  absolute tolerance, and every synthetic network's sums are exact in binary.
-- `to_km` of f(j) is `from_km` of f(j) + `length_km` of f(j), one float64 addition. It is not
-  always `from_km` of f(j + 1): on `new_hope` the two differ in the last place on 79 of 506
-  links. The bottom of an aggregate flowpath is at 0 and its top at the largest `to_km` of its
-  flowlines.
 - A hydro location h, a row of `hydro_locations` whose flowline is on the axis, lies on
   aggregate flowpath A(h), the `aggregate_id` of its flowline, at k(h) = `from_km` +
   (`length_km` · `id_measure`) / 100, the measure read as Preconditions state, the order of
@@ -212,8 +206,11 @@ The outcomes, one per record:
 | names a hydro location of `x`, t from 0 to T | f | as above | 0 | `placed` |
 | names one, t below 0 | b | 0 | 0 − t | `past_end` |
 | names one, t above T | u | 100 | t − T | `past_end` |
-| names none: no row of `hydro_locations` has its pair on the axis, or its `aggregate_id` or `hydro_location_id` is missing | missing | missing | 0 | `hydro_location_not_in_x` |
-| names one, `distance_km` missing | missing | missing | 0 | missing |
+| names none: no row of `hydro_locations` has its pair on the axis, or its `aggregate_id` or `hydro_location_id` is missing | missing | missing | missing | `hydro_location_not_in_x` |
+| names one, `distance_km` missing | missing | missing | missing | missing |
+
+A record with no placement has no end to be past, so its `past_end_km` is missing, not 0
+(RULES B-1).
 
 `hydro_location_not_in_x` covers a pair absent from `hydro_locations`, a hydro location on a
 flowline with no `aggregate_id`, and a record whose `aggregate_id` is not the aggregate
@@ -226,6 +223,13 @@ approximately in km (`add_hydro_location_distance.md` Definition): placed on ano
 that carries the same aggregate flowpaths and confluences, the same `distance_km` is a sum of
 that network's own `length_km` (NHDPlusV2 `LENGTHKM` against NHDPlus HR or 3DHP), so it lands
 on the same side of the confluence and at about, not exactly, the same point on the ground.
+That holds only where `aggregate_id` names a mainstem both networks carry, such as the
+`mainstemid` of the reference mainstems, and `hydro_location_id` with it where it is a
+tributary's `aggregate_id`, as `get_confluences` writes it (OGC 25-045 §9.1 and §9.2: only
+mainstems carry identifiers across datasets). An NHDPlus `LevelPathI` or `REACHCODE` is
+internal to its fabric and names another river or none on NHDPlus HR or 3DHP, so a record in
+those terms comes back `hydro_location_not_in_x`, or on the wrong river where the values
+collide.
 
 ### Round trip
 
@@ -239,7 +243,7 @@ of its aggregate flowpath, or within 1e-9 km above that end, comes back on the f
 at about 100 (G-9; `index_hydro_location_distance_round_trip_boundary`), and one read through
 the 0.1 tolerance comes back at the end it was read as. A position with no
 `hydro_location_id` comes back `hydro_location_not_in_x`, its `id` and `id_measure` written
-over with missing values.
+over with missing values and its `past_end_km` missing.
 
 ## Algorithm
 
@@ -268,7 +272,9 @@ non-strict comparisons, and the 1e-9 km tolerance on the boundary; the measure f
 order of operations; the outcomes of the Definition's table; the columns, their names, types,
 and the column each is written into; and the row order (D-14). Tie rule: a target on a
 flowline boundary, or less than 1e-9 km above it, takes the lower flowline (G-9); among
-flowlines with one `from_km`, the last in chain order. No string sort binds the output, so
+flowlines with one `from_km`, the last in chain order; and the top flowline u, of those with
+the largest `to_km`, the first in chain order (both compared in `_zero_length`). No string
+sort binds the output, so
 D-1 is not relied on, and the D-17 tie of `add_hydro_location_distance` does not apply: a
 record names its hydro location. There is no sentinel (K-4): a record with no position has
 missing values.
@@ -279,9 +285,9 @@ missing values.
   every column of `positions` other than the four the function writes (Signature) is
   unchanged.
 - `status` is `placed`, `past_end`, `hydro_location_not_in_x`, or missing, by the Definition's
-  table; `id` and `id_measure` are missing exactly where `status` is
-  `hydro_location_not_in_x` or missing; `past_end_km` is 0 except on a `past_end` row, where
-  it is positive.
+  table; `id`, `id_measure`, and `past_end_km` are missing exactly where `status` is
+  `hydro_location_not_in_x` or missing; `past_end_km` is 0 on a `placed` row and positive on
+  a `past_end` row.
 - Where `status` is `placed`, `id` is a flowline of the record's aggregate flowpath and
   `from_km` + (`length_km` · `id_measure`) / 100 of that flowline equals t up to float64
   rounding; where it is `past_end`, `id` is the bottom flowline at 0 or the top flowline at
@@ -316,7 +322,10 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
   hydro locations with their rows reversed (`_permuted`, D-7), its hydro locations with every
   `aggregate_id` set to another value (`_aggregate_id_not_read`; R 1.3.0 matched on that
   column and gave every record `hydro_location_not_in_x`), and G read at `id_measure` 100.05
-  (`_tolerance`, B-4).
+  (`_tolerance`, B-4) and at 100.1, whose difference from 100 is 0.09999999999999432 in
+  float64 (`_tolerance_edge`). G at `id_measure` −0.1, whose difference from 0 is 0.1
+  exactly, stops (`_measure_outside_edge`), so a wider or narrower tolerance, or a strict
+  comparison, fails one of them.
 - A target at a flowline boundary: the lower flowline at 100 (records 3, 6, 11 of the worked
   example); within 1e-9 km above it, the lower flowline just above 100; 1e-9 km or more above
   it, the upper flowline (`_boundary_tolerance`, compared at 1e-9).
@@ -324,10 +333,13 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
   bottom or top exactly, `placed` (records 1, 8).
 - A pair not in `hydro_locations`, a pair on another aggregate flowpath, a missing
   `aggregate_id` (records 13 to 15), and a hydro location on a flowline with no
-  `aggregate_id` (`_off_axis`): `hydro_location_not_in_x`. A missing `distance_km` on a record
-  that names a hydro location: every column missing (record 16). No hydro locations: every
-  record `hydro_location_not_in_x` (`_no_hydro_locations`). Zero records: zero rows, the four
-  columns typed (`_zero_rows`, I-11).
+  `aggregate_id` (`_off_axis`): `hydro_location_not_in_x`, with `id`, `id_measure`, and
+  `past_end_km` missing. Two hydro locations with one `hydro_location_id`, U, on u1 and u2,
+  neither with an `aggregate_id`, are on no aggregate flowpath and are not compared, so the
+  call does not stop (`_pair_off_axis`). A missing `distance_km` on a record that names a
+  hydro location: `id`, `id_measure`, `past_end_km`, and `status` missing (record 16). No
+  hydro locations: every record `hydro_location_not_in_x` (`_no_hydro_locations`). Zero
+  records: zero rows, the four columns typed (`_zero_rows`, I-11).
 - Integer `hydro_location_id` named as text: (10, −1) on t3 at 50, (9, 0.5) on the t2/t3
   boundary, t2 at 100, and (9, −2) past the bottom (`_integer`, I-1).
 - Round trips: `add_hydro_location_distance`'s worked example output (`_round_trip`), its
@@ -345,11 +357,17 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
   (`_positions_columns_missing`, `_hydro_locations_columns_missing`, `_id_unknown`,
   `_measure_outside`, `_value_missing`, `_value_missing_id`,
   `_value_missing_hydro_location_id`, `_pair_repeated`).
-- A flowline with `length_km` 0 holds no target inside the axis: the flowline above it, with
-  the same `from_km`, is the last of the two. Where the bottom flowline has length 0 and t is
-  under 1e-9, the bottom holds it and its measure is t/0: NaN at t = 0 and infinite above
-  it, in both languages; this does not bind and no case compares it. An infinite `distance_km` gives `past_end` with an
-  infinite `past_end_km`. A duplicated record: two equal rows. Empty name: not read.
+- A flowline with `length_km` 0 holds no target inside the axis, and the two tie rules of
+  Algorithm decide between it and its neighbor (`_zero_length`, on chain Z: z1 1 km, z2 0 km,
+  z3 2 km, z4 0 km at the top, from a hydro location at the bottom of z1). A target at 2 km
+  has z2 and z3 at `from_km` 1, and the last in chain order, z3, holds it at 50; a port that
+  took the first would divide by z2's length 0. A target at 3 km, the top, is z3 at 100,
+  since z4's `from_km` 3 is above 3 − 1e-9. A target at 4 km is past the top on z3, the first
+  of z3 and z4 with the largest `to_km` 3, at 100 with `past_end_km` 1. Where the bottom
+  flowline has length 0 and t is under 1e-9, the bottom holds it and its measure is t/0: NaN
+  at t = 0 and infinite above it, in both languages; this does not bind and no case compares
+  it. An infinite `distance_km` gives `past_end` with an infinite `past_end_km`. A duplicated
+  record: two equal rows. Empty name: not read.
 
 ## Remedies
 
@@ -386,13 +404,15 @@ M6 read; RULES P-4). `needs_one_toid`, `needs_topo`, the four `aggregate_flowpat
   confluence placed on another network.
 - OGC 25-045 (Blodgett, ed., 2026), Logical data model for hydrographic data based on
   HY_Features concepts, https://docs.ogc.org/per/25-045.html: the `hydrolocation` feature type
-  and §9.1 Three Classes of HY_Flowpath.
+  and §9.1 Three Classes of HY_Flowpath; §9.2, identifiers that persist across datasets
+  carried by mainstems.
 - HY_Features (OGC 14-111r6, Blodgett and Dornblut, eds., 2018), HY_DistanceDescription:
   upstream and downstream as the two directions of a distance along a flowpath from a
   referent.
-- NHDPlus Version 2 User Guide (McKay and others, 2012): `LENGTHKM`, the length the axis sums;
-  `FromMeas` and `ToMeas`, 0 at the downstream end and 100 at the upstream end, the convention
-  G-9 adopts and `id_measure` follows.
+- NHDPlus Version 2 User Guide (McKay and others, 2012): `LENGTHKM`, in km, the length the
+  axis sums; `FromMeas` and `ToMeas`, the measures of a flowline's downstream and upstream
+  ends on its reach (`ReachCode`), 0 at the reach's downstream end and 100 at its upstream
+  end, the convention G-9 adopts and `id_measure` follows on one flowline.
 - Descriptions: `algorithms/get_confluences.md` (the aggregate flowpath axis, the confluence
   rows), `algorithms/add_hydro_location_distance.md` (the record this function places, its
   sign, the hydro location table and its 0.1 tolerance, the column write), 
@@ -427,10 +447,10 @@ of that network: G at 1 km on A, F and B at 3 km on A, and C at 3 km on B. The r
 | 10 | A | G | −1.5 | −0.5 | a1 | 0 | 0.5 | past_end |
 | 11 | B | C | −1 | 2 | b1 | 100 | 0 | placed |
 | 12 | B | C | 0.5 | 3.5 | b2 | 100 | 0.5 | past_end |
-| 13 | A | Z | 0 | | missing | missing | 0 | hydro_location_not_in_x |
-| 14 | B | G | 0 | | missing | missing | 0 | hydro_location_not_in_x |
-| 15 | missing | G | 0 | | missing | missing | 0 | hydro_location_not_in_x |
-| 16 | A | B | missing | | missing | missing | 0 | missing |
+| 13 | A | Z | 0 | | missing | missing | missing | hydro_location_not_in_x |
+| 14 | B | G | 0 | | missing | missing | missing | hydro_location_not_in_x |
+| 15 | missing | G | 0 | | missing | missing | missing | hydro_location_not_in_x |
+| 16 | A | B | missing | | missing | missing | missing | missing |
 
 Records 3, 6, and 11 land on a boundary and take the lower flowline at 100. Record 6 names F,
 which shares B's km. Record 14 names G on B, where there is no G. Record 1 lands on the bottom

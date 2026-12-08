@@ -24,3 +24,20 @@ reviewers of the Python port read the description, not this file.
   stops name the function called. Drafted keys: `distance_placement_columns_missing`,
   `_id_unknown`, `_value_missing`, `_pair_repeated` (P-4). R keeps measuring `length_km` from
   an sf `x`'s geometry; Python reads `length_km` only (B-5).
+- 2026-12-07, suite 0.1.0, M6g run 1 unit 6 fix round (hydro H-01 to H-09, diff D-01 to
+  D-04; M6g run 1 unit 5 spec S-01; RULES B-1, B-4, P-3, P-4): Definition, "The km on
+  the axis", cites the axis arithmetic of `get_confluences.md` Definition in place of
+  restating it, drops the appeal to another function's Python code and the 2^-64 bound,
+  and gives the size of the difference from the float64 recurrence in km (at most 2e-14 km
+  on `new_hope`, about 1e-13 km on a 1000 km mainstem). `past_end_km` is missing on a
+  record with no placement (`hydro_location_not_in_x`, or a missing `distance_km`), where
+  it was 0 (B-1; ROADMAP §4 row, with NEWS), and the Signature row says it is positive at
+  either end, the end told by `id_measure` 0 or 100. Sentences on the 3DHP identifiers
+  written into `COMID` when records move fabrics, on the transfer holding only for a
+  mainstem identifier both networks carry, and on NHDPlus `FromMeas` and `ToMeas` as
+  measures on the reach. The tie rule for the top flowline joins the Binding paragraph.
+  Cases added: `_zero_length` (both tie rules on a chain with zero-length flowlines in the
+  middle and at the top), `_pair_off_axis` (one `hydro_location_id` on two flowlines with
+  no `aggregate_id` does not stop), `_tolerance_edge` (100.1 reads as 100) and
+  `_measure_outside_edge` (−0.1 stops). The drafted `distance_placement_pair_repeated`
+  text names the aggregate flowpath of the rows' flowlines on `x` (P-4).

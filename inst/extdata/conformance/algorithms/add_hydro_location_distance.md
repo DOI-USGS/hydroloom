@@ -235,8 +235,13 @@ mainstem referencing article).
 3. The km of each position and hydro location: its `id` matched to the axis by an exact match
    of identifiers compared as text (I-1); a row whose `id` is not on the axis, or whose `id` or
    `id_measure` is missing, has no km. `id_measure` is clamped to 0 to 100 first
-   (Preconditions). In float64, `from_km` is the running sum of `length_km` up the chain from
-   0 at the bottom flowline, and k = `from_km` + (`length_km` · `id_measure`) / 100.
+   (Preconditions). `from_km` is the exact sum of the float64 `length_km` below the flowline
+   on its aggregate flowpath, rounded once to float64, and `to_km` is `from_km` plus
+   `length_km` rounded the same way, so `to_km` of one flowline and `from_km` of the next can
+   differ in the last place (`get_confluences.md` Definition, "The aggregate flowpath axis":
+   R's `cumsum` with an extended `long double`; where `long double` is `double`, the plain
+   float64 sum, which can differ in the last place, and cases on real networks compare with
+   the atol the harness uses). k = `from_km` + (`length_km` · `id_measure`) / 100.
 4. For each aggregate flowpath, its hydro locations sorted by km and then by
    `hydro_location_id` as a string in byte order (D-1); of the hydro locations at one km only
    the first is kept.
