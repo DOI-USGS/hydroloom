@@ -1,0 +1,33 @@
+# get_subpath: Changes
+
+The dated history of `get_subpath.md` (SPEC S-8), one entry per change, tied to the suite
+version. Description-side sessions write here; the implementer and the reviewers of the Python
+port read the description, not this file.
+
+- 2026-12-07, suite 0.1.0, M6g run 1 unit 8: first description. Python spells the first
+  argument `from_` and takes `snap_m` keyword-only (A-9); `x` keeps R's name. The aggregate
+  flowpath axis is cited from `get_confluences.md` for its chain order and stops; no km of it
+  is read, and no kernel is named (K-6). The front matter `requires` matches the R code table
+  row, unchanged (`hy_topo`, `hy_node` with `aggregate_id` and `length_km`, no via).
+  Definition binds positions by flowline and measure, the G-9 naming of a boundary on the
+  lower flowline, the zero-length rule, snapping to an end of the position's own flowline
+  along `length_km` (`snap_m` / 1000 km, both comparisons with equality, the downstream end
+  on a tie; G-2), pieces cut at the positions' own measures with `length_km` = L · (b − a) /
+  100, walk order from `from` to `to` (RULES B-4), the empty and missing rows, and the cut
+  with `lwgeom::st_linesubstring()` and `shapely.ops.substring()` at 1 − b / 100 to
+  1 − a / 100 of the line's planar length (G-11), exact on every `new_hope` piece tried. R
+  changes that land with it (ROADMAP §4 `get_subpath` row, with NEWS): the walk order, and a
+  stop on an `id_measure` 0.1 or more outside 0 to 100 (less than 0.1 read as the nearer end,
+  B-4). As accidents with NEWS only (B-3): a flownetwork stops with `needs_one_toid` where
+  1.3.0 recursed; the axis stops name the function; an `id` not in `x` and an end with no
+  `aggregate_id`, which 1.3.0 stopped on with one text, stop with a key each; a subpath with a
+  missing end gives a row
+  of missing values where it was dropped; no sliver of a neighbour at a boundary and measures
+  as given, where 1.3.0 cut from km; `from` and `to` read through `align_names`; stops on a
+  table without the columns read, on `snap_m` not one number, and on an infinite or negative
+  `length_km` (M6g run 1 unit 7 spec S-02); a multipart flowline cut with
+  `lines_multipart_combined` and a flowline with no line geometry stopped. Drafted keys:
+  `aggregate_flowpath_length_invalid`, `subpath_snap_invalid`, `_rows_differ`,
+  `_columns_missing`, `_id_unknown`, `_aggregate_id_missing`, `_aggregate_flowpath_differs`,
+  `_geometry_invalid` (P-4). R keeps measuring `length_km` from an sf `x`'s geometry; Python
+  reads `length_km` only (B-5).
