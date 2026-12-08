@@ -49,7 +49,8 @@ the cases compare under `order: exact`. The expectation layer stores the seven c
 identifiers as text (S-7), and geometry only in the cases that compare the cut (P-3).
 
 Roxygen gives the argument and return prose (A-13): `from` "One end of each subpath, with `id`
-and `id_measure`; the ends are unordered", `to` "The other end, row-aligned with `from`",
+and `id_measure`; the subpath is walked from this end to `to`, either of which may be upstream",
+`to` "The other end, row-aligned with `from`",
 `snap_m` "An end within this many meters of an end of its flowline snaps to it".
 
 No named kernel (K-6): K-6's list does not include the aggregate flowpath axis or a walk along

@@ -1121,7 +1121,7 @@
   },
   "get_subpath": {
     "arguments": {
-      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the ends are unordered. An optional `line_id` column labels the output; without it the row number is used.",
+      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the subpath is walked from this end to `to`, either of which may be upstream. An optional `line_id` column labels the output; without it the row number is used.",
       "to": "data.frame. The other end, row-aligned with `from`.",
       "x": "`hy_topo` or `hy_node`, or a data.frame coercible with `hy()`. Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building the aggregate flowpath axis cheap; without it a full topological sort is run.",
       "snap_m": "numeric. An end within this many meters of an end of its flowline snaps to it. Default 0."
@@ -1136,7 +1136,7 @@
   },
   "get_subpath.data.frame": {
     "arguments": {
-      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the ends are unordered. An optional `line_id` column labels the output; without it the row number is used.",
+      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the subpath is walked from this end to `to`, either of which may be upstream. An optional `line_id` column labels the output; without it the row number is used.",
       "to": "data.frame. The other end, row-aligned with `from`.",
       "x": "`hy_topo` or `hy_node`, or a data.frame coercible with `hy()`. Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building the aggregate flowpath axis cheap; without it a full topological sort is run.",
       "snap_m": "numeric. An end within this many meters of an end of its flowline snaps to it. Default 0."
@@ -1151,7 +1151,7 @@
   },
   "get_subpath.hy": {
     "arguments": {
-      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the ends are unordered. An optional `line_id` column labels the output; without it the row number is used.",
+      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the subpath is walked from this end to `to`, either of which may be upstream. An optional `line_id` column labels the output; without it the row number is used.",
       "to": "data.frame. The other end, row-aligned with `from`.",
       "x": "`hy_topo` or `hy_node`, or a data.frame coercible with `hy()`. Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building the aggregate flowpath axis cheap; without it a full topological sort is run.",
       "snap_m": "numeric. An end within this many meters of an end of its flowline snaps to it. Default 0."
@@ -1166,7 +1166,7 @@
   },
   "get_subpath.hy_flownetwork": {
     "arguments": {
-      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the ends are unordered. An optional `line_id` column labels the output; without it the row number is used.",
+      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the subpath is walked from this end to `to`, either of which may be upstream. An optional `line_id` column labels the output; without it the row number is used.",
       "to": "data.frame. The other end, row-aligned with `from`.",
       "x": "`hy_topo` or `hy_node`, or a data.frame coercible with `hy()`. Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building the aggregate flowpath axis cheap; without it a full topological sort is run.",
       "snap_m": "numeric. An end within this many meters of an end of its flowline snaps to it. Default 0."
@@ -1181,7 +1181,7 @@
   },
   "get_subpath.hy_node": {
     "arguments": {
-      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the ends are unordered. An optional `line_id` column labels the output; without it the row number is used.",
+      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the subpath is walked from this end to `to`, either of which may be upstream. An optional `line_id` column labels the output; without it the row number is used.",
       "to": "data.frame. The other end, row-aligned with `from`.",
       "x": "`hy_topo` or `hy_node`, or a data.frame coercible with `hy()`. Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building the aggregate flowpath axis cheap; without it a full topological sort is run.",
       "snap_m": "numeric. An end within this many meters of an end of its flowline snaps to it. Default 0."
@@ -1196,7 +1196,7 @@
   },
   "get_subpath.hy_topo": {
     "arguments": {
-      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the ends are unordered. An optional `line_id` column labels the output; without it the row number is used.",
+      "from": "data.frame. One end of each subpath, with `id` and `id_measure`; the subpath is walked from this end to `to`, either of which may be upstream. An optional `line_id` column labels the output; without it the row number is used.",
       "to": "data.frame. The other end, row-aligned with `from`.",
       "x": "`hy_topo` or `hy_node`, or a data.frame coercible with `hy()`. Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building the aggregate flowpath axis cheap; without it a full topological sort is run.",
       "snap_m": "numeric. An end within this many meters of an end of its flowline snaps to it. Default 0."

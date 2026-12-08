@@ -23,7 +23,8 @@ get_subpath(from, to, x, snap_m = 0)
 }
 \arguments{
 \item{from}{data.frame. One end of each subpath, with \code{id} and
-\code{id_measure}; the ends are unordered. An optional \code{line_id} column labels
+\code{id_measure}; the subpath is walked from this end to \code{to}, either of which
+may be upstream. An optional \code{line_id} column labels
 the output; without it the row number is used.}
 
 \item{to}{data.frame. The other end, row-aligned with \code{from}.}

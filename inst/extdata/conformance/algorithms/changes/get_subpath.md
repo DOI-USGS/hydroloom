@@ -31,3 +31,7 @@ port read the description, not this file.
   `_columns_missing`, `_id_unknown`, `_aggregate_id_missing`, `_aggregate_flowpath_differs`,
   `_geometry_invalid` (P-4). R keeps measuring `length_km` from an sf `x`'s geometry; Python
   reads `length_km` only (B-5).
+- 2026-12-08, suite 0.1.0, M6g run 1 end housekeeping: the Signature's roxygen quote for
+  `from` follows the corrected roxygen, "the subpath is walked from this end to `to`, either of
+  which may be upstream", for "the ends are unordered", false under walk order (unit 8 hydro
+  H-01, RULES B-4). A sync of roxygen text; no behavior change.

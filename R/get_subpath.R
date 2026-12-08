@@ -47,7 +47,8 @@ utils::globalVariables(c(".pair", "segment_order"))
 #' with `lwgeom::st_linesubstring()` and attached.
 #'
 #' @param from data.frame. One end of each subpath, with `id` and
-#' `id_measure`; the ends are unordered. An optional `line_id` column labels
+#' `id_measure`; the subpath is walked from this end to `to`, either of which
+#' may be upstream. An optional `line_id` column labels
 #' the output; without it the row number is used.
 #' @param to data.frame. The other end, row-aligned with `from`.
 #' @param x `hy_topo` or `hy_node`, or a data.frame coercible with [hy()].
