@@ -1,0 +1,412 @@
+# hydroloom conformance cases for index_hydro_location_distance (SPEC S-4);
+# one file per function, read as one `cases` list with the others in the order
+# of manifest.yaml `functions`. The fixture is the records (positions:
+# aggregate_id, hydro_location_id, distance_km), typed or as
+# add_hydro_location_distance() returns them (a `prepare` step); the
+# `hydro_locations` argument names a hydro location table, get_confluences()
+# output where it can be, and `x` a network fixture. The layer is the records
+# in their order with id, id_measure, past_end_km, and status set
+# (algorithms/index_hydro_location_distance.md Signature), so every case is
+# `order: exact`; the real-network layers keep the record's identifier and the
+# four columns. The synthetic km are exact in binary except the boundary
+# tolerance case, compared at atol 1e-9, as are the real network cases.
+# fixtures/make/index_hydro_location_distance.R tabulates the records.
+cases:
+  # index_hydro_location_distance ----------------------------------------------
+  # worked example: a1 0, a1 50, a1 100 (the a1/a2 boundary), a2 25, a2 50,
+  # a2 100 (F, the a2/a3 boundary), a3 50, a3 100 (the top, placed), a3 100
+  # past_end 1, a1 0 past_end 0.5, b1 100 (the b1/b2 boundary), b2 100 past_end
+  # 0.5; (A, Z), (B, G), and (NA, G) hydro_location_not_in_x; (A, B, NA) all
+  # missing, status NA
+  - id: index_hydro_location_distance_worked_example
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the node form of the worked example network: the same rows
+  - id: index_hydro_location_distance_node
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_node.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: the network and the hydro locations with their rows reversed; the
+  # worked example's rows
+  - id: index_hydro_location_distance_permuted
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_confluences_permuted.gpkg,
+      x: get_confluences_permuted.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # every aggregate_id of hydro_locations set to X: not read, the worked
+  # example's rows. R 1.3.0 matched on the column and gave every record
+  # hydro_location_not_in_x
+  - id: index_hydro_location_distance_aggregate_id_not_read
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: index_hydro_location_distance_confluences_aggregate_id_other.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-4, G-9: G at id_measure 100.05 reads as 100; the worked example's rows
+  - id: index_hydro_location_distance_tolerance
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: index_hydro_location_distance_confluences_tolerance.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # round trip: add_hydro_location_distance's worked example output read back
+  # gives each position's id and id_measure, a2 at 100 and a3 at 100 included;
+  # the positions on u1 (no aggregate_id) and h1 (no hydro location) give
+  # hydro_location_not_in_x
+  - id: index_hydro_location_distance_round_trip
+    function: index_hydro_location_distance
+    fixture: add_hydro_location_distance_worked_example_indexes.gpkg
+    prepare: {function: add_hydro_location_distance,
+      args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+        x: get_confluences_worked_example.gpkg}}
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9: the round trip of a flowline boundary named both ways: a2 at 100 and
+  # a3 at 0 both come back as a2 at 100; a1 at 100 and a2 at 0 as a1 at 100
+  - id: index_hydro_location_distance_round_trip_boundary
+    function: index_hydro_location_distance
+    fixture: add_hydro_location_distance_boundary_indexes.gpkg
+    prepare: {function: add_hydro_location_distance,
+      args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+        x: get_confluences_worked_example.gpkg}}
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # U on u1, which has no aggregate_id: (A, U) and (NA, U)
+  # hydro_location_not_in_x; (A, G, 0) a1 100
+  - id: index_hydro_location_distance_off_axis
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_off_axis_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_off_axis_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9: 1 km + 5e-10 is less than 1e-9 above the a1/a2 boundary: a1 at
+  # 100.00000005; + 2e-9: a2 at 1e-7; - 5e-10 and - 2e-9: a1 just below 100
+  - id: index_hydro_location_distance_boundary_tolerance
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_boundary_tolerance_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-1: integer hydro_location_id 10 (3.5 km) and 9 (1.5 km) named as text:
+  # (10, -1) t3 50; (9, 0.5) t2 100, the t2/t3 boundary; (9, -2) t1 0 past_end
+  # 0.5
+  - id: index_hydro_location_distance_integer
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_integer_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_tie_integer_hydro_locations.gpkg,
+      x: add_hydro_location_distance_chain.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no hydro locations: every record hydro_location_not_in_x, (A, B, NA)
+  # among them, since its pair names no hydro location
+  - id: index_hydro_location_distance_no_hydro_locations
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: no records; zero rows with the four columns
+  - id: index_hydro_location_distance_zero_rows
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # length from geometry --------------------------------------------------------
+  # R measures length_km from the lines where the column is absent, each 1 km
+  # here, as 1.3.0 did
+  - id: index_hydro_location_distance_geometry
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_geometry.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_hydro_location_distance.md §Preconditions
+
+  # B-5: Python reads length_km only and stops
+  - id: index_hydro_location_distance_geometry_python
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_geometry.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: aggregate_flowpath_length_required
+
+  # stops on the network, with no records and no hydro locations -------------------
+  # R 1.3.0 recursed on a flownetwork
+  - id: index_hydro_location_distance_flownetwork
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_confluences_flownetwork.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_one_toid
+
+  - id: index_hydro_location_distance_no_topology
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_confluences_no_topology.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  - id: index_hydro_location_distance_no_aggregate_id
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_confluences_no_aggregate_id.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_aggregate_id_required
+
+  - id: index_hydro_location_distance_no_length
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_confluences_no_length.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_required
+
+  - id: index_hydro_location_distance_length_missing
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_confluences_length_missing.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_missing
+
+  - id: index_hydro_location_distance_not_continuous
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_confluences_two_runs.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_not_continuous
+
+  # stops on the two tables, on the worked example network -------------------------
+  - id: index_hydro_location_distance_positions_columns_missing
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_positions_no_distance.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_placement_columns_missing
+
+  - id: index_hydro_location_distance_hydro_locations_columns_missing
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_no_measure.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_placement_columns_missing
+
+  # B-1: a hydro location on zz, a flowline not in x. R 1.3.0 gave the records
+  # that named it hydro_location_not_in_x
+  - id: index_hydro_location_distance_id_unknown
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_id_unknown.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_placement_id_unknown
+
+  # G-9: a hydro location at id_measure -5. R 1.3.0 measured past the end of a1
+  - id: index_hydro_location_distance_measure_outside
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_measure_outside.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_measure_outside
+
+  # B-1: a hydro location with no id_measure, with no id, with no
+  # hydro_location_id
+  - id: index_hydro_location_distance_value_missing
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_value_missing.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_placement_value_missing
+
+  - id: index_hydro_location_distance_value_missing_id
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_id_missing.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_placement_value_missing
+
+  - id: index_hydro_location_distance_value_missing_hydro_location_id
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: add_hydro_location_distance_hydro_locations_hydro_location_id_missing.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_placement_value_missing
+
+  # B-1, D-7: G on A twice, at a1 100 and at the middle of a3. R 1.3.0 took the
+  # first row
+  - id: index_hydro_location_distance_pair_repeated
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: index_hydro_location_distance_confluences_pair_repeated.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: distance_placement_pair_repeated
+
+  # real network --------------------------------------------------------------------
+  # round trip on new_hope: the thirteen points of
+  # add_hydro_location_distance_new_hope, recorded by add_hydro_location_distance
+  # (COMID, mainstemid), read back: the ten with a hydro location give their
+  # COMID and id_measure, written into COMID (RULES B-4); the three on
+  # mainstems with no confluence give hydro_location_not_in_x
+  - id: index_hydro_location_distance_new_hope
+    function: index_hydro_location_distance
+    fixture: add_hydro_location_distance_new_hope_indexes.gpkg
+    prepare: {function: add_hydro_location_distance,
+      args: {hydro_locations: add_hydro_location_distance_new_hope_confluences.gpkg,
+        x: new_hope.gpkg}}
+    args: {hydro_locations: add_hydro_location_distance_new_hope_confluences.gpkg,
+      x: new_hope.gpkg}
+    columns: [point_id, COMID, id_measure, past_end_km, status]
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # round trip on the midpoint of each of the 746 new_hope flowlines: the 399
+  # with a hydro location come back to their flowline at 50
+  - id: index_hydro_location_distance_new_hope_midpoints
+    function: index_hydro_location_distance
+    fixture: add_hydro_location_distance_new_hope_midpoints.gpkg
+    prepare: {function: add_hydro_location_distance,
+      args: {hydro_locations: add_hydro_location_distance_new_hope_confluences.gpkg,
+        x: new_hope.gpkg}}
+    args: {hydro_locations: add_hydro_location_distance_new_hope_confluences.gpkg,
+      x: new_hope.gpkg}
+    columns: [COMID, id_measure, past_end_km, status]
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

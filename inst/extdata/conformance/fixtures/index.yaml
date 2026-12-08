@@ -5398,6 +5398,139 @@ fixtures:
   - I-2
   - I-5
   bytes: 73728
+- file: index_hydro_location_distance_boundary_tolerance_positions.gpkg
+  source: synthetic; records within 2e-9 km of G at 1 km on A, the boundary of a1
+    and a2
+  rows: 4
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: a km less than 1e-9 above a flowline boundary goes to the lower flowline,
+    at id_measure just above 100
+  rules:
+  - G-9
+  bytes: 73728
+- file: index_hydro_location_distance_confluences_aggregate_id_other.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with every aggregate_id
+    set to X
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'an aggregate_id column of hydro_locations is not read: each hydro location''s
+    aggregate flowpath is its flowline''s on x'
+  rules: []
+  bytes: 73728
+- file: index_hydro_location_distance_confluences_pair_repeated.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with a second G on
+    A, at the middle of a3
+  rows: 5
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: one aggregate_id and hydro_location_id pair on two rows of hydro_locations
+    stops
+  rules:
+  - B-1
+  - D-7
+  bytes: 73728
+- file: index_hydro_location_distance_confluences_tolerance.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with G at id_measure
+    100.05
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location id_measure less than 0.1 above 100 reads as 100, the
+    rescale_measures tolerance
+  rules:
+  - B-4
+  - G-9
+  bytes: 73728
+- file: index_hydro_location_distance_integer_positions.gpkg
+  source: synthetic; records naming the integer hydro locations 10 (3.5 km) and 9
+    (1.5 km) of add_hydro_location_distance_tie_integer_hydro_locations as text
+  rows: 3
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: an integer hydro_location_id matched as text; a boundary and the bottom
+    of a chain
+  rules:
+  - I-1
+  - G-9
+  bytes: 73728
+- file: index_hydro_location_distance_off_axis_positions.gpkg
+  source: synthetic; records naming U, a hydro location on u1, which has no aggregate_id,
+    and G
+  rows: 3
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: a hydro location on a flowline with no aggregate_id is named by no record
+  rules: []
+  bytes: 73728
+- file: index_hydro_location_distance_positions_no_distance.gpkg
+  source: index_hydro_location_distance_worked_example_positions without distance_km
+  rows: 16
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  exercises: positions without a column read stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: index_hydro_location_distance_worked_example_positions.gpkg
+  source: synthetic; sixteen records on get_confluences_worked_example's confluences
+  rows: 16
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: placed inside a flowline, at the bottom and top of an aggregate flowpath,
+    on a flowline boundary, past either end, a pair not in hydro_locations, a pair
+    on another aggregate flowpath, a missing aggregate_id, a missing distance_km
+  rules:
+  - G-9
+  - D-14
+  - B-1
+  bytes: 73728
+- file: index_hydro_location_distance_zero_rows.gpkg
+  source: index_hydro_location_distance_worked_example_positions with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: 'zero records: zero rows with the four columns typed; with zero-row hydro
+    locations, the network stop cases'
+  rules:
+  - I-11
+  bytes: 73728
 - file: index_points_to_lines_aggregate.gpkg
   source: synthetic, NHDPlus column names (COMID, REACHCODE, FromMeas, ToMeas)
   rows: 3

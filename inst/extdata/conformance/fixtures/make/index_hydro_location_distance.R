@@ -1,0 +1,107 @@
+# Function fixtures: index_hydro_location_distance
+# (algorithms/index_hydro_location_distance.md). Sourced by make_fixtures.R
+# with fixture() and build() in scope. Each case reads a table of records (the
+# fixture: aggregate_id, hydro_location_id, distance_km), a table of hydro
+# locations, and a network; the networks are get_confluences' fixtures
+# (make/get_confluences.R) and new_hope (make_fixtures.R), and most hydro
+# location tables are add_hydro_location_distance's
+# (make/add_hydro_location_distance.R).
+#
+# The worked example (algorithms/index_hydro_location_distance.md Worked
+# example): get_confluences' worked example network, A a3 -> a2 -> a1 with
+# from_km 0, 1, 3 and to_km 1, 3, 6, B b2 -> b1 with from_km 0, 2 and to_km
+# 2, 3; its confluences G at 1 km on A, F and B at 3 km on A, C at 3 km on B.
+#
+#   record  aggregate_id  hydro_location_id  distance_km  km    result
+#   1       A             G                  -1           0     a1 0, placed
+#   2       A             G                  -0.5         0.5   a1 50
+#   3       A             G                  0            1     a1 100 (boundary)
+#   4       A             G                  0.5          1.5   a2 25
+#   5       A             B                  -1           2     a2 50
+#   6       A             F                  0            3     a2 100 (boundary)
+#   7       A             B                  1.5          4.5   a3 50
+#   8       A             B                  3            6     a3 100, placed
+#   9       A             B                  4            7     a3 100, past_end 1
+#   10      A             G                  -1.5         -0.5  a1 0, past_end 0.5
+#   11      B             C                  -1           2     b1 100 (boundary)
+#   12      B             C                  0.5          3.5   b2 100, past_end 0.5
+#   13      A             Z                  0                  hydro_location_not_in_x
+#   14      B             G                  0                  hydro_location_not_in_x
+#   15      NA            G                  0                  hydro_location_not_in_x
+#   16      A             B                  NA                 all missing, status NA
+
+pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
+
+ihld_net <- function() {
+  data.frame(
+    id = c("a1", "a2", "a3", "g1", "f1", "b1", "b2", "c1", "u1", "e1", "u2", "h1"),
+    toid = c("", "a1", "a2", "a1", "a2", "a2", "b1", "b2", "a3", "u2", "a1", ""),
+    aggregate_id = c("A", "A", "A", "G", "F", "B", "B", "C", NA, "E", NA, "H"),
+    length_km = c(1, 2, 3, 1, 1, 2, 1, 1, 1, 1, 1, 1))
+}
+
+ihld_conf <- function() as.data.frame(get_confluences(ihld_net()))
+
+ihld_records <- function() {
+  data.frame(
+    record = 1:16,
+    aggregate_id = c(rep("A", 10), "B", "B", "A", "B", NA, "A"),
+    hydro_location_id = c("G", "G", "G", "G", "B", "F", "B", "B", "B", "G", "C", "C",
+      "Z", "G", "G", "B"),
+    distance_km = c(-1, -0.5, 0, 0.5, -1, 0, 1.5, 3, 4, -1.5, -1, 0.5, 0, 0, 0, NA))
+}
+
+# worked example ------------------------------------------------------------------
+
+fixture(ihld_records(), "index_hydro_location_distance_worked_example_positions",
+  "synthetic; sixteen records on get_confluences_worked_example's confluences",
+  "placed inside a flowline, at the bottom and top of an aggregate flowpath, on a flowline boundary, past either end, a pair not in hydro_locations, a pair on another aggregate flowpath, a missing aggregate_id, a missing distance_km",
+  c("G-9", "D-14", "B-1"))
+
+fixture(transform(ihld_conf(), aggregate_id = "X"),
+  "index_hydro_location_distance_confluences_aggregate_id_other",
+  "add_hydro_location_distance_worked_example_confluences with every aggregate_id set to X",
+  "an aggregate_id column of hydro_locations is not read: each hydro location's aggregate flowpath is its flowline's on x")
+
+fixture(transform(ihld_conf(), id_measure = ifelse(hydro_location_id == "G", 100.05, id_measure)),
+  "index_hydro_location_distance_confluences_tolerance",
+  "add_hydro_location_distance_worked_example_confluences with G at id_measure 100.05",
+  "a hydro location id_measure less than 0.1 above 100 reads as 100, the rescale_measures tolerance",
+  c("B-4", "G-9"))
+
+fixture(rbind(ihld_conf(),
+  data.frame(aggregate_id = "A", hydro_location_id = "G", id = "a3", id_measure = 50)),
+  "index_hydro_location_distance_confluences_pair_repeated",
+  "add_hydro_location_distance_worked_example_confluences with a second G on A, at the middle of a3",
+  "one aggregate_id and hydro_location_id pair on two rows of hydro_locations stops",
+  c("B-1", "D-7"))
+
+fixture(data.frame(record = 1:3, aggregate_id = c("A", "A", NA),
+  hydro_location_id = c("U", "G", "U"), distance_km = 0),
+  "index_hydro_location_distance_off_axis_positions",
+  "synthetic; records naming U, a hydro location on u1, which has no aggregate_id, and G",
+  "a hydro location on a flowline with no aggregate_id is named by no record")
+
+fixture(data.frame(record = 1:4, aggregate_id = "A", hydro_location_id = "G",
+  distance_km = c(5e-10, 2e-9, -5e-10, -2e-9)),
+  "index_hydro_location_distance_boundary_tolerance_positions",
+  "synthetic; records within 2e-9 km of G at 1 km on A, the boundary of a1 and a2",
+  "a km less than 1e-9 above a flowline boundary goes to the lower flowline, at id_measure just above 100",
+  c("G-9"))
+
+fixture(data.frame(record = 1:3, aggregate_id = "T", hydro_location_id = c("10", "9", "9"),
+  distance_km = c(-1, 0.5, -2)),
+  "index_hydro_location_distance_integer_positions",
+  "synthetic; records naming the integer hydro locations 10 (3.5 km) and 9 (1.5 km) of add_hydro_location_distance_tie_integer_hydro_locations as text",
+  "an integer hydro_location_id matched as text; a boundary and the bottom of a chain",
+  c("I-1", "G-9"))
+
+fixture(ihld_records()[0, ], "index_hydro_location_distance_zero_rows",
+  "index_hydro_location_distance_worked_example_positions with no rows",
+  "zero records: zero rows with the four columns typed; with zero-row hydro locations, the network stop cases",
+  c("I-11"))
+
+fixture(ihld_records()[, c("record", "aggregate_id", "hydro_location_id")],
+  "index_hydro_location_distance_positions_no_distance",
+  "index_hydro_location_distance_worked_example_positions without distance_km",
+  "positions without a column read stops", c("B-1"))
