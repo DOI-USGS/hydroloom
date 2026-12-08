@@ -1,0 +1,13 @@
+# M6h
+
+One M6g follow-up (the aggregate flowpath axis takes `from_km` from a float64 recurrence, where R took it from `cumsum`), then the phase-3 geometry wrappers `rename_geometry`, `st_compatibalize`, `get_node`, `fix_flowdir`, and `check_valid`, then the BACKLOG M6 Python review-item rows (ROADMAP M6).
+
+## Summary
+
+## Plan
+
+Kickoff: dev/milestones/kickoffs/M6h-run-1.md (units 1 to 20).
+
+## Log
+
+Entries are files under dev/milestones/M6h/log/, one per unit, written by `pixi run record`.
