@@ -5,6 +5,7 @@
 \alias{get_subpath.data.frame}
 \alias{get_subpath.hy}
 \alias{get_subpath.hy_topo}
+\alias{get_subpath.hy_flownetwork}
 \alias{get_subpath.hy_node}
 \title{Get the subpath between two positions}
 \usage{
@@ -15,6 +16,8 @@ get_subpath(from, to, x, snap_m = 0)
 \method{get_subpath}{hy}(from, to, x, snap_m = 0)
 
 \method{get_subpath}{hy_topo}(from, to, x, snap_m = 0)
+
+\method{get_subpath}{hy_flownetwork}(from, to, x, snap_m = 0)
 
 \method{get_subpath}{hy_node}(from, to, x, snap_m = 0)
 }
@@ -30,12 +33,12 @@ Carries \code{aggregate_id} and \code{length_km}. A \code{topo_sort} column keep
 the aggregate flowpath axis cheap; without it a full topological sort is
 run.}
 
-\item{snap_m}{numeric. An end within this many meters of a flowline
-boundary snaps to it. Default 0.}
+\item{snap_m}{numeric. An end within this many meters of an end of its
+flowline snaps to it. Default 0.}
 }
 \value{
-data.frame with \code{line_id}, \code{segment_order} (1 at the downstream
-end), \code{id}, \code{id_from_measure}, \code{id_to_measure}, \code{length_km} and \code{reversed},
+data.frame with \code{line_id}, \code{segment_order} (1 at the \code{from} end),
+\code{id}, \code{id_from_measure}, \code{id_to_measure}, \code{length_km} and \code{reversed},
 one or more rows per subpath, plus piece geometry when \code{x} is \code{sf} and
 \pkg{lwgeom} is installed.
 }
@@ -45,9 +48,10 @@ flowpath. An aggregate flowpath is the run of flowlines that share an
 \code{aggregate_id} and link end to end, such as an identified mainstem. A
 subpath is the part of it between two positions, each given as a flowline
 \code{id} and \code{id_measure}. The result lists the flowlines of the subpath from
-downstream to upstream, with the two end flowlines cut at the positions'
-measures. This is how to pull a stretch of river, such as the river between
-a gage and a confluence, out of any network that carries \code{aggregate_id}.
+the \code{from} position to the \code{to} position, with the two end flowlines cut at
+the positions' measures. This is how to pull a stretch of river, such as
+the river between a gage and a confluence, out of any network that carries
+\code{aggregate_id}.
 
 Both positions must be on the same aggregate flowpath. A stretch that
 crosses a confluence of two mainstems takes two calls, one for each
@@ -56,19 +60,21 @@ mainstem, split at the confluence.
 Support for cross-aggregate_id paths may be included in a future release.
 }
 \details{
-\code{from} and \code{to} can be given in either order. Each position is converted to
-kilometers along the aggregate flowpath axis (the aggregate flowpath
-measured from its downstream end in \code{x}), and the subpath covers the
-kilometer span between the two. Pieces always come back downstream to
-upstream. If a \code{from} position is upstream of its \code{to}, \code{reversed} is
-\code{TRUE} on every row for that pair.
+\code{from} and \code{to} can be given in either order. The pieces are listed in
+walk order from the \code{from} position to the \code{to} position, and
+\code{id_from_measure} is always the downstream end of a piece. If a \code{from}
+position is upstream of its \code{to}, \code{reversed} is \code{TRUE} on every row for
+that pair. A position at the downstream end of a flowline is the same point
+as the upstream end of the flowline below it.
 
 \code{snap_m} keeps small offsets from cutting slivers. An end within \code{snap_m}
-meters of a flowline boundary moves to that boundary before cutting, so a node a
-few meters inside a flowline does not leave a sliver, and two source
-flowlines that share a node share one cut. Zero-length pieces are dropped.
-If both ends land on one point after snapping, the result for that
-\code{line_id} is a single row with an \code{NA} \code{id} and zero \code{length_km}.
+meters of an end of its flowline, measured along \code{length_km}, moves to that
+end before cutting, so a node a few meters inside a flowline does not leave
+a sliver, and two source flowlines that share a node share one cut.
+Zero-length pieces are dropped. If both ends land on one point after
+snapping, the result for that \code{line_id} is a single row with an \code{NA} \code{id}
+and zero \code{length_km}. A pair with a missing \code{id} or \code{id_measure} gives a
+single row with an \code{NA} \code{id} and \code{NA} \code{length_km}.
 
 When \code{x} is \code{sf} and \pkg{lwgeom} is installed, each piece's geometry is cut
 with \code{lwgeom::st_linesubstring()} and attached.

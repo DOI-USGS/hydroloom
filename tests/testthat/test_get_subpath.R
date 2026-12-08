@@ -49,7 +49,7 @@ test_that("a span across three flowlines returns ordered pieces cut at the ends"
   expect_equal(sum(sub$length_km), 2)
 })
 
-test_that("from above to returns the same pieces with reversed TRUE", {
+test_that("from above to returns the same pieces in walk order with reversed TRUE", {
 
   base <- dplyr::tibble(
     id   = c("a1", "a2", "a3"),
@@ -66,10 +66,13 @@ test_that("from above to returns the same pieces with reversed TRUE", {
     dplyr::tibble(id = "a3", id_measure = 50), h)
   backward <- get_subpath(up, down, h)
 
-  expect_equal(backward$id, forward$id)
-  expect_equal(backward$id_from_measure, forward$id_from_measure)
-  expect_equal(backward$id_to_measure, forward$id_to_measure)
-  expect_equal(backward$length_km, forward$length_km)
+  # walk order from `from` to `to` (RULES B-4); each piece keeps its
+  # downstream measure in id_from_measure
+  expect_equal(backward$id, rev(forward$id))
+  expect_equal(backward$id_from_measure, rev(forward$id_from_measure))
+  expect_equal(backward$id_to_measure, rev(forward$id_to_measure))
+  expect_equal(backward$length_km, rev(forward$length_km))
+  expect_equal(backward$segment_order, 1:3)
   expect_true(all(backward$reversed))
 })
 

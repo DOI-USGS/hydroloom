@@ -718,6 +718,31 @@ Changes to behavior:
   recursed until "evaluation nested too deeply", and its stops on the
   aggregate flowpath axis name `index_hydro_location_distance()`, where
   they named an internal function.
+- `get_subpath()` lists the pieces of each subpath in walk order from the
+  `from` position to the `to` position, where it listed them from
+  downstream to upstream whichever end was `from`; `id_from_measure` is
+  still the downstream end of each piece. It stops where an `id_measure` of
+  `from` or `to` is 0.1 or more outside 0 to 100, where it measured past
+  the end of the flowline, and reads one less than 0.1 outside as the nearer
+  end, as `add_hydro_location_distance()` does. It cuts the pieces at the
+  positions' own measures, so a whole flowline, from `id_measure` 0 to 100,
+  is that flowline alone, where a piece of about 1e-15 km of a neighbouring
+  flowline could come with it, and a position at the downstream end of a
+  flowline is the upstream end of the flowline below. `snap_m` moves an end
+  to the nearer end of its own flowline. A subpath with a missing `id` or
+  `id_measure` gives one row of `NA` values, where it was dropped. It reads
+  `from` and `to` through `align_names()`, so NHDPlus `COMID` is `id`; a
+  multipart flowline is cut as its parts joined in stored order, with a
+  warning, where lwgeom stopped. It stops, with text from the shared
+  remedies catalog, on a flownetwork, where it recursed until "evaluation
+  nested too deeply"; on `from` and `to` without the columns it reads or of
+  different lengths; on an `id` not in `x` and on an end on a flowline with
+  no `aggregate_id`, which it stopped on with one message; on two ends on
+  different aggregate flowpaths; on `snap_m` that is not one number; on an
+  infinite or negative `length_km`, where it raised an internal error or
+  returned an empty row; and on a flowline with no line geometry. Its stops
+  on the aggregate flowpath axis name `get_subpath()`, where they named an
+  internal function.
 
 hydroloom 1.3.0
 ==========

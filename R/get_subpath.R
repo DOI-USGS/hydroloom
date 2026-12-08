@@ -1,12 +1,12 @@
-utils::globalVariables(c(".span", "agg_chr", "bound", "from_km", "hi", "lo",
-  "reversed", "segment_order", "to_km"))
+utils::globalVariables(c(".pair", "segment_order"))
 
 ##### get_subpath.R -- subpaths of an aggregate flowpath #####
 # The subpath between two positions on one aggregate flowpath of x, as an
-# ordered list of pieces, each a flowline id with a from and to measure. Works
-# kilometer values from the aggregate flowpath axis; reads geometry only to
-# cut pieces when x is sf and lwgeom is installed. See the mainstem
-# referencing article for the design.
+# ordered list of pieces, each a flowline id with a from and to measure. Reads
+# the chain order of the aggregate flowpath axis and each flowline's
+# length_km; reads geometry only to cut pieces when x is sf and lwgeom is
+# installed. See algorithms/get_subpath.md and the mainstem referencing
+# article for the design.
 
 #' Get the subpath between two positions
 #'
@@ -15,9 +15,10 @@ utils::globalVariables(c(".span", "agg_chr", "bound", "from_km", "hi", "lo",
 #' `aggregate_id` and link end to end, such as an identified mainstem. A
 #' subpath is the part of it between two positions, each given as a flowline
 #' `id` and `id_measure`. The result lists the flowlines of the subpath from
-#' downstream to upstream, with the two end flowlines cut at the positions'
-#' measures. This is how to pull a stretch of river, such as the river between
-#' a gage and a confluence, out of any network that carries `aggregate_id`.
+#' the `from` position to the `to` position, with the two end flowlines cut at
+#' the positions' measures. This is how to pull a stretch of river, such as
+#' the river between a gage and a confluence, out of any network that carries
+#' `aggregate_id`.
 #'
 #' Both positions must be on the same aggregate flowpath. A stretch that
 #' crosses a confluence of two mainstems takes two calls, one for each
@@ -26,19 +27,21 @@ utils::globalVariables(c(".span", "agg_chr", "bound", "from_km", "hi", "lo",
 #' Support for cross-aggregate_id paths may be included in a future release.
 #'
 #' @details
-#' `from` and `to` can be given in either order. Each position is converted to
-#' kilometers along the aggregate flowpath axis (the aggregate flowpath
-#' measured from its downstream end in `x`), and the subpath covers the
-#' kilometer span between the two. Pieces always come back downstream to
-#' upstream. If a `from` position is upstream of its `to`, `reversed` is
-#' `TRUE` on every row for that pair.
+#' `from` and `to` can be given in either order. The pieces are listed in
+#' walk order from the `from` position to the `to` position, and
+#' `id_from_measure` is always the downstream end of a piece. If a `from`
+#' position is upstream of its `to`, `reversed` is `TRUE` on every row for
+#' that pair. A position at the downstream end of a flowline is the same point
+#' as the upstream end of the flowline below it.
 #'
 #' `snap_m` keeps small offsets from cutting slivers. An end within `snap_m`
-#' meters of a flowline boundary moves to that boundary before cutting, so a node a
-#' few meters inside a flowline does not leave a sliver, and two source
-#' flowlines that share a node share one cut. Zero-length pieces are dropped.
-#' If both ends land on one point after snapping, the result for that
-#' `line_id` is a single row with an `NA` `id` and zero `length_km`.
+#' meters of an end of its flowline, measured along `length_km`, moves to that
+#' end before cutting, so a node a few meters inside a flowline does not leave
+#' a sliver, and two source flowlines that share a node share one cut.
+#' Zero-length pieces are dropped. If both ends land on one point after
+#' snapping, the result for that `line_id` is a single row with an `NA` `id`
+#' and zero `length_km`. A pair with a missing `id` or `id_measure` gives a
+#' single row with an `NA` `id` and `NA` `length_km`.
 #'
 #' When `x` is `sf` and \pkg{lwgeom} is installed, each piece's geometry is cut
 #' with `lwgeom::st_linesubstring()` and attached.
@@ -51,10 +54,10 @@ utils::globalVariables(c(".span", "agg_chr", "bound", "from_km", "hi", "lo",
 #' Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building
 #' the aggregate flowpath axis cheap; without it a full topological sort is
 #' run.
-#' @param snap_m numeric. An end within this many meters of a flowline
-#' boundary snaps to it. Default 0.
-#' @returns data.frame with `line_id`, `segment_order` (1 at the downstream
-#' end), `id`, `id_from_measure`, `id_to_measure`, `length_km` and `reversed`,
+#' @param snap_m numeric. An end within this many meters of an end of its
+#' flowline snaps to it. Default 0.
+#' @returns data.frame with `line_id`, `segment_order` (1 at the `from` end),
+#' `id`, `id_from_measure`, `id_to_measure`, `length_km` and `reversed`,
 #' one or more rows per subpath, plus piece geometry when `x` is `sf` and
 #' \pkg{lwgeom} is installed.
 #' @inheritSection index_points_to_lines Measures
@@ -100,79 +103,125 @@ get_subpath.hy <- function(from, to, x, snap_m = 0) {
 #' @name get_subpath
 #' @export
 get_subpath.hy_topo <- function(from, to, x, snap_m = 0) {
-  get_subpath_impl(from, to, x, aggregate_flowpath_axis(x), snap_m)
+  get_subpath_impl(from, to, x, aggregate_flowpath_axis(x, "get_subpath"), snap_m)
+}
+
+#' @name get_subpath
+#' @export
+get_subpath.hy_flownetwork <- function(from, to, x, snap_m = 0) {
+
+  hy_representation_error("get_subpath() needs one downstream ",
+    "flowline per flowline, and this network gives these flowlines more than one ",
+    "toid, one per path below a divergence (a place where a river splits): ",
+    paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+    ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+    "call again.", call. = FALSE)
 }
 
 #' @name get_subpath
 #' @export
 get_subpath.hy_node <- function(from, to, x, snap_m = 0) {
-  get_subpath_impl(from, to, x, aggregate_flowpath_axis(x), snap_m)
+  get_subpath_impl(from, to, x, aggregate_flowpath_axis(x, "get_subpath"), snap_m)
 }
 
 #' Shared body for get_subpath
-#' @description Vectorized over all subpaths. Converts both ends to
-#' kilometers on the aggregate flowpath axis, snaps each to a flowline boundary
-#' within snap_m, then in one join finds the flowlines of each subpath's
-#' aggregate flowpath whose intervals overlap the subpath's kilometer span,
-#' cutting the end pieces by measure and dropping zero-length pieces. Geometry
-#' is cut with lwgeom when x is sf.
+#' @description Vectorized over all subpaths (algorithms/get_subpath.md). Each
+#' end is read as a flowline of the aggregate flowpath axis and a measure on
+#' it, snapped to an end of its flowline within snap_m, then moved down off a
+#' flowline's downstream end (SPEC G-9). The pieces are the flowlines between
+#' the two ends in chain order, the end pieces cut at the ends' measures, so
+#' no piece's measures come from km arithmetic. Geometry is cut with lwgeom
+#' when x is sf.
 #' @noRd
 get_subpath_impl <- function(from, to, x, axis, snap_m) {
 
-  # the axis is in kilometers; snap_m is meters
-  snap_km <- snap_m / 1000
+  # snap_m is one number of meters (SPEC G-2; remedies.json key
+  # subpath_snap_invalid)
+  if (!is.numeric(snap_m) || length(snap_m) != 1 || is.na(snap_m))
+    stop("snap_m must be one number, the meters within which an end of a subpath ",
+      "moves to an end of its flowline, and it is missing, not a number, or more ",
+      "than one value. Pass snap_m as one number of meters, 0 for no snapping, ",
+      "then call again.", call. = FALSE)
 
-  if (nrow(from) != nrow(to))
-    stop("from and to must have the same number of rows.", call. = FALSE)
+  snap_km <- as.numeric(snap_m) / 1000
 
-  line_id <- if ("line_id" %in% names(from)) from$line_id else seq_len(nrow(from))
+  # an infinite or negative length gives no length to a piece and no order of
+  # positions along the flowline (RULES B-1; remedies.json key
+  # aggregate_flowpath_length_invalid). A flowline with no aggregate_id is not
+  # on the axis and is not read.
+  bad_length <- is.infinite(axis$length_km) | axis$length_km < 0
+  if (any(bad_length)) {
+    bad_id <- x$id[as.character(x$id) %in% as.character(axis$id[bad_length])]
+    stop("length_km is infinite or negative on these flowlines: ",
+      paste(bad_id, collapse = ", "), ". get_subpath() reads length_km as the ",
+      "length in km of each flowline along its aggregate flowpath, so a length that ",
+      "is not a finite number of km at or above 0 gives no length to the pieces cut ",
+      "from it. Take each listed flowline's length in km from the source data ",
+      "(NHDPlus LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
+  }
 
-  from_pos <- position_to_km(from$id, from$id_measure, axis)
-  to_pos <- position_to_km(to$id, to$id_measure, axis)
+  from_in <- subpath_table(from, "from")
+  to_in <- subpath_table(to, "to")
 
-  if (any(is.na(from_pos$aggregate_id) | is.na(to_pos$aggregate_id)))
-    stop("every position must be on a flowline of x with an aggregate_id.",
-      call. = FALSE)
+  if (nrow(from_in) != nrow(to_in))
+    stop("from has ", nrow(from_in), " rows and to has ", nrow(to_in), ". Row i ",
+      "of from and row i of to are the two ends of one subpath, so the two tables ",
+      "must have the same number of rows. Pass one row of each for every subpath, ",
+      "then call again.", call. = FALSE)
 
-  if (any(from_pos$aggregate_id != to_pos$aggregate_id))
-    stop("the two positions of a subpath must lie on one aggregate flowpath ",
-      "(one aggregate_id); a stretch that crosses a confluence is two ",
-      "calls, one per aggregate flowpath.",
-      call. = FALSE)
+  n <- nrow(from_in)
 
-  agg <- from_pos$aggregate_id
+  line_id <- if ("line_id" %in% names(from_in)) from_in$line_id else seq_len(n)
 
-  from_km <- snap_to_boundary(from_pos$km, agg, axis, snap_km)
-  to_km <- snap_to_boundary(to_pos$km, agg, axis, snap_km)
+  # each flowline's place on the axis: its row, its aggregate flowpath, and its
+  # chain position from 1 at the bottom (the axis is ordered bottom first
+  # within each aggregate_id)
+  axis_agg <- as.character(axis$aggregate_id)
+  chain <- stats::ave(seq_len(nrow(axis)), axis_agg, FUN = seq_along)
 
-  reversed <- from_km > to_km
+  pf <- subpath_position(from_in, "from", x, axis, chain, snap_km)
+  pt <- subpath_position(to_in, "to", x, axis, chain, snap_km)
 
-  lo <- pmin(from_km, to_km)
-  hi <- pmax(from_km, to_km)
+  present <- !is.na(pf$k) & !is.na(pt$k)
 
-  spans <- data.table::data.table(.span = seq_along(line_id),
-    aggregate_id = as.character(agg), lo = lo, hi = hi,
-    reversed = reversed)
+  differ <- which(present & axis_agg[pf$k] != axis_agg[pt$k])
+  if (length(differ))
+    stop("The two ends of these subpaths are on different aggregate flowpaths: ",
+      paste(differ, collapse = ", "), ", by row of from and to counting from 1. A ",
+      "subpath runs along one aggregate flowpath, so a stretch that crosses a ",
+      "confluence is two calls, one for each aggregate flowpath. Split the listed ",
+      "subpaths at the confluence, then call again.", call. = FALSE)
 
-  empty <- spans[spans$lo >= spans$hi, ]
-  nonempty <- spans[spans$lo < spans$hi, ]
+  # positions compared by chain position, then measure; rows of one aggregate
+  # flowpath are contiguous on the axis, so the axis row orders them too
+  above <- present & (pf$k > pt$k | (pf$k == pt$k & pf$m > pt$m))
+  same <- present & pf$k == pt$k & pf$m == pt$m
 
-  axis_dt <- data.table::as.data.table(axis)
-  axis_dt$agg_chr <- as.character(axis_dt$aggregate_id)
+  lo_k <- ifelse(above, pt$k, pf$k)
+  lo_m <- ifelse(above, pt$m, pf$m)
+  hi_k <- ifelse(above, pf$k, pt$k)
+  hi_m <- ifelse(above, pf$m, pt$m)
 
-  pieces <- subpath_pieces(nonempty, axis_dt)
+  span <- which(present & !same)
 
-  # empty subpaths: one row for the flowline the single point sits on, NA id
-  # and zero length, so a caller still gets a row keyed by line_id
-  empty_rows <- empty_span_rows(empty, axis_dt)
+  pieces <- subpath_pieces(span, lo_k, lo_m, hi_k, hi_m, above, axis)
 
-  out <- data.table::rbindlist(list(pieces, empty_rows), use.names = TRUE)
-  data.table::setorderv(out, c(".span", "segment_order"))
+  # a pair whose ends are one point: one row with no flowline and zero length;
+  # a pair with a missing end: one row with missing values (RULES B-1)
+  one <- c(which(same), which(!present))
+  none <- rep(NA_real_, length(one))
+  empty <- data.frame(.pair = one, segment_order = rep(1L, length(one)),
+    k = rep(NA_integer_, length(one)), id_from_measure = none, id_to_measure = none,
+    length_km = as.numeric(ifelse(present[one], 0, NA_real_)),
+    reversed = as.logical(ifelse(present[one], FALSE, NA)))
+
+  out <- rbind(pieces, empty)
+  out <- out[order(out$.pair, out$segment_order), ]
 
   result <- tibble(
-    line_id = line_id[out$.span],
-    segment_order = out$segment_order,
-    id = out$id,
+    line_id = line_id[out$.pair],
+    segment_order = as.integer(out$segment_order),
+    id = axis$id[out$k],
     id_from_measure = out$id_from_measure,
     id_to_measure = out$id_to_measure,
     length_km = out$length_km,
@@ -184,137 +233,183 @@ get_subpath_impl <- function(from, to, x, axis, snap_m) {
   result
 }
 
-#' Snap kilometer values to a flowline boundary within snap_km
-#' @description For each km, the nearest from_km or to_km of its aggregate
-#' flowpath's flowlines; the km moves there when it is within snap_km,
-#' otherwise it is left as is. One rolling join to the nearest boundary over
-#' all km at once.
+#' Read from or to for get_subpath
+#' @description Names aligned (RULES B-4), geometry dropped, and the columns
+#' read checked (remedies.json key subpath_columns_missing).
 #' @noRd
-snap_to_boundary <- function(km, agg, axis, snap_km) {
+subpath_table <- function(tbl, argument) {
 
-  if (snap_km <= 0) return(km)
+  if (inherits(tbl, "sf")) tbl <- sf::st_drop_geometry(tbl)
 
-  # every boundary of every aggregate flowpath, keyed for a nearest rolling
-  # join; the boundary is kept under a second column so the join returns it
-  # rather than the query km (which shares the roll-column name)
-  bounds <- data.table::data.table(
-    aggregate_id = as.character(rep(axis$aggregate_id, 2L)),
-    bound = c(axis$from_km, axis$to_km),
-    boundary = c(axis$from_km, axis$to_km))
-  data.table::setkey(bounds, aggregate_id, bound)
+  tbl <- align_names(as.data.frame(tbl))
 
-  q <- data.table::data.table(.row = seq_along(km),
-    aggregate_id = as.character(agg), bound = km)
+  missing <- setdiff(c(id, id_measure), names(tbl))
+  if (length(missing))
+    stop(argument, " lacks ", paste(missing, collapse = ", "), ", which ",
+      "get_subpath() reads. from and to each carry id and id_measure, a position on ",
+      "a flowline, as index_points_to_lines() returns. Pass tables with these ",
+      "columns, then call again.", call. = FALSE)
 
-  near <- bounds[q, on = c("aggregate_id", "bound"), roll = "nearest",
-    mult = "first"]
-  data.table::setorder(near, .row)
-
-  nearest_bound <- near$boundary
-
-  move <- !is.na(km) & !is.na(agg) & !is.na(nearest_bound) &
-    abs(nearest_bound - km) <= snap_km
-
-  out <- km
-  out[move] <- nearest_bound[move]
-
-  out
+  tbl
 }
 
-#' Pieces of each non-empty subpath
-#' @description For each subpath, the flowlines of its aggregate flowpath whose
-#' from_km-to_km interval overlaps the subpath's lo-to-hi kilometer span;
-#' the end pieces cut to that span, zero-length pieces dropped, numbered from
-#' 1 at the downstream end.
+#' One end of each subpath on the axis
+#' @description The axis row k and measure m of each position: the id matched
+#' to x as text (SPEC I-1), the measure read within 0.1 of 0 to 100 as the
+#' nearer end, snapped to an end of its flowline within snap_km along
+#' length_km (the nearer end; at equal distance the downstream end), then a
+#' position on a zero-length flowline read at its downstream end and a
+#' position at the downstream end of any flowline but the bottom one moved to
+#' the upstream end of the flowline below (SPEC G-9). Missing id or measure:
+#' NA k and m.
 #' @noRd
-subpath_pieces <- function(spans, axis_dt) {
+subpath_position <- function(tbl, argument, x, axis, chain, snap_km) {
 
-  empty_piece <- data.table::data.table(.span = integer(0),
-    segment_order = integer(0), id = axis_dt$id[0],
-    id_from_measure = numeric(0), id_to_measure = numeric(0),
-    length_km = numeric(0), reversed = logical(0))
+  ids <- tbl[[id]]
+  m <- tbl[[id_measure]]
 
-  if (nrow(spans) == 0) return(empty_piece)
+  key <- as.character(ids)
 
-  # overlapping (flowline interval, subpath) pairs only, via an interval
-  # join; foverlaps keys the axis on (agg_chr, from_km, to_km) and the
-  # subpaths on (aggregate_id, lo, hi). Intervals are closed, so a
-  # subpath's kilometer span touching a flowline end yields a zero-length
-  # pair the piece_len > 0 filter drops.
-  spans_key <- data.table::copy(spans)
-  data.table::setnames(spans_key, "aggregate_id", "agg_chr")
-  data.table::setkey(spans_key, agg_chr, lo, hi)
-  data.table::setkey(axis_dt, agg_chr, from_km, to_km)
+  unknown <- !is.na(ids) & !key %in% as.character(x$id)
+  if (any(unknown))
+    stop("These ids of ", argument, " are not flowline ids in x: ",
+      paste(unique(ids[unknown]), collapse = ", "), ". Each end of a subpath is a ",
+      "position on a flowline of x. Pass the network the positions were made on as ",
+      "x, then call again.", call. = FALSE)
 
-  j <- data.table::foverlaps(axis_dt, spans_key, type = "any", nomatch = NULL)
+  k <- match(key, as.character(axis$id), incomparables = NA)
 
-  # cut the end pieces to the subpath's kilometer span
-  piece_from <- pmax(j$from_km, j$lo)
-  piece_to <- pmin(j$to_km, j$hi)
+  off <- !is.na(ids) & is.na(k)
+  if (any(off))
+    stop("These ids of ", argument, " are flowlines of x with no aggregate_id: ",
+      paste(unique(ids[off]), collapse = ", "), ". A subpath runs along one ",
+      "aggregate flowpath, so each end must be on a flowline that has one. Pass ",
+      "positions on flowlines with an aggregate_id, or set the aggregate_id of the ",
+      "listed flowlines, then call again.", call. = FALSE)
 
-  piece_len <- piece_to - piece_from
-  j <- j[piece_len > 0, ]
-  piece_from <- piece_from[piece_len > 0]
-  piece_to <- piece_to[piece_len > 0]
-  piece_len <- piece_len[piece_len > 0]
+  # within 0.1 of 0 to 100 reads as the nearer end, as add_hydro_location_distance
+  # reads id_measure (RULES B-4; remedies.json key
+  # hydro_location_distance_measure_outside)
+  outside <- !is.na(m) & (0 - m >= 0.1 | m - 100 >= 0.1)
+  if (any(outside))
+    stop("id_measure is 0.1 or more outside 0 to 100 on these rows of ", argument,
+      ": ", paste(which(outside), collapse = ", "), ". id_measure is a percent ",
+      "along the flowline, 0 at its downstream end and 100 at its upstream end, ",
+      "so these positions are not on their flowlines; a value less than 0.1 ",
+      "outside is read as the nearer end. Correct the id_measure of the listed ",
+      "rows, then call again.", call. = FALSE)
 
-  # interpolative measures along the flowline: 0 at its outlet (from_km),
-  # 100 at its head (to_km)
-  flow_len <- j$to_km - j$from_km
-  m_from <- (piece_from - j$from_km) / flow_len * 100
-  m_to <- (piece_to - j$from_km) / flow_len * 100
+  m <- pmin(pmax(m, 0), 100)
 
-  out <- data.table::data.table(.span = j$.span, from_km = piece_from,
-    id = j$id, id_from_measure = m_from, id_to_measure = m_to,
-    length_km = piece_len, reversed = j$reversed)
+  k[is.na(m)] <- NA
+  m[is.na(k)] <- NA
 
-  # 1 at the downstream (smallest from_km) end, increasing upstream
-  data.table::setorderv(out, c(".span", "from_km"))
-  out[, segment_order := seq_len(.N), by = ".span"]
+  len <- axis$length_km[k]
 
-  out[, list(.span, segment_order, id, id_from_measure, id_to_measure,
-    length_km, reversed)]
+  if (snap_km > 0) {
+    d_down <- len * m / 100
+    d_up <- len * (100 - m) / 100
+
+    to_down <- !is.na(m) & d_down <= snap_km & d_down <= d_up
+    to_up <- !is.na(m) & !to_down & d_up <= snap_km
+
+    m[to_down] <- 0
+    m[to_up] <- 100
+  }
+
+  # a zero-length flowline is one point, its downstream end; a downstream end
+  # is the upstream end of the flowline below (SPEC G-9), repeated down a run
+  # of zero-length flowlines
+  repeat {
+    m[!is.na(k) & axis$length_km[k] == 0] <- 0
+
+    down <- !is.na(k) & chain[k] > 1 & m == 0
+    if (!any(down)) break
+
+    k[down] <- k[down] - 1L
+    m[down] <- 100
+  }
+
+  list(k = k, m = m)
 }
 
-#' One row per empty subpath
-#' @description A subpath whose two ends fall on one point returns one row
-#' for the flowline holding that point, with NA id-measures, NA id and zero
-#' length.
+#' Pieces of each subpath with two distinct ends
+#' @description For subpath j, the axis rows lo_k[j] to hi_k[j], the end
+#' pieces cut at the ends' measures and the others whole (0 to 100), pieces
+#' of no length dropped, listed in walk order from the from end and numbered
+#' from 1.
 #' @noRd
-empty_span_rows <- function(spans, axis_dt) {
+subpath_pieces <- function(span, lo_k, lo_m, hi_k, hi_m, above, axis) {
 
-  empty_piece <- data.table::data.table(.span = integer(0),
-    segment_order = integer(0), id = axis_dt$id[0],
-    id_from_measure = numeric(0), id_to_measure = numeric(0),
-    length_km = numeric(0), reversed = logical(0))
+  count <- hi_k[span] - lo_k[span] + 1L
 
-  if (nrow(spans) == 0) return(empty_piece)
+  pair <- rep(span, count)
+  k <- sequence(count, from = lo_k[span])
 
-  na_id <- axis_dt$id[0][1]
+  a <- as.numeric(ifelse(k == lo_k[pair], lo_m[pair], 0))
+  b <- as.numeric(ifelse(k == hi_k[pair], hi_m[pair], 100))
 
-  data.table::data.table(.span = spans$.span,
-    segment_order = 1L, id = na_id,
-    id_from_measure = NA_real_, id_to_measure = NA_real_,
-    length_km = 0, reversed = spans$reversed)
+  len <- axis$length_km[k]
+
+  keep <- b > a & len > 0
+
+  out <- data.frame(.pair = pair, k = k, id_from_measure = a, id_to_measure = b,
+    length_km = len * (b - a) / 100, reversed = above[pair])[keep, ]
+
+  # walk order from the from end: up the chain, or down it where from is the
+  # upper end
+  walk <- ifelse(out$reversed, -out$k, out$k)
+  out <- out[order(out$.pair, walk), ]
+
+  out$segment_order <- stats::ave(out$k, out$.pair, FUN = seq_along)
+
+  out[, c(".pair", "segment_order", "k", "id_from_measure", "id_to_measure",
+    "length_km", "reversed")]
 }
 
 #' Attach piece geometry cut with lwgeom
 #' @description For each piece, lwgeom::st_linesubstring() on its flowline
-#' between 1 - id_to_measure/100 and 1 - id_from_measure/100.
-#' st_linesubstring() measures fractions from the first vertex, which is the
-#' flowline's inlet (id_measure 100), so the measures are flipped; the piece
-#' keeps the flowline's upstream-to-downstream vertex order. Empty-subpath rows
-#' (NA id) get empty geometry. st_linesubstring() takes a single from/to
-#' applied to all of x, so the cut is made one piece at a time; this is
-#' geometry realization, not the arithmetic on the axis, which is vectorized
-#' above.
+#' between 1 - id_to_measure/100 and 1 - id_from_measure/100, fractions of the
+#' line's planar length in its coordinate units. st_linesubstring() measures
+#' fractions from the first vertex, which is the flowline's inlet (id_measure
+#' 100), so the measures are flipped; the piece keeps the flowline's
+#' upstream-to-downstream vertex order. A multipart flowline is read as its
+#' parts joined end to end in stored order, with a warning (SPEC G-10;
+#' remedies.json key lines_multipart_combined); a flowline with no line
+#' geometry stops (key subpath_geometry_invalid). Rows with no flowline get
+#' empty geometry. st_linesubstring() takes a single from/to applied to all of
+#' x, so the cut is made one piece at a time.
 #' @noRd
 attach_piece_geometry <- function(result, x) {
 
   geom <- sf::st_zm(sf::st_geometry(x))
-  m <- match(result$id, x$id)
+  m <- match(as.character(result$id), as.character(x$id))
 
-  have <- !is.na(m) & !is.na(result$id_from_measure)
+  have <- !is.na(m)
+
+  used <- sort(unique(m[have]))
+
+  bad <- used[sf::st_is_empty(geom[used]) |
+    !as.character(sf::st_geometry_type(geom[used])) %in% c("LINESTRING", "MULTILINESTRING")]
+
+  if (length(bad))
+    stop("These flowlines of x have no line geometry: ",
+      paste(x$id[bad], collapse = ", "), ". get_subpath() cuts the geometry of each ",
+      "piece from its flowline, so every flowline a piece is on must be a non-empty ",
+      "LINESTRING or MULTILINESTRING. Give the listed flowlines their line ",
+      "geometry, or drop the geometry of x, then call again.", call. = FALSE)
+
+  multi <- used[vapply(geom[used], function(g)
+    inherits(g, "MULTILINESTRING") && length(g) > 1, logical(1))]
+
+  if (length(multi))
+    warning("These flowlines have more than one part, which are joined end to end ",
+      "in their stored order to measure along them, so a measure on them can be ",
+      "wrong where the parts are not in flow order: ",
+      paste(x$id[multi], collapse = ", "), ". Merge the parts of each ",
+      "flowline into one line in flow order, as sf::st_line_merge() does where ",
+      "they touch, then call again. Do not cast them to single-part lines, whose ",
+      "rows would share one id and its whole range of measures.", call. = FALSE)
 
   # start every row empty, then overwrite the real pieces
   g <- sf::st_sfc(rep(list(sf::st_linestring()), nrow(result)),
@@ -322,6 +417,8 @@ attach_piece_geometry <- function(result, x) {
 
   if (any(have)) {
     cut <- mapply(function(line, from, to) {
+      if (inherits(line, "MULTILINESTRING"))
+        line <- sf::st_linestring(sf::st_coordinates(line)[, c("X", "Y"), drop = FALSE])
       lwgeom::st_linesubstring(line, from, to)
     },
       geom[m[have]],

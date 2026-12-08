@@ -10,7 +10,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph() and make_index_ids(), which stop here; add_toids() builds toid for them. Where the network has neither, it holds identifiers and no downstream connections. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs toid, each flowline's downstream flowline, and the network has none. All rows are affected. Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again."
@@ -28,7 +28,7 @@
       "condition": "The function follows one downstream flowline from each flowline, and the network is a flownetwork: it repeats id, one row per downstream connection below a divergence (a place where a river splits), so some flowlines have more than one toid.",
       "rows": "the flowlines with more than one toid, by id",
       "fix": "Keep each listed flowline's main path, its row with downmain TRUE, then call again.",
-      "raised_by": ["add_pathlength", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["add_pathlength", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs one downstream flowline per flowline, and this network gives these flowlines more than one toid, one per path below a divergence (a place where a river splits): <rows>. Keep each listed flowline's main path, its row with downmain TRUE, and call again."
@@ -1794,7 +1794,7 @@
       "condition": "One or more flowlines are MULTILINESTRING with more than one part (SPEC G-10). Each is read as one line through its parts in stored order, so its measures are right only when the parts follow one another downstream.",
       "rows": "the multipart flowlines, by id",
       "fix": "Merge the parts of each flowline into one line in flow order, as sf::st_line_merge() or shapely.line_merge() does where they touch, then call again. Do not cast them to single-part lines: the parts would share one id and its whole range of measures.",
-      "raised_by": ["index_points_to_lines", "get_hydro_location"],
+      "raised_by": ["index_points_to_lines", "get_hydro_location", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "These flowlines have more than one part, which are joined end to end in their stored order to measure along them, so a measure on them can be wrong where the parts are not in flow order: <rows>. Merge the parts of each flowline into one line in flow order, as sf::st_line_merge() does where they touch, then call again. Do not cast them to single-part lines, whose rows would share one id and its whole range of measures."
@@ -2805,7 +2805,7 @@
       "condition": "No input column is aggregate_id or one of its aliases (mainstemid, an NHDPlus REACHCODE), so no flowline is on an aggregate flowpath and the aggregate flowpath axis (algorithms/get_confluences.md Definition) has nothing to order.",
       "rows": "all",
       "fix": "Add an aggregate_id column, or register its name as an alias of aggregate_id (hydroloom_names() in R, register_names() in Python), then call again.",
-      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() reads aggregate_id, the mainstem or other aggregate flowpath each flowline is on, and no column was recognized as aggregate_id. Add the column, or register its name as an alias of aggregate_id with hydroloom_names(), then call again."
@@ -2822,7 +2822,7 @@
       "condition": "The network has no length_km column under a hydroloom name or an alias (NHDPlus LENGTHKM, 3DHP lengthkm). The aggregate flowpath axis measures each aggregate flowpath in km from its bottom flowline by length_km (SPEC G-9). R measures the length from the geometry of an sf network instead, as 1.3.0 did; Python reads length_km only (RULES B-5).",
       "rows": "all",
       "fix": "Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
-      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() builds each aggregate flowpath from its bottom flowline up by length_km, the length of each flowline in km, and the network has no length_km and no geometry to measure it from. Add the length of each flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
@@ -2839,7 +2839,7 @@
       "condition": "The length_km column is present, but one or more flowlines with an aggregate_id have no value in it. The aggregate flowpath axis adds up length_km along each aggregate flowpath from its bottom flowline (SPEC G-9), so a missing length would leave every flowline above it without a distance. The stop is raised whether or not the call reads a position above the flowline, and by get_confluences, which reads no km, too (RULES B-1: a missing value in a column a function adds up along the network stops the call). A flowline with no aggregate_id is on no aggregate flowpath and is not read.",
       "rows": "the flowlines with an aggregate_id and no length_km value, by id",
       "fix": "Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
-      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "length_km has no value on these flowlines: <rows>. <function>() adds up length_km along each aggregate flowpath from its bottom flowline, so a flowline with no length leaves every flowline above it on its aggregate flowpath without a distance. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
@@ -2855,7 +2855,7 @@
       "condition": "The flowlines that share an aggregate_id are not one chain from a single bottom flowline up: two of them drain to no flowline of the aggregate flowpath (a gap, or two runs given one id), two drain to one flowline of it (a confluence within it), one has two flowlines of it to drain to (one id on both paths below a divergence, node tables only), their links form a cycle, or a topo_sort the network carries does not increase up the chain (SPEC G-9, RULES B-1). The aggregate flowpath axis has no single order to measure along.",
       "rows": "the aggregate flowpaths, by aggregate_id",
       "fix": "Correct the aggregate_id, toid (or fromnode and tonode), or topo_sort of their flowlines, or give each run its own aggregate_id, then call again.",
-      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "The flowlines of these aggregate flowpaths do not link one to the next from bottom to top: <aggregates>. Each aggregate_id must be one unbroken run of flowlines, each draining to the one below it. A missing flowline, a toid down a minor path, one aggregate_id on both paths below a divergence, two runs given one aggregate_id, or a topo_sort that does not increase up the run breaks this. Correct the aggregate_id, toid or fromnode and tonode, or topo_sort of their flowlines, or give each run its own aggregate_id, then call again."
@@ -2932,13 +2932,13 @@
       "kind": "error",
       "message": "id_measure is 0.1 or more outside 0 to 100 on these rows of {argument}: {rows}. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines; a value less than 0.1 outside is read as the nearer end. Correct the id_measure of the listed rows, then call again.",
       "placeholders": {
-        "argument": "indexes or hydro_locations: the table with the measures, indexes checked first",
+        "argument": "indexes or hydro_locations: the table with the measures, indexes checked first; from or to for get_subpath",
         "rows": "the rows of that table whose id_measure is present and 0.1 or more below 0 or above 100, by position counting from 1"
       },
       "condition": "An id_measure is 0.1 or more below 0 or above 100. It is a percent along the flowline from its downstream end (SPEC G-9), so the row is not on its flowline; a value less than 0.1 outside is read as the nearer end, the rescale_measures tolerance get_hydro_location reads id_measure with (RULES B-4), and its km on the aggregate flowpath axis would lie on another flowline or past the end (RULES B-1).",
       "rows": "the rows, by position counting from 1",
       "fix": "Correct the id_measure of the listed rows, then call again.",
-      "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "id_measure is 0.1 or more outside 0 to 100 on these rows of <argument>: <rows>. id_measure is a percent along the flowline, 0 at its downstream end and 100 at its upstream end, so these positions are not on their flowlines; a value less than 0.1 outside is read as the nearer end. Correct the id_measure of the listed rows, then call again."
@@ -3023,6 +3023,137 @@
       "languages": ["r", "python"],
       "r_text": [
         "These rows of hydro_locations share a hydro_location_id on one aggregate flowpath of x, the aggregate_id of their flowlines: <rows>. A record names its hydro location by its aggregate_id and hydro_location_id, so each pair must be on one row. Keep one row of each pair, or give the hydro locations distinct hydro_location_id values, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "aggregate_flowpath_length_invalid": {
+      "kind": "error",
+      "message": "length_km is infinite or negative on these flowlines: {rows}. {function}() reads length_km as the length in km of each flowline along its aggregate flowpath, so a length that is not a finite number of km at or above 0 gives no length to the pieces cut from it. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines with an aggregate_id and an infinite or negative length_km, in input row order",
+        "function": "the function called"
+      },
+      "condition": "One or more flowlines with an aggregate_id have a length_km that is infinite or below 0. A piece of such a flowline has no length, and the order of positions along it is lost, so a subpath through it would be a wrong answer (RULES B-1). On the aggregate flowpath axis an infinite length also makes the km of every flowline above it undefined in an exact sum. A flowline with no aggregate_id is on no aggregate flowpath and is not read.",
+      "rows": "the flowlines with an aggregate_id and an infinite or negative length_km, by id",
+      "fix": "Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "length_km is infinite or negative on these flowlines: <rows>. <function>() reads length_km as the length in km of each flowline along its aggregate flowpath, so a length that is not a finite number of km at or above 0 gives no length to the pieces cut from it. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "subpath_snap_invalid": {
+      "kind": "error",
+      "message": "snap_m must be one number, the meters within which an end of a subpath moves to an end of its flowline, and it is missing, not a number, or more than one value. Pass snap_m as one number of meters, 0 for no snapping, then call again.",
+      "placeholders": {},
+      "condition": "snap_m is missing, not a number, or more than one value. It is one distance in meters along length_km (SPEC G-2) within which an end of a subpath moves to an end of its flowline.",
+      "rows": "all",
+      "fix": "Pass snap_m as one number of meters, 0 for no snapping, then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "snap_m must be one number, the meters within which an end of a subpath moves to an end of its flowline, and it is missing, not a number, or more than one value. Pass snap_m as one number of meters, 0 for no snapping, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "subpath_rows_differ": {
+      "kind": "error",
+      "message": "from has {from_rows} rows and to has {to_rows}. Row i of from and row i of to are the two ends of one subpath, so the two tables must have the same number of rows. Pass one row of each for every subpath, then call again.",
+      "placeholders": {
+        "from_rows": "the number of rows of from",
+        "to_rows": "the number of rows of to"
+      },
+      "condition": "from and to have different numbers of rows. Each subpath is one row of from and the row of to at the same position, so the two tables must be row-aligned.",
+      "rows": "all",
+      "fix": "Pass one row of each for every subpath, then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "from has <from_rows> rows and to has <to_rows>. Row i of from and row i of to are the two ends of one subpath, so the two tables must have the same number of rows. Pass one row of each for every subpath, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "subpath_columns_missing": {
+      "kind": "error",
+      "message": "{argument} lacks {columns}, which get_subpath() reads. from and to each carry id and id_measure, a position on a flowline, as index_points_to_lines() returns. Pass tables with these columns, then call again.",
+      "placeholders": {
+        "argument": "from or to: the table that lacks columns, from checked first",
+        "columns": "the hydroloom names of the columns read that the table lacks, after its names are aligned"
+      },
+      "condition": "from or to has no id or id_measure, under a hydroloom name or an alias, so an end of a subpath cannot be placed on a flowline (algorithms/get_subpath.md Preconditions).",
+      "rows": "all",
+      "fix": "Pass tables with id and id_measure, as index_points_to_lines() returns, then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> lacks <columns>, which get_subpath() reads. from and to each carry id and id_measure, a position on a flowline, as index_points_to_lines() returns. Pass tables with these columns, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "subpath_id_unknown": {
+      "kind": "error",
+      "message": "These ids of {argument} are not flowline ids in x: {rows}. Each end of a subpath is a position on a flowline of x. Pass the network the positions were made on as x, then call again.",
+      "placeholders": {
+        "argument": "from or to: the table with the ids, from checked first",
+        "rows": "the ids of that table that are not ids of x, compared as text, each once, in row order"
+      },
+      "condition": "An end of a subpath names a flowline that is not in x, so it has no place on any aggregate flowpath of x (RULES B-1: an input that refers to an identifier the other does not carry).",
+      "rows": "the ids, each once, in row order",
+      "fix": "Pass the network the positions were made on as x, then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids of <argument> are not flowline ids in x: <rows>. Each end of a subpath is a position on a flowline of x. Pass the network the positions were made on as x, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "subpath_aggregate_id_missing": {
+      "kind": "error",
+      "message": "These ids of {argument} are flowlines of x with no aggregate_id: {rows}. A subpath runs along one aggregate flowpath, so each end must be on a flowline that has one. Pass positions on flowlines with an aggregate_id, or set the aggregate_id of the listed flowlines, then call again.",
+      "placeholders": {
+        "argument": "from or to: the table with the ids, from checked first",
+        "rows": "the ids of that table whose flowline in x has no aggregate_id, each once, in row order"
+      },
+      "condition": "An end of a subpath is on a flowline of x with a missing aggregate_id, which is on no aggregate flowpath, so no subpath along an aggregate flowpath reaches it.",
+      "rows": "the ids, each once, in row order",
+      "fix": "Pass positions on flowlines with an aggregate_id, or set the aggregate_id of the listed flowlines, then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids of <argument> are flowlines of x with no aggregate_id: <rows>. A subpath runs along one aggregate flowpath, so each end must be on a flowline that has one. Pass positions on flowlines with an aggregate_id, or set the aggregate_id of the listed flowlines, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "subpath_aggregate_flowpath_differs": {
+      "kind": "error",
+      "message": "The two ends of these subpaths are on different aggregate flowpaths: {rows}, by row of from and to counting from 1. A subpath runs along one aggregate flowpath, so a stretch that crosses a confluence is two calls, one for each aggregate flowpath. Split the listed subpaths at the confluence, then call again.",
+      "placeholders": {
+        "rows": "the rows of from and to whose two ends are on flowlines of different aggregate_id, by position counting from 1"
+      },
+      "condition": "The two ends of a subpath are on flowlines with different aggregate_id values. A subpath runs along one aggregate flowpath; a stretch across a confluence of two is the subpath on each, split at the confluence, which get_confluences() returns.",
+      "rows": "the rows of from and to, by position counting from 1",
+      "fix": "Split the listed subpaths at the confluence, as get_confluences() returns it, then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The two ends of these subpaths are on different aggregate flowpaths: <rows>, by row of from and to counting from 1. A subpath runs along one aggregate flowpath, so a stretch that crosses a confluence is two calls, one for each aggregate flowpath. Split the listed subpaths at the confluence, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "subpath_geometry_invalid": {
+      "kind": "error",
+      "message": "These flowlines of x have no line geometry: {rows}. get_subpath() cuts the geometry of each piece from its flowline, so every flowline a piece is on must be a non-empty LINESTRING or MULTILINESTRING. Give the listed flowlines their line geometry, or drop the geometry of x, then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines a piece is cut from whose geometry is empty or not a line, each once, in x row order"
+      },
+      "condition": "x has geometry and a flowline a piece is on has empty geometry or geometry that is not LINESTRING or MULTILINESTRING (SPEC G-10), so the piece cannot be cut.",
+      "rows": "the flowlines, by id",
+      "fix": "Give the listed flowlines their line geometry, or drop the geometry of x, then call again.",
+      "raised_by": ["get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These flowlines of x have no line geometry: <rows>. get_subpath() cuts the geometry of each piece from its flowline, so every flowline a piece is on must be a non-empty LINESTRING or MULTILINESTRING. Give the listed flowlines their line geometry, or drop the geometry of x, then call again."
       ],
       "python_class": "HydroloomError"
     }
