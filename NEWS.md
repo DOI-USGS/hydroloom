@@ -668,7 +668,13 @@ Changes to behavior:
   `length_km` on a flowline with an `aggregate_id`, naming the flowlines,
   where the distances above it were missing and `get_confluences()`
   returned its rows. A missing `length_km` on a flowline with no
-  `aggregate_id` is not read.
+  `aggregate_id` is not read. The four take each flowline's distance up its
+  aggregate flowpath as the distance of the flowline below plus its
+  `length_km`, one double-precision addition at a time, where `cumsum()`
+  added in extended precision on some platforms; distances change in the
+  last place, and a position equally near a hydro location below and one
+  above can take the other (7 of the 746 flowline midpoints of the New Hope
+  network in `add_hydro_location_distance()`).
 - `hy_capabilities()` reports `get_confluences()` available only on a
   network with `aggregate_id` and `length_km`, which it needs.
 - `add_hydro_location_distance()` stops where a position or hydro location

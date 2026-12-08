@@ -132,8 +132,12 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
 
   axis <- arrange(axis, .data$aggregate_id, .data$topo_sort)
 
+  # from_km of each flowline is from_km of the one below plus its length_km,
+  # one float64 addition at a time from 0 at the bottom. cumsum adds in long
+  # double where the platform has it, so its last place differs by platform
+  # (get_confluences.md Definition, "The aggregate flowpath axis").
   axis <- mutate(group_by(axis, .data$aggregate_id),
-    from_km = cumsum(lag(.data$length_km, default = 0)),
+    from_km = Reduce(`+`, .data$length_km[-n()], accumulate = TRUE, 0),
     to_km = .data$from_km + .data$length_km)
 
   axis <- ungroup(axis)
