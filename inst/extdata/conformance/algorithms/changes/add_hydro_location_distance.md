@@ -39,3 +39,10 @@ of the Python port read the description, not this file.
   float64 and `to_km` as `from_km` plus `length_km` rounded once, citing
   `get_confluences.md` Definition, where it said "in float64, the running sum"; the Python
   `running_sum` of unit 5 already computes it. No R change and no layer changes.
+- 2026-12-08, suite 0.1.0, M6h run 1 unit 1 (REVIEW_12072026-M6g-run1, the axis item, disposition reverse (RULES P-1, B-3)): Algorithm step 3 cites
+  `from_km` as the float64 recurrence of `get_confluences.md` Definition, "The aggregate
+  flowpath axis", where it restated the exact sum rounded once and the platform
+  sentences. New Edge case and case `add_hydro_location_distance_axis_recurrence`
+  (lengths 0.1, 0.2, 0.3, 0.4: a position at 0.6000000000000001 km, compared exactly),
+  closing the BACKLOG M6 arithmetic-case row. R changes under a ROADMAP §4 row, with
+  NEWS; the `new_hope` layers are regenerated from R.

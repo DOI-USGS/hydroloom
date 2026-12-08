@@ -42,3 +42,12 @@ the Python port read the description, not this file.
   `from_km` of f(j + 1) is `to_km` of f(j). Where `long double` is `double` the plain
   float64 sum can differ in the last place, and real-network cases compare with the
   harness atol. No R change and no layer changes.
+- 2026-12-08, suite 0.1.0, M6h run 1 unit 1 (REVIEW_12072026-M6g-run1, the axis item, disposition reverse (RULES P-1, B-3)): Definition, "The aggregate
+  flowpath axis", binds `from_km` of f(j) = `from_km` of f(j − 1) + `length_km` of
+  f(j − 1), a sequential float64 sum from the bottom at 0, and `to_km` = `from_km` +
+  `length_km`, so `to_km` of one flowline is the `from_km` of the next, where it bound
+  the exact sum rounded once as R's `cumsum` gave it with an extended `long double`. The
+  platform sentences go: the recurrence is the same on every platform. The Definition
+  still names no kernel (K-6). It cites the new case
+  `add_hydro_location_distance_axis_recurrence`, where the two sums differ. R changes
+  under a ROADMAP §4 row, with NEWS; no `get_confluences` layer changes (it reads no km).

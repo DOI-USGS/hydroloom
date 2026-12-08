@@ -129,14 +129,14 @@ follows the links. Every other way an aggregate flowpath fails to be one chain (
 runs given one `aggregate_id`, a confluence within it, a cycle) stops with the same key.
 
 Along the chain, in km (G-2, S-2 unit `km`): `from_km` of f(1) is 0, and `from_km` of f(j)
-is the exact sum of the float64 `length_km` of f(1) to f(j − 1), rounded once to float64, as
-R's `cumsum` gives it on a platform with an extended `long double` (the x86-64 Windows and
-Linux where the expectation layers are generated). `to_km` of f(j) is its `from_km` plus its
-`length_km`, rounded once the same way, so `to_km` of one flowline and `from_km` of the next
-can differ in the last place. Where `long double` is `double` (R on aarch64 macOS), `cumsum`
-gives the plain float64 sum, which can differ in the last place; cases on real networks
-compare with the atol the harness uses. So `from_km` is
-the distance along the aggregate flowpath from the downstream end of its bottom flowline in
+= `from_km` of f(j − 1) + `length_km` of f(j − 1), one float64 addition per flowline taken
+in chain order from the bottom up. `to_km` of f(j) = `from_km` of f(j) + `length_km` of
+f(j), the same addition, so `to_km` of one flowline is the `from_km` of the next. This
+sequential float64 sum gives the same km on every platform in both languages. It is not the
+exact sum of the lengths rounded once and can differ from it in the last place: on lengths
+0.1, 0.2, 0.3, 0.4 from the bottom, `from_km` of the top flowline is 0.6000000000000001,
+where the exact sum rounds to 0.6 (`add_hydro_location_distance_axis_recurrence`). So
+`from_km` is the distance along the aggregate flowpath from the downstream end of its bottom flowline in
 the table to the downstream end of the flowline, and a position (`id`, `id_measure`) on the
 axis lies at `from_km + length_km · id_measure / 100`, `id_measure` 0 at the flowline's
 downstream end and 100 at its upstream end (G-9). The axis is built from `length_km` alone

@@ -148,17 +148,15 @@ Roxygen: places distances from hydro locations on the flowlines of `x`, the inve
 
 The aggregate flowpaths of `x`, their flowlines in chain order f(1), f(2), … from the bottom,
 and their km are the aggregate flowpath axis (`get_confluences.md` Definition, "The aggregate
-flowpath axis"), with `from_km` and `to_km` rounded as that Definition gives them: `from_km`
-the exact sum of the `length_km` below the flowline rounded once, `to_km` that `from_km` plus
-`length_km` rounded once, so `to_km` of one flowline and `from_km` of the next can differ in
-the last place. This function compares a km with the km of flowline ends, so that arithmetic
-binds here. The float64 recurrence, `from_km` of f(j + 1) taken as `to_km` of f(j), differs
-from it by at most 2e-14 km on `new_hope`, whose longest aggregate flowpath is 53 km (133 of
-679 axis rows differ), and by about 1e-13 km on a 1000 km mainstem, far below the meter
-precision of `LENGTHKM` and the 1e-9 km boundary tolerance below. Such a difference changes
-the flowline or `status` only of a target within that distance of a flowline boundary plus
-1e-9 km, and the real-network cases compare at atol 1e-9; every synthetic network's sums are
-exact in binary. The bottom of an aggregate flowpath is at 0 and its top at the largest
+flowpath axis"), with `from_km` and `to_km` as that Definition gives them: the float64
+recurrence summed from the bottom, so `from_km` of f(j + 1) is `to_km` of f(j). This function
+compares a km with the km of flowline ends, so that arithmetic binds here. The exact sum of
+the lengths rounded once differs from the recurrence by at most 2e-14 km on `new_hope`, whose
+longest aggregate flowpath is 53 km (133 of 679 axis rows differ), and by about 1e-13 km on a
+1000 km mainstem, far below the meter precision of `LENGTHKM` and the 1e-9 km boundary
+tolerance below. Such a difference changes the flowline or `status` only of a target within
+that distance of a flowline boundary plus 1e-9 km, and the real-network cases compare at atol
+1e-9; the sums of every synthetic network of this function's cases are exact in binary. The bottom of an aggregate flowpath is at 0 and its top at the largest
 `to_km` of its flowlines.
 
 - A hydro location h, a row of `hydro_locations` whose flowline is on the axis, lies on
@@ -265,8 +263,8 @@ over with missing values and its `past_end_km` missing.
    row order, and return it.
 
 Binding: the reading of `x` and of the two tables, with their stops and the 0.1 tolerance on
-`id_measure`; the km arithmetic of Definition, `from_km` as a once-rounded sum, `to_km` as one
-addition, and k(h) and t in their order of operations; the match of a record to its hydro
+`id_measure`; the km arithmetic of Definition, `from_km` as the float64 recurrence, `to_km` as
+one addition, and k(h) and t in their order of operations; the match of a record to its hydro
 location by the pair compared as text; the three placement branches, their strict and
 non-strict comparisons, and the 1e-9 km tolerance on the boundary; the measure formula in its
 order of operations; the outcomes of the Definition's table; the columns, their names, types,
@@ -395,8 +393,7 @@ M6 read; RULES P-4). `needs_one_toid`, `needs_topo`, the four `aggregate_flowpat
 - R source: `R/hydro_location_distance.R` (`index_hydro_location_distance` and its methods,
   `index_hydro_location_dist_impl`, `distance_placement_table`,
   `hydro_location_distance_check`, `position_to_km`, `km_to_position`, and the axis functions
-  `get_confluences.md` lists); R's `cumsum` (`src/main/cum.c`, the `LDOUBLE` accumulator);
-  `R/hy_classes.R` (the A-4 code table, `hy_requires`).
+  `get_confluences.md` lists); `R/hy_classes.R` (the A-4 code table, `hy_requires`).
 - Tests: `tests/testthat/test_hydro_location_distance.R` (the round trip on NHDPlusV2, the
   transfer to 3DHP, a truncated network, a missing hydro location).
 - The mainstem referencing article,

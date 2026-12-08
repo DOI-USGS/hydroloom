@@ -235,13 +235,9 @@ mainstem referencing article).
 3. The km of each position and hydro location: its `id` matched to the axis by an exact match
    of identifiers compared as text (I-1); a row whose `id` is not on the axis, or whose `id` or
    `id_measure` is missing, has no km. `id_measure` is clamped to 0 to 100 first
-   (Preconditions). `from_km` is the exact sum of the float64 `length_km` below the flowline
-   on its aggregate flowpath, rounded once to float64, and `to_km` is `from_km` plus
-   `length_km` rounded the same way, so `to_km` of one flowline and `from_km` of the next can
-   differ in the last place (`get_confluences.md` Definition, "The aggregate flowpath axis":
-   R's `cumsum` with an extended `long double`; where `long double` is `double`, the plain
-   float64 sum, which can differ in the last place, and cases on real networks compare with
-   the atol the harness uses). k = `from_km` + (`length_km` · `id_measure`) / 100.
+   (Preconditions). `from_km` is the float64 recurrence of the axis, summed from the bottom
+   of the aggregate flowpath (`get_confluences.md` Definition, "The aggregate flowpath
+   axis"). k = `from_km` + (`length_km` · `id_measure`) / 100.
 4. For each aggregate flowpath, its hydro locations sorted by km and then by
    `hydro_location_id` as a string in byte order (D-1); of the hydro locations at one km only
    the first is kept.
@@ -355,6 +351,11 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
 - A position at the boundary between two flowlines named both ways: a2 at 100 and a3 at 0
   (3 km, (A, B, 0)), a1 at 100 and a2 at 0 (1 km, (A, G, 0)); one result within each pair
   (`add_hydro_location_distance_boundary`).
+- Lengths not exact in binary: chain r4 → r3 → r2 → r1 of 0.4, 0.3, 0.2, 0.1 km, one hydro
+  location O at `id_measure` 0 of r1. A position at `id_measure` 0 of r4 is at
+  0.6000000000000001 km, the float64 recurrence of the axis, where the exact sum of the
+  lengths below r4 rounds to 0.6, and one at 100 of r4 is at 1; compared exactly
+  (`add_hydro_location_distance_axis_recurrence`; `get_confluences.md` Definition).
 - Real network: `new_hope`, a node table in NHDPlus names with `mainstemid`, its 172
   confluences from `get_confluences`, and thirteen points indexed on it with
   `index_points_to_lines`, in NHDPlus names (`COMID`, `mainstemid`): ten on an aggregate

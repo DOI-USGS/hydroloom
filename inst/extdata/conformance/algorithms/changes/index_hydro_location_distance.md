@@ -41,3 +41,9 @@ reviewers of the Python port read the description, not this file.
   no `aggregate_id` does not stop), `_tolerance_edge` (100.1 reads as 100) and
   `_measure_outside_edge` (−0.1 stops). The drafted `distance_placement_pair_repeated`
   text names the aggregate flowpath of the rows' flowlines on `x` (P-4).
+- 2026-12-08, suite 0.1.0, M6h run 1 unit 1 (REVIEW_12072026-M6g-run1, the axis item, disposition reverse (RULES P-1, B-3)): Definition, "The km on the
+  axis", and the Binding paragraph give `from_km` as the float64 recurrence of
+  `get_confluences.md` Definition, `from_km` of f(j + 1) the `to_km` of f(j), where they
+  gave the exact sum rounded once; the 2e-14 km bound on `new_hope` now describes the
+  exact sum against the recurrence. References drop R's `cumsum`. R changes under a
+  ROADMAP §4 row, with NEWS; the `new_hope` layers are regenerated from R.
