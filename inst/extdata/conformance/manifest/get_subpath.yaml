@@ -1,0 +1,403 @@
+# hydroloom conformance cases for get_subpath (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is the from positions (id,
+# id_measure, and line_id where the case has one); `to` names the to
+# positions, row-aligned with them, and `x` a network fixture. The layer is
+# the pieces of every subpath, in from row order and walk order from the from
+# end (algorithms/get_subpath.md Signature), so every case is `order: exact`;
+# geometry is stored only where a case compares the cut (P-3). Every piece's
+# measures are the positions' own, and every length one product and one
+# division, so the cases compare exactly. fixtures/make/get_subpath.R
+# tabulates the subpaths.
+cases:
+  # get_subpath -----------------------------------------------------------------------
+  # worked example: twelve subpaths on get_confluences' worked example network,
+  # up and down A, inside a2, at one point (p4, p7, p8), through the a1/a2
+  # boundary (p5), along B, a missing id (p9) and id_measure (p10), and the 0.1
+  # tolerance (p11, p12)
+  - id: get_subpath_worked_example
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the node form of the network: the same rows
+  - id: get_subpath_node
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_node.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: the network with its rows reversed; the same rows
+  - id: get_subpath_permuted
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_permuted.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a topo_sort that orders each aggregate flowpath bottom first: the same rows
+  - id: get_subpath_topo_sort
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_topo_sort.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no line_id: line_id is the row number, 1 to 12
+  - id: get_subpath_no_line_id
+    function: get_subpath
+    fixture: get_subpath_no_line_id_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-4: from in NHDPlus names (COMID), read through align_names; the
+  # worked example's rows
+  - id: get_subpath_source_names
+    function: get_subpath
+    fixture: get_subpath_source_names_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: no subpaths; zero rows with the seven columns
+  - id: get_subpath_zero_rows
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9: positions on zero-length flowlines of chain Z read at their
+  # downstream end; zero-length pieces dropped
+  - id: get_subpath_zero_length
+    function: get_subpath
+    fixture: get_subpath_zero_length_from.gpkg
+    args: {to: get_subpath_zero_length_to.gpkg, x: index_hydro_location_distance_zero_length.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # snapping (G-2) -----------------------------------------------------------------
+  # snap_m 20: a1 2 and a2 1 are exactly 0.02 km from a downstream end and a1
+  # 98 and a2 99 from an upstream end, so they snap; a1 3 does not
+  - id: get_subpath_snap
+    function: get_subpath
+    fixture: get_subpath_snap_from.gpkg
+    args: {to: get_subpath_snap_to.gpkg, x: get_confluences_worked_example.gpkg, snap_m: 20}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # snap_m 19.999: nothing within reach of s1 to s4 snaps
+  - id: get_subpath_snap_below
+    function: get_subpath
+    fixture: get_subpath_snap_from.gpkg
+    args: {to: get_subpath_snap_to.gpkg, x: get_confluences_worked_example.gpkg, snap_m: 19.999}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # snap_m 500: a1 50 is 0.5 km from both ends of a1 and snaps to the
+  # downstream one (t1); a1 40 and a1 45 both snap to the bottom of a1, one
+  # point (t3)
+  - id: get_subpath_snap_tie
+    function: get_subpath
+    fixture: get_subpath_snap_from.gpkg
+    args: {to: get_subpath_snap_to.gpkg, x: get_confluences_worked_example.gpkg, snap_m: 500}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # snap_m below 0 snaps nothing: the snap_below rows
+  - id: get_subpath_snap_negative
+    function: get_subpath
+    fixture: get_subpath_snap_from.gpkg
+    args: {to: get_subpath_snap_to.gpkg, x: get_confluences_worked_example.gpkg, snap_m: -5}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: get_subpath_snap_invalid
+    function: get_subpath
+    fixture: get_subpath_snap_from.gpkg
+    args: {to: get_subpath_snap_to.gpkg, x: get_confluences_worked_example.gpkg, snap_m: [null]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: subpath_snap_invalid
+
+  # geometry (G-9, G-10, G-11) -----------------------------------------------------
+  # each piece cut from its flowline at dyadic fractions of lines with integer
+  # vertices, in the flowline's vertex order; empty geometry on the empty and
+  # missing rows
+  - id: get_subpath_geometry
+    function: get_subpath
+    fixture: get_subpath_geometry_from.gpkg
+    args: {to: get_subpath_geometry_to.gpkg, x: get_subpath_geometry.gpkg}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a2 in two parts, joined end to end in stored order: the same rows and
+  # geometry as get_subpath_geometry
+  - id: get_subpath_geometry_multipart
+    function: get_subpath
+    fixture: get_subpath_geometry_from.gpkg
+    args: {to: get_subpath_geometry_to.gpkg, x: get_subpath_geometry_multipart.gpkg}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  - id: get_subpath_geometry_multipart_warning
+    function: get_subpath
+    fixture: get_subpath_geometry_from.gpkg
+    args: {to: get_subpath_geometry_to.gpkg, x: get_subpath_geometry_multipart.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: lines_multipart_combined
+
+  - id: get_subpath_geometry_empty
+    function: get_subpath
+    fixture: get_subpath_geometry_from.gpkg
+    args: {to: get_subpath_geometry_to.gpkg, x: get_subpath_geometry_empty.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: subpath_geometry_invalid
+
+  # length from geometry -------------------------------------------------------------
+  # R measures length_km from the lines where the column is absent, each 1 km
+  # here, as 1.3.0 did
+  - id: get_subpath_geometry_length
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_geometry.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: get_subpath.md §Preconditions
+
+  # B-5: Python reads length_km only and stops
+  - id: get_subpath_geometry_length_python
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_geometry.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: aggregate_flowpath_length_required
+
+  # stops on the network -------------------------------------------------------------
+  # R 1.3.0 recursed on a flownetwork
+  - id: get_subpath_flownetwork
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_confluences_flownetwork.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_one_toid
+
+  - id: get_subpath_no_topology
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_confluences_no_topology.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  - id: get_subpath_no_aggregate_id
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_confluences_no_aggregate_id.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_aggregate_id_required
+
+  - id: get_subpath_no_length
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_confluences_no_length.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_required
+
+  - id: get_subpath_length_missing
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_confluences_length_missing.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_missing
+
+  # an infinite length_km, which gives NaN km on the axis above it in Python's
+  # once-rounded sum, stops before the axis is read (unit 7 spec S-02)
+  - id: get_subpath_length_infinite
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_subpath_length_infinite.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_invalid
+
+  - id: get_subpath_length_negative
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_subpath_length_negative.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_invalid
+
+  - id: get_subpath_not_continuous
+    function: get_subpath
+    fixture: get_subpath_zero_rows_from.gpkg
+    args: {to: get_subpath_zero_rows_to.gpkg, x: get_confluences_two_runs.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_not_continuous
+
+  # stops on from and to, on the worked example network -----------------------------
+  - id: get_subpath_rows_differ
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_one_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: subpath_rows_differ
+
+  - id: get_subpath_columns_missing
+    function: get_subpath
+    fixture: get_subpath_no_measure_from.gpkg
+    args: {to: get_subpath_one_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: subpath_columns_missing
+
+  - id: get_subpath_id_unknown
+    function: get_subpath
+    fixture: get_subpath_id_unknown_from.gpkg
+    args: {to: get_subpath_one_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: subpath_id_unknown
+
+  - id: get_subpath_off_axis
+    function: get_subpath
+    fixture: get_subpath_off_axis_from.gpkg
+    args: {to: get_subpath_one_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: subpath_aggregate_id_missing
+
+  # B-4, G-9: a1 at id_measure -0.1, whose difference from 0 is 0.1 exactly,
+  # stops; 100.1 reads (p12 of the worked example)
+  - id: get_subpath_measure_outside
+    function: get_subpath
+    fixture: get_subpath_measure_outside_from.gpkg
+    args: {to: get_subpath_one_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_measure_outside
+
+  # a2 to b1: across the confluence of B with A, two aggregate flowpaths
+  - id: get_subpath_aggregate_flowpath_differs
+    function: get_subpath
+    fixture: get_subpath_one_to.gpkg
+    args: {to: get_subpath_other_flowpath_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: subpath_aggregate_flowpath_differs
+
+  # real network ---------------------------------------------------------------------
+  # new_hope in NHDPlus names: every flowline of the New Hope River from 0 to
+  # 100 gives itself alone, where 1.3.0 cut a sliver of about 1e-15 km from a
+  # neighbour on 86 of the 679 flowlines with an aggregate_id; twelve
+  # subpaths on the New Hope River and Morgan Creek, half given from above,
+  # with their cut geometry; the to table names COMID as text (I-1)
+  - id: get_subpath_new_hope
+    function: get_subpath
+    fixture: get_subpath_new_hope_from.gpkg
+    args: {to: get_subpath_new_hope_to.gpkg, x: new_hope.gpkg}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

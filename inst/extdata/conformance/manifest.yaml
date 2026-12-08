@@ -194,5 +194,10 @@ functions:
   index_hydro_location_distance:
     requires: algorithms/index_hydro_location_distance.md#requires
     returns: frame
+  # The pieces of each subpath in from row order and walk order from the from
+  # end (phase 3), so the cases compare under order: exact.
+  get_subpath:
+    requires: algorithms/get_subpath.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

@@ -5015,6 +5015,311 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: get_subpath_geometry.gpkg
+  source: synthetic; chain A of three lines in EPSG:5070 with integer vertices, length_km
+    equal to their length
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: each piece's geometry cut from its flowline at 1 - id_to_measure / 100
+    to 1 - id_from_measure / 100 of its length from the first vertex, in the flowline's
+    vertex order
+  rules:
+  - G-9
+  - G-11
+  bytes: 98304
+- file: get_subpath_geometry_empty.gpkg
+  source: get_subpath_geometry with empty geometry on a2
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: a piece on a flowline with no line geometry stops
+  rules:
+  - G-10
+  bytes: 98304
+- file: get_subpath_geometry_from.gpkg
+  source: synthetic; five from positions on get_subpath_geometry
+  rows: 5
+  geometry: none
+  columns:
+  - line_id
+  - id
+  - id_measure
+  exercises: cuts at dyadic fractions, a reversed subpath, an empty subpath, a missing
+    end
+  rules:
+  - G-11
+  bytes: 73728
+- file: get_subpath_geometry_multipart.gpkg
+  source: get_subpath_geometry with a2 as a MULTILINESTRING of two parts in flow order
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: a multipart flowline is cut as its parts joined end to end in stored
+    order, with a warning
+  rules:
+  - G-10
+  bytes: 98304
+- file: get_subpath_geometry_to.gpkg
+  source: synthetic; the five to positions row-aligned with get_subpath_geometry_from
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: the other end of each geometry subpath
+  rules:
+  - G-11
+  bytes: 73728
+- file: get_subpath_id_unknown_from.gpkg
+  source: synthetic; one from position on zz, not a flowline of get_confluences_worked_example
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: an id not in x stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: get_subpath_length_infinite.gpkg
+  source: get_confluences_worked_example with length_km Inf on a2
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: an infinite length_km on a flowline with an aggregate_id stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: get_subpath_length_negative.gpkg
+  source: get_confluences_worked_example with length_km -2 on a2
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: a negative length_km on a flowline with an aggregate_id stops
+  rules:
+  - B-1
+  bytes: 73728
+- file: get_subpath_measure_outside_from.gpkg
+  source: synthetic; one from position at a1 id_measure -0.1
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: 'an id_measure exactly 0.1 below 0 stops: the comparison is 0.1 or more'
+  rules:
+  - B-4
+  - G-9
+  bytes: 73728
+- file: get_subpath_new_hope_from.gpkg
+  source: new_hope; every flowline of mainstem 2408056 from id_measure 0 to 100, and
+    twelve subpaths on 2408056 and 2408909, in NHDPlus names
+  rows: 87
+  geometry: none
+  columns:
+  - line_id
+  - COMID
+  - id_measure
+  exercises: a whole flowline gives itself alone, with no sliver of a neighbour; subpaths
+    up and down two real mainstems
+  rules:
+  - G-9
+  - B-4
+  bytes: 73728
+- file: get_subpath_new_hope_to.gpkg
+  source: new_hope; the to positions row-aligned with get_subpath_new_hope_from, COMID
+    as text
+  rows: 87
+  geometry: none
+  columns:
+  - COMID
+  - id_measure
+  exercises: the other end of each new_hope subpath; an integer id named as text
+  rules:
+  - I-1
+  bytes: 73728
+- file: get_subpath_no_line_id_from.gpkg
+  source: get_subpath_worked_example_from without line_id
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: line_id is the row number of from, counted from 1, where from has no
+    line_id
+  rules: []
+  bytes: 73728
+- file: get_subpath_no_measure_from.gpkg
+  source: synthetic; one from position without id_measure
+  rows: 1
+  geometry: none
+  columns: id
+  exercises: from without a column read stops
+  rules: []
+  bytes: 73728
+- file: get_subpath_off_axis_from.gpkg
+  source: synthetic; one from position on u1, which has no aggregate_id
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: an end on a flowline with no aggregate_id stops
+  rules: []
+  bytes: 73728
+- file: get_subpath_one_to.gpkg
+  source: synthetic; one to position at the middle of a2
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: the other end of a one-row stop case
+  rules: []
+  bytes: 73728
+- file: get_subpath_other_flowpath_to.gpkg
+  source: synthetic; one to position at the middle of b1, on B
+  rows: 1
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: two ends on different aggregate flowpaths stop
+  rules: []
+  bytes: 73728
+- file: get_subpath_snap_from.gpkg
+  source: synthetic; eight from positions near and at the ends of a1 and a2 on get_confluences_worked_example
+  rows: 8
+  geometry: none
+  columns:
+  - line_id
+  - id
+  - id_measure
+  exercises: an end within snap_m of an end of its flowline moves there; at exactly
+    snap_m it moves; at equal distance from both ends it moves to the downstream end
+  rules:
+  - G-2
+  - G-9
+  bytes: 73728
+- file: get_subpath_snap_to.gpkg
+  source: synthetic; the eight to positions row-aligned with get_subpath_snap_from
+  rows: 8
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: the other end of each snapping subpath
+  rules:
+  - G-2
+  bytes: 73728
+- file: get_subpath_source_names_from.gpkg
+  source: get_subpath_worked_example_from with id under the NHDPlus name COMID
+  rows: 12
+  geometry: none
+  columns:
+  - line_id
+  - COMID
+  - id_measure
+  exercises: from and to are read through align_names
+  rules:
+  - B-4
+  bytes: 73728
+- file: get_subpath_worked_example_from.gpkg
+  source: synthetic; twelve from positions with line_id on get_confluences_worked_example
+  rows: 12
+  geometry: none
+  columns:
+  - line_id
+  - id
+  - id_measure
+  exercises: a subpath up and down the chain, inside one flowline, at one point, through
+    a flowline boundary, at the bottom and top, a missing id and id_measure, and the
+    0.1 id_measure tolerance
+  rules:
+  - G-9
+  - B-1
+  - B-4
+  - D-14
+  bytes: 73728
+- file: get_subpath_worked_example_to.gpkg
+  source: synthetic; the twelve to positions row-aligned with get_subpath_worked_example_from
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: the other end of each worked example subpath
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_subpath_zero_length_from.gpkg
+  source: synthetic; three from positions on chain Z of index_hydro_location_distance_zero_length
+  rows: 3
+  geometry: none
+  columns:
+  - line_id
+  - id
+  - id_measure
+  exercises: a position on a zero-length flowline is the downstream end of that flowline,
+    the upstream end of the one below; zero-length pieces are dropped
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_subpath_zero_length_to.gpkg
+  source: synthetic; the three to positions row-aligned with get_subpath_zero_length_from
+  rows: 3
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: the other end of each zero-length subpath
+  rules:
+  - G-9
+  bytes: 73728
+- file: get_subpath_zero_rows_from.gpkg
+  source: get_subpath_worked_example_from with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - line_id
+  - id
+  - id_measure
+  exercises: 'zero subpaths: zero rows, typed'
+  rules:
+  - I-11
+  bytes: 73728
+- file: get_subpath_zero_rows_to.gpkg
+  source: get_subpath_worked_example_to with no rows
+  rows: 0
+  geometry: none
+  columns:
+  - id
+  - id_measure
+  exercises: 'zero subpaths: zero rows, typed'
+  rules:
+  - I-11
+  bytes: 73728
 - file: huc12_implicit_outlets.gpkg
   source: synthetic (tests/testthat/test_sort_network.R "no stated outlet"; WBD HUC12
     identifiers)
