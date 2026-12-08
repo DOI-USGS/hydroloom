@@ -696,6 +696,27 @@ Changes to behavior:
   aggregate flowpath with no hydro location" is printed only for a
   position with a km, where it said "mainstem" and was printed also for a
   position with no `id_measure`.
+- `index_hydro_location_distance()` takes each hydro location's
+  `aggregate_id` from its flowline in `x`, as
+  `add_hydro_location_distance()` does, and does not read an
+  `aggregate_id` column of `hydro_locations`, where it matched on that
+  column. It stops where a hydro location names a flowline that is not in
+  `x`, where the records naming it got `hydro_location_not_in_x`; where a
+  hydro location's `id_measure` is 0.1 or more outside 0 to 100, where it
+  measured past the end of the flowline, and reads one less than 0.1
+  outside as the nearer end; where a hydro location has no `id`,
+  `id_measure`, or `hydro_location_id`; and where one `aggregate_id` and
+  `hydro_location_id` pair is on more than one row, where it took the
+  first. A record with no `distance_km` gets `NA` `status`, where it got
+  `hydro_location_not_in_x`. It reads `positions` and `hydro_locations`
+  through `align_names()`, so `mainstemid` is `aggregate_id` and NHDPlus
+  `COMID` is `id`, where tables in those names gave
+  `hydro_location_not_in_x` or stopped, and writes `id` and `id_measure`
+  into the columns of `positions` read as them, such as `COMID`. On a
+  flownetwork it stops and says to keep each flowline's main path, where it
+  recursed until "evaluation nested too deeply", and its stops on the
+  aggregate flowpath axis name `index_hydro_location_distance()`, where
+  they named an internal function.
 
 hydroloom 1.3.0
 ==========

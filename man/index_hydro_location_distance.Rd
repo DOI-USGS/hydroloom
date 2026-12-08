@@ -5,6 +5,7 @@
 \alias{index_hydro_location_distance.data.frame}
 \alias{index_hydro_location_distance.hy}
 \alias{index_hydro_location_distance.hy_topo}
+\alias{index_hydro_location_distance.hy_flownetwork}
 \alias{index_hydro_location_distance.hy_node}
 \title{Index a distance from a hydro location to a flowline}
 \usage{
@@ -16,6 +17,8 @@ index_hydro_location_distance(positions, hydro_locations, x)
 
 \method{index_hydro_location_distance}{hy_topo}(positions, hydro_locations, x)
 
+\method{index_hydro_location_distance}{hy_flownetwork}(positions, hydro_locations, x)
+
 \method{index_hydro_location_distance}{hy_node}(positions, hydro_locations, x)
 }
 \arguments{
@@ -23,8 +26,8 @@ index_hydro_location_distance(positions, hydro_locations, x)
 \code{hydro_location_id} and \code{distance_km}.}
 
 \item{hydro_locations}{data.frame. Hydro locations to measure from, with
-\code{aggregate_id}, \code{hydro_location_id}, \code{id} and \code{id_measure}, on \code{x} (for
-example the output of \code{get_confluences(x)}).}
+\code{hydro_location_id}, \code{id} and \code{id_measure}, on \code{x} (for example the output
+of \code{get_confluences(x)}).}
 
 \item{x}{\code{hy_topo} or \code{hy_node}, or a data.frame coercible with \code{\link[=hy]{hy()}}.
 Carries \code{aggregate_id} and \code{length_km}. A \code{topo_sort} column keeps building
@@ -34,7 +37,10 @@ run.}
 \value{
 \code{positions} with \code{id}, \code{id_measure}, \code{past_end_km} and \code{status}
 added. \code{status} is \code{placed}, \code{hydro_location_not_in_x} or \code{past_end}, as
-described in Details.
+described in Details, and \code{NA} for a record with no \code{distance_km}. \code{id} and
+\code{id_measure} are written into the columns of \code{positions} that
+\code{\link[=align_names]{align_names()}} reads as \code{id} and \code{id_measure}, such as \code{COMID}, where
+\code{positions} has them.
 }
 \description{
 Places distances from hydro locations on the flowlines of
@@ -74,7 +80,9 @@ positive upstream.
 \code{status} reports what happened to each record. \code{placed} is a normal
 result. \code{hydro_location_not_in_x} means the \code{aggregate_id} and
 \code{hydro_location_id} pair is not in \code{hydro_locations}, or that hydro
-location is not on \code{x}, and \code{id} and \code{id_measure} are \code{NA}. \code{past_end}
+location is on a flowline of \code{x} with no \code{aggregate_id}, and \code{id} and
+\code{id_measure} are \code{NA}. A hydro location's \code{aggregate_id} is that of its
+flowline in \code{x}. \code{past_end}
 means the distance runs past the downstream or upstream end of the
 aggregate flowpath's flowlines in \code{x} (a truncated network, for example).
 The record is placed at that end, at \code{id_measure} 0 or 100, and
