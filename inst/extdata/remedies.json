@@ -3012,7 +3012,7 @@
     },
     "distance_placement_pair_repeated": {
       "kind": "error",
-      "message": "These rows of hydro_locations give one aggregate_id and hydro_location_id pair more than once: {rows}. A record names its hydro location by that pair, so each pair must be on one row. Keep one row of each pair, or give the hydro locations distinct hydro_location_id values, then call again.",
+      "message": "These rows of hydro_locations share a hydro_location_id on one aggregate flowpath of x, the aggregate_id of their flowlines: {rows}. A record names its hydro location by its aggregate_id and hydro_location_id, so each pair must be on one row. Keep one row of each pair, or give the hydro locations distinct hydro_location_id values, then call again.",
       "placeholders": {
         "rows": "the rows of hydro_locations whose pair of aggregate_id, the aggregate flowpath of its flowline on x, and hydro_location_id, compared as text, is on another row too, by position counting from 1"
       },
@@ -3022,7 +3022,7 @@
       "raised_by": ["index_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
-        "These rows of hydro_locations give one aggregate_id and hydro_location_id pair more than once: <rows>. A record names its hydro location by that pair, so each pair must be on one row. Keep one row of each pair, or give the hydro locations distinct hydro_location_id values, then call again."
+        "These rows of hydro_locations share a hydro_location_id on one aggregate flowpath of x, the aggregate_id of their flowlines: <rows>. A record names its hydro location by its aggregate_id and hydro_location_id, so each pair must be on one row. Keep one row of each pair, or give the hydro locations distinct hydro_location_id values, then call again."
       ],
       "python_class": "HydroloomError"
     }

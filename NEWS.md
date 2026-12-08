@@ -708,7 +708,8 @@ Changes to behavior:
   `id_measure`, or `hydro_location_id`; and where one `aggregate_id` and
   `hydro_location_id` pair is on more than one row, where it took the
   first. A record with no `distance_km` gets `NA` `status`, where it got
-  `hydro_location_not_in_x`. It reads `positions` and `hydro_locations`
+  `hydro_location_not_in_x`; it and a record that names no hydro location
+  get `NA` `past_end_km`, where they got 0. It reads `positions` and `hydro_locations`
   through `align_names()`, so `mainstemid` is `aggregate_id` and NHDPlus
   `COMID` is `id`, where tables in those names gave
   `hydro_location_not_in_x` or stopped, and writes `id` and `id_measure`

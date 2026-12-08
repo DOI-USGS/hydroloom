@@ -869,9 +869,9 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
 #' `status` reports what happened to each record. `placed` is a normal
 #' result. `hydro_location_not_in_x` means the `aggregate_id` and
 #' `hydro_location_id` pair is not in `hydro_locations`, or that hydro
-#' location is on a flowline of `x` with no `aggregate_id`, and `id` and
-#' `id_measure` are `NA`. A hydro location's `aggregate_id` is that of its
-#' flowline in `x`. `past_end`
+#' location is on a flowline of `x` with no `aggregate_id`, and `id`,
+#' `id_measure`, and `past_end_km` are `NA`. A hydro location's
+#' `aggregate_id` is that of its flowline in `x`. `past_end`
 #' means the distance runs past the downstream or upstream end of the
 #' aggregate flowpath's flowlines in `x` (a truncated network, for example).
 #' The record is placed at that end, at `id_measure` 0 or 100, and
@@ -1027,9 +1027,10 @@ index_hydro_location_dist_impl <- function(positions, hydro_locations, x, axis) 
   repeated <- !is.na(key_ref) &
     (duplicated(key_ref) | duplicated(key_ref, fromLast = TRUE))
   if (any(repeated))
-    stop("These rows of hydro_locations give one aggregate_id and hydro_location_id ",
-      "pair more than once: ", paste(which(repeated), collapse = ", "), ". A record ",
-      "names its hydro location by that pair, so each pair must be on one row. Keep ",
+    stop("These rows of hydro_locations share a hydro_location_id on one aggregate ",
+      "flowpath of x, the aggregate_id of their flowlines: ",
+      paste(which(repeated), collapse = ", "), ". A record names its hydro location ",
+      "by its aggregate_id and hydro_location_id, so each pair must be on one row. Keep ",
       "one row of each pair, or give the hydro locations distinct ",
       "hydro_location_id values, then call again.", call. = FALSE)
 
@@ -1052,14 +1053,15 @@ index_hydro_location_dist_impl <- function(positions, hydro_locations, x, axis) 
   placed$status[missing_ref] <- "hydro_location_not_in_x"
   placed$id[missing_ref] <- NA
   placed$id_measure[missing_ref] <- NA
-  placed$past_end_km[missing_ref] <- 0
+  placed$past_end_km[missing_ref] <- NA
 
-  # a record with no distance_km has no position and no status (RULES B-1)
+  # a record with no distance_km has no position and no status, and neither
+  # it nor a record naming no hydro location has an end to be past (RULES B-1)
   no_distance <- !missing_ref & is.na(dist)
   placed$status[no_distance] <- NA
   placed$id[no_distance] <- NA
   placed$id_measure[no_distance] <- NA
-  placed$past_end_km[no_distance] <- 0
+  placed$past_end_km[no_distance] <- NA
 
   # each column goes where align_names reads its term, under the caller's
   # name (COMID), else appended under the hydroloom name (RULES B-4, B-1)

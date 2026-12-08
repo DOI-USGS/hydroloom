@@ -80,9 +80,9 @@ positive upstream.
 \code{status} reports what happened to each record. \code{placed} is a normal
 result. \code{hydro_location_not_in_x} means the \code{aggregate_id} and
 \code{hydro_location_id} pair is not in \code{hydro_locations}, or that hydro
-location is on a flowline of \code{x} with no \code{aggregate_id}, and \code{id} and
-\code{id_measure} are \code{NA}. A hydro location's \code{aggregate_id} is that of its
-flowline in \code{x}. \code{past_end}
+location is on a flowline of \code{x} with no \code{aggregate_id}, and \code{id},
+\code{id_measure}, and \code{past_end_km} are \code{NA}. A hydro location's
+\code{aggregate_id} is that of its flowline in \code{x}. \code{past_end}
 means the distance runs past the downstream or upstream end of the
 aggregate flowpath's flowlines in \code{x} (a truncated network, for example).
 The record is placed at that end, at \code{id_measure} 0 or 100, and
