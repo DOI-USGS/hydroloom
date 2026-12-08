@@ -607,6 +607,18 @@ def hydroloom_name(column: str) -> str:
     return column
 
 
+def _flag_with_missing(series: pd.Series) -> bool:
+    # Python's flag column with a missing value: object, True, False, and None
+    # (get_subpath.md Signature, `reversed`).
+    if series.dtype != object:
+        return False
+    values = series.tolist()
+
+    return any(v is None for v in values) and all(
+        v is None or isinstance(v, bool | np.bool_) for v in values
+    )
+
+
 def _is_texty(series: pd.Series) -> bool:
     return series.dtype == object or isinstance(series.dtype, pd.StringDtype)
 
@@ -668,6 +680,15 @@ def _coerce(
         elif kind in FLOAT_TYPES:
             expected[col] = expected[col].astype(np.float64)
         else:
+            if pd.api.types.is_float_dtype(expected[col]) and _flag_with_missing(
+                actual[col]
+            ):
+                # A flag with a missing value is stored as 1.0, 0.0, and NaN.
+                actual[col] = (
+                    actual[col]
+                    .map(lambda v: np.nan if v is None else float(v))
+                    .astype(np.float64)
+                )
             if _is_texty(expected[col]):
                 expected[col] = _text(expected[col], col, "keep")
                 if stored_form:

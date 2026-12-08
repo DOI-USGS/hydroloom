@@ -96,7 +96,18 @@ NOT_ROW_MAPPED: dict[str, str] = {
     "(index_points_to_lines.md Signature)",
     "index_points_to_waterbodies": "one row per point, in point order, not per "
     "waterbody (index_points_to_waterbodies.md Signature)",
+    "get_subpath": "one group of rows per row of from, in from row order, each "
+    "group one row per piece (get_subpath.md Signature)",
 }
+
+# Functions whose argument of that name is row-aligned with the fixture (the
+# first table): it is reordered with the fixture, since row i of each is one
+# unit (get_subpath.md Postconditions, D-7).
+ROW_ALIGNED: dict[str, str] = {"get_subpath": "to"}
+
+# Cases with a column that numbers the rows of the fixture by design, which a
+# permutation renumbers: the shuffled run's numbers are mapped back.
+ROW_NUMBER_COLUMNS: dict[str, str] = {"get_subpath_no_line_id": "line_id"}
 
 # Cases whose geometry follows input row order by design: compared with the
 # shuffled input's first row per id, the other columns as for every case.
@@ -192,12 +203,23 @@ class CaseInput:
         return self.network
 
     def layer(
-        self, network: Any, target: Callable[..., Any] | None = None
+        self,
+        network: Any,
+        target: Callable[..., Any] | None = None,
+        perm: list[int] | None = None,
     ) -> pd.DataFrame:
-        """Run the case's function (or ``target``) on ``network`` as a layer."""
+        """Run the case's function (or ``target``) on ``network`` as a layer.
+
+        ``perm`` is the order ``network`` was put in; a row-aligned argument
+        (``ROW_ALIGNED``) is put in the same order.
+        """
         spec = MANIFEST["functions"][self.case["function"]]
         target = target or _target(self.case)
-        result = target(network, **case_args(self.case))
+        args = case_args(self.case)
+        aligned = ROW_ALIGNED.get(self.case["function"])
+        if aligned is not None and perm is not None:
+            args[aligned] = args[aligned].iloc[perm].reset_index(drop=True)
+        result = target(network, **args)
 
         return result_to_layer(result, self.case, spec["returns"])
 
@@ -244,7 +266,7 @@ def check_case(
     """
     case = inp.case
     shuffled = inp.shuffled(perm)
-    actual = inp.layer(shuffled, target)
+    actual = inp.layer(shuffled, target, perm)
     if target is None:
         base = inp.base
     else:
@@ -252,6 +274,12 @@ def check_case(
     spec = MANIFEST["functions"][case["function"]]
     returns = spec["returns"]
     compare = "values" if case["compare"] == "values" else "exact"
+    if case["id"] in ROW_NUMBER_COLUMNS:
+        # The column counts rows of the shuffled fixture; the row of the
+        # fixture it stands for is the number it had before the shuffle.
+        column = ROW_NUMBER_COLUMNS[case["id"]]
+        number = actual[column].to_numpy()
+        actual[column] = (np.asarray(perm)[number - 1] + 1).astype(number.dtype)
     if case["id"] in FIRST_ROW_GEOMETRY:
         _check_first_row_geometry(actual, shuffled)
         actual = actual.drop(columns="geometry")

@@ -52,6 +52,7 @@ from hydroloom.network import (
     subset_network,
     to_flownetwork,
 )
+from hydroloom.subpath import get_subpath
 
 __version__ = _version("hydroloom")
 
@@ -77,6 +78,7 @@ __all__ = [
     "get_confluences",
     "get_hydro_location",
     "get_partial_length",
+    "get_subpath",
     "hy_reverse",
     "index_hydro_location_distance",
     "index_points_to_lines",

@@ -341,8 +341,15 @@ class _Table:
     name: NDArray[np.object_] | None
 
 
-def _read_table(table: pd.DataFrame, argument: str, needed: tuple[str, ...]) -> _Table:
-    # Preconditions: the table is read through align_names, geometry is not read.
+def _read_table(
+    table: pd.DataFrame,
+    argument: str,
+    needed: tuple[str, ...],
+    key: str = "hydro_location_distance_columns_missing",
+) -> _Table:
+    # Preconditions: the table is read through align_names, geometry is not
+    # read; ``key`` is the stop for a column the function reads that the table
+    # lacks.
     geometry = _geometry_name(table)
     columns = [c for c in table.columns if c != geometry]
     names = _align(columns, {})
@@ -351,13 +358,7 @@ def _read_table(table: pd.DataFrame, argument: str, needed: tuple[str, ...]) -> 
 
     absent = [c for c in needed if c not in aligned.columns]
     if absent:
-        raise HydroloomError(
-            msg(
-                "hydro_location_distance_columns_missing",
-                argument=argument,
-                columns=_join(absent),
-            )
-        )
+        raise HydroloomError(msg(key, argument=argument, columns=_join(absent)))
 
     inverse = {hy: column for column, hy in names.items()}
     ids = _identifier_values(aligned["id"], inverse.get("id", "id"))
@@ -380,10 +381,15 @@ def _rows(mask: NDArray[np.bool_]) -> str:
     return _join((np.flatnonzero(mask) + 1).tolist())
 
 
-def _on_axis(table: _Table, net: pd.DataFrame, argument: str) -> NDArray[np.int64]:
+def _on_axis(
+    table: _Table,
+    net: pd.DataFrame,
+    argument: str,
+    key: str = "hydro_location_distance_id_unknown",
+) -> NDArray[np.int64]:
     # Step 3: each id matched to the axis as text; a flowline not in x stops
-    # the call. Returns the position of each row's flowline, -1 where the id
-    # is missing.
+    # the call with ``key``. Returns the position of each row's flowline, -1
+    # where the id is missing.
     given = np.array([v is not None for v in table.id], dtype=bool)
     pos = np.full(len(table.id), -1, dtype=np.int64)
     if given.any():
@@ -391,9 +397,7 @@ def _on_axis(table: _Table, net: pd.DataFrame, argument: str) -> NDArray[np.int6
     unknown = given & (pos < 0)
     if unknown.any():
         rows = _join(list(dict.fromkeys(table.id[unknown].tolist())))
-        raise HydroloomError(
-            msg("hydro_location_distance_id_unknown", argument=argument, rows=rows)
-        )
+        raise HydroloomError(msg(key, argument=argument, rows=rows))
 
     return pos
 
