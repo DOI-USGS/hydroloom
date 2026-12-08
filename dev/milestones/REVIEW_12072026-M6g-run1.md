@@ -25,25 +25,25 @@ Workflow steps that failed or needed a hand fix:
 
 R's `aggregate_flowpath_axis()` takes `from_km` from `cumsum`, which adds in `long double` and rounds each partial sum once. On x86-64 that equals the exact sum rounded once, and a plain float64 running sum differs on 133 of 679 `new_hope` axis rows, enough to change 7 of 746 nearest hydro locations under D-17's exact tie. Call taken (unit 6 fix round, under unit 5's implementer finding): the `get_confluences` axis Definition and the two distance descriptions bind the exact sum rounded once, with `to_km` as `from_km` plus `length_km`. They also say a platform where `long double` is `double` can differ in the last place. Python's `chain_axis` uses `running_sum` to match. Reverse: bind the float64 recurrence in the three descriptions, replace `cumsum` in R with an explicit recurrence under a §4 row, regenerate `add_hydro_location_distance_new_hope_midpoints` and the two `index_hydro_location_distance` `new_hope` layers, and drop `running_sum` (unit 6 responses D-04). Proposed line, under P-3: "Where the R oracle's floating-point result depends on the platform, the description binds the result on x86-64 R and says where another platform can differ; cases on real networks compare with the harness atol, and a tie compared exactly is decided on an exact or synthetic case."
 
-Disposition:
+Disposition: reverse, no line (2026-12-08). `cumsum`'s extended precision is what R happened to do, not a promise (B-3), and a sequential float64 sum is the same on every platform in both languages, so R on aarch64 passes its own suite and the `running_sum` kernel goes. The three descriptions bind the recurrence, `from_km` of f(j) = `from_km` of f(j − 1) + `length_km` of f(j − 1) in float64, R replaces `cumsum` with it under a §4 row, the `new_hope` layers that change are regenerated, and the 7 nearest hydro locations that move are last-place ties either way. A BACKLOG M6 row holds the follow-up unit; the bindings as landed stand until it lands (P-1). The proposed sentence is not added to RULES. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### Python does not measure a missing `length_km` from geometry
 
 R's four aggregate-flowpath functions measure `length_km` from an sf network's geometry when the column is absent. Call taken (unit 2): Python reads `length_km` only and stops on a GeoDataFrame without it, naming the call that adds it. Reverse: let Python measure the lines under G-4 and G-5 and drop `get_confluences_geometry_python`. Proposed line, under B-5: "Python does not derive a missing attribute from geometry the way R falls back to it; it stops and names the call that adds the column."
 
-Disposition:
+Disposition: accept (2026-12-08). Python reads `length_km` and stops without it; `get_confluences_geometry_python` stays. The line is added to RULES B-5. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### A flownetwork stops in the aggregate-flowpath functions
 
 The axis needs one downstream link per flowline, and 1.3.0 recursed on a flownetwork until "evaluation nested too deeply". Call taken (units 2, 4, 6 and 8): stop with `needs_one_toid`, as `add_pathlength` does, rather than converting. Reverse: add `via: {hy_flownetwork: make_node_topology}` to each `requires`, the matching `hy_requires`, and a `.hy_flownetwork` method that converts. Proposed line, under B-1: "A function that reads one downstream link per flowline stops on a flownetwork with `needs_one_toid` and does not convert it, since the conversion chooses a main path the caller did not."
 
-Disposition:
+Disposition: accept (2026-12-08). The four functions stop with `needs_one_toid`, as `add_pathlength` does; the caller converts first and so chooses the main path. The line is added to RULES B-1. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### `get_subpath` returns its pieces in walk order
 
 1.3.0 listed subpath pieces downstream first whichever end the caller gave as `from`. Call taken (unit 8): pieces come back in walk order from `from` to `to`, reading B-4's path line as covering a subpath. The hydrology reader accepted this, and a §4 row and NEWS name it. Reverse: sort the pieces downstream first in R and Python, change the §4 row, and regenerate the `get_subpath` layers whose `from` is upstream. Proposed line, B-4 edited: "A path between two flowlines lists their identifiers, and a subpath its pieces, in walk order from the first to the second."
 
-Disposition:
+Disposition: accept (2026-12-08). Walk order from `from` to `to` stands. The B-4 path sentence is edited as proposed. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ## Citations needed
 
