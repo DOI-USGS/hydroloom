@@ -28,7 +28,9 @@
 #   13      A             Z                  0                  hydro_location_not_in_x
 #   14      B             G                  0                  hydro_location_not_in_x
 #   15      NA            G                  0                  hydro_location_not_in_x
-#   16      A             B                  NA                 all missing, status NA
+#   16      A             B                  NA                 status NA
+#
+# Records 13 to 16 have no placement: id, id_measure, and past_end_km NA.
 
 pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
 
@@ -105,3 +107,55 @@ fixture(ihld_records()[, c("record", "aggregate_id", "hydro_location_id")],
   "index_hydro_location_distance_positions_no_distance",
   "index_hydro_location_distance_worked_example_positions without distance_km",
   "positions without a column read stops", c("B-1"))
+
+# M6g run 1 unit 6 fix round ------------------------------------------------------
+
+fixture(transform(ihld_conf(), id_measure = ifelse(hydro_location_id == "G", 100.1, id_measure)),
+  "index_hydro_location_distance_confluences_tolerance_edge",
+  "add_hydro_location_distance_worked_example_confluences with G at id_measure 100.1",
+  "a hydro location id_measure 100.1, 0.09999999999999432 above 100 in float64, reads as 100",
+  c("B-4", "G-9"))
+
+fixture(transform(ihld_conf(), id_measure = ifelse(hydro_location_id == "G", -0.1, id_measure)),
+  "index_hydro_location_distance_confluences_measure_edge",
+  "add_hydro_location_distance_worked_example_confluences with G at id_measure -0.1",
+  "a hydro location id_measure exactly 0.1 below 0 stops: the comparison is 0.1 or more",
+  c("B-4", "G-9"))
+
+fixture(rbind(as.data.frame(sf::read_sf(file.path(out_dir,
+  "add_hydro_location_distance_off_axis_confluences.gpkg"))),
+  data.frame(aggregate_id = NA, hydro_location_id = "U", id = "u2", id_measure = 50)),
+  "index_hydro_location_distance_confluences_pair_off_axis",
+  "add_hydro_location_distance_off_axis_confluences with a second U, on u2, which also has no aggregate_id",
+  "one hydro_location_id on two flowlines with no aggregate_id is on no aggregate flowpath and does not stop",
+  c("B-1", "D-7"))
+
+# chain Z, z4 -> z3 -> z2 -> z1, with zero-length flowlines in the middle (z2)
+# and at the top (z4): from_km 0, 1, 1, 3 and to_km 1, 1, 3, 3. H at the
+# bottom of z1 (0 km).
+#
+#   record  distance_km  result
+#   1       0.5          z1 50
+#   2       1            z1 100 (the z1/z2 boundary)
+#   3       2            z3 50: z2 and z3 share from_km 1, the last in chain order
+#   4       3            z3 100, the top: z4's from_km 3 is above 3 - 1e-9
+#   5       4            z3 100, past_end 1: z3 and z4 share to_km 3, the first
+#   6       -1           z1 0, past_end 1
+fixture(data.frame(id = c("z1", "z2", "z3", "z4"), toid = c("", "z1", "z2", "z3"),
+  aggregate_id = "Z", length_km = c(1, 0, 2, 0)),
+  "index_hydro_location_distance_zero_length",
+  "synthetic; chain Z of four flowlines, z2 and z4 of length_km 0",
+  "the tie among flowlines with one from_km (the last in chain order) and the top flowline among those with the largest to_km (the first in chain order)",
+  c("G-9", "D-7"))
+
+fixture(data.frame(hydro_location_id = "H", id = "z1", id_measure = 0),
+  "index_hydro_location_distance_zero_length_hydro_locations",
+  "synthetic; one hydro location H at the bottom of z1 on index_hydro_location_distance_zero_length",
+  "a hydro location at 0 km on chain Z")
+
+fixture(data.frame(record = 1:6, aggregate_id = "Z", hydro_location_id = "H",
+  distance_km = c(0.5, 1, 2, 3, 4, -1)),
+  "index_hydro_location_distance_zero_length_positions",
+  "synthetic; six records from H on chain Z",
+  "targets on and past zero-length flowlines in the middle and at the top of an aggregate flowpath",
+  c("G-9"))

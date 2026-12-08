@@ -16,8 +16,8 @@ cases:
   # worked example: a1 0, a1 50, a1 100 (the a1/a2 boundary), a2 25, a2 50,
   # a2 100 (F, the a2/a3 boundary), a3 50, a3 100 (the top, placed), a3 100
   # past_end 1, a1 0 past_end 0.5, b1 100 (the b1/b2 boundary), b2 100 past_end
-  # 0.5; (A, Z), (B, G), and (NA, G) hydro_location_not_in_x; (A, B, NA) all
-  # missing, status NA
+  # 0.5; (A, Z), (B, G), and (NA, G) hydro_location_not_in_x; (A, B, NA)
+  # status NA; on records 13 to 16 id, id_measure, and past_end_km NA
   - id: index_hydro_location_distance_worked_example
     function: index_hydro_location_distance
     fixture: index_hydro_location_distance_worked_example_positions.gpkg
@@ -69,6 +69,44 @@ cases:
     function: index_hydro_location_distance
     fixture: index_hydro_location_distance_worked_example_positions.gpkg
     args: {hydro_locations: index_hydro_location_distance_confluences_tolerance.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-4, G-9: G at id_measure 100.1, 0.09999999999999432 above 100 in float64,
+  # reads as 100; the worked example's rows
+  - id: index_hydro_location_distance_tolerance_edge
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: index_hydro_location_distance_confluences_tolerance_edge.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9, Algorithm tie rules: chain Z with z2 (middle) and z4 (top) of length 0;
+  # from H at 0 km: 0.5 z1 50; 1 z1 100; 2 z3 50, the last of z2 and z3 at
+  # from_km 1; 3 z3 100; 4 z3 100 past_end 1, the first of z3 and z4 at to_km
+  # 3; -1 z1 0 past_end 1
+  - id: index_hydro_location_distance_zero_length
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_zero_length_positions.gpkg
+    args: {hydro_locations: index_hydro_location_distance_zero_length_hydro_locations.gpkg,
+      x: index_hydro_location_distance_zero_length.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1, D-7: U on u1 and on u2, neither with an aggregate_id, is on no
+  # aggregate flowpath and does not stop; the _off_axis rows
+  - id: index_hydro_location_distance_pair_off_axis
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_off_axis_positions.gpkg
+    args: {hydro_locations: index_hydro_location_distance_confluences_pair_off_axis.gpkg,
       x: get_confluences_worked_example.gpkg}
     compare: exact
     order: exact
@@ -313,6 +351,20 @@ cases:
     function: index_hydro_location_distance
     fixture: index_hydro_location_distance_worked_example_positions.gpkg
     args: {hydro_locations: add_hydro_location_distance_hydro_locations_measure_outside.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_measure_outside
+
+  # G-9: G at id_measure -0.1, exactly 0.1 below 0, stops: the comparison is
+  # 0.1 or more (_tolerance_edge reads 100.1)
+  - id: index_hydro_location_distance_measure_outside_edge
+    function: index_hydro_location_distance
+    fixture: index_hydro_location_distance_worked_example_positions.gpkg
+    args: {hydro_locations: index_hydro_location_distance_confluences_measure_edge.gpkg,
       x: get_confluences_worked_example.gpkg}
     compare: exact
     order: exact

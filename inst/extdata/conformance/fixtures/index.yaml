@@ -5427,6 +5427,38 @@ fixtures:
     aggregate flowpath is its flowline''s on x'
   rules: []
   bytes: 73728
+- file: index_hydro_location_distance_confluences_measure_edge.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with G at id_measure
+    -0.1
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'a hydro location id_measure exactly 0.1 below 0 stops: the comparison
+    is 0.1 or more'
+  rules:
+  - B-4
+  - G-9
+  bytes: 73728
+- file: index_hydro_location_distance_confluences_pair_off_axis.gpkg
+  source: add_hydro_location_distance_off_axis_confluences with a second U, on u2,
+    which also has no aggregate_id
+  rows: 6
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: one hydro_location_id on two flowlines with no aggregate_id is on no
+    aggregate flowpath and does not stop
+  rules:
+  - B-1
+  - D-7
+  bytes: 73728
 - file: index_hydro_location_distance_confluences_pair_repeated.gpkg
   source: add_hydro_location_distance_worked_example_confluences with a second G on
     A, at the middle of a3
@@ -5455,6 +5487,22 @@ fixtures:
   - id_measure
   exercises: a hydro location id_measure less than 0.1 above 100 reads as 100, the
     rescale_measures tolerance
+  rules:
+  - B-4
+  - G-9
+  bytes: 73728
+- file: index_hydro_location_distance_confluences_tolerance_edge.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with G at id_measure
+    100.1
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location id_measure 100.1, 0.09999999999999432 above 100 in float64,
+    reads as 100
   rules:
   - B-4
   - G-9
@@ -5516,6 +5564,46 @@ fixtures:
   - G-9
   - D-14
   - B-1
+  bytes: 73728
+- file: index_hydro_location_distance_zero_length.gpkg
+  source: synthetic; chain Z of four flowlines, z2 and z4 of length_km 0
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: the tie among flowlines with one from_km (the last in chain order) and
+    the top flowline among those with the largest to_km (the first in chain order)
+  rules:
+  - G-9
+  - D-7
+  bytes: 73728
+- file: index_hydro_location_distance_zero_length_hydro_locations.gpkg
+  source: synthetic; one hydro location H at the bottom of z1 on index_hydro_location_distance_zero_length
+  rows: 1
+  geometry: none
+  columns:
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location at 0 km on chain Z
+  rules: []
+  bytes: 73728
+- file: index_hydro_location_distance_zero_length_positions.gpkg
+  source: synthetic; six records from H on chain Z
+  rows: 6
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: targets on and past zero-length flowlines in the middle and at the top
+    of an aggregate flowpath
+  rules:
+  - G-9
   bytes: 73728
 - file: index_hydro_location_distance_zero_rows.gpkg
   source: index_hydro_location_distance_worked_example_positions with no rows
