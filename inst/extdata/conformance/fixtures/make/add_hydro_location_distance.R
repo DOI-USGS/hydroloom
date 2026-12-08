@@ -212,6 +212,29 @@ fixture(data.frame(point_id = 1:4, id = c("a2", "a3", "a1", "a2"),
   "a flowline boundary named from the flowline below and from the one above gives one result",
   c("G-9"))
 
+# M6h run 1 unit 1: the axis arithmetic -----------------------------------------------
+# r4 -> r3 -> r2 -> r1 of 0.4, 0.3, 0.2, 0.1 km: from_km of r4 is
+# (0 + 0.1 + 0.2) + 0.3 = 0.6000000000000001 in float64, where the exact sum
+# of the three lengths rounds to 0.6 (get_confluences.md Definition)
+
+fixture(data.frame(id = paste0("r", 1:4), toid = c("", paste0("r", 1:3)),
+  aggregate_id = "R", length_km = c(0.1, 0.2, 0.3, 0.4)),
+  "add_hydro_location_distance_recurrence",
+  "synthetic; r4 -> r3 -> r2 -> r1 of 0.4, 0.3, 0.2, 0.1 km, aggregate_id R",
+  "lengths not exact in binary, where the float64 recurrence of the axis and the exact sum rounded once differ in from_km",
+  c("G-9"))
+
+fixture(data.frame(point_id = 1:2, id = "r4", id_measure = c(0, 100)),
+  "add_hydro_location_distance_recurrence_indexes",
+  "synthetic; the downstream (0.6000000000000001 km) and upstream (1 km) ends of r4",
+  "a position at a from_km the float64 recurrence gives and the exact sum rounded once does not",
+  c("G-9"))
+
+fixture(data.frame(hydro_location_id = "O", id = "r1", id_measure = 0),
+  "add_hydro_location_distance_recurrence_hydro_locations",
+  "synthetic; O at the downstream end of r1 (0 km)",
+  "a hydro location at the bottom of the axis, so distance_km is the position's km")
+
 # real network ----------------------------------------------------------------------------
 
 # new_hope (make_fixtures.R), its confluences, and the thirteen points of

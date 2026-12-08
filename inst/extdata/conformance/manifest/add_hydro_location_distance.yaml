@@ -8,7 +8,8 @@
 # distance_km set (algorithms/add_hydro_location_distance.md Signature), so
 # every case is `order: exact`; the real-network layers keep the position's
 # identifier and the three columns. The synthetic km are exact in binary, so
-# those cases compare exactly; the real network at atol 1e-9 km.
+# those cases compare exactly, as does _axis_recurrence, whose km are not and
+# which pins the last place; the real network at atol 1e-9 km.
 # fixtures/make/add_hydro_location_distance.R tabulates the tables.
 cases:
   # add_hydro_location_distance -------------------------------------------------
@@ -167,6 +168,20 @@ cases:
     fixture: add_hydro_location_distance_boundary_indexes.gpkg
     args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
       x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-9, the axis arithmetic (get_confluences.md Definition): r4 -> r3 -> r2 ->
+  # r1 of 0.4, 0.3, 0.2, 0.1 km; r4 at 0 is 0.6000000000000001 km from O, the
+  # float64 recurrence, where the exact sum rounded once gives 0.6; r4 at 100
+  # is 1. Not exact in binary, compared exactly
+  - id: add_hydro_location_distance_axis_recurrence
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_recurrence_indexes.gpkg
+    args: {hydro_locations: add_hydro_location_distance_recurrence_hydro_locations.gpkg,
+      x: add_hydro_location_distance_recurrence.gpkg}
     compare: exact
     order: exact
     supported_by: [r, python]

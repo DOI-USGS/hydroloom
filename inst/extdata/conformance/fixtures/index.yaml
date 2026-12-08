@@ -933,6 +933,46 @@ fixtures:
   exercises: a hydro location on a flowline with no aggregate_id measures no position
   rules: []
   bytes: 73728
+- file: add_hydro_location_distance_recurrence.gpkg
+  source: synthetic; r4 -> r3 -> r2 -> r1 of 0.4, 0.3, 0.2, 0.1 km, aggregate_id R
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: lengths not exact in binary, where the float64 recurrence of the axis
+    and the exact sum rounded once differ in from_km
+  rules:
+  - G-9
+  bytes: 73728
+- file: add_hydro_location_distance_recurrence_hydro_locations.gpkg
+  source: synthetic; O at the downstream end of r1 (0 km)
+  rows: 1
+  geometry: none
+  columns:
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location at the bottom of the axis, so distance_km is the position's
+    km
+  rules: []
+  bytes: 73728
+- file: add_hydro_location_distance_recurrence_indexes.gpkg
+  source: synthetic; the downstream (0.6000000000000001 km) and upstream (1 km) ends
+    of r4
+  rows: 2
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - id_measure
+  exercises: a position at a from_km the float64 recurrence gives and the exact sum
+    rounded once does not
+  rules:
+  - G-9
+  bytes: 73728
 - file: add_hydro_location_distance_tie_hydro_locations.gpkg
   source: synthetic; a at the middle of t4 (3.5 km) and B at the middle of t2 (1.5
     km)
