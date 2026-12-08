@@ -90,10 +90,15 @@ INT32 = np.iinfo(np.int32)
 # Functions whose input is a result table that no ingest types (pattern none,
 # A-4), as `index_points_to_lines` returns it in Python: identifiers are text
 # (I-1, I-2). `add_hydro_location_distance` returns its positions table with
-# every column as given, so its fixture is read the same way. The harness reads
-# the identifier columns of their fixtures as decimal strings; every other
-# column is read as the fixture stores it.
-TEXT_IDENTIFIER_FIXTURES = {"disambiguate_indexes", "add_hydro_location_distance"}
+# every column as given, so its fixture is read the same way, and so is that of
+# `index_hydro_location_distance`, whose records are such a table. The harness
+# reads the identifier columns of their fixtures as decimal strings; every
+# other column is read as the fixture stores it.
+TEXT_IDENTIFIER_FIXTURES = {
+    "disambiguate_indexes",
+    "add_hydro_location_distance",
+    "index_hydro_location_distance",
+}
 
 
 # Shared artifacts ----------------------------------------------------------

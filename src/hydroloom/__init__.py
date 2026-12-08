@@ -22,6 +22,7 @@ from hydroloom.geometry import (
 from hydroloom.hydro_location_distance import (
     add_hydro_location_distance,
     get_confluences,
+    index_hydro_location_distance,
 )
 from hydroloom.measures import (
     add_measures,
@@ -77,6 +78,7 @@ __all__ = [
     "get_hydro_location",
     "get_partial_length",
     "hy_reverse",
+    "index_hydro_location_distance",
     "index_points_to_lines",
     "index_points_to_waterbodies",
     "is_dendritic",

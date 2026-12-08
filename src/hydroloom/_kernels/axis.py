@@ -9,6 +9,8 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
+from hydroloom._kernels.running import running_sum
+
 __all__ = ["chain_axis"]
 
 
@@ -33,9 +35,9 @@ def chain_axis(
     where ``topo_sort`` is given, values that strictly increase up the chain
     with none missing. The walk starts at the bottom of each group that has
     passed the first three checks. At the bottom ``from_km`` is 0 and ``rank``
-    is 0; each flowline above takes its ``from_km`` from the ``to_km`` of the
-    flowline below, and ``to_km`` is ``from_km`` plus ``length`` (one float64
-    addition per flowline).
+    is 0; ``from_km`` of each flowline is the exact sum of the ``length`` of
+    the flowlines below it, rounded once to float64 (`running_sum`), and
+    ``to_km`` is ``from_km`` plus ``length`` (one float64 addition).
 
     Parameters
     ----------
@@ -87,26 +89,26 @@ def chain_axis(
     bottom = has & (link < 0)
     bad[np.bincount(codes[bottom], minlength=n_groups) != 1] = True
 
-    # Walk up from each bottom, summing length; a flowline the walk does not
+    # Walk up from each bottom, counting rank; a flowline the walk does not
     # reach is on a cycle, or on a run of its own.
     up = np.full(n, -1, dtype=np.int64)
     up[link[linked]] = linked
     rank = np.full(n, -1, dtype=np.int64)
-    from_km = np.full(n, np.nan, dtype=np.float64)
-    to_km = np.full(n, np.nan, dtype=np.float64)
     # Padded so that code -1, a flowline on no group, reads False.
     frontier = np.flatnonzero(bottom & ~np.append(bad, False)[codes])
-    from_km[frontier] = 0.0
     step = 0
     while len(frontier) and step <= n:
         rank[frontier] = step
-        to_km[frontier] = from_km[frontier] + length[frontier]
         above = up[frontier]
-        keep = above >= 0
-        from_km[above[keep]] = to_km[frontier[keep]]
-        frontier = above[keep]
+        frontier = above[above >= 0]
         step += 1
     bad[np.unique(codes[has & (rank < 0)])] = True
+
+    # from_km is the exact sum of the lengths below, rounded once; to_km adds
+    # the flowline's own length, one more rounding, so it can differ from the
+    # from_km of the flowline above in the last place.
+    from_km = running_sum(link, rank, length)
+    to_km: NDArray[np.float64] = np.where(rank >= 0, from_km + length, np.nan)
 
     # topo_sort, where given, must be the chain order: it increases upstream,
     # and a tie or a missing value tells no order.
