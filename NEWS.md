@@ -749,6 +749,11 @@ Changes to behavior:
   returned an empty row; and on a flowline with no line geometry. Its stops
   on the aggregate flowpath axis name `get_subpath()`, where they named an
   internal function.
+- `rename_geometry()` stops, with text from the shared remedies catalog,
+  on a `g` that is not an sf object, where it returned the input with an
+  `sf_column` attribute; on a `name` that is not one non-empty character
+  string, and on a `name` that is already a column of `g` other than its
+  geometry, where it returned a table whose geometry sf could not find.
 
 hydroloom 1.3.0
 ==========

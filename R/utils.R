@@ -84,7 +84,7 @@ st_compatibalize <- function(sf1, sf2) {
 #' @title Rename Geometry
 #' @description correctly renames the geometry column
 #' of a sf object.
-#' @param g sf data.table
+#' @param g sf data.frame
 #' @param name character name to be used for geometry
 #' @returns sf data.frame with geometry column renamed according to name parameter
 #' @export
@@ -94,6 +94,9 @@ st_compatibalize <- function(sf1, sf2) {
 #' rename_geometry(g, "geometry")
 #'
 rename_geometry <- function(g, name) {
+
+  check_rename_geometry(g, name)
+
   current <- attr(g, "sf_column")
 
   names(g)[names(g) == current] <- name
@@ -101,6 +104,33 @@ rename_geometry <- function(g, name) {
   attr(g, "sf_column") <- name
 
   g
+}
+
+# The geometry column and its new name (algorithms/rename_geometry.md; RULES
+# B-1, B-3): an sf table (remedies.json key rename_geometry_required), one
+# non-empty string (geometry_name_invalid), not another column's name
+# (geometry_name_taken).
+check_rename_geometry <- function(g, name) {
+
+  if (!inherits(g, "sf")) {
+    hy_representation_error("rename_geometry() renames the geometry column of g, ",
+      "and g has no geometry column. Read the table with its geometry, as ",
+      "sf::read_sf() does, then call again.", call. = FALSE)
+  }
+
+  if (!(is.character(name) && length(name) == 1 && !is.na(name) && nzchar(name))) {
+    stop("name must be one non-empty character string: rename_geometry() gives ",
+      "the geometry column of g this name. Pass name = \"geometry\" or another ",
+      "column name, then call again.", call. = FALSE)
+  }
+
+  if (name != attr(g, "sf_column") && name %in% names(g)) {
+    stop("g already has a column named ", name, " that is not its geometry ",
+      "column, and two columns cannot share a name. Pass another name, or ",
+      "rename or drop that column of g, then call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
 }
 
 #' @title Get Line Node

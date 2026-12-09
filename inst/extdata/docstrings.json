@@ -1783,7 +1783,7 @@
   },
   "rename_geometry": {
     "arguments": {
-      "g": "sf data.table",
+      "g": "sf data.frame",
       "name": "character name to be used for geometry"
     },
     "description": "correctly renames the geometry column of a sf object.",

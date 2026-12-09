@@ -3156,6 +3156,52 @@
         "These flowlines of x have no line geometry: <rows>. get_subpath() cuts the geometry of each piece from its flowline, so every flowline a piece is on must be a non-empty LINESTRING or MULTILINESTRING. Give the listed flowlines their line geometry, or drop the geometry of x, then call again."
       ],
       "python_class": "HydroloomError"
+    },
+    "rename_geometry_required": {
+      "kind": "error",
+      "message": "rename_geometry() renames the geometry column of g, and g has no geometry column. Read the table with its geometry, as sf::read_sf() does, then call again.",
+      "message_python": "rename_geometry() renames the geometry column of g, and g has no geometry column. Read the table with its geometry, as geopandas.read_file() does, then call again.",
+      "placeholders": {},
+      "condition": "g has no geometry column: in R it is not an sf object, in Python not a GeoDataFrame with an active geometry column (G-14). A table of attributes alone, or a geometry list without a table, has no geometry column to rename.",
+      "rows": "all",
+      "fix": "Read the table with its geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
+      "raised_by": ["rename_geometry"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "rename_geometry() renames the geometry column of g, and g has no geometry column. Read the table with its geometry, as sf::read_sf() does, then call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "geometry_name_invalid": {
+      "kind": "error",
+      "message": "name must be one non-empty character string: rename_geometry() gives the geometry column of g this name. Pass name = \"geometry\" or another column name, then call again.",
+      "placeholders": {},
+      "condition": "name is not one non-empty string, so it cannot name a column. In R, anything other than a character vector of length one that is not missing and not \"\" stops; in Python, anything other than a str that is not \"\".",
+      "rows": "none",
+      "fix": "Pass name = \"geometry\" or another column name, then call again.",
+      "raised_by": ["rename_geometry"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "name must be one non-empty character string: rename_geometry() gives the geometry column of g this name. Pass name = \"geometry\" or another column name, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "geometry_name_taken": {
+      "kind": "error",
+      "message": "g already has a column named {name} that is not its geometry column, and two columns cannot share a name. Pass another name, or rename or drop that column of g, then call again.",
+      "placeholders": {
+        "name": "the name passed"
+      },
+      "condition": "name is the name of a column of g other than its active geometry column, a second geometry column included, so renaming the geometry column to it would give two columns one name.",
+      "rows": "none",
+      "fix": "Pass another name, or rename or drop that column of g, then call again.",
+      "raised_by": ["rename_geometry"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "g already has a column named <name> that is not its geometry column, and two columns cannot share a name. Pass another name, or rename or drop that column of g, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }
