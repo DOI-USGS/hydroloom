@@ -27,7 +27,7 @@ from hydroloom._kernels.nearest import nearest_in_group
 from hydroloom._kernels.placement import place_on_axis
 from hydroloom.errors import HydroloomError, HydroloomWarning, _stack_level, msg
 from hydroloom.measures import _TOLERANCE
-from hydroloom.network import _put_column
+from hydroloom.network import _numbers, _put_column
 
 __all__ = [
     "add_hydro_location_distance",
@@ -66,7 +66,8 @@ def _text(values: pd.Series) -> NDArray[np.object_]:
 
 
 def _floats(values: pd.Series) -> NDArray[np.float64]:
-    # A missing value is NaN, whatever the column's dtype.
+    # Strict: a value that is not a number raises. Only `get_subpath` reads
+    # through this now; the functions of this module read `_numbers`.
     out: NDArray[np.float64] = pd.to_numeric(values).to_numpy(
         dtype=np.float64, na_value=np.nan
     )
@@ -130,7 +131,9 @@ def _aggregate_flowpath_axis(net: pd.DataFrame, fun: str, *, node: bool) -> _Axi
     n = len(net)
     agg = _text(net["aggregate_id"])
     has = agg != None  # noqa: E711
-    length = _floats(net["length_km"])
+    # A length that is not a number reads as missing (`_numbers`), so it stops
+    # on a flowline with an aggregate_id and is ignored on one without.
+    length = _numbers(net["length_km"])
 
     absent = has & np.isnan(length)
     if absent.any():
@@ -148,7 +151,9 @@ def _aggregate_flowpath_axis(net: pd.DataFrame, fun: str, *, node: bool) -> _Axi
     else:
         link = _topo_links(net, agg)
         split = np.zeros(n, dtype=bool)
-    topo_sort = _floats(net["topo_sort"]) if "topo_sort" in net.columns else None
+    # A topo_sort that is not a number reads as missing, which `chain_axis`
+    # stops on (aggregate_flowpath_not_continuous).
+    topo_sort = _numbers(net["topo_sort"]) if "topo_sort" in net.columns else None
     rank, from_km, to_km, bad = chain_axis(
         link, codes, length, split, topo_sort, len(uniques)
     )
@@ -179,7 +184,9 @@ def _topo_receivers(
     other = inside & (agg[safe] != None) & (agg[safe] != agg[bottoms])  # noqa: E711
     dropped = np.zeros(len(bottoms), dtype=bool)
     if "divergence" in net.columns:
-        divergence = _floats(net["divergence"])
+        # A divergence that is not a number is missing, and a missing one is
+        # not 2 (get_confluences.md Definition).
+        divergence = _numbers(net["divergence"])
         with np.errstate(invalid="ignore"):
             dropped = other & (divergence[safe] == 2)
 
@@ -328,7 +335,8 @@ _NAME = "add_hydro_location_distance"
 class _Table:
     """A table of positions or hydro locations, read through ``align_names``.
 
-    ``frame`` is the table as given; ``columns`` maps each hydroloom name the
+    ``frame`` is the table as given; ``aligned`` is it in hydroloom names
+    without geometry; ``columns`` maps each hydroloom name the
     function writes or reads to the column of ``frame`` that carries it;
     ``id`` is the identifier of each row as text, ``None`` where missing, and
     ``measure`` is ``id_measure`` as float64, NaN where missing.
@@ -336,9 +344,21 @@ class _Table:
 
     frame: pd.DataFrame
     columns: dict[str, Any]
+    aligned: pd.DataFrame
     id: NDArray[np.object_]
     measure: NDArray[np.float64]
     name: NDArray[np.object_] | None
+
+
+def _text_column(
+    aligned: pd.DataFrame, columns: dict[str, Any], term: str
+) -> NDArray[np.object_]:
+    # Identifiers as text, None where missing (I-1).
+    values = _identifier_values(aligned[term], columns.get(term, term))
+    out = np.empty(len(values), dtype=object)
+    out[:] = values
+
+    return out
 
 
 def _read_table(
@@ -349,7 +369,10 @@ def _read_table(
 ) -> _Table:
     # Preconditions: the table is read through align_names, geometry is not
     # read; ``key`` is the stop for a column the function reads that the table
-    # lacks.
+    # lacks. ``id``, ``id_measure``, and ``hydro_location_id`` are read only
+    # where ``needed`` lists them, so a column the function does not read
+    # cannot stop it; an unread ``id`` is None and an unread ``id_measure``
+    # NaN on every row.
     geometry = _geometry_name(table)
     columns = [c for c in table.columns if c != geometry]
     names = _align(columns, {})
@@ -361,19 +384,24 @@ def _read_table(
         raise HydroloomError(msg(key, argument=argument, columns=_join(absent)))
 
     inverse = {hy: column for column, hy in names.items()}
-    ids = _identifier_values(aligned["id"], inverse.get("id", "id"))
-    identifier = np.empty(len(ids), dtype=object)
-    identifier[:] = ids
-    name = None
-    if "hydro_location_id" in needed:
-        values = _identifier_values(
-            aligned["hydro_location_id"],
-            inverse.get("hydro_location_id", "hydro_location_id"),
-        )
-        name = np.empty(len(values), dtype=object)
-        name[:] = values
+    n = len(aligned)
+    identifier = (
+        _text_column(aligned, inverse, "id")
+        if "id" in needed
+        else np.full(n, None, dtype=object)
+    )
+    measure = (
+        _numbers(aligned["id_measure"])
+        if "id_measure" in needed
+        else np.full(n, np.nan, dtype=np.float64)
+    )
+    name = (
+        _text_column(aligned, inverse, "hydro_location_id")
+        if "hydro_location_id" in needed
+        else None
+    )
 
-    return _Table(table, inverse, identifier, _floats(aligned["id_measure"]), name)
+    return _Table(table, inverse, aligned, identifier, measure, name)
 
 
 def _rows(mask: NDArray[np.bool_]) -> str:
@@ -460,7 +488,7 @@ def _distance_impl(
     # Step 3: k = from_km + (length_km * id_measure) / 100 in float64, NaN
     # where the row has no flowline on the axis or no measure. from_km is the
     # sum of the lengths below, rounded once (chain_axis).
-    length = _padded(_floats(net["length_km"]), np.nan)
+    length = _padded(_numbers(net["length_km"]), np.nan)
     from_km = _padded(axis.from_km, np.nan)
     codes = _padded(axis.codes, -1)
 
@@ -564,41 +592,6 @@ def add_hydro_location_distance(
 _PLACE = "index_hydro_location_distance"
 
 
-def _align_placement(
-    table: pd.DataFrame, argument: str, needed: tuple[str, ...]
-) -> tuple[pd.DataFrame, dict[str, Any]]:
-    # Preconditions: the table is read through align_names, geometry is not
-    # read. Returns the table in hydroloom names and each name's input column.
-    geometry = _geometry_name(table)
-    columns = [c for c in table.columns if c != geometry]
-    names = _align(columns, {})
-    aligned = pd.DataFrame(table.drop(columns=[] if geometry is None else [geometry]))
-    aligned = aligned.rename(columns=names)
-
-    absent = [c for c in needed if c not in aligned.columns]
-    if absent:
-        raise HydroloomError(
-            msg(
-                "distance_placement_columns_missing",
-                argument=argument,
-                columns=_join(absent),
-            )
-        )
-
-    return aligned, {hy: column for column, hy in names.items()}
-
-
-def _text_column(
-    aligned: pd.DataFrame, columns: dict[str, Any], term: str
-) -> NDArray[np.object_]:
-    # Identifiers as text, None where missing (I-1).
-    values = _identifier_values(aligned[term], columns.get(term, term))
-    out = np.empty(len(values), dtype=object)
-    out[:] = values
-
-    return out
-
-
 def _place_impl(
     net: pd.DataFrame,
     *,
@@ -615,17 +608,21 @@ def _place_impl(
     axis = _aggregate_flowpath_axis(net, _PLACE, node=node)
 
     # Step 2: read and check the two tables, ``positions`` first.
-    records, record_columns = _align_placement(
-        positions, "positions", ("aggregate_id", "hydro_location_id", "distance_km")
+    records = _read_table(
+        positions,
+        "positions",
+        ("aggregate_id", "hydro_location_id", "distance_km"),
+        "distance_placement_columns_missing",
     )
-    held, held_columns = _align_placement(
-        hydro_locations, "hydro_locations", ("hydro_location_id", "id", "id_measure")
+    holders = _read_table(
+        hydro_locations,
+        "hydro_locations",
+        ("hydro_location_id", "id", "id_measure"),
+        "distance_placement_columns_missing",
     )
-    held_id = _text_column(held, held_columns, "id")
-    held_name = _text_column(held, held_columns, "hydro_location_id")
-    holders = _Table(
-        hydro_locations, held_columns, held_id, _floats(held["id_measure"]), held_name
-    )
+    assert holders.name is not None
+    held_id = holders.id
+    held_name = holders.name
 
     given = np.array([v is not None for v in held_id], dtype=bool)
     on = np.full(len(held_id), -1, dtype=np.int64)
@@ -644,7 +641,7 @@ def _place_impl(
 
     # Step 3: k(h) and A(h) of each hydro location; a flowline with no
     # aggregate_id is on no aggregate flowpath. The pair check.
-    length = _floats(net["length_km"])
+    length = _numbers(net["length_km"])
     padded_length = _padded(length, np.nan)
     padded_from = _padded(axis.from_km, np.nan)
     held_k = padded_from[on] + (padded_length[on] * held_measure) / 100
@@ -665,9 +662,9 @@ def _place_impl(
 
     # Step 4: the hydro location each record names, by the pair as text.
     n = len(positions)
-    record_agg = _text_column(records, record_columns, "aggregate_id")
-    record_name = _text_column(records, record_columns, "hydro_location_id")
-    distance = _floats(records["distance_km"])
+    record_agg = _text_column(records.aligned, records.columns, "aggregate_id")
+    record_name = _text_column(records.aligned, records.columns, "hydro_location_id")
+    distance = _numbers(records.aligned["distance_km"])
     asked = pd.DataFrame({"a": record_agg, "h": record_name, "r": np.arange(n)})
     asked = asked[asked["a"].notna() & asked["h"].notna()]
     joined = asked.merge(book, on=["a", "h"], how="inner")
@@ -698,7 +695,7 @@ def _place_impl(
         ("past_end_km", past),
         ("status", status),
     ):
-        name = record_columns.get(term, term)
+        name = records.columns.get(term, term)
         out = _put_column(out, name, pd.Series(values, index=index))
 
     return out

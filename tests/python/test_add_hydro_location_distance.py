@@ -314,6 +314,45 @@ def test_geodataframe_x_without_length_km_stops():
         add_hydro_location_distance(_points(["a1"], [50.0]), _hydro(), net)
 
 
+def test_a_length_that_is_not_a_number_stops_with_the_catalog_text():
+    """A text length_km reads as missing: it stops on a flowline with an aggregate_id."""
+    net = _net()
+    net["length_km"] = net["length_km"].astype(object)
+    net.loc[1, "length_km"] = "two"
+    points, hydro = _points(["a1"], [50.0]), _hydro()
+
+    with pytest.raises(HydroloomError) as info:
+        add_hydro_location_distance(points, hydro, net)
+    assert str(info.value) == msg(
+        "aggregate_flowpath_length_missing",
+        rows="a2",
+        function="add_hydro_location_distance",
+    )
+
+    # On the flowline with no aggregate_id the length is not read.
+    net = _net()
+    net["length_km"] = net["length_km"].astype(object)
+    net.loc[4, "length_km"] = "two"
+    out = add_hydro_location_distance(points, hydro, net)
+    assert out["hydro_location_id"].tolist() == ["B"]
+
+
+def test_a_topo_sort_or_divergence_that_is_not_a_number_is_missing():
+    """A text topo_sort stops as the chain check does; a text divergence is not 2."""
+    points, hydro = _points(["a1"], [50.0]), _hydro()
+
+    net = _net()
+    net["topo_sort"] = ["1", "2", "x", "1", "1"]
+    with pytest.raises(HydroloomError) as info:
+        add_hydro_location_distance(points, hydro, net)
+    assert str(info.value) == msg("aggregate_flowpath_not_continuous", aggregates="A")
+
+    net = _net()
+    net["divergence"] = ["x"] * 5
+    out = add_hydro_location_distance(points, hydro, net)
+    assert out["hydro_location_id"].tolist() == ["B"]
+
+
 # Properties ----------------------------------------------------------------
 
 LENGTHS = [0.5, 1.0, 2.0, 4.0]
