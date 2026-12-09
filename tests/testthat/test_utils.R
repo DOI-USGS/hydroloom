@@ -13,6 +13,23 @@ test_that("compatibalize", {
 
   expect_true(all(names(two) == names(three)))
 
+  # algorithms/st_compatibalize.md: sf2's geometry name already a column of
+  # sf1 stops in rename_geometry (no shared case, BACKLOG M6)
+  four <- sf::st_sf(geom = "x", geotest = sf::st_geometry(two)[1])
+  expect_error(st_compatibalize(four, two), "already has a column named geom")
+
+  # neither table with a CRS: sf1 renamed, coordinates unchanged
+  na1 <- sf::st_set_crs(one[1:2, ], NA)
+  na2 <- sf::st_set_crs(x[1:2, ], NA)
+  five <- st_compatibalize(na1, na2)
+  expect_equal(attr(five, "sf_column"), "geom")
+  expect_equal(sf::st_coordinates(five), sf::st_coordinates(na1))
+
+  expect_error(st_compatibalize(na1, two), "sf1 has no coordinate reference system")
+  expect_error(st_compatibalize(two, na1), "sf2 has no coordinate reference system")
+  expect_error(st_compatibalize(one, sf::st_geometry(two)), "sf2 has no geometry column",
+    class = "hydroloom_representation_error")
+
 })
 
 test_that("drop_geometry", {

@@ -4,7 +4,7 @@ future_available <- function() {
 }
 
 # Writer-side helper: returns the reserved outlet `toid` value for the table's
-# id type (the canonical hydroloom marker — `0L` for integer ids, `0` for
+# id type (the canonical hydroloom marker â€” `0L` for integer ids, `0` for
 # other numeric ids, `""` for character). Used when a function needs to fill
 # in a value for a row that has no downstream (e.g., add_toids assigning toid
 # to disconnected segments). For
@@ -75,10 +75,60 @@ put_hyg <- function(x, hy_g) {
 #'
 st_compatibalize <- function(sf1, sf2) {
 
-  sf1 <- st_transform(sf1, st_crs(sf2))
+  check_st_compatibalize(sf1, sf2)
+
+  if (!crs_undefined(sf1) && st_crs(sf1) != st_crs(sf2)) {
+    sf1 <- st_transform(sf1, st_crs(sf2))
+  }
 
   rename_geometry(sf1, attr(sf2, "sf_column"))
 
+}
+
+# Both tables with geometry, and a CRS on both or on neither
+# (algorithms/st_compatibalize.md; RULES B-1, B-3): remedies.json keys
+# compatibalize_geometry_required and compatibalize_crs_missing.
+check_st_compatibalize <- function(sf1, sf2) {
+
+  for (arg in c("sf1", "sf2")) {
+    if (!inherits(get(arg), "sf")) {
+      hy_representation_error("st_compatibalize() transforms the geometry of ",
+        "sf1 to the coordinate reference system of sf2 and gives it the name of ",
+        "the geometry column of sf2, and ", arg, " has no geometry column. Read ",
+        "the table with its geometry, as sf::read_sf() does, then call again.",
+        call. = FALSE)
+    }
+  }
+
+  no_crs <- c(sf1 = crs_undefined(sf1), sf2 = crs_undefined(sf2))
+
+  if (no_crs[["sf1"]] != no_crs[["sf2"]]) {
+    arg <- names(no_crs)[no_crs]
+    other <- names(no_crs)[!no_crs]
+    stop(arg, " has no coordinate reference system with a unit of length and ",
+      other, " has one, so sf1 cannot be transformed to the coordinate reference ",
+      "system of sf2. Set the coordinate reference system the coordinates of ",
+      arg, " are in, as sf::st_set_crs(", arg, ", 5070) does, then call again.",
+      call. = FALSE)
+  }
+
+  invisible(NULL)
+}
+
+# No CRS (SPEC G-4): none, or one that is not geographic and whose axes carry
+# no unit of length with a known factor to meters, as the undefined Cartesian
+# system of a GeoPackage written without a CRS.
+crs_undefined <- function(x) {
+
+  if (is.na(st_crs(x))) return(TRUE)
+
+  if (isTRUE(st_is_longlat(x))) return(FALSE)
+
+  meters <- tryCatch(
+    as.numeric(set_units(st_crs(x, parameters = TRUE)$ud_unit, "m")),
+    error = function(e) NULL)
+
+  !(length(meters) == 1 && is.finite(meters) && meters > 0)
 }
 
 #' @title Rename Geometry

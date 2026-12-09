@@ -754,6 +754,13 @@ Changes to behavior:
   `sf_column` attribute; on a `name` that is not one non-empty character
   string, and on a `name` that is already a column of `g` other than its
   geometry, where it returned a table whose geometry sf could not find.
+- `st_compatibalize()` stops, with text from the shared remedies catalog,
+  on an `sf1` or `sf2` that is not an sf object, where an `sfc` or `crs` as
+  `sf2` returned `sf1` with no geometry name sf could read; and on one table
+  with a coordinate reference system and the other without, where sf or
+  GDAL stopped with text that named neither. Two tables without a
+  coordinate reference system return `sf1` renamed, its coordinates
+  unchanged, where two with none at all stopped in sf.
 
 hydroloom 1.3.0
 ==========
