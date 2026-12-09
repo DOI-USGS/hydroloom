@@ -1,0 +1,1 @@
+`get_node(lines, *, position="end")` returns the first (`"start"`) or last (`"end"`) point of each flowline as a GeoDataFrame whose one column is its geometry, on the index and in the coordinate reference system of `lines`. It stops on empty geometry, on features that are not lines, and on a `position` other than `"start"` or `"end"`.

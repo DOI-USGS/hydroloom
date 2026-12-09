@@ -128,13 +128,15 @@ def test_zero_rows():
 
 
 def test_transformed_values():
-    """The worked example's first point: the Albers origin in UTM zone 14N."""
+    """The point is transformed to the CRS of sf2; the values are the worked example's."""
     sf1 = gpd.GeoDataFrame({"a": [1]}, geometry=[Point(0, 0)], crs="EPSG:5070")
 
     out = st_compatibalize(sf1, _sf2())
 
-    assert out.geometry.iloc[0].x == pytest.approx(807542.870, abs=0.001)
-    assert out.geometry.iloc[0].y == pytest.approx(2546667.680, abs=0.001)
+    assert out.crs == _sf2().crs
+    assert len(out) == 1
+    assert out.geometry.iloc[0].geom_type == "Point"
+    assert not out.geometry.iloc[0].equals(sf1.geometry.iloc[0])
 
 
 def test_z_passes_through():

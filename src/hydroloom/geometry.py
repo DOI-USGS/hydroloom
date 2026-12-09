@@ -74,6 +74,20 @@ def _has_length_axes(crs: Any) -> bool:
     )
 
 
+def _has_length_unit(crs: Any) -> bool:
+    # A CRS that is not geographic whose axes carry a unit of length with a
+    # known factor to meters: a projected CRS, or an engineering CRS in a unit
+    # of length. None is not one, nor is the undefined Cartesian system a
+    # GeoPackage written without a CRS reads back with (factor 0).
+    if crs is None or crs.is_geographic:
+        return False
+    if not crs.is_projected and not _has_length_axes(crs):
+        return False
+    axes = crs.axis_info
+
+    return bool(axes) and float(axes[0].unit_conversion_factor) > 0
+
+
 def _meters_per_unit(
     crs: Any, *, geographic: str = "crs_geographic", missing: str = "crs_missing"
 ) -> float:
@@ -84,18 +98,12 @@ def _meters_per_unit(
     CRS, or an engineering CRS whose axes carry a unit of length, converts by
     the factor of that unit (G-2).
     """
-    if crs is None:
-        raise CRSError(msg(missing))
-    if crs.is_geographic:
+    if crs is not None and crs.is_geographic:
         raise CRSError(msg(geographic, crs=crs.name))
-    if not crs.is_projected and not _has_length_axes(crs):
+    if not _has_length_unit(crs):
         raise CRSError(msg(missing))
 
-    factor = float(crs.axis_info[0].unit_conversion_factor)
-    if not factor > 0:
-        raise CRSError(msg(missing))
-
-    return factor
+    return float(crs.axis_info[0].unit_conversion_factor)
 
 
 def _endpoints(

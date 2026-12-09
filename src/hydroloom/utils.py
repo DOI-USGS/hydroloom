@@ -5,13 +5,15 @@ from __future__ import annotations
 from typing import Any
 
 import geopandas as gpd  # type: ignore[import-untyped]
+import pandas as pd  # type: ignore[import-untyped]
+import shapely  # type: ignore[import-untyped]
 
 from hydroloom._docstrings import doc
 from hydroloom._hy import Representation, _geometry_name, _route, requires
 from hydroloom.errors import CRSError, HydroloomError, RepresentationError, msg
-from hydroloom.geometry import _has_length_axes
+from hydroloom.geometry import _LINES, _endpoints, _has_length_unit
 
-__all__ = ["rename_geometry", "st_compatibalize"]
+__all__ = ["get_node", "rename_geometry", "st_compatibalize"]
 
 
 def _active_geometry_name(g: Any) -> Any:
@@ -72,17 +74,9 @@ def rename_geometry(g: gpd.GeoDataFrame, *, name: str) -> gpd.GeoDataFrame:
 def _has_crs(crs: Any) -> bool:
     # st_compatibalize.md Definition, "no CRS", as G-4 reads it: None, or a CRS
     # that is not geographic and whose axes carry no unit of length with a
-    # known factor to meters. The undefined Cartesian system a GeoPackage
-    # written without a CRS reads back with has factor 0.
-    if crs is None:
-        return False
-    if crs.is_geographic:
-        return True
-    if not crs.is_projected and not _has_length_axes(crs):
-        return False
-    axes = crs.axis_info
-
-    return bool(axes) and float(axes[0].unit_conversion_factor) > 0
+    # known factor to meters, is no CRS. The test of a length unit is the one
+    # `_meters_per_unit` makes.
+    return crs is not None and (crs.is_geographic or _has_length_unit(crs))
 
 
 def _st_compatibalize_impl(sf1: gpd.GeoDataFrame, *, sf2: gpd.GeoDataFrame) -> Any:
@@ -135,5 +129,67 @@ def st_compatibalize(sf1: gpd.GeoDataFrame, sf2: gpd.GeoDataFrame) -> gpd.GeoDat
 
     native = {Representation.HY: _st_compatibalize_impl}
     out: gpd.GeoDataFrame = _route(sf1, st_compatibalize, native, sf2=sf2)
+
+    return out
+
+
+def _get_node_impl(lines: gpd.GeoDataFrame, *, position: str) -> gpd.GeoDataFrame:
+    """Return the first or last point of each line (get_node.md steps 2 to 4).
+
+    `get_node` has checked the geometry. The coordinates come from the
+    endpoint read `make_attribute_topology` makes: the first point of the
+    first part and the last point of the last part, x and y only.
+    """
+    start_x, start_y, end_x, end_y = _endpoints(lines.geometry)
+    x, y = (start_x, start_y) if position == "start" else (end_x, end_y)
+    points = gpd.GeoSeries(shapely.points(x, y), index=lines.index, crs=lines.crs)
+
+    return gpd.GeoDataFrame(geometry=points)
+
+
+@requires(columns=["geom"])
+@doc("get_node", lines="x")
+def get_node(lines: gpd.GeoDataFrame, *, position: str = "end") -> gpd.GeoDataFrame:
+    """Get line node.
+
+    Examples
+    --------
+    >>> import geopandas as gpd
+    >>> from shapely.geometry import LineString
+    >>> from hydroloom import get_node
+    >>> lines = gpd.GeoDataFrame(
+    ...     {"id": [1, 2]},
+    ...     geometry=[
+    ...         LineString([(0, 0), (0, 100)]),
+    ...         LineString([(0, 100), (100, 200)]),
+    ...     ],
+    ...     crs=5070,
+    ... )
+    >>> get_node(lines, position="start").geometry.to_wkt().tolist()
+    ['POINT (0 0)', 'POINT (0 100)']
+    """
+    if isinstance(lines, gpd.GeoSeries):
+        # A geometry list alone gives the same points (get_node.md Signature).
+        lines = gpd.GeoDataFrame(geometry=lines)
+    if _active_geometry_name(lines) is None:
+        raise RepresentationError(msg("get_node_geometry_required"))
+    if not isinstance(position, str) or position not in ("start", "end"):
+        raise HydroloomError(msg("get_node_position_invalid"))
+
+    geometry = lines.geometry
+
+    # G-13, then G-10: a count of the empty, then each other type once.
+    blank = (geometry.isna() | geometry.is_empty).to_numpy()
+    if blank.any():
+        raise HydroloomError(msg("get_node_geometry_empty", count=int(blank.sum())))
+    wrong = ~geometry.geom_type.isin(_LINES).to_numpy()
+    if wrong.any():
+        types = pd.unique(geometry.geom_type[wrong].str.upper())
+        raise HydroloomError(
+            msg("get_node_geometry_type_invalid", types=", ".join(types))
+        )
+
+    native = {Representation.HY: _get_node_impl}
+    out: gpd.GeoDataFrame = _route(lines, get_node, native, position=position)
 
     return out

@@ -801,8 +801,20 @@ def align_layers(
     if by:
         actual = actual.sort_values(by, kind="stable").reset_index(drop=True)
         expected = expected.sort_values(by, kind="stable").reset_index(drop=True)
+    elif order == "ignore" and list(expected.columns) == ["geometry"]:
+        # A layer of geometry alone has no column to sort on (get_node.md
+        # Signature): sort both on the geometry's WKB, which equal geometries
+        # share.
+        actual, expected = (_sort_geometry(f) for f in (actual, expected))
 
     return actual, expected, types
+
+
+def _sort_geometry(frame: pd.DataFrame) -> pd.DataFrame:
+    keys = gpd.GeoSeries(frame["geometry"]).to_wkb().to_numpy()
+    order = np.argsort(keys, kind="stable")
+
+    return frame.iloc[order].reset_index(drop=True)
 
 
 def _assert_geometry_close(a: pd.Series, e: pd.Series, atol: float) -> None:
