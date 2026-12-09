@@ -2884,10 +2884,10 @@
       "placeholders": {
         "rows": "the ids of the flowlines whose divergence is present and not a number, each once, in input row order"
       },
-      "condition": "The divergence column of a network with toid holds a value that is present and not a number on one or more flowlines, such as the text \"minor\". The aggregate flowpath axis reads divergence 2 as a minor path and drops the confluence where a tributary drains to one, so reading a text value as missing could return a confluence that should be dropped, with no warning (RULES B-1). A value with no numeric reading is refused (RULES B-2). A missing divergence is not 2 and does not raise (algorithms/get_confluences.md Definition).",
+      "condition": "The divergence column of a network with toid holds a value that is present and not a number on one or more flowlines, such as the text \"minor\". get_confluences reads divergence 2 as a minor path and drops the confluence where a tributary drains to one, so reading a text value as missing could return a confluence that should be dropped, with no warning (RULES B-1). A value with no numeric reading is refused (RULES B-2); a text that reads as a decimal number, such as \"2\", is that number (RULES B-2, B-4). A missing divergence is not 2 and does not raise (algorithms/get_confluences.md Definition).",
       "rows": "the flowlines whose divergence is not a number, by id",
       "fix": "Recompute divergence with add_divergence(), or give the listed flowlines their number from the source data, then call again.",
-      "raised_by": ["get_confluences", "get_subpath"],
+      "raised_by": ["get_confluences"],
       "languages": ["r", "python"],
       "r_text": [
         "Column divergence holds a value that is not a number on these flowlines: <rows>. A flowline with divergence 2 is a minor path, and a tributary that drains to one gets no confluence, so a text value could place a confluence that should be dropped. Recompute divergence with add_divergence(), passing the ids of the network's end flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again."
@@ -2986,7 +2986,7 @@
         "identifier": "id for indexes, the flowline each position is on; hydro_location_id for positions, the hydro location each record is measured from",
         "rows": "the identifier values of the rows whose column holds a value that is present and not a number, each once, in input row order"
       },
-      "condition": "id_measure of indexes (add_hydro_location_distance) or distance_km of positions (index_hydro_location_distance) holds a value that is present and not a number. Read as missing, it would give a missing result with no stop where the input was present (RULES B-1); a value with no numeric reading is refused (RULES B-2). A missing value gives a missing result and does not raise. The rows are named by the identifier the table carries, id on indexes and hydro_location_id on positions (RULES B-2).",
+      "condition": "id_measure of indexes (add_hydro_location_distance) or distance_km of positions (index_hydro_location_distance) holds a value that is present and not a number. Read as missing, it would give a missing result with no stop where the input was present (RULES B-1); a value with no numeric reading is refused (RULES B-2), and a text that reads as a decimal number, such as \"50\", is that number (RULES B-2, B-4). A missing value gives a missing result and does not raise. The rows are named by the identifier the table carries, id on indexes and hydro_location_id on positions (RULES B-2).",
       "rows": "the rows of the table, by id (indexes) or by hydro_location_id (positions)",
       "fix": "Give each listed row a number or leave it missing, then call again.",
       "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance"],

@@ -749,6 +749,17 @@ Changes to behavior:
   returned an empty row; and on a flowline with no line geometry. Its stops
   on the aggregate flowpath axis name `get_subpath()`, where they named an
   internal function.
+- `get_confluences()` on a network with `toid` stops on a `divergence` with
+  no numeric reading, such as "minor", naming the flowlines, where it read
+  the value as not 2 and placed a confluence, with no warning, for a
+  tributary draining to that flowline; a text that reads as a number is
+  that number, so "2.0" is a minor path as "2" already was.
+  `add_hydro_location_distance()` on an `id_measure` of `indexes`, and
+  `index_hydro_location_distance()` on a `distance_km` of `positions`, with
+  no numeric reading stop with text from the shared remedies catalog,
+  naming the rows by `id` and by `hydro_location_id`, where they stopped
+  with "non-numeric argument to binary operator" on any text column, and
+  read a text that is a number, such as "50", as that number.
 - `rename_geometry()` stops, with text from the shared remedies catalog,
   on a `g` that is not an sf object, where it returned the input with an
   `sf_column` attribute; on a `name` that is not one non-empty character

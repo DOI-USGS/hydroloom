@@ -283,7 +283,22 @@ get_confluences.hy_topo <- function(x) {
   rows <- !is.na(m) & !is.na(agg) & !is.na(agg[m]) & agg != agg[m]
 
   if (divergence %in% names(x)) {
-    minor <- !is.na(x$divergence[m]) & x$divergence[m] == 2
+    div <- number_or_text(x$divergence)
+
+    # read as missing, a text divergence is not 2, and a tributary draining to
+    # a minor path would get a confluence (RULES B-1, B-2; remedies.json key
+    # confluences_divergence_not_number)
+    if (any(div$text))
+      stop("Column divergence holds a value that is not a number on these ",
+        "flowlines: ", paste(x$id[div$text], collapse = ", "), ". A flowline with ",
+        "divergence 2 is a minor path, and a tributary that drains to one gets no ",
+        "confluence, so a text value could place a confluence that should be ",
+        "dropped. Recompute divergence with add_divergence(), passing the ids of ",
+        "the network's end flowlines as coastal_outlet_ids or inland_outlet_ids, ",
+        "or give the listed flowlines their number from the source data, then ",
+        "call again.", call. = FALSE)
+
+    minor <- !is.na(div$value[m]) & div$value[m] == 2
     if (any(rows & minor))
       warning("These tributary flowlines drain to a minor path, a flowline with ",
         "divergence 2, so no confluence is placed for their aggregate flowpaths: ",
@@ -705,6 +720,52 @@ hydro_location_distance_check <- function(tbl, argument, x_id, placing = FALSE) 
   invisible(NULL)
 }
 
+#' Read a column as numbers
+#' @description A number is itself and text that reads as a decimal number is
+#' that number (RULES B-2, B-4); a present value with no numeric reading is
+#' flagged for the caller to stop on (RULES B-1, B-2).
+#' @param v vector
+#' @returns list of value, a double vector, and text, TRUE where v is present
+#' and has no numeric reading
+#' @noRd
+number_or_text <- function(v) {
+
+  if (is.numeric(v) || is.logical(v))
+    return(list(value = as.numeric(v), text = rep(FALSE, length(v))))
+
+  value <- suppressWarnings(as.numeric(as.character(v)))
+
+  list(value = value, text = !is.na(v) & is.na(value))
+}
+
+#' Read the numeric column of indexes or positions
+#' @description id_measure of indexes or distance_km of positions as numbers;
+#' a value with no numeric reading stops, naming the rows by the identifier
+#' the table carries (RULES B-1, B-2; remedies.json key
+#' hydro_location_distance_number_invalid).
+#' @param tbl aligned table
+#' @param argument name of the argument, for the stop text
+#' @param column hydroloom name of the column read as numbers
+#' @param identifier hydroloom name of the column the rows are named by
+#' @returns tbl with column as double
+#' @noRd
+hydro_location_distance_number <- function(tbl, argument, column, identifier) {
+
+  num <- number_or_text(tbl[[column]])
+
+  if (any(num$text))
+    stop(argument, " holds text in ", column, " where a number belongs, on the ",
+      "rows with these ", identifier, " values: ",
+      paste(unique(tbl[[identifier]][num$text]), collapse = ", "), ". A position ",
+      "with no number cannot be measured, and reading the text as missing would ",
+      "give a missing result where a value was given. Give each listed row a ",
+      "number, or leave it empty, then call again.", call. = FALSE)
+
+  tbl[[column]] <- num$value
+
+  tbl
+}
+
 #' Elementwise a <= b with strings compared in byte order
 #' @description SPEC D-1: sort(method = "radix") orders character vectors in
 #' the C locale, so the comparison does not follow the session's collation.
@@ -723,6 +784,8 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
   pos_in <- hydro_location_distance_table(indexes, "indexes", c(id, id_measure))
   ref_in <- hydro_location_distance_table(hydro_locations, "hydro_locations",
     c(hydro_location_id, id, id_measure))
+
+  pos_in <- hydro_location_distance_number(pos_in, "indexes", id_measure, id)
 
   hydro_location_distance_check(pos_in, "indexes", x$id)
   hydro_location_distance_check(ref_in, "hydro_locations", x$id)
@@ -996,6 +1059,9 @@ index_hydro_location_dist_impl <- function(positions, hydro_locations, x, axis) 
     c(aggregate_id, hydro_location_id, distance_km))
   ref_in <- distance_placement_table(hydro_locations, "hydro_locations",
     c(hydro_location_id, id, id_measure))
+
+  rec_in <- hydro_location_distance_number(rec_in, "positions", distance_km,
+    hydro_location_id)
 
   # the hydro locations are on x; the positions are not read against x's ids
   # (remedies.json keys distance_placement_id_unknown and
