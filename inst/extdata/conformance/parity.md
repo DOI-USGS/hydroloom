@@ -52,6 +52,6 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `get_subpath` | `get_subpath` | r, python | 34 | 1 | 1 |
 | `rename_geometry` | `rename_geometry` | r, python | 11 | 0 | 0 |
 | `st_compatibalize` | `st_compatibalize` | r, python | 9 | 0 | 0 |
-| `get_node` | `get_node` | r, python | 19 | 0 | 0 |
+| `get_node` | `get_node` | r, python | 22 | 0 | 0 |
 | `fix_flowdir` | `fix_flowdir` | r, python | 32 | 0 | 15 |
 | `check_valid` | `check_valid` | r, python | 12 | 0 | 0 |

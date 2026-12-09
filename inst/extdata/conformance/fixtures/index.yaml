@@ -4831,6 +4831,29 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: get_node_empty_geometry_comid.gpkg
+  source: make_attribute_topology_empty_geometry with id named COMID
+  rows: 3
+  geometry: EPSG:5070
+  columns: COMID
+  exercises: 'a table whose id is under a source alias, the second line with empty
+    geometry: raises get_node_geometry_empty_ids naming 2'
+  rules:
+  - G-13
+  - B-2
+  - B-4
+  bytes: 98304
+- file: get_node_empty_geometry_no_id.gpkg
+  source: make_attribute_topology_empty_geometry with no id column
+  rows: 3
+  geometry: EPSG:5070
+  columns: []
+  exercises: 'a table with no id whose second line has empty geometry: raises get_node_geometry_empty
+    counting 1'
+  rules:
+  - G-13
+  - B-2
+  bytes: 98304
 - file: get_node_mixed.gpkg
   source: synthetic
   rows: 3
@@ -4840,6 +4863,17 @@ fixtures:
     the first part and the last point of the last part of each'
   rules:
   - G-10
+  bytes: 98304
+- file: get_node_points_no_id.gpkg
+  source: make_attribute_topology_points with no id column
+  rows: 2
+  geometry: EPSG:5070
+  columns: []
+  exercises: 'points in place of lines in a table with no id: raises get_node_geometry_type_invalid
+    giving POINT'
+  rules:
+  - G-10
+  - B-2
   bytes: 98304
 - file: get_node_xyz.gpkg
   source: synthetic, lines with Z

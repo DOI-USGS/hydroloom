@@ -152,10 +152,11 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # G-13, B-1: empty geometry; R 1.3.0 dropped the line
+  # G-13, B-1: empty geometry; R 1.3.0 dropped the line. A table with no id:
+  # the features counted (B-2)
   - id: get_node_geometry_empty
     function: get_node
-    fixture: make_attribute_topology_empty_geometry.gpkg
+    fixture: get_node_empty_geometry_no_id.gpkg
     args: {position: end}
     compare: exact
     order: exact
@@ -164,8 +165,45 @@ cases:
     raises: error
     raises_key: get_node_geometry_empty
 
-  # G-10: points; R 1.3.0 stopped in data.table
+  # B-2: empty geometry in a table with an id: the features named by id
+  - id: get_node_geometry_empty_ids
+    function: get_node
+    fixture: make_attribute_topology_empty_geometry.gpkg
+    args: {position: end}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_geometry_empty_ids
+
+  # B-2, B-4: the id under the source alias COMID, aligned before it is read
+  - id: get_node_geometry_empty_comid
+    function: get_node
+    fixture: get_node_empty_geometry_comid.gpkg
+    args: {position: end}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_geometry_empty_ids
+
+  # G-10: points; R 1.3.0 stopped in data.table. A table with no id: the
+  # types given (B-2)
   - id: get_node_points
+    function: get_node
+    fixture: get_node_points_no_id.gpkg
+    args: {position: end}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_geometry_type_invalid
+
+  # B-2: points in a table with an id: each feature by id and type
+  - id: get_node_points_ids
     function: get_node
     fixture: make_attribute_topology_points.gpkg
     args: {position: end}
@@ -174,7 +212,7 @@ cases:
     supported_by: [r, python]
     generator: [r]
     raises: error
-    raises_key: get_node_geometry_type_invalid
+    raises_key: get_node_geometry_type_invalid_ids
 
   # no geometry column: an aspatial table
   - id: get_node_no_geometry

@@ -322,7 +322,7 @@ cases:
     supported_by: [python]
     generator: [python]
     raises: error
-    raises_key: get_node_geometry_empty
+    raises_key: get_node_geometry_empty_ids
 
   # G-10: the flowline is a point
   - id: fix_flowdir_points
@@ -334,7 +334,7 @@ cases:
     supported_by: [python]
     generator: [python]
     raises: error
-    raises_key: get_node_geometry_type_invalid
+    raises_key: get_node_geometry_type_invalid_ids
 
   # fn_list with another check_end
   - id: fix_flowdir_fn_list_check_end
