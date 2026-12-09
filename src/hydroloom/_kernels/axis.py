@@ -9,8 +9,6 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-from hydroloom._kernels.running import running_sum
-
 __all__ = ["chain_axis"]
 
 
@@ -35,9 +33,13 @@ def chain_axis(
     where ``topo_sort`` is given, values that strictly increase up the chain
     with none missing. The walk starts at the bottom of each group that has
     passed the first three checks. At the bottom ``from_km`` is 0 and ``rank``
-    is 0; ``from_km`` of each flowline is the exact sum of the ``length`` of
-    the flowlines below it, rounded once to float64 (`running_sum`), and
-    ``to_km`` is ``from_km`` plus ``length`` (one float64 addition).
+    is 0; ``from_km`` of each flowline is ``from_km`` of the flowline below it
+    plus that flowline's ``length``, one float64 addition per flowline taken
+    in chain order from the bottom up, the same float64 values a sequential
+    ``numpy.cumsum`` along each chain gives (the code does not call it, since
+    one cumsum over all groups would carry a sum across a group boundary; it
+    adds one rank at a time across every group), and ``to_km`` is ``from_km``
+    plus ``length`` (one float64 addition).
 
     Parameters
     ----------
@@ -104,10 +106,21 @@ def chain_axis(
         step += 1
     bad[np.unique(codes[has & (rank < 0)])] = True
 
-    # from_km is the exact sum of the lengths below, rounded once; to_km adds
-    # the flowline's own length, one more rounding, so it can differ from the
-    # from_km of the flowline above in the last place.
-    from_km = running_sum(link, rank, length)
+    # from_km of a flowline is from_km of the one below plus that one's
+    # length: one float64 addition per flowline, taken in chain order from the
+    # bottom up. Each rank is one vectorized step, so no group's sum passes
+    # through another's. to_km is the same addition with the flowline's own
+    # length, so it equals the from_km of the flowline above.
+    from_km = np.where(rank >= 0, 0.0, np.nan)
+    reached = np.flatnonzero(rank > 0)
+    by_rank = reached[np.argsort(rank[reached], kind="stable")]
+    counts = np.bincount(rank[reached]) if len(reached) else np.zeros(0, np.int64)
+    start = 0
+    for step in range(1, len(counts)):
+        here = by_rank[start : start + counts[step]]
+        start += counts[step]
+        below = link[here]
+        from_km[here] = from_km[below] + length[below]
     to_km: NDArray[np.float64] = np.where(rank >= 0, from_km + length, np.nan)
 
     # topo_sort, where given, must be the chain order: it increases upstream,

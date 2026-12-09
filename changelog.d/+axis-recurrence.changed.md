@@ -1,0 +1,1 @@
+`add_hydro_location_distance()`, `index_hydro_location_distance()` and `get_confluences()` now add the length of each flowline to the distance below it one float64 addition at a time, from the downstream end up each aggregate flowpath. The distance along a flowpath of many flowlines can differ from the earlier exact sum in the last digit.
