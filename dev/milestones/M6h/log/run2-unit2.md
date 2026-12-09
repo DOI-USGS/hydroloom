@@ -1,0 +1,8 @@
+### WBD dissolve benchmark — 2026-12-09 — suite-v0.1.0
+
+Diff `2b6523d`..`d587b05` · commits `113c5b4` `d587b05` · Assisted-by `general-task-execution (claude-opus-5.5)` · effort high
+Rounds no review (kickoff: benchmark scripts and note) · verdict APPROVED · reviewers none
+
+The WBD dissolve benchmark VERIFICATION section 5 names, run before the dissolve_polygons implementation is chosen (113c5b4): HUC12 polygons of HU2 01, 09, 13, and 18 from the TNM staged WBD of 2025-01-08, 13,010 rows, dissolved to 313 HUC8 and 36 HUC4 groups in EPSG:5070, with scripts under benchmarks/wbd/ and the note benchmarks/wbd/RESULTS.md. No HUC12 is invalid, so check_valid repairs none and returns no empty row, and R and Python agree on every row. The HUC12 polygons are not a valid coverage in 31 HUC8 and 22 HUC4 groups; coverage_union_all raised on 13 and 12 of them and returned an invalid result without raising on 18 and 10 more, so a fallback on exception alone is not enough, and after the fill steps, check_valid first, every group matches union_all. Summed time, HUC8 then HUC4: coverage_union_all with fallback 26 and 84 s, union_all 122 and 148 s, R sf::st_union 68 and 96 s, the geos path 86 and 110 s, on a shared machine. R's st_buffer uses 30 segments per quarter circle where shapely defaults to 8, which changes part counts at gap_tolerance 1 m in two regions; Python with 30 reproduces R. The BACKLOG row is rewritten to the G-13 empty-catchment decision left for dissolve_polygons (d587b05); the check_valid Edge cases sentence moves to unit 5. No reviewer: benchmark scripts and a note, no package code or contract file (kickoff). Checks: both scripts end to end; lint passes.
+
+Second review: not required
