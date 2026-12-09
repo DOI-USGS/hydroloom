@@ -710,12 +710,12 @@ def is_dendritic(network: pd.DataFrame, *, validate_data: bool = True) -> bool:
     """
     # An argument check, as in make_index_ids: it runs before alignment and
     # whether or not a divergence of 2 would end the test early.
-    if not isinstance(validate_data, bool | np.bool_):
+    if not isinstance(validate_data, bool):
         raise HydroloomError(msg("validate_data_not_bool", value=repr(validate_data)))
 
     df, _ = _as_hy(network)
     native = {Representation.HY: _is_dendritic_impl}
-    result: bool = _route(df, is_dendritic, native, validate_data=bool(validate_data))
+    result: bool = _route(df, is_dendritic, native, validate_data=validate_data)
 
     return result
 

@@ -1,0 +1,1 @@
+`is_dendritic()` now stops with `validate_data_not_bool` when `validate_data` is a `numpy.bool_`. It accepts only `True` or `False`, so call `is_dendritic(network, validate_data=bool(flag))` where `flag` is a numpy value.

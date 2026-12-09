@@ -282,12 +282,16 @@ def test_validate_data_checked_before_data_and_early_return():
             is_dendritic(table, validate_data=None)  # type: ignore[arg-type]
 
 
-def test_validate_data_numpy_bool_counts_as_bool():
-    """numpy.bool_ has an unambiguous truth value and is accepted."""
+@pytest.mark.parametrize("value", [np.bool_(True), np.bool_(False)])
+def test_validate_data_numpy_bool_raises(value):
+    """numpy.bool_ is not a bool; the Preconditions bind Python to bool (P-1)."""
     table = pd.DataFrame({"id": [1, 1, 2], "toid": [2, 3, 0]})
 
-    assert is_dendritic(table, validate_data=np.bool_(False)) is True
-    assert is_dendritic(table, validate_data=np.bool_(True)) is False
+    with pytest.raises(
+        HydroloomError,
+        match=re.escape(msg("validate_data_not_bool", value=repr(value))),
+    ):
+        is_dendritic(table, validate_data=value)  # type: ignore[arg-type]
 
 
 def test_validate_data_is_keyword_only():
