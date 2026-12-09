@@ -26,31 +26,31 @@ Workflow steps that failed or needed a hand fix:
 
 The geometry wrappers produce output the case fields could not compare, so three plan commits extended SPEC S-4 and the manifest schema. `geometry_name` checks the active geometry column's name on the result (unit 2, `87089b6`). Under `compare: tolerance`, geometry is compared within `atol` in the units of the result's CRS (unit 4, `c062472`, `80c0e9e`). A case arg can be a map of literals and fixture paths, for `fix_flowdir`'s `fn_list` (unit 8, `6e90d02`). Both harnesses implement all three, and no other function's layer changed. Call taken: the fields as landed. Reverse: drop each field from S-4, the schema, and both harnesses, and move what its cases compare to Edge cases or to testthat and pytest tests. Proposed line, under P-3: "Where a function's output is a property a layer cannot store (a column name, coordinates within a tolerance, a structured argument), the case names it in a SPEC S-4 field that both harnesses check, and the field is added to S-4 in the run that needs it."
 
-Disposition:
+Disposition: accept (2026-12-09). The three fields stand as landed in S-4, the schema, and both harnesses. The line is added to RULES P-3. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### `get_node` layers store point geometry
 
 P-3 says a point result is stored as `x` and `y` columns. `get_node` returns a table of points in the input's CRS, so its 12 non-raise layers store point geometry under `geometry: true`, which also lets the CRS and 2D Postconditions be compared. Call taken (unit 6): geometry layers; both reviewers accepted the reason and asked you to rule (hydro H-04, diff D-01, the two open cells). Reverse: change `frame_to_layer` to write `x` and `y` for `get_node`, drop `geometry: true` from the 12 cases, and regenerate the layers. Proposed line, under P-3: "A function that returns a table of points in the input's CRS stores them as geometry; the `x` and `y` form is for a point inside a result that is not itself a point table."
 
-Disposition:
+Disposition: accept (2026-12-09). A table of points is a geometry result; `x` and `y` are for a point inside a result that is not itself a point table. The 12 layers stand; unit 6 H-04 and D-01 close on this item. The line is added to RULES P-3. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### `get_node` names a count, not row ids, on an empty or wrong geometry
 
 B-2 says a problem is named by the row's `id`. `get_node` takes any line table, which need not carry an `id`, so its empty-geometry and geometry-type stops give a count and the geometry types found. Call taken (unit 6): count and types. Reverse: name the `id` values where the table has an `id` column, and the count otherwise, in R, Python, and the two keys. Proposed line, under B-2: "A function that takes a table with no identifier names a problem by its count and kind; where the table has an `id`, it names the `id` values."
 
-Disposition:
+Disposition: reverse (2026-12-09). Where the table has an `id`, the stops name the `id` values; a table with no identifier is named by count and kind, in R, Python, and the two keys (`get_node_geometry_empty`, `get_node_geometry_type_invalid`), with a case for each form. A BACKLOG M6 row holds the follow-up unit; the count form as landed stands until it lands (P-1). The line is added to RULES B-2 as proposed. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### R `fix_flowdir` keeps returning a `try-error`
 
 R 1.3.0 wraps the body of `fix_flowdir` in `try()`, and reference-fabric pipelines test the result with `inherits(x, "try-error")`. Call taken (unit 8): R keeps returning a `try-error` on each new stop, and Python raises, so the 15 raise cases are Python-only and `test_utils.R` checks the R messages. Reverse: R raises with `stop()` under a §4 row that warns for a release, and the raise cases become shared. Proposed line, under B-5: "Where an R function returns a `try-error` that callers test for, R keeps that form for its stops and Python raises; the raise cases are Python-only and testthat checks the R text."
 
-Disposition:
+Disposition: accept (2026-12-09). Reference-fabric pipelines test for the `try-error`, so R keeps that form on every stop; Python raises; the 15 raise cases stay Python-only and `test_utils.R` checks the R text. The line is added to RULES B-5. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ### `check_valid` keeps every row
 
 R 1.3.0 dropped rows when a repair gave a GEOMETRYCOLLECTION. Call taken (unit 10, under the §4 row `3fe9774` the builder added): every row is kept, holding the parts of the input's highest dimension, or an empty geometry where none is left. That way the output lines up with the input. The hydrology reader accepted this and noted that one polygon row in a flowline table empties every flowline (BACKLOG M6 `check_valid` row). Reverse: drop the rows with nothing left, as 1.3.0 did, in R and Python, and change the §4 row and the layers. Proposed line, under B-1: "A function that repairs geometry returns one row per input row; a row whose repair leaves nothing of the kept dimension gets an empty geometry, never a dropped row."
 
-Disposition:
+Disposition: accept (2026-12-09). One row per input row, with an empty geometry where the repair leaves nothing. The kept dimension changes from the table's highest to each row's own input dimension, so one polygon row cannot empty a flowline table (unit 10 hydro H-02); that is a description-side change, added to the BACKLOG M6 `check_valid` row. The line is added to RULES B-1. Done in this run's close-out in Claude Code, outside the orchestrator.
 
 ## Citations needed
 

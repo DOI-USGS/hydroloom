@@ -11,8 +11,8 @@ R 1.3.0 get_node returned the first or last point of each line, dropped empty ge
 | H-01 | should | source usgs_hydrofabric_theme.md, Flowlines | Non-binding References sentence; to the run's housekeeping commit. | P-2 |
 | H-02 | should | prose Term, then gloss | Non-binding wording; to the run's housekeeping commit. | P-2 |
 | H-03 | should | prose Error messages | Drafted key text; added to the BACKLOG M6 remedies row for the read. | backlog M6 |
-| H-04 | should | SPEC P-3 | The point-geometry storage is a review file item (P-3). | — |
+| H-04 | should | SPEC P-3 | The point-geometry storage is a review file item (P-3); accepted, REVIEW_12092026-M6h-run1 (2026-12-09), P-3 line added. | P-3 |
 | H-05 | should | calibration What you flag, graph vocabulary standing alone | Added to the Any time get_node roxygen row (63df00c). | P-4 |
-| D-01 | should | RULES P-3 | Same call as H-04; review file item. | — |
+| D-01 | should | RULES P-3 | Same call as H-04; accepted, REVIEW_12092026-M6h-run1 (2026-12-09). | P-3 |
 
 Second review: not required
