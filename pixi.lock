@@ -37196,5 +37196,5 @@ packages:
   - pandas>=2.2.2
   - pyogrio
   - scipy
-  - shapely>=2.0
+  - shapely>=2.1
   requires_python: '>=3.10'

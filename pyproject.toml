@@ -15,7 +15,7 @@ dependencies = [
   "pandas>=2.2.2",
   "numpy",
   "scipy",
-  "shapely>=2.0",
+  "shapely>=2.1",
   "geopandas>=1.0",
   "pyogrio",
 ]
@@ -163,7 +163,7 @@ python-gil = "*"
 pandas = ">=2.2.2"
 numpy = "*"
 scipy = "*"
-shapely = ">=2.0"
+shapely = ">=2.1"
 geopandas-base = ">=1.0"
 pyogrio = "*"
 # conda-forge geopandas-base, unlike pip geopandas, does not pull in pyproj.

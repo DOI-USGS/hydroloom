@@ -2,9 +2,10 @@
 # [project] versions of pandas, shapely, and geopandas, so the floors are
 # honest. pip, not pixi: the point is to run outside pixi.lock (VERIFICATION
 # 1.5). numpy, scipy, and pyogrio carry no floor and resolve to versions that
-# install with those floors. numpy<2 because shapely 2.0.0 wheels are built
-# against numpy 1.x and fail to import under numpy 2; it is a CI constraint,
-# not a [project] bound. The job always starts and its first step decides
+# install with those floors; shapely 2.1.0 wheels are built against numpy 2
+# and import under numpy 1.x or 2, so numpy needs no CI constraint. The
+# shapely floor is 2.1 because check_valid calls make_valid with
+# method="structure" (SPEC G-13). The job always starts and its first step decides
 # whether to do the work (VERIFICATION 3, path filtering).
 on:
   pull_request:
@@ -55,7 +56,7 @@ jobs:
         if: steps.filter.outputs.python == 'true'
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "pandas==2.2.2" "shapely==2.0.0" "geopandas==1.0.0" "numpy<2" scipy pyogrio pytest hypothesis pyyaml numpydoc pint
+          python -m pip install "pandas==2.2.2" "shapely==2.1.0" "geopandas==1.0.0" numpy scipy pyogrio pytest hypothesis pyyaml numpydoc pint
           python -m pip install .
           python -m pip list
 

@@ -113,7 +113,7 @@ python    >= 3.10
 pandas    >= 2.2.2   (2.2.2 is the first release generally compatible with numpy 2; 2.2.0 and 2.2.1 are not)
 numpy
 scipy
-shapely   >= 2.0
+shapely   >= 2.1   (make_valid(method="structure"), SPEC G-13)
 geopandas >= 1.0
 pyogrio
 ```
