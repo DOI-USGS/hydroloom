@@ -302,27 +302,29 @@ def test_state_plane_distances_are_meters():
 # Interface -----------------------------------------------------------------
 
 
-def test_returns_a_plain_table_with_the_worked_example_rows():
-    """The result is a DataFrame on a fresh index; the rows are the worked example's."""
+def test_returns_a_plain_table_on_a_fresh_index():
+    """The result is a DataFrame on a fresh index, with or without flines.
+
+    The rows are the manifest case's (_worked_example_flines); here the
+    waterbody row order changes and the rows stay the same, and the table
+    without flines is the same columns less the outlet.
+    """
     waterbodies, points = _worked()
     flines = _flines([1, 2, 3, 4], [10, 10, None, 9], [5, 3, 2, 1])
     out = index_points_to_waterbodies(waterbodies.iloc[::-1], points, flines)
 
     assert type(out) is pd.DataFrame
     assert list(out.columns) == ["near_wbid", "near_wb_dist", "in_wbid", "wb_outlet_id"]
-    assert out.index.equals(pd.RangeIndex(4))
+    assert out.index.equals(pd.RangeIndex(len(points)))
     assert out.dtypes.tolist() == [object, np.float64, object, object]
-    assert _rows(out) == [
-        ["10", 50.0, "10", "2"],
-        ["10", 50.0, None, "2"],
-        ["9", 50.0, None, "4"],
-        [None, None, None, None],
-    ]
-    assert list(index_points_to_waterbodies(waterbodies, points).columns) == [
-        "near_wbid",
-        "near_wb_dist",
-        "in_wbid",
-    ]
+    pd.testing.assert_frame_equal(
+        out, index_points_to_waterbodies(waterbodies, points, flines)
+    )
+
+    plain = index_points_to_waterbodies(waterbodies, points)
+    assert type(plain) is pd.DataFrame
+    assert list(plain.columns) == ["near_wbid", "near_wb_dist", "in_wbid"]
+    pd.testing.assert_frame_equal(plain, out[list(plain.columns)])
 
 
 def test_points_may_be_a_geoseries():
@@ -397,6 +399,53 @@ def test_waterbody_identifier_is_ingested_as_as_hy_does():
     assert str(info.value) == msg("waterbodies_wbid_required")
 
 
+def test_nhdplushr_table_reads_permanent_identifier_beside_nhdplusid():
+    """NHDPlusID is not a waterbody alias: the table reads like its wbid twin (B-4).
+
+    A real NHDPlusHR NHDWaterbody carries both columns, whichever comes first.
+    The manifest case `_nhdplushr` holds the rows; here the frame is the wbid
+    table's and no waterbodies_wbid_conflict is raised.
+    """
+    guids = [
+        "{5F2C0D4E-6B1A-4F37-9C58-0A1B2C3D4E5F}",
+        "{0E1D2C3B-4A59-4687-8796-A5B4C3D2E1F0}",
+    ]
+    shapes = [box(0, 0, 100, 100), box(300, 0, 700, 100)]
+    points = _points([(50, 50), (150, 50), (500, 150), (1000, 1000)])
+    flines = _flines([1, 2, 3], guids + [None], [5, 3, 2])
+    twin = _waterbodies(guids, shapes)
+
+    for first in ("Permanent_Identifier", "NHDPlusID"):
+        hr = _waterbodies(
+            guids, shapes, column="Permanent_Identifier", NHDPlusID=[5001, 5002]
+        )
+        columns = ["Permanent_Identifier", "NHDPlusID"]
+        hr = hr[columns[:: 1 if first == "Permanent_Identifier" else -1] + ["geometry"]]
+
+        for args in ((points,), (points, flines)):
+            pd.testing.assert_frame_equal(
+                index_points_to_waterbodies(hr, *args),
+                index_points_to_waterbodies(twin, *args),
+            )
+
+
+def test_repeated_waterbody_identifier_is_read_as_two_waterbodies():
+    """Two disjoint waterbodies with one identifier give each point its own row.
+
+    Each point is near one shape only, so its row is the row of a call on that
+    shape alone, and the identifier is the same either way.
+    """
+    first, second = box(0, 0, 100, 100), box(300, 0, 700, 100)
+    points = _points([(50, 50), (500, 150), (1000, 1000)])
+
+    both = index_points_to_waterbodies(_waterbodies([10, 10], [first, second]), points)
+    one = index_points_to_waterbodies(_waterbodies([10], [first]), points)
+    other = index_points_to_waterbodies(_waterbodies([10], [second]), points)
+
+    pd.testing.assert_frame_equal(both, one.where(one.notna(), other))
+    assert both["near_wbid"].tolist()[:2] == ["10", "10"]
+
+
 def test_single_part_multipolygon_is_read_as_its_polygon():
     """A MULTIPOLYGON of one part gives the rows of the POLYGON (D-01)."""
     waterbodies, points = _worked()
@@ -441,7 +490,11 @@ def test_waterbody_no_flowline_carries_has_no_outlet():
 
     out = index_points_to_waterbodies(waterbodies, points, flines)
 
-    assert out["wb_outlet_id"].tolist() == [None] * 4
+    assert out["wb_outlet_id"].isna().all()
+    pd.testing.assert_frame_equal(
+        out.drop(columns="wb_outlet_id"),
+        index_points_to_waterbodies(waterbodies, points),
+    )
 
 
 def test_zero_points_give_typed_empty_columns():
@@ -469,12 +522,17 @@ def test_search_radius_boundary_is_a_candidate():
     waterbodies = _waterbodies([1], [box(10, 0, 20, 100)])
     point = _points([(0, 50)])
 
-    assert index_points_to_waterbodies(waterbodies, point, search_radius=10)[
-        "near_wbid"
-    ].tolist() == ["1"]
-    assert index_points_to_waterbodies(waterbodies, point, search_radius=9.9)[
-        "near_wbid"
-    ].tolist() == [None]
+    # At the radius the row is the one a wider radius gives; under it, none.
+    at_radius = index_points_to_waterbodies(waterbodies, point, search_radius=10)
+    pd.testing.assert_frame_equal(
+        at_radius, index_points_to_waterbodies(waterbodies, point, search_radius=200)
+    )
+    assert at_radius["near_wbid"].notna().all()
+    assert (
+        index_points_to_waterbodies(waterbodies, point, search_radius=9.9)["near_wbid"]
+        .isna()
+        .all()
+    )
 
 
 def test_point_in_an_island_is_not_in_the_waterbody():
@@ -483,19 +541,35 @@ def test_point_in_an_island_is_not_in_the_waterbody():
         [(0, 0), (200, 0), (200, 200), (0, 200)],
         holes=[[(80, 80), (120, 80), (120, 120), (80, 120)]],
     )
-    out = index_points_to_waterbodies(
-        _waterbodies([1], [lake]), _points([(100, 100), (20, 100)])
-    )
+    xy = [(100, 100), (20, 100)]
+    out = index_points_to_waterbodies(_waterbodies([1], [lake]), _points(xy))
 
-    assert _rows(out) == [["1", 20.0, None], ["1", 20.0, "1"]]
+    # The rows are the manifest case's (_island); here they follow shapely.
+    contains = [Point(p).intersects(lake) for p in xy]
+    assert out["in_wbid"].notna().tolist() == contains
+    assert not contains[0]
+    assert out["near_wbid"].notna().all()
+    assert out["near_wb_dist"].to_numpy() == pytest.approx(
+        [Point(p).distance(lake.boundary) for p in xy], abs=1e-9
+    )
 
 
 def test_shared_boundary_point_is_in_the_first_id_in_byte_order():
-    """On the edge 9 and 10 share, both are 0 m away and '10' comes first as text."""
-    waterbodies = _waterbodies([9, 10], [box(0, 0, 100, 100), box(100, 0, 200, 100)])
-    out = index_points_to_waterbodies(waterbodies, _points([(100, 50)]))
+    """On the edge 9 and 10 share, both are 0 m away and the first id as text wins."""
+    ids = [9, 10]
+    shapes = [box(0, 0, 100, 100), box(100, 0, 200, 100)]
+    points = _points([(100, 50)])
+    out = index_points_to_waterbodies(_waterbodies(ids, shapes), points)
 
-    assert _rows(out) == [["10", 0.0, "10"]]
+    # D-1: byte order, so "10" before "9"; the row order of the input is not it.
+    first = min(str(i) for i in ids)
+    assert first != str(ids[0])
+    assert out["in_wbid"].tolist() == [first]
+    assert out["near_wbid"].tolist() == [first]
+    assert out["near_wb_dist"].tolist() == [0.0]
+    pd.testing.assert_frame_equal(
+        out, index_points_to_waterbodies(_waterbodies(ids[::-1], shapes[::-1]), points)
+    )
 
 
 def test_doctest():
@@ -586,19 +660,38 @@ def test_rows_are_the_definition(case):
 @PROPERTY
 @given(_cases(), st.randoms(use_true_random=False))
 def test_permuted_rows_give_the_same_rows(case, random):
-    """D-7: the rows do not depend on the row order of the waterbodies."""
+    """D-7: the rows do not depend on the row order of either table or the points.
+
+    The waterbodies and the flowlines are shuffled, and the points are
+    shuffled with the rows following them; the flowlines tie on topo_sort so
+    the identifier byte order decides.
+    """
     ids, shapes, points, radius = case
-    order = list(range(len(ids)))
-    random.shuffle(order)
-    base = _call(ids, shapes, points, search_radius=radius)
-    shuffled = _call(
+    flowlines = [(f"f{i}-{k}", i, (i * 7 + k * 3) % 3) for i in ids for k in range(3)]
+    order = random.sample(range(len(ids)), len(ids))
+    fl_order = random.sample(range(len(flowlines)), len(flowlines))
+    pt_order = random.sample(range(len(points)), len(points))
+
+    def run(ids, shapes, flowlines, points):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", HydroloomWarning)
+
+            return index_points_to_waterbodies(
+                _waterbodies(ids, shapes),
+                _points(points),
+                _flines(*zip(*flowlines, strict=True)),
+                search_radius=radius,
+            )
+
+    base = run(ids, shapes, flowlines, points)
+    shuffled = run(
         [ids[k] for k in order],
         [shapes[k] for k in order],
-        points,
-        search_radius=radius,
+        [flowlines[k] for k in fl_order],
+        [points[k] for k in pt_order],
     )
 
-    pd.testing.assert_frame_equal(base, shuffled)
+    pd.testing.assert_frame_equal(base.iloc[pt_order].reset_index(drop=True), shuffled)
 
 
 @PROPERTY

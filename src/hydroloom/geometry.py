@@ -1037,9 +1037,8 @@ def index_points_to_waterbodies(
         raise HydroloomError(msg("waterbodies_search_radius_invalid"))
 
     # The waterbodies are not a network (pattern none, A-4): no registry entry
-    # and no route, and they do not go through as_hy.
-    _require_geometry(waterbodies)
-
+    # and no route, and they do not go through as_hy. The impl checks their
+    # geometry first.
     return _index_points_to_waterbodies_impl(
         waterbodies,
         points=points,
