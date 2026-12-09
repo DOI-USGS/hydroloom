@@ -80,6 +80,16 @@ first on an input with two of these problems does not bind:
   with `aggregate_flowpath_not_continuous`, naming the `aggregate_id` values, each once, in
   the order of each one's first row in the input (G-9: the axis is refused when the
   flowlines of an `aggregate_id` do not link one to the next; RULES B-1).
+- `hy_topo` with `divergence`: a flowline whose `divergence` is present and has no numeric
+  reading, such as the text "minor": stop with `confluences_divergence_not_number`, naming
+  those flowlines by `id`, in input row order, whether or not a tributary drains to them
+  (RULES B-1: read as missing it is not 2, and a tributary that drains to a minor path would
+  get a confluence with no warning; B-2: a coding with no physical reading is refused). A
+  text that reads as a decimal number, such as "2" or "2.0", is that number (B-2: it has one
+  physical reading; B-4: the type is the meaning, not the source's coding), so "2" is a minor
+  path. How other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does not
+  bind. A `hy_node` table's `divergence` is not read and stops nothing. R 1.3.0 read "minor"
+  and "2.0" as not 2 (ROADMAP §4, the text `divergence` row).
 
 Warnings, after which the function returns the other confluences:
 
@@ -273,7 +283,10 @@ flowpath a sort (or `topo_sort`); O(n) space.
 - A tributary draining down a minor path (`divergence` 2) in an edge list: no row, with
   `confluences_divergence_dropped` (`get_confluences_divergence`, `_divergence_warning`). A
   receiving flowline with a missing `divergence` is not a minor path: its row is kept, with
-  no warning (`get_confluences_divergence_missing`).
+  no warning (`get_confluences_divergence_missing`). A `divergence` with no numeric reading
+  stops, naming the flowline whether or not a tributary drains to it
+  (`get_confluences_divergence_not_number`); a text column whose values read as decimal
+  numbers gives the rows and warning of the numbers (`get_confluences_divergence_text_number`).
 - A node table where the receiving aggregate flowpath passes through the node beside a
   starting distributary: the one that passes through (`get_confluences_node_through`). Two
   that start and none that passes through: no row, with `confluences_receiver_ambiguous`
@@ -318,6 +331,7 @@ flowpath a sort (or `topo_sort`); O(n) space.
 | no `length_km` column (R: and not sf) | `aggregate_flowpath_length_required` |
 | a flowline with an `aggregate_id` and no `length_km` value | `aggregate_flowpath_length_missing` |
 | an aggregate flowpath that is not one chain | `aggregate_flowpath_not_continuous` |
+| a `divergence` with no numeric reading (`hy_topo`) | `confluences_divergence_not_number` |
 | a tributary bottom whose `toid` has `divergence` 2 (warning, `hy_topo`) | `confluences_divergence_dropped` |
 | a tributary bottom whose receiver cannot be told (warning, `hy_node`) | `confluences_receiver_ambiguous` |
 
@@ -325,6 +339,9 @@ The four `aggregate_flowpath_` keys and the two `confluences_` keys were drafted
 conditions (agent-drafted, for the M6 read; RULES P-4), `aggregate_flowpath_length_missing`
 in the fix round. The `aggregate_flowpath_` keys name
 the function called, so the three later functions of the group raise them too.
+`confluences_divergence_not_number` was drafted in M6h run 2 unit 1 (agent-drafted, RULES
+P-4); `get_confluences` alone raises it, since no other function of the group reads
+`divergence`.
 `needs_one_toid` and `needs_topo` gain `get_confluences` in `raised_by`.
 
 ## References

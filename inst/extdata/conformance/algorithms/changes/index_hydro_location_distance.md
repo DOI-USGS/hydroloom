@@ -47,3 +47,11 @@ reviewers of the Python port read the description, not this file.
   gave the exact sum rounded once; the 2e-14 km bound on `new_hope` now describes the
   exact sum against the recurrence. References drop R's `cumsum`. R changes under a
   ROADMAP §4 row, with NEWS; the `new_hope` layers are regenerated from R.
+- 2026-12-09, suite 0.1.0, M6h run 2 unit 4 (BACKLOG M6, the text `divergence` row; M6h run
+  1 unit 19 spec S-02): Preconditions stop on a `distance_km` of `positions` that is present
+  and has no numeric reading, with `hydro_location_distance_number_invalid`, naming the
+  records by `hydro_location_id`, each once, in input row order (RULES B-1, B-2), and read a
+  text that is a decimal number as that number (B-2, B-4); Edge cases and Remedies name the
+  key and the cases `index_hydro_location_distance_number_invalid` and `_text_number`. R
+  stopped on any text with "non-numeric argument to binary operator" (accident, B-3; NEWS,
+  no ROADMAP §4 row). A text `id_measure` of `hydro_locations` is a BACKLOG M6 row.

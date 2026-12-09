@@ -133,6 +133,19 @@ these problems does not bind. The stops on `x` hold whatever the rows of `positi
   counting from 1 (RULES B-1; D-7: which row a record took would follow row order). A row
   whose flowline has no `aggregate_id` is on no aggregate flowpath and is not compared. R
   1.3.0 took the first row.
+- A record whose `distance_km` is present and has no numeric reading, such as the text "far":
+  stop with `hydro_location_distance_number_invalid`, with `{argument}` `positions`,
+  `{column}` `distance_km`, and `{identifier}` `hydro_location_id`, naming the
+  `hydro_location_id` of those records, each once, in input row order (RULES B-1: read as
+  missing, the record would come back with no position where a distance was given; B-2: a
+  coding with no physical reading is refused, and the record is named by the identifier the
+  table carries, as `positions` has no `id` that is read). A text that reads as a decimal
+  number, such as "0.5", is that number (B-2: it has one physical reading; B-4: the type is
+  the meaning, not the source's coding), and `positions` is returned with that column as
+  given. How other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does
+  not bind. R 1.3.0 stopped on any text `distance_km`, "0.5" included, with "non-numeric
+  argument to binary operator" (accident, B-3; NEWS). A text `id_measure` of
+  `hydro_locations` is not decided here (BACKLOG M6, the text `id_measure` row).
 
 A missing `aggregate_id`, `hydro_location_id`, or `distance_km` on a record is a gap in the
 record the caller holds, and its row is returned with missing values (Definition); it stops
@@ -355,6 +368,10 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
   (`_positions_columns_missing`, `_hydro_locations_columns_missing`, `_id_unknown`,
   `_measure_outside`, `_value_missing`, `_value_missing_id`,
   `_value_missing_hydro_location_id`, `_pair_repeated`).
+- A text `distance_km` on `positions`: records 2, 4, and 6, measured from G, G, and F, with no
+  numeric reading stop, naming G once and F (`_number_invalid`); every value a decimal
+  number as text gives the worked example's placements, with the `distance_km` column
+  returned as text (`_text_number`).
 - A flowline with `length_km` 0 holds no target inside the axis, and the two tie rules of
   Algorithm decide between it and its neighbor (`_zero_length`, on chain Z: z1 1 km, z2 0 km,
   z3 2 km, z4 0 km at the top, from a hydro location at the bottom of z1). A target at 2 km
@@ -382,11 +399,13 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
 | an `id_measure` of `hydro_locations` 0.1 or more outside 0 to 100 | `hydro_location_distance_measure_outside` |
 | a row of `hydro_locations` with a missing `hydro_location_id`, `id`, or `id_measure` | `distance_placement_value_missing` |
 | one aggregate flowpath and `hydro_location_id` pair on two rows of `hydro_locations` | `distance_placement_pair_repeated` |
+| a `distance_km` of `positions` with no numeric reading | `hydro_location_distance_number_invalid` |
 
 The four `distance_placement_` keys were drafted for these conditions (agent-drafted, for the
 M6 read; RULES P-4). `needs_one_toid`, `needs_topo`, the four `aggregate_flowpath_` keys, and
 `hydro_location_distance_measure_outside` gain `index_hydro_location_distance` in
-`raised_by`.
+`raised_by`. `hydro_location_distance_number_invalid` was drafted in M6h run 2 unit 1
+(agent-drafted, RULES P-4) for this function and `add_hydro_location_distance`.
 
 ## References
 

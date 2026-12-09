@@ -51,3 +51,11 @@ the Python port read the description, not this file.
   still names no kernel (K-6). It cites the new case
   `add_hydro_location_distance_axis_recurrence`, where the two sums differ. R changes
   under a ROADMAP §4 row, with NEWS; no `get_confluences` layer changes (it reads no km).
+- 2026-12-09, suite 0.1.0, M6h run 2 unit 4 (BACKLOG M6, the text `divergence` row; M6h run
+  1 unit 19 spec S-01): Preconditions stop on a `divergence` of an `hy_topo` table that is
+  present and has no numeric reading, with `confluences_divergence_not_number`, naming the
+  flowlines by `id` in input row order (RULES B-1, B-2), and read a text that is a decimal
+  number as that number (B-2, B-4); Edge cases and Remedies name the key and the cases
+  `get_confluences_divergence_not_number` and `_divergence_text_number`. R read "minor" and
+  "2.0" as not 2 and changes under a ROADMAP §4 row, with NEWS. `get_subpath` reads no
+  `divergence` and leaves the key's `raised_by`.
