@@ -212,29 +212,75 @@ def test_position_is_keyword_only():
         get_node(lines, "start")
 
 
-def test_empty_and_missing_geometry_are_counted():
-    """Empty or missing geometry stops with the count of such features."""
+def _mixed_types():
+    return (
+        Polygon([(0, 0), (1, 0), (1, 1)]),
+        LineString([(0, 0), (1, 1)]),
+        Point(0, 0),
+        Polygon([(0, 0), (2, 0), (2, 2)]),
+    )
+
+
+def test_empty_and_missing_geometry_are_named_by_id():
+    """A table with an `id` names each empty or missing feature's id."""
     lines = _lines(
         LineString([(0, 0), (1, 1)]), LineString(), None, LineString([(2, 2), (3, 3)])
     )
     before = lines.copy()
 
     message = _raises(
-        HydroloomError, "get_node_geometry_empty", lambda: get_node(lines)
+        HydroloomError, "get_node_geometry_empty_ids", lambda: get_node(lines)
     )
 
-    assert message.startswith("2 of the lines")
+    assert "point: 2, 3." in message
     pd.testing.assert_frame_equal(lines, before)
 
 
-def test_other_types_are_named_once_in_row_order():
-    """Other types stop, each upper-case name once, in input row order."""
-    lines = _lines(
-        Polygon([(0, 0), (1, 0), (1, 1)]),
-        LineString([(0, 0), (1, 1)]),
-        Point(0, 0),
-        Polygon([(0, 0), (2, 0), (2, 2)]),
+def test_empty_and_missing_geometry_are_counted_without_an_id():
+    """A GeoSeries or a table with no `id` gets the count."""
+    geoms = [LineString([(0, 0), (1, 1)]), LineString(), None]
+    for lines in (
+        gpd.GeoSeries(geoms),
+        gpd.GeoDataFrame({"a": [1, 2, 3]}, geometry=geoms),
+    ):
+        message = _raises(
+            HydroloomError, "get_node_geometry_empty", lambda x=lines: get_node(x)
+        )
+
+        assert message.startswith("2 of the lines")
+
+
+def test_id_is_read_under_a_source_alias():
+    """A `COMID` column names the features as `id` does; `id` is read first."""
+    geoms = [LineString([(0, 0), (1, 1)]), LineString()]
+    comid = gpd.GeoDataFrame({"COMID": [10, 20]}, geometry=geoms)
+    both = gpd.GeoDataFrame({"COMID": [10, 20], "id": [7, 8]}, geometry=geoms)
+
+    first = _raises(
+        HydroloomError, "get_node_geometry_empty_ids", lambda: get_node(comid)
     )
+    second = _raises(
+        HydroloomError, "get_node_geometry_empty_ids", lambda: get_node(both)
+    )
+
+    assert "point: 20." in first
+    assert "point: 8." in second
+
+
+def test_other_types_are_named_by_id_and_type():
+    """A table with an `id` gives each non-line feature as `id (TYPE)`, in row order."""
+    message = _raises(
+        HydroloomError,
+        "get_node_geometry_type_invalid_ids",
+        lambda: get_node(_lines(*_mixed_types())),
+    )
+
+    assert "by id and type: 1 (POLYGON), 3 (POINT), 4 (POLYGON)." in message
+
+
+def test_other_types_are_named_once_in_row_order_without_an_id():
+    """With no `id`, each upper-case type is named once, in input row order."""
+    lines = gpd.GeoSeries(_mixed_types())
 
     message = _raises(
         HydroloomError, "get_node_geometry_type_invalid", lambda: get_node(lines)

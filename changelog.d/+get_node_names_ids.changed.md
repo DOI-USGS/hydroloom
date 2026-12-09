@@ -1,0 +1,1 @@
+`get_node()` and `fix_flowdir()` now name the flowlines in an empty-geometry or non-line stop by their `id` (or a source alias such as `COMID`), as `12 (POINT)` for a feature that is not a line. A GeoSeries or a table with no `id` still gets the count and the types.

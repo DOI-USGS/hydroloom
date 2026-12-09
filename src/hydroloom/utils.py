@@ -15,9 +15,11 @@ from shapely.geometry import MultiLineString  # type: ignore[import-untyped]
 from hydroloom._docstrings import doc
 from hydroloom._hy import (
     Representation,
+    _align,
     _as_hy,
     _classify,
     _geometry_name,
+    _identifier_values,
     _route,
     requires,
 )
@@ -150,6 +152,33 @@ def st_compatibalize(sf1: gpd.GeoDataFrame, sf2: gpd.GeoDataFrame) -> gpd.GeoDat
     return out
 
 
+def _feature_ids(lines: gpd.GeoDataFrame) -> list[str] | None:
+    # The `id` of each feature as text, or None where the table has none
+    # (get_node.md Preconditions). A column named `id` is read first; else the
+    # column the name alignment reads as `id`, a source alias such as COMID
+    # included. A table whose names do not align is read under its own names,
+    # so its stop is the geometry stop. Run only where a feature stop names
+    # features, never on the success path.
+    attrs = [c for c in lines.columns if c != lines.geometry.name]
+    column: Any = "id" if "id" in attrs else None
+    if column is None:
+        try:
+            names = _align(attrs, {}, warn=False)
+        except KeyError:
+            return None
+        column = next((c for c, name in names.items() if name == "id"), None)
+    if column is None:
+        return None
+
+    values = lines[column]
+    try:
+        text = _identifier_values(values, column)
+    except (TypeError, HydroloomError):
+        text = [None if pd.isna(v) else str(v) for v in values]
+
+    return ["NA" if v is None else v for v in text]
+
+
 def _get_node_impl(lines: gpd.GeoDataFrame, *, position: str) -> gpd.GeoDataFrame:
     """Return the first or last point of each line (get_node.md steps 2 to 4).
 
@@ -196,12 +225,26 @@ def get_node(lines: gpd.GeoDataFrame, *, position: str = "end") -> gpd.GeoDataFr
     geometry = lines.geometry
 
     # G-13, then G-10: a count of the empty, then each other type once.
+    # A table with an `id` names its features by it (RULES B-2); any other
+    # input gets the count and the types.
     blank = (geometry.isna() | geometry.is_empty).to_numpy()
     if blank.any():
+        ids = _feature_ids(lines)
+        if ids is not None:
+            rows = ", ".join(pd.unique(np.asarray(ids, dtype=object)[blank]))
+            raise HydroloomError(msg("get_node_geometry_empty_ids", rows=rows))
         raise HydroloomError(msg("get_node_geometry_empty", count=int(blank.sum())))
     wrong = ~geometry.geom_type.isin(_LINES).to_numpy()
     if wrong.any():
-        types = pd.unique(geometry.geom_type[wrong].str.upper())
+        kinds = geometry.geom_type.str.upper().to_numpy()
+        ids = _feature_ids(lines)
+        if ids is not None:
+            rows = ", ".join(
+                f"{i} ({k})"
+                for i, k in zip(np.asarray(ids)[wrong], kinds[wrong], strict=True)
+            )
+            raise HydroloomError(msg("get_node_geometry_type_invalid_ids", rows=rows))
+        types = pd.unique(kinds[wrong])
         raise HydroloomError(
             msg("get_node_geometry_type_invalid", types=", ".join(types))
         )
