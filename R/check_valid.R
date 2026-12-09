@@ -1,8 +1,8 @@
 #' @title Check and Repair Geometry Validity
 #' @description Validates sf geometry, repairs invalid features, unifies
 #'   geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION
-#'   artifacts from \code{st_make_valid()} by extracting the dominant
-#'   geometry type.
+#'   artifacts from \code{st_make_valid()} by keeping the parts of the
+#'   highest geometry dimension in the input.
 #' @param x sf data.frame, sfc geometry, or NULL.
 #' @param ... additional arguments passed to methods.
 #' @returns Same class as input: sf data.frame, sfc, or NULL.
@@ -20,10 +20,13 @@ check_valid <- function(x, ...) {
   UseMethod("check_valid")
 }
 
+# remedies.json key check_valid_geometry_required (algorithms/check_valid.md).
 #' @export
 check_valid.default <- function(x, ...) {
   if (is.null(x)) return(NULL)
-  stop("check_valid requires sf or sfc input")
+  hy_representation_error("check_valid() repairs the geometry of an sf table ",
+    "or an sfc geometry list, and x is neither. Pass the table or its geometry, ",
+    "as sf::read_sf() reads it, then call again.", call. = FALSE)
 }
 
 #' @rdname check_valid
@@ -32,218 +35,116 @@ check_valid.default <- function(x, ...) {
 #' @export
 check_valid.sf <- function(x, out_prj = sf::st_crs(x), ...) {
 
-  return_now <- FALSE
-
-  x <- sf::st_zm(x)
-
-  if (!all(sf::st_is_valid(x))) {
-
-    if (interactive())
-      message("Found invalid geometry, attempting to fix.")
-
-    orig_type <- unique(as.character(sf::st_geometry_type(x)))
-
-    orig_type <- orig_type[grepl("POLY|LINE", orig_type)]
-
-    x <- tryCatch({
-      sf::st_make_valid(x)
-    }, error = function(e) {
-      warning("Error trying to make geometry valid. Returning invalid geometry.")
-      return_now <<- TRUE
-      x
-    })
-
-    if (return_now) return(x)
-
-    tryCatch({
-
-      if (!all(sf::st_geometry_type(x) == orig_type)) {
-        if (any(grepl("^GEOMETRY", sf::st_geometry_type(x)))) {
-
-          sf::st_geometry(x) <-
-            sf::st_sfc(lapply(sf::st_geometry(x), fix_g_type,
-                              type = gsub("^MULTI", "", orig_type),
-                              orig_type = orig_type),
-                       crs = sf::st_crs(x))
-
-          x <- sf::st_cast(x, orig_type)
-
-        }
-      }
-    }, error = function(e) {
-      warning("Error while trying to unify geometry type. ",
-              "\nReturning geometry as is.")
-      return_now <<- TRUE
-      x
-    })
-
-    if (return_now) return(x)
-
-  }
-
-  if (any(grepl("POLYGON", class(sf::st_geometry(x))))) {
-    use_s2 <- sf::sf_use_s2()
-    suppressMessages(sf::sf_use_s2(FALSE))
-    on.exit(suppressMessages(sf::sf_use_s2(use_s2)), add = TRUE)
-    suppressMessages(suppressWarnings(
-      x <- sf::st_buffer(x, 0)))
-  }
-
-  if (as.character(sf::st_geometry_type(x, by_geometry = FALSE)) ==
-     "MULTIPOLYGON") {
-    if (all(vapply(sf::st_geometry(x), length, integer(1)) == 1L)) {
-      try(suppressWarnings(x <- sf::st_cast(x, "POLYGON")))
-    }
-  }
-
-  if (as.character(sf::st_geometry_type(x, by_geometry = FALSE)) ==
-     "MULTILINESTRING") {
-    if (all(vapply(sf::st_geometry(x), length, integer(1)) == 1L)) {
-      try(suppressWarnings(x <- sf::st_cast(x, "LINESTRING")))
-    }
-  }
-
-  if (sf::st_crs(x) != sf::st_crs(out_prj)) {
-    x <- sf::st_transform(x, out_prj)
-  }
-
-  types <- as.character(sf::st_geometry_type(x, by_geometry = TRUE))
-
-  if (any(grepl("^GEOME", types))) {
-    unq <- unique(as.character(
-      sf::st_geometry_type(x, by_geometry = TRUE)))
-
-    cast_to <- unq[which.max(tabulate(match(types, unq)))]
-
-    if (any(grepl("^MULTI", unq)) & !grepl("^MULTI", cast_to)) {
-      cast_to <- paste0("MULTI", cast_to)
-    }
-
-    tryCatch(x <- suppressWarnings(sf::st_cast(x, cast_to)),
-             error = function(e) {
-               warning("\n\n Failed to unify output geometry type. \n\n",
-                       e,
-                       "\n Dropping non-", cast_to, " geometries. \n")
-             })
-
-    r <- nrow(x)
-
-    x <- x[sf::st_geometry_type(x, by_geometry = TRUE) == cast_to, ]
-
-    if (r != nrow(x)) {
-      x <- sf::st_cast(x, cast_to)
-    }
-  }
-
-  suppressWarnings(x <- sf::st_simplify(x, dTolerance = 0))
+  sf::st_geometry(x) <- check_valid(sf::st_geometry(x), out_prj = out_prj)
 
   x
 }
 
+# Every row kept; validity and repair on the plane with GEOS whatever the CRS
+# (algorithms/check_valid.md; RULES B-1, B-3; ROADMAP section 4).
 #' @rdname check_valid
 #' @export
 check_valid.sfc <- function(x, out_prj = sf::st_crs(x), ...) {
 
+  transform <- !crs_undefined(out_prj) && sf::st_crs(x) != sf::st_crs(out_prj)
+
+  # remedies.json key check_valid_crs_missing
+  if (transform && crs_undefined(x))
+    stop("x has no coordinate reference system, so check_valid() cannot ",
+      "transform it to out_prj. Set the coordinate reference system the ",
+      "coordinates of x are in, with sf::st_set_crs() and the EPSG code of ",
+      "those coordinates, then call again.", call. = FALSE)
+
+  use_s2 <- sf::sf_use_s2()
+  suppressMessages(sf::sf_use_s2(FALSE))
+  on.exit(suppressMessages(sf::sf_use_s2(use_s2)), add = TRUE)
+
   crs <- sf::st_crs(x)
   x <- sf::st_zm(x)
 
-  if (!all(sf::st_is_valid(x))) {
+  if (length(x)) {
 
-    if (interactive())
-      message("Found invalid geometry, attempting to fix.")
+    bad <- !(sf::st_is_valid(x) %in% TRUE)
 
-    orig_type <- unique(as.character(sf::st_geometry_type(x)))
-    orig_type <- orig_type[grepl("POLY|LINE", orig_type)]
+    geoms <- unclass(x)
 
-    x <- tryCatch(
-      sf::st_make_valid(x),
-      error = function(e) {
-        warning("Error trying to make geometry valid. Returning invalid geometry.")
-        x
-      })
+    if (any(bad)) {
+      if (interactive())
+        message("Found invalid geometry, attempting to fix.")
 
-    if (!all(sf::st_geometry_type(x) == orig_type)) {
-      if (any(grepl("^GEOMETRY", sf::st_geometry_type(x)))) {
+      geoms[bad] <- unclass(sf::st_make_valid(x[bad],
+        geos_method = "valid_structure", geos_keep_collapsed = TRUE))
+    }
 
-        x <- sf::st_sfc(
-          lapply(x, fix_g_type,
-                 type = gsub("^MULTI", "", orig_type),
-                 orig_type = orig_type),
-          crs = crs)
+    kept <- max(vapply(unclass(x), geom_dim, integer(1)))
 
-        x <- sf::st_cast(x, orig_type)
-      }
+    if (kept >= 0) {
+
+      geoms <- lapply(geoms, keep_dim, dim = kept)
+
+      x <- sf::st_sfc(geoms, crs = crs)
+
+      if (kept == 2) suppressMessages(suppressWarnings(x <- sf::st_buffer(x, 0)))
     }
   }
 
-  if (any(grepl("POLYGON", class(x)))) {
-    use_s2 <- sf::sf_use_s2()
-    suppressMessages(sf::sf_use_s2(FALSE))
-    on.exit(suppressMessages(sf::sf_use_s2(use_s2)), add = TRUE)
-    suppressMessages(suppressWarnings(
-      x <- sf::st_buffer(x, 0)))
-  }
+  if (transform) x <- sf::st_transform(x, out_prj)
 
-  gtype <- as.character(sf::st_geometry_type(x, by_geometry = FALSE))
-
-  if (gtype == "MULTIPOLYGON") {
-    if (all(vapply(x, length, integer(1)) == 1L))
-      try(suppressWarnings(x <- sf::st_cast(x, "POLYGON")))
-  }
-
-  if (sf::st_crs(x) != sf::st_crs(out_prj))
-    x <- sf::st_transform(x, out_prj)
-
-  types <- as.character(sf::st_geometry_type(x, by_geometry = TRUE))
-
-  if (any(grepl("^GEOME", types))) {
-    unq <- unique(types)
-    cast_to <- unq[which.max(tabulate(match(types, unq)))]
-
-    if (any(grepl("^MULTI", unq)) & !grepl("^MULTI", cast_to))
-      cast_to <- paste0("MULTI", cast_to)
-
-    tryCatch(
-      x <- suppressWarnings(sf::st_cast(x, cast_to)),
-      error = function(e) {
-        warning("\n\n Failed to unify output geometry type. \n\n", e)
-      })
-
-    keep <- sf::st_geometry_type(x, by_geometry = TRUE) == cast_to
-    if (!all(keep)) x <- x[keep]
-  }
-
-  suppressWarnings(x <- sf::st_simplify(x, dTolerance = 0))
+  suppressWarnings(
+    x <- sf::st_simplify(x, preserveTopology = FALSE, dTolerance = 0))
 
   x
 }
 
+# Dimension of a feature by its type: 0 points, 1 lines, 2 polygons; a
+# collection the highest of its parts, -1 where it has none.
 #' @noRd
-fix_g_type <- function(g, type = "POLYGON", orig_type = "MULTIPOLYGON") {
+geom_dim <- function(g) {
 
-  tryCatch({
+  type <- class(g)[2]
 
-    if (sf::st_is_empty(g)) {
+  if (type == "GEOMETRYCOLLECTION")
+    return(max(c(-1L, vapply(g, geom_dim, integer(1)))))
 
-      get_empty(type)
+  switch(type,
+    POINT = , MULTIPOINT = 0L,
+    LINESTRING = , MULTILINESTRING = 1L,
+    POLYGON = , MULTIPOLYGON = 2L,
+    -1L)
+}
 
-    } else if (grepl("^MULTI|^GEOM", sf::st_geometry_type(g))) {
+# A feature of dimension dim as it is; a collection as its non-empty parts of
+# dimension dim, at any depth and in stored order, one part as itself and
+# more as their multipart type; any other feature as an empty geometry.
+#' @noRd
+keep_dim <- function(g, dim) {
 
-      sf::st_cast(
-        sf::st_sfc(g[grepl(type, vapply(g, sf::st_geometry_type, character(1)))]),
-        orig_type)
+  type <- class(g)[2]
+  single <- c("POINT", "LINESTRING", "POLYGON")[dim + 1]
 
-    } else {
+  if (type != "GEOMETRYCOLLECTION")
+    return(if (geom_dim(g) == dim) g else get_empty(single))
 
-      sf::st_cast(g, orig_type)
+  parts <- Filter(function(p) geom_dim(p) == dim && !sf::st_is_empty(p),
+    simple_parts(g))
 
-    }
-  }, error = function(e) {
+  if (!length(parts)) return(get_empty(single))
 
-    sf::st_sfc(g)
+  if (length(parts) == 1) return(parts[[1]])
 
-  })
+  sf::st_combine(sf::st_sfc(parts))[[1]]
+}
 
+# Single-part members of a feature, depth first.
+#' @noRd
+simple_parts <- function(g) {
+
+  switch(class(g)[2],
+    GEOMETRYCOLLECTION = do.call(c, c(list(list()), lapply(g, simple_parts))),
+    MULTIPOLYGON = lapply(g, sf::st_polygon),
+    MULTILINESTRING = lapply(g, sf::st_linestring),
+    MULTIPOINT = lapply(seq_len(nrow(g)), function(i) sf::st_point(g[i, ])),
+    list(g))
 }
 
 #' @noRd

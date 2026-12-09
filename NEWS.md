@@ -783,6 +783,21 @@ Changes to behavior:
   network with more than one feature is read, where it stopped, and needs no
   `id`. As before, a failed check returns a `try-error`; its text now comes
   from the shared remedies catalog.
+- `check_valid()` tests and repairs geometry on the plane with GEOS whatever
+  the coordinate reference system, as its polygon buffer already did, so a
+  self-intersecting polygon in longitude and latitude keeps all its area
+  where s2 kept part of it. It returns one feature per input feature: a
+  feature with nothing of the input's highest dimension (a line among
+  polygons, a polygon of no area, a line of no length) comes back as an
+  empty geometry of that dimension, where every row not of the most common
+  type was dropped when a `GEOMETRYCOLLECTION` was present and lines and
+  points were returned among polygons otherwise. Only invalid features are
+  repaired and every polygon is buffered, so a valid polygon beside an
+  invalid one can start at another vertex. The sf and sfc methods do the
+  same. Geometry with no coordinate reference system stops when `out_prj`
+  names one, where it stopped in sf or ended the R session, and a failed
+  repair stops where it warned and returned the invalid geometry. Its stop
+  text comes from the shared remedies catalog.
 
 hydroloom 1.3.0
 ==========

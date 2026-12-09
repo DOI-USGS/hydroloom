@@ -2,9 +2,15 @@ test_that("check_valid returns NULL for NULL input", {
   expect_null(check_valid(NULL))
 })
 
-test_that("check_valid errors on non-sf input", {
-  expect_error(check_valid(data.frame(a = 1)), "requires sf or sfc")
-  expect_error(check_valid(42), "requires sf or sfc")
+test_that("check_valid stops with keyed text", {
+  for (x in list(data.frame(a = 1), 42)) {
+    e <- expect_error(check_valid(x), class = "hydroloom_representation_error")
+    expect_true(warning_matches_key(conditionMessage(e), "check_valid_geometry_required"))
+  }
+
+  p <- sf::st_polygon(list(rbind(c(0, 0), c(10, 0), c(10, 10), c(0, 10), c(0, 0))))
+  e <- expect_error(check_valid(sf::st_sfc(p), out_prj = 5070))
+  expect_true(warning_matches_key(conditionMessage(e), "check_valid_crs_missing"))
 })
 
 test_that("check_valid handles valid polygons", {
@@ -137,26 +143,42 @@ test_that("check_valid.sfc mirrors sf behavior", {
   expect_false(any(grepl("^GEOM", types)))
 })
 
-test_that("fix_g_type handles empty geometry", {
-  g <- sf::st_polygon()
-  result <- hydroloom:::fix_g_type(g, type = "POLYGON", orig_type = "MULTIPOLYGON")
-  expect_true(sf::st_is_empty(result))
+test_that("check_valid keeps every row and the input's highest dimension", {
+  m <- function(...) matrix(c(...), ncol = 2, byrow = TRUE)
+  sq <- sf::st_polygon(list(m(0, 0, 10, 0, 10, 10, 0, 10, 0, 0)))
+  gc <- sf::st_geometrycollection(list(sf::st_linestring(m(40, 40, 45, 45))))
+  x <- sf::st_sf(a = 1:3, geometry = sf::st_sfc(sq, gc,
+    sf::st_linestring(m(0, 0, 1, 1)), crs = 5070))
+
+  result <- check_valid(x)
+  expect_equal(result$a, 1:3)
+  expect_equal(as.character(sf::st_geometry_type(result)),
+    c("POLYGON", "POLYGON", "POLYGON"))
+  expect_equal(sf::st_is_empty(result), c(FALSE, TRUE, TRUE))
+
+  l <- sf::st_sfc(sf::st_linestring(m(0, 0, 0, 0)), sf::st_linestring(m(0, 0, 1, 0)),
+    crs = 5070)
+  result <- check_valid(l)
+  expect_equal(as.character(sf::st_geometry_type(result)), c("LINESTRING", "LINESTRING"))
+  expect_true(sf::st_is_empty(result[[1]]))
 })
 
-test_that("fix_g_type casts simple geometry to orig_type", {
-  g <- sf::st_polygon(list(rbind(c(0,0), c(1,0), c(1,1), c(0,1), c(0,0))))
-  result <- hydroloom:::fix_g_type(g, type = "POLYGON", orig_type = "MULTIPOLYGON")
-  expect_true(grepl("MULTI", sf::st_geometry_type(result)))
+test_that("check_valid repairs on the plane whatever the CRS", {
+  m <- function(...) matrix(c(...), ncol = 2, byrow = TRUE)
+  bowtie <- sf::st_polygon(list(m(-90, 40, -89, 41, -89, 40, -90, 41, -90, 40)))
+  use_s2 <- sf::sf_use_s2()
+
+  result <- check_valid(sf::st_sfc(bowtie, crs = 4326))
+  expect_equal(sf::st_as_text(result[[1]]), paste0("MULTIPOLYGON (((-90 40, -90 41, ",
+    "-89.5 40.5, -90 40)), ((-89.5 40.5, -89 41, -89 40, -89.5 40.5)))"))
+  expect_identical(sf::sf_use_s2(), use_s2)
 })
 
-test_that("fix_g_type extracts matching type from GEOMETRYCOLLECTION", {
-  p <- sf::st_polygon(list(rbind(c(0,0), c(1,0), c(1,1), c(0,1), c(0,0))))
-  l <- sf::st_linestring(rbind(c(0,0), c(1,1)))
-  gc <- sf::st_geometrycollection(list(p, l))
-
-  result <- hydroloom:::fix_g_type(gc, type = "POLYGON", orig_type = "MULTIPOLYGON")
-  types <- as.character(sf::st_geometry_type(result, by_geometry = TRUE))
-  expect_false(any(grepl("LINE", types)))
+test_that("check_valid keeps geometry with no CRS", {
+  p <- sf::st_polygon(list(rbind(c(0, 0), c(10, 0), c(10, 10), c(0, 10), c(0, 0))))
+  result <- check_valid(sf::st_sfc(p))
+  expect_true(is.na(sf::st_crs(result)))
+  expect_equal(sf::st_as_text(result[[1]]), "POLYGON ((0 0, 0 10, 10 10, 10 0, 0 0))")
 })
 
 test_that("get_empty returns correct empty geometries", {

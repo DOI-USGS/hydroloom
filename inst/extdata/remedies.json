@@ -3376,6 +3376,37 @@
         "fix_flowdir() reads the direction of a flowline from a flowline it connects to, and this flowline has none to read it from: it is an outlet no flowline in network flows to, the flowlines it connects to have empty geometry, or fn_list$network holds no feature with geometry. Pass a network that holds a flowline upstream or downstream of it, or leave this flowline's geometry as it is, then call again."
       ],
       "python_class": "HydroloomError"
+    },
+    "check_valid_geometry_required": {
+      "kind": "error",
+      "message": "check_valid() repairs the geometry of an sf table or an sfc geometry list, and x is neither. Pass the table or its geometry, as sf::read_sf() reads it, then call again.",
+      "message_python": "check_valid() repairs the geometry of a GeoDataFrame or a GeoSeries, and x is neither. Pass the table or its geometry, as geopandas.read_file() reads it, then call again.",
+      "placeholders": {},
+      "condition": "x has no geometry to repair: in R it is neither an sf object nor an sfc geometry list (NULL returns NULL), in Python neither a GeoDataFrame with an active geometry column nor a GeoSeries (G-14).",
+      "rows": "all",
+      "fix": "Pass the table with its geometry, or its geometry list, as sf::read_sf() or geopandas.read_file() reads it, then call again.",
+      "raised_by": ["check_valid"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "check_valid() repairs the geometry of an sf table or an sfc geometry list, and x is neither. Pass the table or its geometry, as sf::read_sf() reads it, then call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "check_valid_crs_missing": {
+      "kind": "error",
+      "message": "x has no coordinate reference system, so check_valid() cannot transform it to out_prj. Set the coordinate reference system the coordinates of x are in, with sf::st_set_crs() and the EPSG code of those coordinates, then call again.",
+      "message_python": "x has no coordinate reference system, so check_valid() cannot transform it to out_prj. Set the coordinate reference system the coordinates of x are in, with x.set_crs() and the EPSG code of those coordinates, then call again.",
+      "placeholders": {},
+      "condition": "out_prj names a coordinate reference system other than that of x, and x carries none, or one that is not geographic and whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). No transformation leads from an unknown system. Without out_prj, check_valid() keeps the coordinates and their missing CRS.",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in, by the EPSG code of those coordinates, or leave out_prj out, then call again.",
+      "raised_by": ["check_valid"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "x has no coordinate reference system, so check_valid() cannot transform it to out_prj. Set the coordinate reference system the coordinates of x are in, with sf::st_set_crs() and the EPSG code of those coordinates, then call again."
+      ],
+      "python_class": "CRSError"
     }
   }
 }

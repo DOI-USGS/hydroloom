@@ -828,7 +828,7 @@
       "...": "additional arguments passed to methods.",
       "out_prj": "crs. Target CRS for the output, passed to `st_transform`. Defaults to the CRS of `x`."
     },
-    "description": "Validates sf geometry, repairs invalid features, unifies geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION artifacts from `st_make_valid()` by extracting the dominant geometry type.",
+    "description": "Validates sf geometry, repairs invalid features, unifies geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION artifacts from `st_make_valid()` by keeping the parts of the highest geometry dimension in the input.",
     "details": null,
     "sections": {},
     "title": "Check and Repair Geometry Validity",
@@ -840,7 +840,7 @@
       "...": "additional arguments passed to methods.",
       "out_prj": "crs. Target CRS for the output, passed to `st_transform`. Defaults to the CRS of `x`."
     },
-    "description": "Validates sf geometry, repairs invalid features, unifies geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION artifacts from `st_make_valid()` by extracting the dominant geometry type.",
+    "description": "Validates sf geometry, repairs invalid features, unifies geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION artifacts from `st_make_valid()` by keeping the parts of the highest geometry dimension in the input.",
     "details": null,
     "sections": {},
     "title": "Check and Repair Geometry Validity",
@@ -852,7 +852,7 @@
       "...": "additional arguments passed to methods.",
       "out_prj": "crs. Target CRS for the output, passed to `st_transform`. Defaults to the CRS of `x`."
     },
-    "description": "Validates sf geometry, repairs invalid features, unifies geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION artifacts from `st_make_valid()` by extracting the dominant geometry type.",
+    "description": "Validates sf geometry, repairs invalid features, unifies geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION artifacts from `st_make_valid()` by keeping the parts of the highest geometry dimension in the input.",
     "details": null,
     "sections": {},
     "title": "Check and Repair Geometry Validity",
