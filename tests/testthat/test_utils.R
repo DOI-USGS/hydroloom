@@ -14,9 +14,17 @@ test_that("compatibalize", {
   expect_true(all(names(two) == names(three)))
 
   # algorithms/st_compatibalize.md: sf2's geometry name already a column of
-  # sf1 stops in rename_geometry (no shared case, BACKLOG M6)
+  # sf1 stops, compatibalize_geometry_name_taken (no shared case, BACKLOG M6)
   four <- sf::st_sf(geom = "x", geotest = sf::st_geometry(two)[1])
-  expect_error(st_compatibalize(four, two), "already has a column named geom")
+  expect_error(st_compatibalize(four, two),
+    "sf1 already has a column named geom that is not its geometry column")
+
+  # an hy table keeps its classes and orig_names (Edge cases)
+  h <- hy(x[1:3, ])
+  hr <- st_compatibalize(h, rename_geometry(two, "geotest"))
+  expect_setequal(class(hr), class(h))
+  expect_identical(attr(hr, "orig_names"), attr(h, "orig_names"))
+  expect_equal(attr(hr, "sf_column"), "geotest")
 
   # neither table with a CRS: sf1 renamed, coordinates unchanged
   na1 <- sf::st_set_crs(one[1:2, ], NA)

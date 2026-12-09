@@ -3196,7 +3196,7 @@
       "condition": "name is the name of a column of g other than its active geometry column, a second geometry column included, so renaming the geometry column to it would give two columns one name.",
       "rows": "none",
       "fix": "Pass another name, or rename or drop that column of g, then call again.",
-      "raised_by": ["rename_geometry", "st_compatibalize"],
+      "raised_by": ["rename_geometry"],
       "languages": ["r", "python"],
       "r_text": [
         "g already has a column named <name> that is not its geometry column, and two columns cannot share a name. Pass another name, or rename or drop that column of g, then call again."
@@ -3205,39 +3205,55 @@
     },
     "compatibalize_geometry_required": {
       "kind": "error",
-      "message": "st_compatibalize() transforms the geometry of sf1 to the coordinate reference system of sf2 and gives it the name of the geometry column of sf2, and {argument} has no geometry column. Read the table with its geometry, as sf::read_sf() does, then call again.",
-      "message_python": "st_compatibalize() transforms the geometry of sf1 to the coordinate reference system of sf2 and gives it the name of the geometry column of sf2, and {argument} has no geometry column. Read the table with its geometry, as geopandas.read_file() does, then call again.",
+      "message": "st_compatibalize() transforms the geometry of sf1 to the coordinate reference system of sf2 and gives it the name of the geometry column of sf2, and {argument} has no geometry column. Pass the table itself, not its geometry or its coordinate reference system, or read the table with its geometry, as sf::read_sf() does, then call again.",
+      "message_python": "st_compatibalize() transforms the geometry of sf1 to the coordinate reference system of sf2 and gives it the name of the geometry column of sf2, and {argument} has no geometry column. Pass the table itself, not its geometry or its coordinate reference system, or read the table with its geometry, as geopandas.read_file() does, then call again.",
       "placeholders": {
         "argument": "sf1 or sf2, the argument with no geometry column"
       },
       "condition": "sf1 or sf2 has no geometry column: in R it is not an sf object, in Python not a GeoDataFrame with an active geometry column (G-14). A table of attributes alone, a geometry list without a table, or a coordinate reference system alone has no geometry column to transform or to take the name of.",
       "rows": "all",
-      "fix": "Read the table with its geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
+      "fix": "Pass the table itself, not its geometry or its coordinate reference system, or read the table with its geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
       "raised_by": ["st_compatibalize"],
       "languages": ["r", "python"],
       "r_text": [
-        "st_compatibalize() transforms the geometry of sf1 to the coordinate reference system of sf2 and gives it the name of the geometry column of sf2, and <argument> has no geometry column. Read the table with its geometry, as sf::read_sf() does, then call again."
+        "st_compatibalize() transforms the geometry of sf1 to the coordinate reference system of sf2 and gives it the name of the geometry column of sf2, and <argument> has no geometry column. Pass the table itself, not its geometry or its coordinate reference system, or read the table with its geometry, as sf::read_sf() does, then call again."
       ],
       "r_class": "hydroloom_representation_error",
       "python_class": "RepresentationError"
     },
     "compatibalize_crs_missing": {
       "kind": "error",
-      "message": "{argument} has no coordinate reference system with a unit of length and {other} has one, so sf1 cannot be transformed to the coordinate reference system of sf2. Set the coordinate reference system the coordinates of {argument} are in, as sf::st_set_crs({argument}, 5070) does, then call again.",
-      "message_python": "{argument} has no coordinate reference system with a unit of length and {other} has one, so sf1 cannot be transformed to the coordinate reference system of sf2. Set the coordinate reference system the coordinates of {argument} are in, as {argument}.set_crs(5070) does, then call again.",
+      "message": "{argument} has no coordinate reference system and {other} has one, so sf1 cannot be transformed to the coordinate reference system of sf2. Set the coordinate reference system the coordinates of {argument} are in, with sf::st_set_crs() and the EPSG code of those coordinates, then call again.",
+      "message_python": "{argument} has no coordinate reference system and {other} has one, so sf1 cannot be transformed to the coordinate reference system of sf2. Set the coordinate reference system the coordinates of {argument} are in, with {argument}.set_crs() and the EPSG code of those coordinates, then call again.",
       "placeholders": {
         "argument": "sf1 or sf2, the argument with no coordinate reference system",
         "other": "the other argument"
       },
-      "condition": "One of sf1 and sf2 carries a coordinate reference system and the other carries none, or one that is not geographic and whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). No transformation leads from or to an unknown system. Where neither table has one, st_compatibalize() keeps the coordinates of sf1.",
+      "condition": "One of sf1 and sf2 carries a coordinate reference system and the other carries none, or one that is not geographic and whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). No transformation leads from or to an unknown system. Where neither table has one, st_compatibalize() keeps the coordinates of sf1, and the caller asserts that the two share a coordinate system, which the function cannot check.",
       "rows": "all",
-      "fix": "Set the coordinate reference system the coordinates are in on the table that has none, then call again.",
+      "fix": "Set the coordinate reference system the coordinates are in, by the EPSG code of those coordinates, on the table that has none, then call again.",
       "raised_by": ["st_compatibalize"],
       "languages": ["r", "python"],
       "r_text": [
-        "<argument> has no coordinate reference system with a unit of length and <other> has one, so sf1 cannot be transformed to the coordinate reference system of sf2. Set the coordinate reference system the coordinates of <argument> are in, as sf::st_set_crs(<argument>, 5070) does, then call again."
+        "<argument> has no coordinate reference system and <other> has one, so sf1 cannot be transformed to the coordinate reference system of sf2. Set the coordinate reference system the coordinates of <argument> are in, with sf::st_set_crs() and the EPSG code of those coordinates, then call again."
       ],
       "python_class": "CRSError"
+    },
+    "compatibalize_geometry_name_taken": {
+      "kind": "error",
+      "message": "sf1 already has a column named {name} that is not its geometry column, and {name} is the name of the geometry column of sf2, which st_compatibalize() gives the geometry of sf1. Rename or drop that column of sf1, or rename the geometry column of sf2, as rename_geometry() does, then call again.",
+      "placeholders": {
+        "name": "the name of the geometry column of sf2"
+      },
+      "condition": "The name of the active geometry column of sf2 is the name of a column of sf1 other than its active geometry column, a second geometry column included, so giving the geometry of sf1 that name would give two columns one name.",
+      "rows": "none",
+      "fix": "Rename or drop that column of sf1, or rename the geometry column of sf2 with rename_geometry(), then call again.",
+      "raised_by": ["st_compatibalize"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "sf1 already has a column named <name> that is not its geometry column, and <name> is the name of the geometry column of sf2, which st_compatibalize() gives the geometry of sf1. Rename or drop that column of sf1, or rename the geometry column of sf2, as rename_geometry() does, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }

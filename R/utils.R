@@ -4,7 +4,7 @@ future_available <- function() {
 }
 
 # Writer-side helper: returns the reserved outlet `toid` value for the table's
-# id type (the canonical hydroloom marker â€” `0L` for integer ids, `0` for
+# id type (the canonical hydroloom marker — `0L` for integer ids, `0` for
 # other numeric ids, `""` for character). Used when a function needs to fill
 # in a value for a row that has no downstream (e.g., add_toids assigning toid
 # to disconnected segments). For
@@ -85,19 +85,31 @@ st_compatibalize <- function(sf1, sf2) {
 
 }
 
-# Both tables with geometry, and a CRS on both or on neither
-# (algorithms/st_compatibalize.md; RULES B-1, B-3): remedies.json keys
-# compatibalize_geometry_required and compatibalize_crs_missing.
+# Both tables with geometry, the geometry name of sf2 free in sf1, and a CRS
+# on both or on neither (algorithms/st_compatibalize.md; RULES B-1, B-2, B-3):
+# remedies.json keys compatibalize_geometry_required,
+# compatibalize_geometry_name_taken, and compatibalize_crs_missing.
 check_st_compatibalize <- function(sf1, sf2) {
 
   for (arg in c("sf1", "sf2")) {
     if (!inherits(get(arg), "sf")) {
       hy_representation_error("st_compatibalize() transforms the geometry of ",
         "sf1 to the coordinate reference system of sf2 and gives it the name of ",
-        "the geometry column of sf2, and ", arg, " has no geometry column. Read ",
-        "the table with its geometry, as sf::read_sf() does, then call again.",
-        call. = FALSE)
+        "the geometry column of sf2, and ", arg, " has no geometry column. Pass ",
+        "the table itself, not its geometry or its coordinate reference system, ",
+        "or read the table with its geometry, as sf::read_sf() does, then call ",
+        "again.", call. = FALSE)
     }
+  }
+
+  name <- attr(sf2, "sf_column")
+
+  if (name %in% setdiff(names(sf1), attr(sf1, "sf_column"))) {
+    stop("sf1 already has a column named ", name, " that is not its geometry ",
+      "column, and ", name, " is the name of the geometry column of sf2, which ",
+      "st_compatibalize() gives the geometry of sf1. Rename or drop that column ",
+      "of sf1, or rename the geometry column of sf2, as rename_geometry() does, ",
+      "then call again.", call. = FALSE)
   }
 
   no_crs <- c(sf1 = crs_undefined(sf1), sf2 = crs_undefined(sf2))
@@ -105,11 +117,11 @@ check_st_compatibalize <- function(sf1, sf2) {
   if (no_crs[["sf1"]] != no_crs[["sf2"]]) {
     arg <- names(no_crs)[no_crs]
     other <- names(no_crs)[!no_crs]
-    stop(arg, " has no coordinate reference system with a unit of length and ",
-      other, " has one, so sf1 cannot be transformed to the coordinate reference ",
-      "system of sf2. Set the coordinate reference system the coordinates of ",
-      arg, " are in, as sf::st_set_crs(", arg, ", 5070) does, then call again.",
-      call. = FALSE)
+    stop(arg, " has no coordinate reference system and ", other, " has one, ",
+      "so sf1 cannot be transformed to the coordinate reference system of sf2. ",
+      "Set the coordinate reference system the coordinates of ", arg, " are in, ",
+      "with sf::st_set_crs() and the EPSG code of those coordinates, then call ",
+      "again.", call. = FALSE)
   }
 
   invisible(NULL)

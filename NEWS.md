@@ -758,7 +758,9 @@ Changes to behavior:
   on an `sf1` or `sf2` that is not an sf object, where an `sfc` or `crs` as
   `sf2` returned `sf1` with no geometry name sf could read; and on one table
   with a coordinate reference system and the other without, where sf or
-  GDAL stopped with text that named neither. Two tables without a
+  GDAL stopped with text that named neither; and on an `sf1` with a column
+  other than its geometry named as the geometry column of `sf2`, where it
+  returned a table whose geometry sf could not find. Two tables without a
   coordinate reference system return `sf1` renamed, its coordinates
   unchanged, where two with none at all stopped in sf.
 
