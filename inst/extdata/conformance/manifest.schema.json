@@ -162,7 +162,7 @@
           "pattern": "^[a-z][a-z0-9_.]*$"
         },
         "geometry": {
-          "description": "Keep the geometry column in the expectation layer to check pass-through (G-14). Absent or false: the layer stores attributes only and the fixture holds the geometry (S-5).",
+          "description": "Keep the geometry column in the expectation layer to check pass-through (G-14). Absent or false: the layer stores attributes only and the fixture holds the geometry (S-5). Under compare tolerance each feature's geometry type and coordinate count compare exactly and its coordinates within atol, in the units of the CRS (S-4).",
           "type": "boolean"
         },
         "geometry_name": {

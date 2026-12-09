@@ -87,9 +87,9 @@ O(v) time in the number of coordinates of `sf1` for the transform, none where it
 | --- | --- |
 | `sf1` or `sf2` with no geometry column | `compatibalize_geometry_required` |
 | one of `sf1` and `sf2` with a CRS and the other without | `compatibalize_crs_missing` |
-| the geometry column name of `sf2` already a column of `sf1` | `geometry_name_taken` (raised by `rename_geometry`) |
+| the geometry column name of `sf2` already a column of `sf1` | `geometry_name_taken` |
 
-`compatibalize_geometry_required` and `compatibalize_crs_missing` were drafted for these stops (agent-drafted, for the M6 read; RULES P-4). `geometry_name_taken` is `rename_geometry`'s and names `g` and `name`, its arguments.
+`compatibalize_geometry_required` and `compatibalize_crs_missing` were drafted for these stops (agent-drafted, for the M6 read; RULES P-4). `geometry_name_taken` is raised by `rename_geometry` and names `g` and `name`, its arguments.
 
 ## References
 

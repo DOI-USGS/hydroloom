@@ -51,3 +51,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `index_hydro_location_distance` | `index_hydro_location_distance` | r, python | 34 | 1 | 1 |
 | `get_subpath` | `get_subpath` | r, python | 34 | 1 | 1 |
 | `rename_geometry` | `rename_geometry` | r, python | 11 | 0 | 0 |
+| `st_compatibalize` | `st_compatibalize` | r, python | 8 | 0 | 0 |

@@ -8558,6 +8558,29 @@ fixtures:
   rules:
   - D-4
   bytes: 73728
+- file: st_compatibalize_no_crs.gpkg
+  source: rename_geometry_worked_example with no CRS (GDAL writes an undefined Cartesian
+    CRS), stored as geometry
+  rows: 3
+  geometry: EPSG:NA
+  columns:
+  - a
+  - b
+  exercises: 'a second table with no CRS: passes with an sf1 that has none, stops
+    with one that has one'
+  rules:
+  - G-4
+  - G-14
+  bytes: 98304
+- file: st_compatibalize_utm.gpkg
+  source: synthetic; sf2 of the worked example in algorithms/st_compatibalize.md
+  rows: 1
+  geometry: EPSG:26914
+  columns: site
+  exercises: a second table in EPSG:26914 whose CRS and geometry column name sf1 takes
+  rules:
+  - G-14
+  bytes: 98304
 - file: subset_network_cycle.gpkg
   source: synthetic
   rows: 3

@@ -461,9 +461,28 @@ compare_layers <- function(actual, expected, compare = "exact", order = "exact",
   if (!is.null(e_geom)) {
     if (sf::st_crs(a_geom) != sf::st_crs(e_geom)) problems <- c(problems, "geometry crs differs")
 
-    wa <- sf::st_as_binary(sf::st_geometry(a_geom)[ia])
-    we <- sf::st_as_binary(sf::st_geometry(e_geom)[ie])
-    bad <- which(!vapply(seq_along(we), function(i) identical(wa[[i]], we[[i]]), TRUE))
+    ga <- sf::st_geometry(a_geom)[ia]
+    ge <- sf::st_geometry(e_geom)[ie]
+
+    # S-4: under compare tolerance a feature's type and coordinate count
+    # compare exactly and its coordinates within atol, in the units of the CRS
+    # (transformed coordinates need not agree to the last bit across PROJ
+    # builds; st_compatibalize); otherwise the WKB compares exactly.
+    same <- if (compare == "tolerance") {
+      tol <- if (is.null(atol)) 0 else atol
+      function(i) {
+        ca <- sf::st_coordinates(ga[[i]])
+        ce <- sf::st_coordinates(ge[[i]])
+        identical(class(ga[[i]]), class(ge[[i]])) && identical(dim(ca), dim(ce)) &&
+          all(abs(ca - ce) <= tol)
+      }
+    } else {
+      wa <- sf::st_as_binary(ga)
+      we <- sf::st_as_binary(ge)
+      function(i) identical(wa[[i]], we[[i]])
+    }
+
+    bad <- which(!vapply(seq_along(ge), same, TRUE))
 
     if (length(bad))
       problems <- c(problems, sprintf("geometry: %d rows differ (first at row %d)", length(bad), bad[1]))
