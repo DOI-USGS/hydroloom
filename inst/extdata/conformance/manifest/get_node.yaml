@@ -1,0 +1,237 @@
+# hydroloom conformance cases for get_node (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml
+# `functions`. The result is a table whose one column is its geometry, so each
+# layer is that geometry under `geometry: true`, compared exactly (the points
+# are copied coordinates, G-12), and `geometry_name` is geometry
+# (algorithms/get_node.md Signature).
+cases:
+  # get_node ------------------------------------------------------------------
+  # worked example: the end, the default, of each of seven lines
+  - id: get_node_worked_example
+    function: get_node
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the start of each line of the worked example
+  - id: get_node_start
+    function: get_node
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {position: start}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # MULTILINESTRING: the first point of the first part
+  - id: get_node_multilinestring_start
+    function: get_node
+    fixture: make_attribute_topology_multilinestring.gpkg
+    args: {position: start}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # MULTILINESTRING: the last point of the last part, the first part of 3
+  # ending near nothing
+  - id: get_node_multilinestring_end
+    function: get_node
+    fixture: make_attribute_topology_multilinestring.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-10: LINESTRING and MULTILINESTRING in one layer; R 1.3.0 stopped in sf
+  # on the mix (R read_sf promotes it to MULTILINESTRING)
+  - id: get_node_mixed
+    function: get_node
+    fixture: get_node_mixed.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # lines with Z: two-dimensional points
+  - id: get_node_xyz
+    function: get_node
+    fixture: get_node_xyz.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a 2 m line, a closed loop, and a zero-length line
+  - id: get_node_own_start
+    function: get_node
+    fixture: make_attribute_topology_own_start.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-14: the input geometry column is shape; the result's is geometry
+  - id: get_node_shape
+    function: get_node
+    fixture: make_attribute_topology_shape.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a geographic CRS: the points in degrees, the CRS passed through
+  - id: get_node_geographic
+    function: get_node
+    fixture: make_attribute_topology_geographic.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no CRS: the points with no CRS
+  - id: get_node_no_crs
+    function: get_node
+    fixture: make_attribute_topology_no_crs.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a real network: the start of each of 746 New Hope flowlines
+  - id: get_node_new_hope
+    function: get_node
+    fixture: new_hope.gpkg
+    args: {position: start}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows; R 1.3.0 stopped in data.table
+  - id: get_node_zero_rows
+    function: get_node
+    fixture: make_attribute_topology_zero_rows.gpkg
+    args: {position: end}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-13, B-1: empty geometry; R 1.3.0 dropped the line
+  - id: get_node_geometry_empty
+    function: get_node
+    fixture: make_attribute_topology_empty_geometry.gpkg
+    args: {position: end}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_geometry_empty
+
+  # G-10: points; R 1.3.0 stopped in data.table
+  - id: get_node_points
+    function: get_node
+    fixture: make_attribute_topology_points.gpkg
+    args: {position: end}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_geometry_type_invalid
+
+  # no geometry column: an aspatial table
+  - id: get_node_no_geometry
+    function: get_node
+    fixture: make_attribute_topology_no_geometry.gpkg
+    args: {position: end}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_geometry_required
+
+  # B-1: another string; R 1.3.0 returned every vertex
+  - id: get_node_position_other
+    function: get_node
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {position: middle}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_position_invalid
+
+  # two values, R c("start", "end") and Python ["start", "end"]
+  - id: get_node_position_two
+    function: get_node
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {position: [start, end]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_position_invalid
+
+  # no value, R NULL and Python None
+  - id: get_node_position_null
+    function: get_node
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {position: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_position_invalid
+
+  # a missing value, R logical NA and Python a list holding None
+  - id: get_node_position_na
+    function: get_node
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {position: [null]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: get_node_position_invalid

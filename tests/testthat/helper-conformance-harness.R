@@ -82,7 +82,9 @@ layer_columns <- function(x, id_cols = character()) {
     coerce_column(as.vector(col), n, id_cols)
   })
 
-  list2DF(stats::setNames(cols, names(x)))
+  # nrow kept for a table whose one column was its geometry (get_node), which
+  # list2DF() would otherwise give zero rows
+  list2DF(stats::setNames(cols, names(x)), nrow = nrow(x))
 }
 
 # A named atomic vector as a two-column frame in vector order (D3-13): a

@@ -4656,6 +4656,24 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: get_node_mixed.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'a layer that mixes LINESTRING and MULTILINESTRING: the first point of
+    the first part and the last point of the last part of each'
+  rules:
+  - G-10
+  bytes: 98304
+- file: get_node_xyz.gpkg
+  source: synthetic, lines with Z
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: 'lines with Z: the start and end points are two-dimensional, Z not returned'
+  rules: []
+  bytes: 98304
 - file: get_partial_length_ambiguous.gpkg
   source: get_partial_length_hy_names with flowline 5 of A from 50 to 80, overlapping
     flowline 1
