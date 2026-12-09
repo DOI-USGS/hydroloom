@@ -243,6 +243,14 @@ test_that("fix_flowdir returns a try-error with keyed text", {
     check_end = "middle"))), "fix_flowdir_fn_list_invalid")
   keyed(quiet(fix_flowdir(fn_list = list(flowline = net[1, ], network = net[0, ],
     check_end = "end"))), "fix_flowdir_no_neighbor")
+
+  keyed(quiet(fix_flowdir(1, sf::st_drop_geometry(net))), "get_node_geometry_required")
+  empty <- net
+  sf::st_geometry(empty)[1] <- sf::st_linestring()
+  keyed(quiet(fix_flowdir(1, empty)), "get_node_geometry_empty")
+  point <- net
+  sf::st_geometry(point)[1] <- sf::st_point(c(0, 200))
+  keyed(quiet(fix_flowdir(1, point)), "get_node_geometry_type_invalid")
 })
 
 test_that("rescale", {

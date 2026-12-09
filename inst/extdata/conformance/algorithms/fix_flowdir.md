@@ -17,7 +17,7 @@ R: `fix_flowdir(id, network = NULL, fn_list = NULL)`.
 | `network` | table of flowlines with `id`, `toid`, and line geometry (R: an sf table; Python: a GeoDataFrame with an active geometry column) | `NULL` / `None` |
 | `fn_list` | the pair to check, built by the caller: R a list, Python a mapping, holding `flowline` (one flowline, a table of one row with line geometry), `network` (a table with geometry of the features upstream or downstream of it, in the same CRS), and `check_end` (`"start"` where `network` is upstream of `flowline`, `"end"` where it is downstream) | `NULL` / `None` |
 
-Python (ROADMAP Â§2, phase 3; SPEC A-9): `fix_flowdir(network=None, id=None, *, fn_list=None)`, returning a GeoSeries. The table comes first (A-9: data first, then keyword-only), so the order of `id` and `network` differs from R, whose first argument is `id`; `id` stays positional after it, as `start` does in `navigate_hydro_network`, and `fn_list` is keyword-only. Both are optional, since a call passes `network` and `id` or `fn_list` alone. No R argument is dropped (RULES B-5). In Python, `fn_list` is a mapping with the three keys R's list holds.
+Python (ROADMAP §2, phase 3; SPEC A-9): `fix_flowdir(network=None, id=None, *, fn_list=None)`, returning a GeoSeries. The table comes first (A-9: data first, then keyword-only), so the order of `id` and `network` differs from R, whose first argument is `id`; `id` stays positional after it, as `start` does in `navigate_hydro_network`, and `fn_list` is keyword-only. Both are optional, since a call passes `network` and `id` or `fn_list` alone. No R argument is dropped (RULES B-5). In Python, `fn_list` is a mapping with the three keys R's list holds.
 
 Return: one geometry, the flowline's, in stored order or with every coordinate reversed (Definition), in the flowline's CRS and of its geometry type. R returns an sfc of length one, which the R example assigns back as `sf::st_geometry(x)[10] <- fix_flowdir(x$id[10], x)`; Python a GeoSeries of length one, the flowline's row of its active geometry column, on that row's index label and with the column's name (RULES B-4): the row of `id` in `network`, or the one row of `fn_list["flowline"]`. No attribute is returned, and the input is not changed.
 
@@ -25,7 +25,7 @@ R wraps the body in `try()`, as 1.3.0 does: where a check of Preconditions fails
 
 The expectation layer holds the geometry alone, one feature, under `geometry: true`, compared exactly: the coordinates are copied, not computed (G-12). The R harness writes a geometry list of lines as a layer of that geometry; a point result stored as `x` and `y` (RULES P-3) is the form for a list of points. No case gives `geometry_name`, since the R result is a geometry list with no column name. A case of the `fn_list` form has no fixture and passes `fn_list` as a map of literals and fixture paths (SPEC S-4).
 
-No named kernel (K-6). ROADMAP Â§2 names `shapely.reverse`, which gives this reversal for a `LINESTRING`; for a `MULTILINESTRING` it reverses each part and keeps the parts in order, as `sf::st_reverse()` does (GEOS 3.14), so the body also reverses the order of the parts.
+No named kernel (K-6). ROADMAP §2 names `shapely.reverse`, which gives this reversal for a `LINESTRING`; for a `MULTILINESTRING` it reverses each part and keeps the parts in order, as `sf::st_reverse()` does (GEOS 3.14), so the body also reverses the order of the parts.
 
 ## Preconditions
 
@@ -112,6 +112,7 @@ The four `fix_flowdir_` keys were drafted for these conditions (agent-drafted, f
 - Tests: `tests/testthat/test_utils.R` (New Hope flowlines reversed and restored, the `network` and `fn_list` forms).
 - OGC Simple Feature Access, Part 1 (OGC 06-103r4): the `Intersects` predicate, a `LineString`'s start and end points, and a `MultiLineString` as an ordered collection of `LineString`s.
 - GEOS and shapely documentation: `reverse`, which reverses each part of a multipart geometry in place; sf documentation: `st_reverse`, `st_intersects`, and `sf_use_s2` (Pebesma, 2018, "Simple Features for R: Standardized Support for Spatial Vector Data," The R Journal 10(1)).
+- NHDPlus Version 2 User Guide (McKay and others, 2012): flowlines are digitized in the direction of flow, upstream to downstream, the convention this function restores; the source `make_attribute_topology.md` cites for it.
 - Descriptions: `algorithms/get_node.md` (the start and end of a line, and the geometry stops), `algorithms/add_pathlength.md` (`needs_one_toid` on a flownetwork), `algorithms/hy.md`.
 - SPEC A-9, A-10, G-4, G-10, G-12, I-1, I-4, K-6, S-4; RULES B-1, B-2, B-3, B-4, B-5, P-3.
 

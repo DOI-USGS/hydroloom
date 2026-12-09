@@ -741,9 +741,10 @@ geometry_name_problems <- function(result, expected) {
   actual <- if (inherits(result, "sf")) attr(result, "sf_column")
 
   if (is.null(actual) || !identical(actual, expected) || !actual %in% names(result) ||
-    !inherits(result[[actual]], "sfc"))
+    !inherits(result[[actual]], "sfc")) {
     return(sprintf("geometry column named %s, expected %s",
       if (is.null(actual)) "(none)" else paste(actual, collapse = ", "), expected))
+  }
 
   character()
 }

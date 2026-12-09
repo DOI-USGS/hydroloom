@@ -72,7 +72,7 @@ O(v) time in the total number of vertices v, since R lists every coordinate befo
 
 ## Edge cases
 
-- Starts and ends of the `make_attribute_topology` worked example, where a split's two flowlines share their start and a confluence's two share their end (`get_node_worked_example`, the default `"end"`; `get_node_start`).
+- Starts and ends of the `make_attribute_topology` worked example, where the two flowlines below a divergence (where flow splits) share their start and a confluence's two share their end (`get_node_worked_example`, the default `"end"`; `get_node_start`).
 - `MULTILINESTRING` flowlines, one with two parts whose first part ends near nothing: the first point of the first part and the last point of the last part (`get_node_multilinestring_start`, `_end`).
 - A table that mixes `LINESTRING` and `MULTILINESTRING` (`get_node_mixed`). R 1.3.0 stopped inside sf (`not implemented for objects of class sfc_GEOMETRY`); R's `sf::read_sf()` promotes such a layer to `MULTILINESTRING` on read, so the case reaches the mixed path in Python, and `test_utils.R` builds the mixed sfc in memory.
 - Lines with Z: the points are two-dimensional, Z not returned (`get_node_xyz`). M is not returned either; no case stores M, which shapely does not read.
@@ -104,6 +104,7 @@ All four keys were drafted for these stops (agent-drafted, for the M6 read; RULE
 - Tests: `tests/testthat/test_utils.R` (New Hope starts and ends, as `MULTILINESTRING` and cast to `LINESTRING`).
 - sf documentation: `st_coordinates`, whose `L1` and `L2` columns number the parts and features of a `MULTILINESTRING` (Pebesma, 2018, "Simple Features for R: Standardized Support for Spatial Vector Data," The R Journal 10(1)); shapely documentation: `get_point`, `get_coordinates`.
 - OGC Simple Feature Access, Part 1 (OGC 06-103r4): a `LineString`'s start and end points, and a `MultiLineString` as an ordered collection of `LineString`s.
+- NHDPlus Version 2 User Guide (McKay and others, 2012): flowlines are digitized in the direction of flow, so a flowline's start is its upstream end and its end its downstream end; the source `make_attribute_topology.md` cites for the convention.
 - Descriptions: `algorithms/make_attribute_topology.md` (the start and end of a flowline, and the geometry stops), `algorithms/rename_geometry.md` and `algorithms/st_compatibalize.md` (`geometry_name`, `any` with `geom`), `algorithms/hy_capabilities.md`.
 - SPEC A-9, A-10, D-14, G-4, G-10, G-12, G-13, G-14, I-11, K-6, S-4; RULES B-1, B-2, B-3, B-4, B-5, P-3.
 
@@ -121,4 +122,4 @@ Fixture `fixtures/make_attribute_topology_worked_example.gpkg`, EPSG:5070, seven
 | 6 | 5 | POINT (0 400) | POINT (0 300) |
 | 7 | 6 | POINT (500 100) | POINT (500 0) |
 
-Each result is a table of seven points in EPSG:5070 with one column, `geometry`; `id` is shown for reading and is not returned. The end of 1 is the start of 9 and of 10, a split, and 3 and 4 end at the start of 5, a confluence.
+Each result is a table of seven points in EPSG:5070 with one column, `geometry`; `id` is shown for reading and is not returned. The end of 1 is the start of 9 and of 10, a divergence, and 3 and 4 end at the start of 5, a confluence.
