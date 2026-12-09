@@ -337,8 +337,8 @@ def test_a_length_that_is_not_a_number_stops_with_the_catalog_text():
     assert out["hydro_location_id"].tolist() == ["B"]
 
 
-def test_a_topo_sort_or_divergence_that_is_not_a_number_is_missing():
-    """A text topo_sort stops as the chain check does; a text divergence is not 2."""
+def test_a_topo_sort_that_is_not_a_number_is_missing():
+    """A text topo_sort stops as the chain check does."""
     points, hydro = _points(["a1"], [50.0]), _hydro()
 
     net = _net()
@@ -347,10 +347,26 @@ def test_a_topo_sort_or_divergence_that_is_not_a_number_is_missing():
         add_hydro_location_distance(points, hydro, net)
     assert str(info.value) == msg("aggregate_flowpath_not_continuous", aggregates="A")
 
-    net = _net()
-    net["divergence"] = ["x"] * 5
-    out = add_hydro_location_distance(points, hydro, net)
-    assert out["hydro_location_id"].tolist() == ["B"]
+
+def test_a_text_id_measure_of_indexes_stops_unless_it_reads_as_a_number():
+    """Text with no numeric reading stops, naming each id once; "50" is 50 (B-2)."""
+    net, hydro = _net(), _hydro()
+    points = _points(["a1", "a2", "a1", "a3"], ["x", "50", "minor", None])
+
+    with pytest.raises(HydroloomError) as info:
+        add_hydro_location_distance(points, hydro, net)
+    assert str(info.value) == msg(
+        "hydro_location_distance_number_invalid",
+        argument="indexes",
+        column="id_measure",
+        identifier="id",
+        rows=_join(["a1"]),
+    )
+
+    read = add_hydro_location_distance(_points(["a1"], ["50"]), hydro, net)
+    same = add_hydro_location_distance(_points(["a1"], [50.0]), hydro, net)
+    pd.testing.assert_frame_equal(read[WRITTEN], same[WRITTEN])
+    assert read["id_measure"].tolist() == ["50"]
 
 
 # Properties ----------------------------------------------------------------

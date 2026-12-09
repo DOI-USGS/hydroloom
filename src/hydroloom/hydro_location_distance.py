@@ -75,6 +75,44 @@ def _floats(values: pd.Series) -> NDArray[np.float64]:
     return out
 
 
+def _not_number(values: pd.Series) -> NDArray[np.bool_]:
+    # A value that is present and has no numeric reading, such as "minor". A
+    # text that reads as a decimal number, "2" or "50", is that number
+    # (`_numbers`); a missing value is not text.
+    present = values.notna().to_numpy(dtype=bool)
+    read = pd.to_numeric(values, errors="coerce").notna().to_numpy(dtype=bool)
+
+    text: NDArray[np.bool_] = present & ~read
+
+    return text
+
+
+def _stop_on_text(
+    values: pd.Series,
+    ids: NDArray[np.object_],
+    *,
+    argument: str,
+    column: str,
+    identifier: str,
+) -> None:
+    # A table value that is not a number stops the call, naming the rows by
+    # the identifier each carries, each once, in row order.
+    text = _not_number(values)
+    if text.any():
+        rows = _join(
+            list(dict.fromkeys(v for v in ids[text].tolist() if v is not None))
+        )
+        raise HydroloomError(
+            msg(
+                "hydro_location_distance_number_invalid",
+                argument=argument,
+                column=column,
+                identifier=identifier,
+                rows=rows,
+            )
+        )
+
+
 def _topo_links(net: pd.DataFrame, agg: NDArray[np.object_]) -> NDArray[np.int64]:
     # hy_topo: f's toid, where that is an id in the table carrying f's
     # aggregate_id; otherwise f has no link.
@@ -184,8 +222,9 @@ def _topo_receivers(
     other = inside & (agg[safe] != None) & (agg[safe] != agg[bottoms])  # noqa: E711
     dropped = np.zeros(len(bottoms), dtype=bool)
     if "divergence" in net.columns:
-        # A divergence that is not a number is missing, and a missing one is
-        # not 2 (get_confluences.md Definition).
+        # A text with no numeric reading stopped the call before this
+        # (`_get_confluences_impl`); a missing divergence is not 2
+        # (get_confluences.md Definition).
         divergence = _numbers(net["divergence"])
         with np.errstate(invalid="ignore"):
             dropped = other & (divergence[safe] == 2)
@@ -253,6 +292,14 @@ def _get_confluences_impl(net: pd.DataFrame, *, node: bool) -> pd.DataFrame:
     of the bottoms. The columns are hydroloom names.
     """
     axis = _aggregate_flowpath_axis(net, "get_confluences", node=node)
+
+    # A divergence with no numeric reading stops an hy_topo call, on every
+    # flowline; an hy_node table's divergence is not read.
+    if not node and "divergence" in net.columns:
+        text = _not_number(net["divergence"])
+        if text.any():
+            named = _join(net["id"].to_numpy(dtype=object)[text].tolist())
+            raise HydroloomError(msg("confluences_divergence_not_number", rows=named))
 
     # Step 4: the bottoms, in input row order.
     bottoms = np.flatnonzero((axis.agg != None) & (axis.link < 0))  # noqa: E711
@@ -470,6 +517,13 @@ def _distance_impl(
 
     # Step 2: read and check the two tables, ``indexes`` first.
     positions = _read_table(indexes, "indexes", ("id", "id_measure"))
+    _stop_on_text(
+        positions.aligned["id_measure"],
+        positions.id,
+        argument="indexes",
+        column="id_measure",
+        identifier="id",
+    )
     holders = _read_table(
         hydro_locations, "hydro_locations", ("hydro_location_id", "id", "id_measure")
     )
@@ -620,6 +674,14 @@ def _place_impl(
         ("hydro_location_id", "id", "id_measure"),
         "distance_placement_columns_missing",
     )
+    assert records.name is not None
+    _stop_on_text(
+        records.aligned["distance_km"],
+        records.name,
+        argument="positions",
+        column="distance_km",
+        identifier="hydro_location_id",
+    )
     assert holders.name is not None
     held_id = holders.id
     held_name = holders.name
@@ -663,7 +725,6 @@ def _place_impl(
     # Step 4: the hydro location each record names, by the pair as text.
     n = len(positions)
     record_agg = _text_column(records.aligned, records.columns, "aggregate_id")
-    assert records.name is not None
     record_name = records.name
     distance = _numbers(records.aligned["distance_km"])
     asked = pd.DataFrame({"a": record_agg, "h": record_name, "r": np.arange(n)})
