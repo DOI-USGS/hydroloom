@@ -1,0 +1,29 @@
+# Findings — check_valid (Python, M6h run 1 unit 11) — hl-spec-reviewer — 2026-06-12
+
+Description SHA `aa55ba6`; diff `a853bb5..8922675`. `pixi run gate check_valid`: pass (12 cases). `pixi run test-fn check_valid`: 78 passed. `pixi run lint`: passes.
+
+| id | severity | anchor | location | claim | fix |
+|----|----------|--------|----------|-------|-----|
+| S-01 | should | SPEC A-13; checklist A-13 | docstring check_valid; inst/extdata/docstrings.json entry `check_valid.sfc` (lines 848-857) | The composed docstring keeps R phrasing: `x` is "sf data.frame, sfc geometry, or NULL", the return is "Same class as input: sf data.frame, sfc, or NULL", and `out_prj` mentions `st_transform`. Python raises `RepresentationError` on `None` (description §Signature, §Preconditions), so the NULL sentences are false in Python. | In the description PR's roxygen pass, mark the NULL-returns-NULL fact as an "In R," sentence and word the type as "table or geometry"; or add the substitutions for this function to the composer's table. The Python author does not edit `docstrings.json`. |
+| S-02 | should | checklist S-7 | tests/python/test_check_valid.py `test_worked_example_rows_by_text`, `test_geographic_crs_is_repaired_on_the_plane` | Both assert computed geometry inline for inputs that manifest cases `check_valid_worked_example` (rows 2, 5, 6) and `check_valid_geographic` already cover with expectation layers. | Delete both; the byte-for-byte test over `EXACT` already checks these layers more strictly. |
+| S-03 | should | description §Postconditions (no Z or M) | tests/python/test_check_valid.py `features`, `test_postconditions` | The `not has_z` assertion is vacuous over drawn input: no strategy draws a Z coordinate, so only the manifest case `check_valid_lines_z` and `test_z_is_dropped` (one line) reach step 1. | Let `point` optionally carry a third coordinate in `polygons`, `lines`, and `Point` draws; the dimension helper and the area and vertex properties need no change since `force_2d` runs first, but compare vertices as 2-D. |
+| S-04 | should | description §Preconditions (no CRS), §Edge cases `check_valid_no_crs_out_prj` | tests/python/test_check_valid.py `test_no_crs_with_out_prj`; src/hydroloom/utils.py `check_valid` | `check_valid_crs_missing` is tested only for `crs is None`. The other half of the precondition, a CRS that is not geographic with no length unit (the undefined Cartesian system of a GeoPackage written without a CRS), has no Python test, and the notes' sentence on it ("reads as having a length unit") does not say which way `_has_crs` goes. Whether pyogrio reads the manifest fixture back as `None` or as that CRS is not visible from the suite. | Add a test that builds the undefined Cartesian CRS (WKT `LOCAL_CS` with a unit of factor 0, or the CRS pyogrio returns for the fixture) and asserts `CRSError` with `check_valid_crs_missing` for `out_prj=5070`, and none without `out_prj`. |
+| S-05 | verify | none | src/hydroloom/utils.py `_check_valid_geometry`, `_dimension`, `_keep_dimension` | Steps 3 and 4 loop in Python over every feature (`get_type_id` per scalar, twice), though only collections need a loop. At 2.7 million flowlines this is the slowest step of the call. | Read `shapely.get_type_id(flat)` once, map through `_DIMENSION`, and loop only over the collections and the features of another dimension. |
+| S-06 | verify | description §Signature (shapely 2.1 for `method`) | .github/workflows/py-min-versions.yaml:7-8; dev/plan/DESIGN.md:47 | The workflow comment gives SPEC G-13 as the reason for the 2.1 floor; the reason is the `method` argument of `make_valid` that the description's Signature names. DESIGN's floor decision was edited in place with no mention of the move. | Cite the description in the comment; add the reason to the DESIGN entry if the maintainer wants the move on record. |
+
+## Description silent on
+
+- Placement: `check_valid` lives in `utils.py` beside `st_compatibalize` and `get_node`. The description names the module of neither; harmless, since §References points to those two.
+- Route for a GeoSeries: the implementation wraps it as a one-column GeoDataFrame, sends it through `_route`, and rebuilds a GeoSeries with the index, CRS, and name of `x`. §Signature fixes the result, not the route.
+- How "a CRS other than that of `x`" is decided: Python uses pyproj `!=` on `CRS`, so a CRS that differs only in name or axis order (OGC:CRS84 against EPSG:4326) is "other" and goes through `to_crs`, which leaves the coordinates alone but relabels the result. An `out_prj` equal to the CRS of `x` transforms nothing, which the description's wording decides.
+- An `out_prj` that pyproj cannot read raises `pyproj.exceptions.CRSError`, which is not `hydroloom.errors.CRSError`, and it is read before the no-CRS check. The description names no stop for it.
+- Geometry columns other than the active one pass through unrepaired and, under `out_prj`, untransformed. The description speaks only of the active column (G-14).
+- A `LinearRing` feature is read as a line (dimension 1). It is not one of the seven simple types, and §Preconditions says only that a feature of another type stops in GEOS.
+- The final `force_2d` after the simplification (the code comment says an empty line comes back with Z from `simplify`) is not in the Definition; the Postcondition "no Z or M" binds it.
+- The no-CRS test reuses `_has_crs`, which agrees with §Preconditions. The notes' wording for the engineering CRS needs a test to settle (S-04).
+- `check_valid` added to `TEXT_IDENTIFIER_FIXTURES`: a harness choice, in line with the description's "reads no attribute column"; not a description matter.
+- The composed docstring keeps "or NULL" and `sf` phrasing (S-01).
+
+Merge question: a geopandas maintainer would ask for the per-feature type loops to be vectorized (S-05) and for the tests to stop duplicating the layers (S-02).
+
+VERDICT: APPROVED
