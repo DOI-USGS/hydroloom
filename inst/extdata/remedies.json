@@ -2878,6 +2878,22 @@
       ],
       "python_class": "HydroloomWarning"
     },
+    "confluences_divergence_not_number": {
+      "kind": "error",
+      "message": "Column divergence holds a value that is not a number on these flowlines: {rows}. A flowline with divergence 2 is a minor path, and a tributary that drains to one gets no confluence, so a text value could place a confluence that should be dropped. Recompute divergence with add_divergence(), passing the ids of the network's end flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again.",
+      "placeholders": {
+        "rows": "the ids of the flowlines whose divergence is present and not a number, each once, in input row order"
+      },
+      "condition": "The divergence column of a network with toid holds a value that is present and not a number on one or more flowlines, such as the text \"minor\". The aggregate flowpath axis reads divergence 2 as a minor path and drops the confluence where a tributary drains to one, so reading a text value as missing could return a confluence that should be dropped, with no warning (RULES B-1). A value with no numeric reading is refused (RULES B-2). A missing divergence is not 2 and does not raise (algorithms/get_confluences.md Definition).",
+      "rows": "the flowlines whose divergence is not a number, by id",
+      "fix": "Recompute divergence with add_divergence(), or give the listed flowlines their number from the source data, then call again.",
+      "raised_by": ["get_confluences", "get_subpath"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column divergence holds a value that is not a number on these flowlines: <rows>. A flowline with divergence 2 is a minor path, and a tributary that drains to one gets no confluence, so a text value could place a confluence that should be dropped. Recompute divergence with add_divergence(), passing the ids of the network's end flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "confluences_receiver_ambiguous": {
       "kind": "warning",
       "message": "These tributary flowlines end where flowlines of more than one other aggregate flowpath begin (a node, the point where flowlines meet), and not exactly one of them passes through, so no confluence is placed for their aggregate flowpaths: {rows}. Add the flowline of the receiving aggregate flowpath that ends at that point, or pass a network with toid, then call again.",
@@ -2958,6 +2974,25 @@
       "languages": ["r", "python"],
       "r_text": [
         "These rows of hydro_locations have no id, id_measure, or hydro_location_id: <rows>. A hydro location that cannot be placed or named could be the nearest one to a position, so no distance could be trusted. Drop the listed rows or fill their values, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_distance_number_invalid": {
+      "kind": "error",
+      "message": "{argument} holds text in {column} where a number belongs, on the rows with these {identifier} values: {rows}. A position with no number cannot be measured, and reading the text as missing would give a missing result where a value was given. Give each listed row a number, or leave it empty, then call again.",
+      "placeholders": {
+        "argument": "indexes for add_hydro_location_distance(), positions for index_hydro_location_distance()",
+        "column": "id_measure for indexes, distance_km for positions",
+        "identifier": "id for indexes, the flowline each position is on; hydro_location_id for positions, the hydro location each record is measured from",
+        "rows": "the identifier values of the rows whose column holds a value that is present and not a number, each once, in input row order"
+      },
+      "condition": "id_measure of indexes (add_hydro_location_distance) or distance_km of positions (index_hydro_location_distance) holds a value that is present and not a number. Read as missing, it would give a missing result with no stop where the input was present (RULES B-1); a value with no numeric reading is refused (RULES B-2). A missing value gives a missing result and does not raise. The rows are named by the identifier the table carries, id on indexes and hydro_location_id on positions (RULES B-2).",
+      "rows": "the rows of the table, by id (indexes) or by hydro_location_id (positions)",
+      "fix": "Give each listed row a number or leave it missing, then call again.",
+      "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> holds text in <column> where a number belongs, on the rows with these <identifier> values: <rows>. A position with no number cannot be measured, and reading the text as missing would give a missing result where a value was given. Give each listed row a number, or leave it empty, then call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -3316,6 +3351,40 @@
       "languages": ["r", "python"],
       "r_text": [
         "get_node() reads the first or last point of each line, and x holds features that are not lines: <types>. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "get_node_geometry_empty_ids": {
+      "kind": "error",
+      "message": "The lines in x with these ids have empty geometry, so they have no first or last point: {rows}. Remove them, as x[!sf::st_is_empty(x), ] does, or give each its line geometry, then call again.",
+      "message_python": "The lines with these ids have empty or missing geometry, so they have no first or last point: {rows}. Remove them, as lines[~(lines.geometry.is_empty | lines.geometry.isna())] does, or give each its line geometry, then call again.",
+      "placeholders": {
+        "rows": "the ids of the features whose geometry is empty or missing, each once, in input row order"
+      },
+      "condition": "One or more features of a table with an id column have an empty or missing geometry (SPEC G-13). Such a feature has no first or last point, and leaving it out would return fewer points than lines, so the points would no longer line up with the rows. The table has an id, so the features are named by it (RULES B-2); a table with no id gets get_node_geometry_empty, which counts them.",
+      "rows": "the features with empty or missing geometry, by id",
+      "fix": "Remove the features with empty or missing geometry, as x[!sf::st_is_empty(x), ] or lines[~(lines.geometry.is_empty | lines.geometry.isna())] does, or give each its line geometry, then call again.",
+      "raised_by": ["get_node"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The lines in x with these ids have empty geometry, so they have no first or last point: <rows>. Remove them, as x[!sf::st_is_empty(x), ] does, or give each its line geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "get_node_geometry_type_invalid_ids": {
+      "kind": "error",
+      "message": "get_node() reads the first or last point of each line, and x holds features that are not lines, by id and type: {rows}. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again.",
+      "message_python": "get_node() reads the first or last point of each line, and lines holds features that are not lines, by id and type: {rows}. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again.",
+      "placeholders": {
+        "rows": "each id of a feature that is not a line, with its geometry type in parentheses by upper-case simple feature name, as 12 (POINT), in input row order, joined by \", \""
+      },
+      "condition": "One or more features of a table with an id column have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a first and a last point in the direction it is digitized. The table has an id, so each feature is named by it with its type (RULES B-2); a table with no id gets get_node_geometry_type_invalid, which gives the types found.",
+      "rows": "the features that are not lines, by id, each with its geometry type",
+      "fix": "Remove the features that are not lines, or give them their line geometry, then call again.",
+      "raised_by": ["get_node"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "get_node() reads the first or last point of each line, and x holds features that are not lines, by id and type: <rows>. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again."
       ],
       "python_class": "HydroloomError"
     },
