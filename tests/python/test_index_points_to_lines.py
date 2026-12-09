@@ -170,10 +170,22 @@ def _worked():
 
 
 @pytest.mark.parametrize(
-    "value", [0, -1, "200", True, np.bool_(True), float("nan"), [200], None.__class__]
+    "value",
+    [
+        0,
+        -1,
+        "200",
+        True,
+        np.bool_(True),
+        float("nan"),
+        [200],
+        None.__class__,
+        np.int64(200),
+        np.float32(200),
+    ],
 )
 def test_search_radius_invalid(value):
-    """A value that is not one number greater than 0 stops (B-2)."""
+    """A value that is not one int or float greater than 0 stops (B-2, P-1)."""
     lines, points = _worked()
 
     with pytest.raises(HydroloomError) as info:
@@ -182,9 +194,11 @@ def test_search_radius_invalid(value):
     assert str(info.value) == msg("search_radius_invalid")
 
 
-@pytest.mark.parametrize("value", [0, -1, "10", True, float("nan"), [10]])
+@pytest.mark.parametrize(
+    "value", [0, -1, "10", True, float("nan"), [10], np.int64(10), np.float32(10)]
+)
 def test_precision_invalid(value):
-    """A precision given and not one number greater than 0 stops; None does not."""
+    """A precision given and not one int or float greater than 0 stops; None does not."""
     lines, points = _worked()
 
     with pytest.raises(HydroloomError) as info:
@@ -194,9 +208,12 @@ def test_precision_invalid(value):
     assert len(index_points_to_lines(lines, points, precision=None)) == 2
 
 
-@pytest.mark.parametrize("value", [0, -1, 1.5, True, np.bool_(True), "1", None, 0.0])
+@pytest.mark.parametrize(
+    "value",
+    [0, -1, 1.5, True, np.bool_(True), "1", None, 0.0, np.int64(2), np.float32(2)],
+)
 def test_max_matches_invalid(value):
-    """max_matches that is not one whole number of 1 or more stops (B-2)."""
+    """max_matches that is not an int or whole float of 1 or more stops (B-2, P-1)."""
     lines, points = _worked()
 
     with pytest.raises(HydroloomError) as info:
@@ -205,15 +222,19 @@ def test_max_matches_invalid(value):
     assert str(info.value) == msg("max_matches_invalid")
 
 
-def test_whole_float_and_numpy_numbers_are_numbers():
-    """2.0, numpy integers and floats read as the same number as a Python one."""
+def test_whole_float_and_numpy_float64_are_numbers():
+    """2.0 and numpy.float64 (a float) read as the same number as a Python one."""
     lines, points = _worked()
     expected = index_points_to_lines(lines, points, search_radius=200, max_matches=2)
 
-    for radius, matches in ((np.float64(200), np.int64(2)), (200.0, 2.0)):
+    for radius, matches in ((np.float64(200), np.float64(2)), (200.0, 2.0)):
         pd.testing.assert_frame_equal(
             index_points_to_lines(
-                lines, points, search_radius=radius, max_matches=matches
+                lines,
+                points,
+                search_radius=radius,
+                precision=radius,
+                max_matches=matches,
             ),
             expected,
         )
@@ -375,12 +396,15 @@ def test_multipart_flowline_is_read_as_one_line_and_named():
         ],
         crs=5070,
     )
-    out, caught = _warnings(
-        lambda: index_points_to_lines(lines, _points([(10, 25), (90, 25)]))
+    one_line = _lines(
+        [1, 2],
+        [[(0, 0), (0, 50), (0, 50), (0, 100)], [(100, 0), (100, 100)]],
     )
+    points = _points([(10, 25), (90, 25)])
+    out, caught = _warnings(lambda: index_points_to_lines(lines, points))
 
-    assert out["id"].tolist() == ["1", "2"]
-    assert out["id_measure"].tolist() == [75.0, 75.0]
+    # Read as one line through the parts, so the same rows as the joined line.
+    pd.testing.assert_frame_equal(out, index_points_to_lines(one_line, points))
     assert [str(w.message) for w in caught] == [
         msg("lines_multipart_combined", rows="1")
     ]
@@ -411,10 +435,8 @@ def test_returns_a_plain_table_with_the_columns_in_order():
     assert list(out.columns) == ["point_id", "id", "id_measure", "offset"]
     assert out.index.equals(pd.RangeIndex(2))
     assert out.dtypes.tolist() == [object, object, np.float64, np.float64]
-    assert out.to_numpy().tolist() == [
-        ["1", "10", 25.0, 10.0],
-        ["2", "9", 50.0, 40.0],
-    ]
+    # The rows do not depend on the order of the flowlines.
+    pd.testing.assert_frame_equal(out, index_points_to_lines(lines, points))
 
 
 def test_points_may_be_a_geoseries():
@@ -429,14 +451,23 @@ def test_points_may_be_a_geoseries():
 
 def test_callers_names_and_aggregate_measure():
     """id, aggregate_id, and the measure come back under the caller's names."""
+    vertices = [[(0, 100), (0, 0)], [(0, 200), (0, 100)]]
+    points = _points([(3, 150)])
     lines = _lines(
         [1, 2],
-        [[(0, 100), (0, 0)], [(0, 200), (0, 100)]],
+        vertices,
         REACHCODE=["A", "A"],
         FromMeas=[0.0, 50.0],
         ToMeas=[50.0, 100.0],
     ).rename(columns={"id": "COMID"})
-    out = index_points_to_lines(lines, _points([(3, 150)]))
+    hy_names = _lines(
+        [1, 2],
+        vertices,
+        aggregate_id=["A", "A"],
+        aggregate_id_from_measure=[0.0, 50.0],
+        aggregate_id_to_measure=[50.0, 100.0],
+    )
+    out = index_points_to_lines(lines, points)
 
     assert list(out.columns) == [
         "point_id",
@@ -446,7 +477,15 @@ def test_callers_names_and_aggregate_measure():
         "REACHCODE_measure",
         "offset",
     ]
-    assert out.to_numpy().tolist() == [["1", "2", 50.0, "A", 75.0, 3.0]]
+    # The same rows as the call under hydroloom's names.
+    expected = index_points_to_lines(hy_names, points).rename(
+        columns={
+            "id": "COMID",
+            "aggregate_id": "REACHCODE",
+            "aggregate_id_measure": "REACHCODE_measure",
+        }
+    )
+    pd.testing.assert_frame_equal(out, expected)
 
 
 def test_aggregate_without_measures_has_no_measure_column():
@@ -490,10 +529,14 @@ def test_zero_points_give_typed_empty_columns():
 def test_ids_keep_the_named_flowline_only():
     """With ids, the named flowline alone, where it is a candidate."""
     lines, points = _worked()
-    out = index_points_to_lines(lines, points, ids=[9, "10", 9], max_matches=2)
+    named = [9, "10", 9]
+    out = index_points_to_lines(lines, points, ids=named, max_matches=2)
 
-    assert out["id"].tolist() == ["9", "10"]
-    assert out["point_id"].tolist() == ["1", "2"]
+    # Each row is on the flowline its point names, read as text; the third
+    # point's flowline is out of reach, so it has no row.
+    assert out["id"].tolist() == [str(named[int(p) - 1]) for p in out["point_id"]]
+    assert "3" not in out["point_id"].tolist()
+    assert len(out) == 2
 
 
 def test_point_ids_sort_as_positions_not_text():
@@ -505,18 +548,17 @@ def test_point_ids_sort_as_positions_not_text():
     assert out["point_id"].tolist() == [str(i) for i in range(1, 12)]
 
 
-def test_boundary_rule_puts_the_lower_flowline_first():
-    """At a shared vertex the flowline that starts there comes before those ending."""
-    lines = _lines(
-        [1, 2, 3],
-        [[(0, 200), (0, 100)], [(0, 100), (0, 0)], [(-100, 100), (0, 100)]],
+def test_boundary_rule_input_order_does_not_change_the_rows():
+    """The three flowlines at a vertex give the same rows in either input order."""
+    vertices = [[(0, 200), (0, 100)], [(0, 100), (0, 0)], [(-100, 100), (0, 100)]]
+    points = _points([(10, 100)])
+    out = index_points_to_lines(_lines([1, 2, 3], vertices), points, max_matches=3)
+    flipped = index_points_to_lines(
+        _lines([3, 2, 1], vertices[::-1]), points, max_matches=3
     )
-    out = index_points_to_lines(lines, _points([(10, 100)]), max_matches=3)
 
-    # The point is 10 m from the junction vertex (0, 100) on all three: 2 starts
-    # there (measure 100), 1 and 3 end there (measure 0).
-    assert out["id"].tolist() == ["2", "1", "3"]
-    assert out["id_measure"].tolist() == [100.0, 0.0, 0.0]
+    assert len(out) == 3
+    pd.testing.assert_frame_equal(out, flipped)
 
 
 def test_doctest():
@@ -630,3 +672,152 @@ def test_permuted_rows_give_the_same_rows(case, random):
     )
 
     pd.testing.assert_frame_equal(base, shuffled)
+
+
+_LABELS = ["a", "b"]
+
+
+@st.composite
+def _labeled_cases(draw):
+    # A case, with an aggregate_id and two measures per flowline, and an id and
+    # an aggregate_id per point.
+    ids, vertices, points, radius, matches = draw(_cases())
+    n, k = len(ids), len(points)
+    labels = draw(st.lists(st.sampled_from(_LABELS), min_size=n, max_size=n))
+    low = draw(st.lists(st.integers(0, 100), min_size=n, max_size=n))
+    high = draw(st.lists(st.integers(0, 100), min_size=n, max_size=n))
+    named = draw(st.lists(st.sampled_from(ids), min_size=k, max_size=k))
+    wanted = draw(st.lists(st.sampled_from(_LABELS), min_size=k, max_size=k))
+
+    return ids, vertices, points, radius, matches, labels, low, high, named, wanted
+
+
+def _labeled_lines(ids, vertices, labels, low, high):
+    return _lines(
+        ids,
+        vertices,
+        aggregate_id=labels,
+        aggregate_id_from_measure=[float(v) for v in low],
+        aggregate_id_to_measure=[float(v) for v in high],
+    )
+
+
+def _call_lines(lines, points, **kw):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", HydroloomWarning)
+
+        return index_points_to_lines(lines, _points(points), **kw)
+
+
+def _in_reach(xy, vertices, radius):
+    return any(math.dist(xy, c) <= radius for c in vertices)
+
+
+@PROPERTY
+@given(_cases())
+def test_equal_rank_rows_are_in_identifier_byte_order(case):
+    """Rows of one rank follow byte order of id, but for the boundary rule (G-9).
+
+    A row at its flowline's outlet follows the first row, in byte order, whose
+    flowline starts at that vertex; the rest of the rank keeps byte order.
+    """
+    ids, vertices, points, radius, matches = case
+    out = _call(ids, vertices, points, search_radius=radius, max_matches=4)
+    line = {str(i): LineString(v) for i, v in zip(ids, vertices, strict=True)}
+
+    def first(row):
+        return line[row["id"]].coords[0]
+
+    def last(row):
+        return line[row["id"]].coords[-1]
+
+    for _, rows in out.groupby("point_id", sort=False):
+        ranks = np.round(rows["offset"].to_numpy())
+        for rank in sorted(set(ranks.tolist())):
+            group = [r for _, r in rows[ranks == rank].iterrows()]
+            starts = [
+                j
+                for j, r in enumerate(group)
+                if r["id_measure"] == 100.0 and line[r["id"]].length > 0
+            ]
+            moved = [
+                k
+                for k, r in enumerate(group)
+                if r["id_measure"] == 0.0
+                and line[r["id"]].length > 0
+                and any(first(group[j]) == last(r) for j in starts)
+            ]
+            rest = [r["id"] for k, r in enumerate(group) if k not in moved]
+            assert rest == sorted(rest)
+            for k in moved:
+                joined = [j for j in starts if first(group[j]) == last(group[k])]
+                inlet = min(joined, key=lambda j: group[j]["id"])
+                assert inlet < k
+                assert all(j in moved for j in range(inlet + 1, k))
+
+
+@PROPERTY
+@given(_labeled_cases())
+def test_ids_give_the_named_flowline_alone(case):
+    """With ids, a row's id is the point's ids value, one row at most."""
+    ids, vertices, points, radius, matches, labels, low, high, named, _ = case
+    out = _call_lines(
+        _lines(ids, vertices),
+        points,
+        search_radius=radius,
+        max_matches=matches,
+        ids=named,
+    )
+    by_id = {i: v for i, v in zip(ids, vertices, strict=True)}
+
+    assert out["point_id"].is_unique
+    for _, row in out.iterrows():
+        assert row["id"] == str(named[int(row["point_id"]) - 1])
+    # A named flowline within reach of its point has its row.
+    reached = [
+        str(k)
+        for k, (xy, i) in enumerate(zip(points, named, strict=True), start=1)
+        if _in_reach(xy, by_id[i], radius)
+    ]
+    assert out["point_id"].tolist() == reached
+
+
+@PROPERTY
+@given(_labeled_cases())
+def test_aggregate_ids_give_flowlines_that_carry_them(case):
+    """With aggregate_ids, a row's flowline carries the point's aggregate_id."""
+    ids, vertices, points, radius, matches, labels, low, high, _, wanted = case
+    lines = _labeled_lines(ids, vertices, labels, low, high)
+    out = _call_lines(
+        lines, points, search_radius=radius, max_matches=matches, aggregate_ids=wanted
+    )
+    label = {str(i): s for i, s in zip(ids, labels, strict=True)}
+
+    for _, row in out.iterrows():
+        assert label[row["id"]] == wanted[int(row["point_id"]) - 1]
+        assert row["aggregate_id"] == wanted[int(row["point_id"]) - 1]
+    # The first max_matches of the candidates that carry the label.
+    for k, (xy, tag) in enumerate(zip(points, wanted, strict=True), start=1):
+        candidates = [
+            i
+            for i, v, s in zip(ids, vertices, labels, strict=True)
+            if s == tag and _in_reach(xy, v, radius)
+        ]
+        assert (out["point_id"] == str(k)).sum() == min(matches, len(candidates))
+
+
+@PROPERTY
+@given(_labeled_cases())
+def test_aggregate_id_measure_lies_between_the_two_measures(case):
+    """aggregate_id_measure is between the from and to measures of its flowline."""
+    ids, vertices, points, radius, matches, labels, low, high, _, _ = case
+    lines = _labeled_lines(ids, vertices, labels, low, high)
+    out = _call_lines(lines, points, search_radius=radius, max_matches=4)
+    bounds = {
+        str(i): (min(a, b), max(a, b)) for i, a, b in zip(ids, low, high, strict=True)
+    }
+
+    for _, row in out.iterrows():
+        lo, hi = bounds[row["id"]]
+        assert lo <= row["aggregate_id_measure"] <= hi
+        assert row["aggregate_id_measure"] == round(row["aggregate_id_measure"], 4)

@@ -245,14 +245,15 @@ def make_attribute_topology(
 
 
 def _is_whole(value: Any) -> bool:
-    # One whole number of 1 or more: an int, or a float with no fraction; a
-    # bool is neither (B-2).
-    if isinstance(value, bool | np.bool_):
+    # One whole number of 1 or more: an int, or a float with no fraction, as
+    # index_points_to_lines.md Preconditions say. A bool is neither, and a
+    # numpy integer is not an int (P-1); numpy.float64 is a float.
+    if isinstance(value, bool):
         return False
-    if isinstance(value, int | np.integer):
-        return int(value) >= 1
-    if isinstance(value, float | np.floating):
-        return float(value).is_integer() and float(value) >= 1
+    if isinstance(value, int):
+        return value >= 1
+    if isinstance(value, float):
+        return value.is_integer() and value >= 1
 
     return False
 
@@ -260,6 +261,17 @@ def _is_whole(value: Any) -> bool:
 def _positive(value: Any) -> bool:
     # One number greater than 0; NaN is not (B-2).
     return _is_number(value) and not math.isnan(value) and value > 0
+
+
+def _positive_python_number(value: Any) -> bool:
+    # One int or float greater than 0, as index_points_to_lines.md
+    # Preconditions say: not a bool, and not a numpy integer (P-1).
+    return (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and not math.isnan(value)
+        and value > 0
+    )
 
 
 def _text_values(values: Sequence[Any]) -> list[str | None]:
@@ -582,7 +594,8 @@ def _index_points_to_lines_impl(
 
     # Step 6: rank, byte order, boundary rule, max_matches.
     rank = np.round(offset / _TIE_TOL)
-    byte = pd.factorize(id_text, sort=True)[0].astype(np.int64)
+    id_codes, id_uniques = pd.factorize(id_text)
+    byte = _byte_rank(id_uniques)[id_codes]
     order = np.lexsort((byte[pair_line], rank, pair_point)).astype(np.int64)
     if len(order):
         order = _boundary_order(
@@ -672,9 +685,9 @@ def index_points_to_lines(
     """
     if search_radius is None:
         search_radius = 200.0
-    elif not _positive(search_radius):
+    elif not _positive_python_number(search_radius):
         raise HydroloomError(msg("search_radius_invalid"))
-    if precision is not None and not _positive(precision):
+    if precision is not None and not _positive_python_number(precision):
         raise HydroloomError(msg("precision_invalid"))
     if not _is_whole(max_matches):
         raise HydroloomError(msg("max_matches_invalid"))
