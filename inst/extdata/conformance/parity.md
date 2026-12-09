@@ -46,9 +46,9 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `get_hydro_location` | `get_hydro_location` | r, python | 27 | 3 | 2 |
 | `get_partial_length` | `get_partial_length` | r, python | 27 | 0 | 0 |
 | `navigate_connected_paths` | `navigate_connected_paths` | r, python | 19 | 0 | 0 |
-| `get_confluences` | `get_confluences` | r, python | 30 | 1 | 1 |
-| `add_hydro_location_distance` | `add_hydro_location_distance` | r, python | 35 | 1 | 1 |
-| `index_hydro_location_distance` | `index_hydro_location_distance` | r, python | 34 | 1 | 1 |
+| `get_confluences` | `get_confluences` | r, python | 33 | 1 | 1 |
+| `add_hydro_location_distance` | `add_hydro_location_distance` | r, python | 37 | 1 | 1 |
+| `index_hydro_location_distance` | `index_hydro_location_distance` | r, python | 36 | 1 | 1 |
 | `get_subpath` | `get_subpath` | r, python | 34 | 1 | 1 |
 | `rename_geometry` | `rename_geometry` | r, python | 11 | 0 | 0 |
 | `st_compatibalize` | `st_compatibalize` | r, python | 9 | 0 | 0 |

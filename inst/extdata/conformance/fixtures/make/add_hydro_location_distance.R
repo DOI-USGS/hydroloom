@@ -157,6 +157,21 @@ fixture(transform(ahld_indexes(), id_measure = ifelse(point_id == 2, 150, id_mea
   "add_hydro_location_distance_worked_example_indexes with point 2 at id_measure 150; points at 0 and 100 kept",
   "an id_measure above 100 stops; 0 and 100 are on the flowline", c("B-1", "G-9"))
 
+# the worked example indexes with id_measure as text: points 1 and 2 (a1)
+# and 5 (a3) have no numeric reading; the others read as numbers
+fixture(transform(ahld_indexes(),
+  id_measure = ifelse(point_id %in% c(1, 2, 5), c("start", "half", "mid")[match(point_id, c(1, 2, 5))],
+    as.character(id_measure))),
+  "add_hydro_location_distance_indexes_number_invalid",
+  "add_hydro_location_distance_worked_example_indexes with id_measure as text, points 1, 2, and 5 not numbers",
+  "an id_measure with no numeric reading stops, naming the rows by id, each once", c("B-1", "B-2"))
+
+fixture(transform(ahld_indexes(), id_measure = as.character(id_measure)),
+  "add_hydro_location_distance_indexes_text_number",
+  "add_hydro_location_distance_worked_example_indexes with id_measure as text that reads as numbers",
+  "a text id_measure that reads as a decimal number is that number: the worked example's distances",
+  c("B-2", "B-4"))
+
 fixture(rbind(ahld_conf(),
   data.frame(aggregate_id = "A", hydro_location_id = "Q", id = "a1", id_measure = -5)),
   "add_hydro_location_distance_hydro_locations_measure_outside",

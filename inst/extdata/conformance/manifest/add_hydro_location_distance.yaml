@@ -352,6 +352,34 @@ cases:
     raises: error
     raises_key: hydro_location_distance_measure_outside
 
+  # B-1, B-2: the worked example indexes with id_measure as text, points 1
+  # and 2 (a1) and 5 (a3) not numbers: stop, naming a1 once and a3. R 1.3.0
+  # stopped with "non-numeric argument to binary operator"
+  - id: add_hydro_location_distance_number_invalid
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_indexes_number_invalid.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_number_invalid
+
+  # B-2, B-4: id_measure as text that reads as numbers: the worked example's
+  # distances. id_measure is returned as given, text, and not stored
+  - id: add_hydro_location_distance_text_number
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_indexes_text_number.gpkg
+    args: {hydro_locations: add_hydro_location_distance_worked_example_confluences.gpkg,
+      x: get_confluences_worked_example.gpkg}
+    columns: [point_id, aggregate_id, hydro_location_id, distance_km]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # G-9: a hydro location at id_measure -5
   - id: add_hydro_location_distance_hydro_location_measure_outside
     function: add_hydro_location_distance

@@ -371,7 +371,7 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
 - A text `distance_km` on `positions`: records 2, 4, and 6, measured from G, G, and F, with no
   numeric reading stop, naming G once and F (`_number_invalid`); every value a decimal
   number as text gives the worked example's placements, with the `distance_km` column
-  returned as text (`_text_number`).
+  returned as text, as given, and not stored (`_text_number`).
 - A flowline with `length_km` 0 holds no target inside the axis, and the two tie rules of
   Algorithm decide between it and its neighbor (`_zero_length`, on chain Z: z1 1 km, z2 0 km,
   z3 2 km, z4 0 km at the top, from a hydro location at the bottom of z1). A target at 2 km

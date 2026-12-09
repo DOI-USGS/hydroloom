@@ -94,6 +94,32 @@ fixture(data.frame(
   "synthetic; a1 splits into a2 (A, main path) and c1 (C, minor path, divergence 2); b1 (B) drains to c1, d1 (D) to a1",
   "a tributary whose toid is a minor path (divergence 2) gives no confluence, with a warning; the others are kept")
 
+# get_confluences_divergence with divergence as text: c1 "minor" and d1 "?"
+# have no numeric reading; the others read as numbers.
+fixture(data.frame(
+  id = c("a2", "a1", "c1", "b1", "d1"),
+  toid = c("", "a2", "", "c1", "a1"),
+  aggregate_id = c("A", "A", "C", "B", "D"),
+  divergence = c("1", "0", "minor", "0", "?"),
+  length_km = 1),
+  "get_confluences_divergence_not_number",
+  "synthetic; get_confluences_divergence with divergence as text, c1 \"minor\" and d1 \"?\"",
+  "a divergence with no numeric reading stops, naming each such flowline whether or not a tributary drains to it",
+  c("B-1", "B-2"))
+
+# get_confluences_divergence with divergence as text that reads as numbers,
+# c1 "2.0": a minor path, as the number 2 is.
+fixture(data.frame(
+  id = c("a2", "a1", "c1", "b1", "d1"),
+  toid = c("", "a2", "", "c1", "a1"),
+  aggregate_id = c("A", "A", "C", "B", "D"),
+  divergence = c("1", "0", "2.0", "0", "0"),
+  length_km = 1),
+  "get_confluences_divergence_text_number",
+  "synthetic; get_confluences_divergence with divergence as text, c1 \"2.0\"",
+  "a text divergence that reads as a decimal number is that number: the rows and warning of get_confluences_divergence",
+  c("B-2", "B-4"))
+
 # node n1: a_up (A) ends there, a_dn (A) and c1 (C) start there, b1 (B) ends
 # there; A passes through n1, so B joins A at a_dn.
 fixture(data.frame(

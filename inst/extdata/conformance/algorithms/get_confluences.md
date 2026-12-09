@@ -286,7 +286,8 @@ flowpath a sort (or `topo_sort`); O(n) space.
   no warning (`get_confluences_divergence_missing`). A `divergence` with no numeric reading
   stops, naming the flowline whether or not a tributary drains to it
   (`get_confluences_divergence_not_number`); a text column whose values read as decimal
-  numbers gives the rows and warning of the numbers (`get_confluences_divergence_text_number`).
+  numbers gives the rows and warning of the numbers (`get_confluences_divergence_text_number`,
+  `_divergence_text_number_warning`).
 - A node table where the receiving aggregate flowpath passes through the node beside a
   starting distributary: the one that passes through (`get_confluences_node_through`). Two
   that start and none that passes through: no row, with `confluences_receiver_ambiguous`

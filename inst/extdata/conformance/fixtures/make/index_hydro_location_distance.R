@@ -60,6 +60,22 @@ fixture(ihld_records(), "index_hydro_location_distance_worked_example_positions"
   "placed inside a flowline, at the bottom and top of an aggregate flowpath, on a flowline boundary, past either end, a pair not in hydro_locations, a pair on another aggregate flowpath, a missing aggregate_id, a missing distance_km",
   c("G-9", "D-14", "B-1"))
 
+# the worked example records with distance_km as text: records 2 and 4 (G)
+# and 6 (F) have no numeric reading; the others read as numbers
+fixture(transform(ihld_records(),
+  distance_km = ifelse(record %in% c(2, 4, 6), c("near", "up", "far")[match(record, c(2, 4, 6))],
+    as.character(distance_km))),
+  "index_hydro_location_distance_positions_number_invalid",
+  "index_hydro_location_distance_worked_example_positions with distance_km as text, records 2, 4, and 6 not numbers",
+  "a distance_km with no numeric reading stops, naming the records by hydro_location_id, each once",
+  c("B-1", "B-2"))
+
+fixture(transform(ihld_records(), distance_km = as.character(distance_km)),
+  "index_hydro_location_distance_positions_text_number",
+  "index_hydro_location_distance_worked_example_positions with distance_km as text that reads as numbers",
+  "a text distance_km that reads as a decimal number is that number: the worked example's placements",
+  c("B-2", "B-4"))
+
 fixture(transform(ihld_conf(), aggregate_id = "X"),
   "index_hydro_location_distance_confluences_aggregate_id_other",
   "add_hydro_location_distance_worked_example_confluences with every aggregate_id set to X",

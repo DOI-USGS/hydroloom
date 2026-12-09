@@ -849,6 +849,40 @@ fixtures:
   rules:
   - B-1
   bytes: 73728
+- file: add_hydro_location_distance_indexes_number_invalid.gpkg
+  source: add_hydro_location_distance_worked_example_indexes with id_measure as text,
+    points 1, 2, and 5 not numbers
+  rows: 10
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - id_measure
+  - offset
+  exercises: an id_measure with no numeric reading stops, naming the rows by id, each
+    once
+  rules:
+  - B-1
+  - B-2
+  bytes: 73728
+- file: add_hydro_location_distance_indexes_text_number.gpkg
+  source: add_hydro_location_distance_worked_example_indexes with id_measure as text
+    that reads as numbers
+  rows: 10
+  geometry: none
+  columns:
+  - point_id
+  - id
+  - aggregate_id
+  - id_measure
+  - offset
+  exercises: 'a text id_measure that reads as a decimal number is that number: the
+    worked example''s distances'
+  rules:
+  - B-2
+  - B-4
+  bytes: 73728
 - file: add_hydro_location_distance_missing_indexes.gpkg
   source: synthetic; positions on get_confluences_worked_example with a missing id,
     a missing id_measure, and neither
@@ -4160,6 +4194,39 @@ fixtures:
     the confluence is kept, with no warning'
   rules: []
   bytes: 73728
+- file: get_confluences_divergence_not_number.gpkg
+  source: synthetic; get_confluences_divergence with divergence as text, c1 "minor"
+    and d1 "?"
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - divergence
+  - length_km
+  exercises: a divergence with no numeric reading stops, naming each such flowline
+    whether or not a tributary drains to it
+  rules:
+  - B-1
+  - B-2
+  bytes: 73728
+- file: get_confluences_divergence_text_number.gpkg
+  source: synthetic; get_confluences_divergence with divergence as text, c1 "2.0"
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - divergence
+  - length_km
+  exercises: 'a text divergence that reads as a decimal number is that number: the
+    rows and warning of get_confluences_divergence'
+  rules:
+  - B-2
+  - B-4
+  bytes: 73728
 - file: get_confluences_flownetwork.gpkg
   source: synthetic; 1 has a row for each of two downstream flowlines, 2 and 3
   rows: 5
@@ -6119,6 +6186,38 @@ fixtures:
   exercises: positions without a column read stops
   rules:
   - B-1
+  bytes: 73728
+- file: index_hydro_location_distance_positions_number_invalid.gpkg
+  source: index_hydro_location_distance_worked_example_positions with distance_km
+    as text, records 2, 4, and 6 not numbers
+  rows: 16
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: a distance_km with no numeric reading stops, naming the records by hydro_location_id,
+    each once
+  rules:
+  - B-1
+  - B-2
+  bytes: 73728
+- file: index_hydro_location_distance_positions_text_number.gpkg
+  source: index_hydro_location_distance_worked_example_positions with distance_km
+    as text that reads as numbers
+  rows: 16
+  geometry: none
+  columns:
+  - record
+  - aggregate_id
+  - hydro_location_id
+  - distance_km
+  exercises: 'a text distance_km that reads as a decimal number is that number: the
+    worked example''s placements'
+  rules:
+  - B-2
+  - B-4
   bytes: 73728
 - file: index_hydro_location_distance_worked_example_positions.gpkg
   source: synthetic; sixteen records on get_confluences_worked_example's confluences

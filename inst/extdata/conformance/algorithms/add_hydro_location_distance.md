@@ -341,7 +341,7 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
 - A text `id_measure` on `indexes`: points 1 and 2 on a1 and point 5 on a3 with no numeric
   reading stop, naming a1 once and a3 (`add_hydro_location_distance_number_invalid`); every
   value a decimal number as text gives the worked example's distances, the `id_measure`
-  column returned as text (`add_hydro_location_distance_text_number`).
+  column returned as text, as given, and not stored (`add_hydro_location_distance_text_number`).
 - A hydro location on a flowline with no `aggregate_id`: no position takes it
   (`add_hydro_location_distance_off_axis`).
 - No hydro locations: every `hydro_location_id` and `distance_km` missing
