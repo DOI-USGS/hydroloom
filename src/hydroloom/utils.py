@@ -6,7 +6,9 @@ from collections.abc import Mapping
 from typing import Any
 
 import geopandas as gpd  # type: ignore[import-untyped]
+import numpy as np
 import pandas as pd  # type: ignore[import-untyped]
+import pyproj
 import shapely  # type: ignore[import-untyped]
 from shapely.geometry import MultiLineString  # type: ignore[import-untyped]
 
@@ -22,7 +24,13 @@ from hydroloom._hy import (
 from hydroloom.errors import CRSError, HydroloomError, RepresentationError, msg
 from hydroloom.geometry import _LINES, _endpoints, _has_length_unit
 
-__all__ = ["fix_flowdir", "get_node", "rename_geometry", "st_compatibalize"]
+__all__ = [
+    "check_valid",
+    "fix_flowdir",
+    "get_node",
+    "rename_geometry",
+    "st_compatibalize",
+]
 
 
 def _active_geometry_name(g: Any) -> Any:
@@ -345,5 +353,161 @@ def fix_flowdir(
 
     native = {Representation.TOPO: _fix_flowdir_impl}
     out: gpd.GeoSeries = _route(df, fix_flowdir, native, id=id, index=network.index)
+
+    return out
+
+
+# The dimension of each simple type, by shapely type id: point 0, line 1,
+# linear ring 2 (a line), polygon 3, multipoint 4, multilinestring 5,
+# multipolygon 6; a collection (7) takes its parts' (check_valid.md step 3).
+_DIMENSION = np.array([0, 1, 1, 2, 0, 1, 2, -1], dtype=np.int64)
+_COLLECTION = 7
+_EMPTY = {0: "POINT EMPTY", 1: "LINESTRING EMPTY", 2: "POLYGON EMPTY"}
+_MULTI = {0: shapely.MultiPoint, 1: shapely.MultiLineString, 2: shapely.MultiPolygon}
+
+
+def _dimension(geometry: Any) -> int:
+    # The dimension of one feature read from its type: -1 for a missing
+    # feature and an empty collection, a collection's highest part's at any
+    # depth otherwise. An empty geometry counts by its type.
+    if geometry is None:
+        return -1
+    type_id = shapely.get_type_id(geometry)
+    if type_id != _COLLECTION:
+        return int(_DIMENSION[type_id])
+
+    return max([-1] + [_dimension(part) for part in geometry.geoms])
+
+
+def _leaves(geometry: Any) -> list[Any]:
+    # A collection's or multipart geometry's single parts, at any depth and in
+    # stored order.
+    if shapely.get_type_id(geometry) in (0, 1, 2, 3):
+        return [geometry]
+
+    return [leaf for part in geometry.geoms for leaf in _leaves(part)]
+
+
+def _keep_dimension(geometry: Any, dimension: int) -> Any:
+    # check_valid.md step 3, one feature. A missing feature stays missing.
+    if geometry is None:
+        return None
+    if shapely.get_type_id(geometry) != _COLLECTION:
+        if _dimension(geometry) == dimension:
+            return geometry
+
+        return shapely.from_wkt(_EMPTY[dimension])
+    parts = [
+        leaf
+        for leaf in _leaves(geometry)
+        if _dimension(leaf) == dimension and not leaf.is_empty
+    ]
+    if not parts:
+        return shapely.from_wkt(_EMPTY[dimension])
+
+    return parts[0] if len(parts) == 1 else _MULTI[dimension](parts)
+
+
+def _check_valid_geometry(
+    geometry: Any, crs: Any, out_prj: pyproj.CRS | None
+) -> tuple[Any, Any]:
+    """Repair an array of shapely geometry (check_valid.md steps 3 to 8).
+
+    ``crs`` is the CRS of ``geometry``, ``out_prj`` the CRS to transform to
+    or ``None``. Returns the new geometry array and its CRS.
+    """
+    # Steps 1 and 2: Z and M go, then each feature GEOS finds invalid, a
+    # missing one included, is repaired by the structure method.
+    flat = shapely.force_2d(geometry)
+    invalid = ~shapely.is_valid(flat)
+    out = flat.copy()
+    out[invalid] = shapely.make_valid(
+        flat[invalid], method="structure", keep_collapsed=True
+    )
+
+    # Steps 3 and 4: the input's highest dimension, from the features as they
+    # came in, not the repair's.
+    dimension = max([-1] + [_dimension(g) for g in flat])
+    if dimension >= 0:
+        out = np.array([_keep_dimension(g, dimension) for g in out], dtype=object)
+    if dimension == 2:
+        out = shapely.buffer(out, 0)
+
+    # Step 5.
+    if out_prj is not None:
+        out = gpd.GeoSeries(out, crs=crs).to_crs(out_prj).to_numpy()
+        crs = out_prj
+
+    # Step 6: simplify at zero tolerance; an empty line comes back with Z.
+    out = shapely.force_2d(shapely.simplify(out, 0, preserve_topology=False))
+
+    return out, crs
+
+
+def _check_valid_impl(
+    x: gpd.GeoDataFrame, *, out_prj: pyproj.CRS | None
+) -> gpd.GeoDataFrame:
+    """Repair the active geometry of a table (check_valid.md steps 3 to 9).
+
+    `check_valid` has checked ``x`` and the CRS; ``out_prj`` is ``None`` where
+    the coordinates keep their CRS.
+    """
+    name = x.geometry.name
+    geometry, crs = _check_valid_geometry(x.geometry.to_numpy(), x.crs, out_prj)
+    result = x.copy()
+    result[name] = gpd.array.from_shapely(geometry, crs=crs)
+    if result.crs != crs:
+        result = result.set_geometry(name, crs=crs)
+
+    return result
+
+
+@requires(columns=["geom"])
+@doc("check_valid")
+def check_valid(
+    x: gpd.GeoDataFrame | gpd.GeoSeries, *, out_prj: Any = None
+) -> gpd.GeoDataFrame | gpd.GeoSeries:
+    """Check and repair geometry.
+
+    Examples
+    --------
+    >>> import geopandas as gpd
+    >>> from shapely.geometry import Polygon
+    >>> from hydroloom import check_valid
+    >>> bowtie = Polygon([(0, 0), (10, 10), (10, 0), (0, 10)])
+    >>> polygons = gpd.GeoSeries([bowtie], crs=5070)
+    >>> check_valid(polygons).to_wkt().tolist()
+    ['MULTIPOLYGON (((0 0, 0 10, 5 5, 0 0)), ((5 5, 10 10, 10 0, 5 5)))']
+    """
+    series = isinstance(x, gpd.GeoSeries)
+    if not series and (
+        not isinstance(x, gpd.GeoDataFrame) or _active_geometry_name(x) is None
+    ):
+        raise RepresentationError(msg("check_valid_geometry_required"))
+
+    # An out_prj of another CRS than x's needs x to have one, read as
+    # st_compatibalize reads it; None is not given.
+    target = None
+    if out_prj is not None:
+        target = pyproj.CRS.from_user_input(out_prj)
+        if x.crs is None or target != x.crs:
+            if not _has_crs(x.crs):
+                raise CRSError(msg("check_valid_crs_missing"))
+        else:
+            target = None
+
+    if series:
+        frame = gpd.GeoDataFrame(
+            geometry=gpd.GeoSeries(x.array, index=x.index, crs=x.crs)
+        )
+        native = {Representation.HY: _check_valid_impl}
+        done = _route(frame, check_valid, native, out_prj=target)
+
+        return gpd.GeoSeries(
+            done.geometry.array, index=x.index, crs=done.crs, name=x.name
+        )
+
+    native = {Representation.HY: _check_valid_impl}
+    out: gpd.GeoDataFrame = _route(x, check_valid, native, out_prj=target)
 
     return out
