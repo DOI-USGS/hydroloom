@@ -214,5 +214,10 @@ functions:
   get_node:
     requires: algorithms/get_node.md#requires
     returns: frame
+  # One geometry, the flowline's, as it is or reversed (phase 3); the layer is
+  # that geometry, one feature.
+  fix_flowdir:
+    requires: algorithms/fix_flowdir.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

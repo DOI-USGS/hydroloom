@@ -117,7 +117,7 @@ The four `fix_flowdir_` keys were drafted for these conditions (agent-drafted, f
 
 ## Worked example
 
-Fixture `fixtures/fix_flowdir_network.gpkg`, EPSG:5070, twelve flowlines with `id` and `toid`. Three of them:
+Fixture `fixtures/fix_flowdir_network.gpkg`, EPSG:5070, eleven flowlines with `id` and `toid`. Three of them:
 
 | `id` | `toid` | geometry |
 | --- | --- | --- |

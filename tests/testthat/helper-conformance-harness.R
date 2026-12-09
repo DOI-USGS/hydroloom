@@ -106,6 +106,13 @@ named_vector_frame <- function(x) {
 # (get_bridge_flowlines), written as one id column in vector order.
 frame_to_layer <- function(x) {
 
+  # a geometry list of lines (fix_flowdir) is its geometry, one feature per
+  # element in element order, kept under geometry: true
+  # (algorithms/fix_flowdir.md Signature)
+  if (inherits(x, "sfc") &&
+    any(as.character(sf::st_geometry_type(x)) %in% c("LINESTRING", "MULTILINESTRING")))
+    return(sf::st_sf(geom = x))
+
   if (inherits(x, "sfc")) return(points_to_layer(x))
 
   if (is.data.frame(x) && is.list(x[["path"]])) return(paths_to_layer(x))
@@ -506,7 +513,8 @@ read_fixture <- function(path) {
 # null element becomes NA, so `[null]` is a missing value rather than an
 # empty vector), a sequence of sequences becomes a list of atomic vectors
 # (navigate_connected_paths' froms and tos), a map of `value` and `unit` is a
-# value with units (G-3), and a string naming a file under fixtures/ is read
+# value with units (G-3), any other map is a named list (fix_flowdir's
+# fn_list), and a string naming a file under fixtures/ is read
 # as a second table.
 case_args <- function(args, dir = conformance_dir()) {
 
@@ -523,6 +531,11 @@ case_args <- function(args, dir = conformance_dir()) {
 
     if (is.list(v) && length(v) && all(vapply(v, is.list, TRUE)))
       return(lapply(v, atomic))
+
+    # a map of literals and fixture paths (fix_flowdir's fn_list) is a named
+    # list, each fixture path read as its table
+    if (is.list(v) && !is.null(names(v)))
+      return(lapply(v, function(e) case_args(list(e), dir)[[1]]))
 
     if (is.list(v)) v <- atomic(v)
 

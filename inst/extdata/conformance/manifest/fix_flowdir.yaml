@@ -1,0 +1,370 @@
+# hydroloom conformance cases for fix_flowdir (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml
+# `functions`. The result is one geometry, the flowline's, so each layer is that
+# geometry under `geometry: true`, compared exactly (the coordinates are copied,
+# G-12). R returns a try-error where a check fails and Python raises (RULES B-3,
+# B-5), so the raise cases are Python's; test_utils.R checks the R text
+# (algorithms/fix_flowdir.md Signature).
+cases:
+  # fix_flowdir -----------------------------------------------------------------
+  # worked example: 2 stored upstream, reversed against 3 below it
+  - id: fix_flowdir_worked_example
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "2"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a headwater stored downstream, as it is; R 1.3.0 reversed every headwater
+  - id: fix_flowdir_headwater
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "1"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a headwater stored upstream, reversed
+  - id: fix_flowdir_headwater_reversed
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "4"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an outlet (toid 0) stored downstream, its start checked against 2 and 8
+  - id: fix_flowdir_outlet
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "3"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4: an outlet whose toid 99 is no id, stored upstream, reversed
+  - id: fix_flowdir_outlet_reversed
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "6"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an outlet whose first upstream flowline (10) does not touch it and whose second (11) does
+  - id: fix_flowdir_outlet_any_upstream
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "9"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a tributary ending on the interior of 3, as it is
+  - id: fix_flowdir_interior
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "8"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-10: two parts stored upstream, parts and coordinates reversed
+  - id: fix_flowdir_multilinestring
+    function: fix_flowdir
+    fixture: fix_flowdir_multilinestring.gpkg
+    args: {id: "1"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # two parts stored downstream, as they are
+  - id: fix_flowdir_multilinestring_correct
+    function: fix_flowdir
+    fixture: fix_flowdir_multilinestring.gpkg
+    args: {id: "3"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an outlet below two multipart flowlines, as it is
+  - id: fix_flowdir_multilinestring_outlet
+    function: fix_flowdir
+    fixture: fix_flowdir_multilinestring.gpkg
+    args: {id: "2"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-6: 1 has one row; its downstream flowline 2 has two
+  - id: fix_flowdir_flownetwork
+    function: fix_flowdir
+    fixture: fix_flowdir_flownetwork.gpkg
+    args: {id: "1"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # New Hope through add_toids: a headwater
+  - id: fix_flowdir_new_hope_headwater
+    function: fix_flowdir
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids, args: {}}
+    args: {id: "8893296"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # New Hope: the flowline of the R example
+  - id: fix_flowdir_new_hope
+    function: fix_flowdir
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids, args: {}}
+    args: {id: "8893810"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # New Hope: the outlet
+  - id: fix_flowdir_new_hope_outlet
+    function: fix_flowdir
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids, args: {}}
+    args: {id: "8897784"}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # fn_list: 2 stored upstream against the flowline below it
+  - id: fix_flowdir_fn_list_end
+    function: fix_flowdir
+    args: {fn_list: {flowline: fix_flowdir_fn_flowline_reversed.gpkg, network: fix_flowdir_fn_downstream.gpkg, check_end: end}}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # fn_list: 2 stored upstream against the two flowlines above it
+  - id: fix_flowdir_fn_list_start_reversed
+    function: fix_flowdir
+    args: {fn_list: {flowline: fix_flowdir_fn_flowline_reversed.gpkg, network: fix_flowdir_fn_upstream.gpkg, check_end: start}}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # fn_list: 2 stored downstream, its start on both flowlines above it; R 1.3.0 stopped in if
+  - id: fix_flowdir_fn_list_start
+    function: fix_flowdir
+    args: {fn_list: {flowline: fix_flowdir_fn_flowline.gpkg, network: fix_flowdir_fn_upstream.gpkg, check_end: start}}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-1: an outlet no flowline flows to; R 1.3.0 reversed it
+  - id: fix_flowdir_no_neighbor
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "5"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_no_neighbor
+
+  # the flowline downstream has empty geometry
+  - id: fix_flowdir_neighbor_empty
+    function: fix_flowdir
+    fixture: fix_flowdir_geometry_invalid.gpkg
+    args: {id: "1"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_no_neighbor
+
+  # fn_list with a network of no rows
+  - id: fix_flowdir_fn_list_zero_rows
+    function: fix_flowdir
+    args: {fn_list: {flowline: fix_flowdir_fn_flowline.gpkg, network: make_attribute_topology_zero_rows.gpkg, check_end: start}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_no_neighbor
+
+  # neither network nor fn_list
+  - id: fix_flowdir_input_required
+    function: fix_flowdir
+    args: {id: "2"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_input_required
+
+  # an id not in the network
+  - id: fix_flowdir_id_unknown
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: "99"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_id_invalid
+
+  # two ids
+  - id: fix_flowdir_id_two
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: ["1", "2"]}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_id_invalid
+
+  # no id
+  - id: fix_flowdir_id_null
+    function: fix_flowdir
+    fixture: fix_flowdir_network.gpkg
+    args: {id: null}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_id_invalid
+
+  # no toid
+  - id: fix_flowdir_no_toid
+    function: fix_flowdir
+    fixture: make_attribute_topology_worked_example.gpkg
+    args: {id: "1"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: needs_topo
+
+  # I-6: the flowline has two rows
+  - id: fix_flowdir_flownetwork_repeated
+    function: fix_flowdir
+    fixture: fix_flowdir_flownetwork.gpkg
+    args: {id: "2"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: needs_one_toid
+
+  # no geometry
+  - id: fix_flowdir_no_geometry
+    function: fix_flowdir
+    fixture: sort_chain.gpkg
+    args: {id: "2"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: get_node_geometry_required
+
+  # G-13: the flowline has empty geometry
+  - id: fix_flowdir_geometry_empty
+    function: fix_flowdir
+    fixture: fix_flowdir_geometry_invalid.gpkg
+    args: {id: "2"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: get_node_geometry_empty
+
+  # G-10: the flowline is a point
+  - id: fix_flowdir_points
+    function: fix_flowdir
+    fixture: fix_flowdir_geometry_invalid.gpkg
+    args: {id: "3"}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: get_node_geometry_type_invalid
+
+  # fn_list with another check_end
+  - id: fix_flowdir_fn_list_check_end
+    function: fix_flowdir
+    args: {fn_list: {flowline: fix_flowdir_fn_flowline.gpkg, network: fix_flowdir_fn_downstream.gpkg, check_end: middle}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_fn_list_invalid
+
+  # fn_list with a flowline of two rows
+  - id: fix_flowdir_fn_list_flowline_two
+    function: fix_flowdir
+    args: {fn_list: {flowline: fix_flowdir_fn_upstream.gpkg, network: fix_flowdir_fn_downstream.gpkg, check_end: end}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_fn_list_invalid
+
+  # fn_list with the network in another CRS
+  - id: fix_flowdir_fn_list_crs
+    function: fix_flowdir
+    args: {fn_list: {flowline: fix_flowdir_fn_flowline.gpkg, network: make_attribute_topology_geographic.gpkg, check_end: end}}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: fix_flowdir_fn_list_invalid

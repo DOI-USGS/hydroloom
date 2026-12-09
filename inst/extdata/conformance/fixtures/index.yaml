@@ -3788,6 +3788,97 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: fix_flowdir_flownetwork.gpkg
+  source: synthetic
+  rows: 5
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: 'a flownetwork: 1 flows to 2, which has two rows, one per path below
+    its split'
+  rules:
+  - I-6
+  bytes: 98304
+- file: fix_flowdir_fn_downstream.gpkg
+  source: fix_flowdir_network flowline 3
+  rows: 1
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: 'the network of an fn_list pair: the flowline downstream'
+  rules: []
+  bytes: 98304
+- file: fix_flowdir_fn_flowline.gpkg
+  source: fix_flowdir_network flowline 2 stored downstream
+  rows: 1
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: the flowline of an fn_list pair, stored downstream
+  rules: []
+  bytes: 98304
+- file: fix_flowdir_fn_flowline_reversed.gpkg
+  source: fix_flowdir_network flowline 2
+  rows: 1
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: the flowline of an fn_list pair, stored upstream
+  rules: []
+  bytes: 98304
+- file: fix_flowdir_fn_upstream.gpkg
+  source: fix_flowdir_network flowlines 1 and 4, both stored downstream
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: 'the network of an fn_list pair: two flowlines upstream, both ending
+    at the flowline''s start'
+  rules: []
+  bytes: 98304
+- file: fix_flowdir_geometry_invalid.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: a flowline with empty geometry, a point among the flowlines, and a flowline
+    whose downstream flowline has empty geometry
+  rules:
+  - G-10
+  bytes: 98304
+- file: fix_flowdir_multilinestring.gpkg
+  source: synthetic
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: 'two-part flowlines: one stored upstream, whose reversal puts the parts
+    and their coordinates in reverse order, and one stored downstream'
+  rules:
+  - G-10
+  bytes: 98304
+- file: fix_flowdir_network.gpkg
+  source: synthetic
+  rows: 11
+  geometry: EPSG:5070
+  columns:
+  - id
+  - toid
+  exercises: 'flowlines stored downstream and upstream: a headwater, a middle flowline,
+    outlets with toid 0 and with a toid that is no id, an outlet whose first upstream
+    flowline does not touch it, a tributary ending on the interior of its downstream
+    flowline, and a flowline with no neighbor'
+  rules:
+  - I-4
+  bytes: 98304
 - file: flownetwork_cycle.gpkg
   source: synthetic (tests/testthat/test_check_hy_graph.R "loop check", second table)
   rows: 10

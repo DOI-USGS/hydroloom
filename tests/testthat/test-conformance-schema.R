@@ -63,8 +63,10 @@ test_that("the manifest schema accepts prepare and an absent fixture", {
     prepare = list(args = list(add_topo = TRUE)))))
   expect_false(valid(plain_case("prep_nested", "hy_reverse", "nodes.gpkg",
     prepare = c(prep, list(prepare = list(`function` = "hy"))))))
+  # a map of literals is an arg (S-4, fix_flowdir's fn_list); a map in a map
+  # is not
   expect_false(valid(plain_case("prep_code", "hy_reverse", "nodes.gpkg",
-    prepare = list(`function` = "hy", args = list(add_topo = list(a = 1))))))
+    prepare = list(`function` = "hy", args = list(add_topo = list(a = list(b = 1)))))))
 })
 
 test_that("the harness applies prepare and runs cases without a fixture", {
