@@ -231,6 +231,28 @@ def test_repeated_id_with_different_rows_names_each_id_once():
     assert str(info.value) == msg("hydro_location_id_repeated", rows="3, 2")
 
 
+def test_repeated_id_differing_only_in_measures_runs_by_id_measure_only():
+    """The aggregate measures are read only on the aggregate_id_measure path."""
+    measures = [*WORKED, (2, 10.0, 60.0, WORKED[1][3])]
+    geometry = [*WORKED, (2, 0.0, 50.0, [(60, 120), (60, 0)])]
+    by_id_measure = pd.DataFrame({"id": [2, 1], "id_measure": [25.0, 75.0]})
+    by_aggregate = _indexes([2, 1], [25.0, 87.5])
+
+    points = get_hydro_location(by_id_measure, _flowpath(measures))
+    expected = get_hydro_location(by_id_measure, _flowpath(WORKED))
+
+    assert _xy(points) == _xy(expected)
+    with pytest.raises(HydroloomError) as info:
+        get_hydro_location(by_aggregate, _flowpath(measures))
+
+    assert str(info.value) == msg("hydro_location_id_repeated", rows="2")
+    for indexes in (by_id_measure, by_aggregate):
+        with pytest.raises(HydroloomError) as info:
+            get_hydro_location(indexes, _flowpath(geometry))
+
+        assert str(info.value) == msg("hydro_location_id_repeated", rows="2")
+
+
 def test_repeated_id_that_no_row_names_is_not_read():
     """A repeated id whose rows differ is ignored when indexes does not name it."""
     rows = [*WORKED, (2, 0.0, 50.0, [(60, 120), (60, 0)])]
@@ -595,7 +617,12 @@ def _reference(coords, measure, low, high):
 
 @st.composite
 def _cases(draw):
-    """Flowlines with random vertices and ranges, and rows of indexes on them."""
+    """Flowlines, rows of indexes on them, and whether the rows are read by id_measure.
+
+    An id_measure case has bounds 0 and 100 on every flowline, and its flowpath
+    has no aggregate measures (see _inputs).
+    """
+    by_id_measure = draw(st.booleans())
     n = draw(st.integers(1, 4))
     flowlines = []
     for k in range(n):
@@ -608,6 +635,8 @@ def _cases(draw):
         )
         low = draw(st.integers(0, 90))
         high = low + draw(st.integers(1, 100 - low))
+        if by_id_measure:
+            low, high = 0, 100
         flowlines.append((k + 1, float(low), float(high), vertices))
     rows = draw(
         st.lists(
@@ -625,16 +654,27 @@ def _cases(draw):
         measure = np.nan if fraction is None else low + (high - low) * fraction
         indexes.append((k + 1, measure))
 
-    return flowlines, indexes
+    return flowlines, indexes, by_id_measure
+
+
+def _inputs(flowlines, rows, by_id_measure, order=None):
+    """Return indexes and flowpath of a case, by id_measure without the flowpath measures."""
+    column = "id_measure" if by_id_measure else "aggregate_id_measure"
+    indexes = pd.DataFrame({"id": [r[0] for r in rows], column: [r[1] for r in rows]})
+    flowpath = _flowpath(flowlines if order is None else order)
+    if by_id_measure:
+        flowpath = flowpath.drop(columns=[FROM, TO])
+
+    return indexes, flowpath
 
 
 @PROPERTY
 @given(_cases())
 def test_points_equal_the_reference_and_missing_only_without_a_measure(case):
     """One element per row, in order; missing exactly where the measure is."""
-    flowlines, rows = case
-    indexes = _indexes([r[0] for r in rows], [r[1] for r in rows])
-    points = get_hydro_location(indexes, _flowpath(flowlines))
+    flowlines, rows, by_id_measure = case
+    indexes, flowpath = _inputs(flowlines, rows, by_id_measure)
+    points = get_hydro_location(indexes, flowpath)
 
     assert len(points) == len(rows)
     assert points.isna().tolist() == [bool(np.isnan(r[1])) for r in rows]
@@ -651,9 +691,9 @@ def test_points_equal_the_reference_and_missing_only_without_a_measure(case):
 @given(_cases())
 def test_point_is_on_its_line_at_the_distance_of_the_definition(case):
     """The point lies on the line and is L * (100 - m) / 100 along it."""
-    flowlines, rows = case
-    indexes = _indexes([r[0] for r in rows], [r[1] for r in rows])
-    points = get_hydro_location(indexes, _flowpath(flowlines))
+    flowlines, rows, by_id_measure = case
+    indexes, flowpath = _inputs(flowlines, rows, by_id_measure)
+    points = get_hydro_location(indexes, flowpath)
 
     for point, (flowline, measure) in zip(points, rows, strict=True):
         if np.isnan(measure):
@@ -675,18 +715,19 @@ def test_point_is_on_its_line_at_the_distance_of_the_definition(case):
 @given(_cases(), st.randoms(use_true_random=False))
 def test_permuted_rows_permute_the_result(case, random):
     """D-7: permuting indexes permutes the result; permuting flowpath changes nothing."""
-    flowlines, rows = case
-    indexes = _indexes([r[0] for r in rows], [r[1] for r in rows])
-    base = get_hydro_location(indexes, _flowpath(flowlines))
+    flowlines, rows, by_id_measure = case
+    indexes, flowpath = _inputs(flowlines, rows, by_id_measure)
+    base = get_hydro_location(indexes, flowpath)
 
     order = list(range(len(rows)))
     random.shuffle(order)
-    other = get_hydro_location(indexes.iloc[order], _flowpath(flowlines))
+    other = get_hydro_location(indexes.iloc[order], flowpath)
     assert _xy(other) == [_xy(base)[i] for i in order]
 
     shuffled = list(flowlines)
     random.shuffle(shuffled)
-    again = get_hydro_location(indexes, _flowpath(shuffled))
+    _, shuffled_flowpath = _inputs(flowlines, rows, by_id_measure, shuffled)
+    again = get_hydro_location(indexes, shuffled_flowpath)
     assert _xy(again) == _xy(base)
 
 
@@ -694,10 +735,9 @@ def test_permuted_rows_permute_the_result(case, random):
 @given(_cases())
 def test_inputs_are_unchanged_and_the_index_and_crs_are_kept(case):
     """A-8, and the series has the index of indexes and the CRS of flowpath."""
-    flowlines, rows = case
-    indexes = _indexes([r[0] for r in rows], [r[1] for r in rows])
+    flowlines, rows, by_id_measure = case
+    indexes, flowpath = _inputs(flowlines, rows, by_id_measure)
     indexes.index = [10 * (i + 1) for i in range(len(rows))]
-    flowpath = _flowpath(flowlines)
     flow_before, index_before = flowpath.copy(), indexes.copy()
     points = get_hydro_location(indexes, flowpath)
 
