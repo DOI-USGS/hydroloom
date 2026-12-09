@@ -34,6 +34,10 @@ name, goes to exactly one of three bins:
    outside the run: a run's scope does not grow. Where the call also changes a file a
    later run reads as contract (a description's binding section, the manifest, a plan
    document), the row says how to reverse it.
+   A reviewer's request for a case, a fixture, an Edge cases sentence, or an alias that
+   no wrong answer motivates goes under `## After parity`, and no run of the port pulls
+   it into a unit; only a row that names a plausible wrong answer (RULES B-1) or a stop a
+   user can hit stays under a milestone.
 3. **Elevate.** Nothing decides it and the run's units cannot land without it. Take the
    reversible call that best fits SPEC and the nearest principle, apply it, and write one
    item to the review file (below) with the call taken and how to reverse it.
