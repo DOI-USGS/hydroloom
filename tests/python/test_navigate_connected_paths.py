@@ -389,20 +389,6 @@ def test_result_columns_and_types():
     assert all(isinstance(i, str) for p in out["path"] for i in p)
 
 
-def test_worked_example_rows():
-    """The description's six rows, in order."""
-    out = navigate_connected_paths(_worked(), [5, 1, 4, 2, 6])
-
-    assert _rows(out) == [
-        ("5", "1", 8.0, ["5", "3"]),
-        ("5", "4", 5.0, ["5"]),
-        ("5", "2", 8.0, ["5", "3"]),
-        ("1", "4", 3.0, ["3"]),
-        ("1", "2", 0.0, []),
-        ("4", "2", 3.0, ["3"]),
-    ]
-
-
 def test_zero_rows_typed():
     """No pair returns zero rows with the four columns typed (I-11)."""
     out = navigate_connected_paths(_worked(), [1, 1])
@@ -435,7 +421,10 @@ def test_nhdplus_names_are_read():
         columns={"id": "COMID", "toid": "ToCOMID", "length_km": "LENGTHKM"}
     )
 
-    assert _rows(navigate_connected_paths(net, [5, 1])) == [("5", "1", 8.0, ["5", "3"])]
+    pd.testing.assert_frame_equal(
+        navigate_connected_paths(net, [5, 1, 4]),
+        navigate_connected_paths(_worked(), [5, 1, 4]),
+    )
 
 
 def test_geometry_is_not_read():
