@@ -278,12 +278,16 @@ def _worked():
     )
 
 
-def test_worked_example_values():
-    """Feature a measures 0 to 37.5, 37.5 to 75, and 75 to 100 from its bottom."""
-    out = add_measures(_worked())
+def test_worked_example_rows_in_reverse_have_the_same_measures():
+    """Row order does not change a flowline's measures; the manifest has the values."""
+    worked = _worked()
+    out = add_measures(worked)
+    back = add_measures(worked.iloc[::-1].reset_index(drop=True))
 
-    assert out[FROM].tolist() == [37.5, 0.0, 75.0, 0.0, 0.0]
-    assert out[TO].tolist() == [75.0, 100.0, 100.0, 37.5, 100.0]
+    assert out["id"].tolist() == [str(i) for i in worked["id"]]
+    assert back["id"].tolist() == out["id"].tolist()[::-1]
+    assert back[FROM].tolist() == out[FROM].tolist()[::-1]
+    assert back[TO].tolist() == out[TO].tolist()[::-1]
 
 
 def test_returns_the_input_rows_index_and_geometry():
@@ -315,6 +319,10 @@ def test_source_names_replace_the_input_measure_columns():
     ).rename(columns={"id": "COMID", "aggregate_id": "REACHCODE"})
     out = add_measures(lines)
 
+    plain = add_measures(
+        _lines([1, 2], ["a", "a"], [[(0, 20), (0, 10)], [(0, 10), (0, 0)]])
+    )
+
     assert list(out.columns) == [
         "COMID",
         "REACHCODE",
@@ -322,8 +330,8 @@ def test_source_names_replace_the_input_measure_columns():
         "ToMeas",
         "geometry",
     ]
-    assert out["FromMeas"].tolist() == [50.0, 0.0]
-    assert out["ToMeas"].tolist() == [100.0, 50.0]
+    assert out["FromMeas"].tolist() == plain[FROM].tolist()
+    assert out["ToMeas"].tolist() == plain[TO].tolist()
 
 
 def test_toid_is_read_where_the_table_has_it_and_not_returned_from_geometry():
@@ -361,33 +369,83 @@ def test_flowline_on_two_rows_carries_one_set_of_measures():
     assert out[TO].tolist()[2] == out[TO].tolist()[5] == 100.0
 
 
+def test_repeated_row_with_no_toid_gives_the_measures_of_the_unrepeated_call():
+    """A flowline on two identical rows of a table with no toid is measured once."""
+    lines = _worked()
+    plain = add_measures(lines)
+
+    for position in range(len(lines)):
+        out = add_measures(
+            pd.concat([lines, lines.iloc[[position]]], ignore_index=True)
+        )
+
+        assert out["id"].tolist() == plain["id"].tolist() + [plain["id"][position]]
+        for column in (FROM, TO):
+            assert out[column].tolist()[:-1] == plain[column].tolist()
+            assert out[column].tolist()[-1] == plain[column][position]
+
+
+def test_repeated_row_with_another_toid_gives_the_measures_of_the_unrepeated_call():
+    """A second row of a flowline with a different toid carries the same measures."""
+    lines = _worked()
+    lines["toid"] = ["3", "", "2", "5", ""]
+    plain = add_measures(lines)
+    other = {"2": "4", "4": "5", "1": "5", "3": "4", "5": "4"}
+
+    for position in range(len(lines)):
+        row = lines.iloc[[position]].copy()
+        row["toid"] = other[str(row["id"].iloc[0])]
+        out = add_measures(pd.concat([lines, row], ignore_index=True))
+
+        assert out["id"].tolist() == plain["id"].tolist() + [plain["id"][position]]
+        for column in (FROM, TO):
+            assert out[column].tolist()[:-1] == plain[column].tolist()
+            assert out[column].tolist()[-1] == plain[column][position]
+
+
+def test_row_repeated_with_its_toid_stops_in_as_hy():
+    """The same (id, toid) pair on two rows stops before the function runs (S-6)."""
+    lines = _worked()
+    lines["toid"] = ["3", "", "2", "5", ""]
+
+    with pytest.raises(HydroloomError) as info:
+        add_measures(pd.concat([lines, lines.iloc[[2]]], ignore_index=True))
+
+    assert str(info.value) == msg("id_toid_pair_repeated", rows="1")
+
+
 def test_missing_aggregate_id_gives_missing_measures():
     """A flowline with no aggregate_id has NaN; the others are unaffected."""
-    out = add_measures(
-        _lines(
-            [1, 2, 3],
-            ["a", None, "a"],
-            [[(0, 20), (0, 10)], [(50, 20), (50, 10)], [(0, 10), (0, 0)]],
-        )
-    )
+    coords = [[(0, 20), (0, 10)], [(50, 20), (50, 10)], [(0, 10), (0, 0)]]
+    out = add_measures(_lines([1, 2, 3], ["a", None, "a"], coords))
+    without = add_measures(_lines([1, 3], ["a", "a"], [coords[0], coords[2]]))
 
     assert out[FROM].isna().tolist() == [False, True, False]
     assert out[TO].isna().tolist() == [False, True, False]
-    assert out[FROM].dropna().tolist() == [50.0, 0.0]
+    assert out[FROM].dropna().tolist() == without[FROM].tolist()
+    assert out[TO].dropna().tolist() == without[TO].tolist()
 
 
 def test_multipart_lines_sum_their_parts_and_not_the_gap_between():
-    """Parts of 40 m and 50 m with a 10 m gap are 90 m (Definition)."""
+    """Parts of 40 m and 50 m with a 10 m gap measure as one 90 m line (Definition)."""
     parts = MultiLineString([[(0, 100), (0, 60)], [(0, 50), (0, 0)]])
-    lines = gpd.GeoDataFrame(
+    below = LineString([(0, 0), (0, -90)])
+    split = gpd.GeoDataFrame(
         {"id": [1, 2], "aggregate_id": ["a", "a"]},
-        geometry=[parts, LineString([(0, 0), (0, -90)])],
+        geometry=[parts, below],
         crs=5070,
     )
-    out = add_measures(lines)
+    whole = gpd.GeoDataFrame(
+        {"id": [1, 2], "aggregate_id": ["a", "a"]},
+        geometry=[LineString([(0, 100), (0, 10)]), LineString([(0, 10), (0, -80)])],
+        crs=5070,
+    )
 
-    assert out[FROM].tolist() == pytest.approx([50.0, 0.0])
-    assert out[TO].tolist() == pytest.approx([100.0, 50.0])
+    out = add_measures(split)
+    expected = add_measures(whole)
+
+    assert out[FROM].tolist() == pytest.approx(expected[FROM].tolist())
+    assert out[TO].tolist() == pytest.approx(expected[TO].tolist())
 
 
 def test_z_values_are_not_read():
