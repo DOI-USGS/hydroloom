@@ -22,3 +22,14 @@ fixture(sf::st_sf(a = 1:3, b = c("x", "y", "z"),
   "rename_geometry_worked_example with no CRS (GDAL writes an undefined Cartesian CRS), stored as geometry",
   "a second table with no CRS: passes with an sf1 that has none, stops with one that has one",
   c("G-4", "G-14"), layer_options = "GEOMETRY_NAME=geometry")
+
+# The worked example's points with Z (10, 20, 30 m) in EPSG:5070, stored as
+# geom: sf1 of st_compatibalize_xyz, where X and Y are transformed to UTM zone
+# 14N and Z passes through, neither CRS having a vertical component.
+fixture(sf::st_sf(a = 1:3, b = c("x", "y", "z"),
+  geom = sf::st_sfc(sf::st_point(c(0, 0, 10)), sf::st_point(c(100, 0, 20)),
+    sf::st_point(c(100, 100, 30)), crs = 5070)),
+  "st_compatibalize_xyz",
+  "rename_geometry_worked_example with Z values, stored as geom",
+  "a table with Z whose X and Y are transformed and whose Z passes through",
+  c("G-14"), layer_options = "GEOMETRY_NAME=geom")

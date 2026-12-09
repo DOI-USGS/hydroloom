@@ -6,14 +6,28 @@
 # geometry, the name Python's harness reads every fixture's geometry under
 # (BACKLOG M6), so each result's name is the same in both languages; in Python
 # the rename is a no-op. Transformed coordinates compare within atol, a
-# millimetre (S-4); untransformed ones exactly. geometry_name_taken has no
-# shared case (algorithms/st_compatibalize.md, Edge cases).
+# millimeter in the meters of the target CRS (S-4); untransformed ones
+# exactly. compatibalize_geometry_name_taken has no shared case
+# (algorithms/st_compatibalize.md, Edge cases).
 cases:
   # st_compatibalize ----------------------------------------------------------
   # worked example: three points from EPSG:5070 to UTM zone 14N, geom renamed geometry
   - id: st_compatibalize_worked_example
     function: st_compatibalize
     fixture: rename_geometry_worked_example.gpkg
+    args: {sf2: st_compatibalize_utm.gpkg}
+    geometry: true
+    geometry_name: geometry
+    compare: tolerance
+    atol: 0.001
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Z passes through: X and Y from EPSG:5070 to UTM zone 14N, Z unchanged
+  - id: st_compatibalize_xyz
+    function: st_compatibalize
+    fixture: st_compatibalize_xyz.gpkg
     args: {sf2: st_compatibalize_utm.gpkg}
     geometry: true
     geometry_name: geometry

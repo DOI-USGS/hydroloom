@@ -8581,6 +8581,17 @@ fixtures:
   rules:
   - G-14
   bytes: 98304
+- file: st_compatibalize_xyz.gpkg
+  source: rename_geometry_worked_example with Z values, stored as geom
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - a
+  - b
+  exercises: a table with Z whose X and Y are transformed and whose Z passes through
+  rules:
+  - G-14
+  bytes: 98304
 - file: subset_network_cycle.gpkg
   source: synthetic
   rows: 3
