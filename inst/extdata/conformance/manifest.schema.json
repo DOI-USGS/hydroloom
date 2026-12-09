@@ -94,6 +94,12 @@
             "description": "A sequence of sequences of literals, as navigate_connected_paths' froms and tos; R reads it as a list of atomic vectors.",
             "type": "array",
             "items": { "type": "array", "items": { "$ref": "#/definitions/literal" } }
+          },
+          {
+            "description": "A map of literals and fixture paths, as fix_flowdir's fn_list; R reads it as a named list and Python as a dict, each fixture path read as its table.",
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+            "additionalProperties": { "$ref": "#/definitions/literal" }
           }
         ]
       }
