@@ -1,0 +1,151 @@
+# hydroloom conformance cases for check_valid (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is x. The layer is the result's
+# attributes and its geometry under geom (P-3), since the geometry is what the
+# function writes; `geometry_name` is checked on the result where the fixture
+# stores its geometry as geometry, the name Python's harness reads it under
+# (BACKLOG M6). Untransformed coordinates compare exactly: they are what GEOS
+# 3.14.1 gives for the repair, the zero buffer, and the zero-tolerance
+# simplification in both languages (algorithms/check_valid.md, Signature);
+# transformed ones within atol, in the degrees of EPSG:4326 (S-4).
+cases:
+  # check_valid ---------------------------------------------------------------
+  # worked example: a square reoriented, a bowtie and a spike repaired, a
+  # collinear vertex removed, a one-part multipolygon demoted, a polygon of no
+  # area emptied
+  - id: check_valid_worked_example
+    function: check_valid
+    fixture: check_valid_polygons.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the highest dimension, polygon, kept: a collection's polygon part, an
+  # empty polygon for a collection of a line and for a line, every row kept
+  - id: check_valid_collections
+    function: check_valid
+    fixture: check_valid_collections.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # lines: repeated and collinear vertices removed, a line of no length
+  # repaired to a point and emptied, a one-part multilinestring demoted
+  - id: check_valid_lines
+    function: check_valid
+    fixture: check_valid_lines.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Z dropped
+  - id: check_valid_lines_z
+    function: check_valid
+    fixture: check_valid_lines_z.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # points pass through; a one-part multipoint becomes a point
+  - id: check_valid_points
+    function: check_valid
+    fixture: check_valid_points.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a geographic CRS: the bowtie repaired on the plane into both its triangles
+  - id: check_valid_geographic
+    function: check_valid
+    fixture: check_valid_geographic.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no CRS and no out_prj: repaired and returned with no CRS
+  - id: check_valid_no_crs
+    function: check_valid
+    fixture: check_valid_no_crs.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no CRS and an out_prj: stop
+  - id: check_valid_no_crs_out_prj
+    function: check_valid
+    fixture: check_valid_no_crs.gpkg
+    args: {out_prj: 5070}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: check_valid_crs_missing
+
+  # out_prj: the worked example transformed to EPSG:4326 after the repair,
+  # within about a millimeter in degrees
+  - id: check_valid_out_prj
+    function: check_valid
+    fixture: check_valid_polygons.gpkg
+    args: {out_prj: 4326}
+    geometry: true
+    geometry_name: geometry
+    compare: tolerance
+    atol: 1.0e-8
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows
+  - id: check_valid_zero_rows
+    function: check_valid
+    fixture: make_attribute_topology_zero_rows.gpkg
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no geometry: stop
+  - id: check_valid_no_geometry
+    function: check_valid
+    fixture: make_attribute_topology_no_geometry.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: check_valid_geometry_required
+
+  # a real network: New Hope's valid flowlines in EPSG:5070 come back with
+  # their coordinates
+  - id: check_valid_new_hope
+    function: check_valid
+    fixture: check_valid_new_hope.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

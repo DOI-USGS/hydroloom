@@ -3141,6 +3141,90 @@ fixtures:
   rules:
   - D-8
   bytes: 73728
+- file: check_valid_collections.gpkg
+  source: synthetic; mixed geometry types in one layer
+  rows: 6
+  geometry: EPSG:5070
+  columns: a
+  exercises: 'the highest dimension of the input kept: collection parts of that dimension,
+    an empty geometry for a feature with none, every row kept'
+  rules:
+  - G-13
+  - G-14
+  bytes: 98304
+- file: check_valid_geographic.gpkg
+  source: synthetic; a bowtie and a square in EPSG:4326
+  rows: 2
+  geometry: EPSG:4326
+  columns: a
+  exercises: 'repair on the plane in a geographic CRS: both triangles of the bowtie
+    kept'
+  rules:
+  - G-4
+  - G-13
+  bytes: 98304
+- file: check_valid_lines.gpkg
+  source: synthetic; lines and multilinestrings
+  rows: 6
+  geometry: EPSG:5070
+  columns: a
+  exercises: 'lines: repeated and collinear vertices removed, a line of no length
+    emptied, one-part multilinestrings demoted'
+  rules:
+  - G-13
+  - G-14
+  bytes: 98304
+- file: check_valid_lines_z.gpkg
+  source: synthetic; lines with Z
+  rows: 2
+  geometry: EPSG:5070
+  columns: a
+  exercises: 'Z dropped: the result has X and Y only'
+  rules:
+  - G-14
+  bytes: 98304
+- file: check_valid_new_hope.gpkg
+  source: new_hope fixture with COMID and its geometry only, stored as geometry
+  rows: 746
+  geometry: EPSG:5070
+  columns: COMID
+  exercises: 'a real network of valid lines: coordinates unchanged'
+  rules:
+  - G-12
+  - G-14
+  bytes: 323584
+- file: check_valid_no_crs.gpkg
+  source: synthetic; check_valid_polygons rows 1 and 2 with no CRS (GDAL writes an
+    undefined Cartesian CRS)
+  rows: 2
+  geometry: EPSG:NA
+  columns: a
+  exercises: 'no CRS: repaired and returned with none; out_prj stops'
+  rules:
+  - G-4
+  - G-13
+  bytes: 98304
+- file: check_valid_points.gpkg
+  source: synthetic; points and multipoints
+  rows: 3
+  geometry: EPSG:5070
+  columns: a
+  exercises: points pass through; a one-part multipoint becomes a point
+  rules:
+  - G-14
+  bytes: 98304
+- file: check_valid_polygons.gpkg
+  source: synthetic; the worked example in algorithms/check_valid.md
+  rows: 6
+  geometry: EPSG:5070
+  columns: a
+  exercises: 'valid and invalid polygons: reorientation, repair of a bowtie and a
+    spike, a collinear vertex removed, a one-part multipolygon demoted, a polygon
+    of no area emptied'
+  rules:
+  - G-13
+  - G-14
+  bytes: 98304
 - file: coastal.gpkg
   source: tests/testthat/data/coastal.rds
   rows: 548

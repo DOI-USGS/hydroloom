@@ -343,10 +343,13 @@ tidy_expected <- function(manifest, dir = conformance_dir()) {
   invisible(NULL)
 }
 
+# promote_to_multi off here and in read_fixture(): a layer that mixes POLYGON
+# and MULTIPOLYGON (check_valid) reads back with each feature's type, as
+# Python reads it.
 read_layer <- function(path, name) {
 
   x <- sf::st_read(path, layer = name, quiet = TRUE, stringsAsFactors = FALSE,
-    int64_as_string = TRUE, optional = TRUE)
+    int64_as_string = TRUE, optional = TRUE, promote_to_multi = FALSE)
 
   rownames(x) <- NULL
 
@@ -506,7 +509,7 @@ read_fixture <- function(path) {
   layers <- sf::st_layers(path)$name
   if (length(layers) != 1) stop("fixture ", basename(path), " must hold exactly one layer")
 
-  sf::read_sf(path, layer = layers)
+  sf::read_sf(path, layer = layers, promote_to_multi = FALSE)
 }
 
 # Case args (S-4): literal values, a sequence becomes an atomic vector (a

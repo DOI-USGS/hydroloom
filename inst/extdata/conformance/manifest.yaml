@@ -219,5 +219,10 @@ functions:
   fix_flowdir:
     requires: algorithms/fix_flowdir.md#requires
     returns: frame
+  # x with each feature valid, of the input's highest dimension, in out_prj
+  # (phase 3); the layer is the attributes and that geometry, one row per row.
+  check_valid:
+    requires: algorithms/check_valid.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).
