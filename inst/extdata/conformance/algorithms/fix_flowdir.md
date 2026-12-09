@@ -36,7 +36,7 @@ The `network` form reads `id`, `toid`, and the geometry; `network` goes through 
 - `network` with no `toid`: `needs_topo`, a representation error. A node table (`fromnode`, `tonode`) is not converted; the text names `add_toids()`.
 - `id` missing, not one value, a missing value, or not an `id` of `network`: `fix_flowdir_id_invalid` (RULES B-1). Python reads `id` as a `str` and compares it with the text identifiers `as_hy` gives (I-1); R compares with `==` and `%in%`, so `"10"` and `10` both find the flowline `10`. Python raises `HydroloomError`.
 - `id` on more than one row of `network`: `needs_one_toid`, naming `id`, a representation error. A flownetwork is read where the flowline checked has one row (Edge cases).
-- The flowline's geometry is checked as `get_node` checks it (`algorithms/get_node.md`, Preconditions), with its keys: no geometry (a `network` with no geometry column), `get_node_geometry_required`; empty or missing geometry, `get_node_geometry_empty`; a geometry other than `LINESTRING` or `MULTILINESTRING`, `get_node_geometry_type_invalid`.
+- The flowline's geometry is checked as `get_node` checks it (`algorithms/get_node.md`, Preconditions), with its keys: no geometry (a `network` with no geometry column), `get_node_geometry_required`; empty or missing geometry, `get_node_geometry_empty_ids`; a geometry other than `LINESTRING` or `MULTILINESTRING`, `get_node_geometry_type_invalid_ids`. The flowline of the `network` form is a row of `network`, which has an `id`, so the two take their `_ids` form, naming it (RULES B-2); an `fn_list` flowline with no `id` gets `get_node_geometry_empty` and `get_node_geometry_type_invalid`, the count forms.
 - No feature to check against (Algorithm step 2): `fix_flowdir_no_neighbor`. Python raises `HydroloomError`.
 
 The CRS is not checked beyond the `fn_list` pair: nothing is measured, so a geographic CRS and no CRS are read as they are (G-4 binds a distance-taking function).
@@ -87,7 +87,7 @@ O(n) time in the rows of `network` to find the flowline and its neighbors, and O
 - A real network: New Hope, through `add_toids()`, digitized downstream throughout: a headwater, the flowline the R example uses, and the outlet come back as they are (`fix_flowdir_new_hope_headwater`, `_new_hope`, `_new_hope_outlet`).
 - `fn_list`: a flowline digitized upstream against the flowline below it, `check_end` `"end"`: reversed (`fix_flowdir_fn_list_end`); against the two flowlines above it, `check_end` `"start"`: reversed (`_fn_list_start_reversed`), and digitized downstream, as it is (`_fn_list_start`). R 1.3.0 stopped in `if` where the start touched both, and read `fn_list$network` through `hy()`, so it needed an `id` it did not use.
 - No neighbor, each a stop (`fix_flowdir_no_neighbor`): an outlet no flowline flows to (`fix_flowdir_no_neighbor`), a flowline whose downstream flowline has empty geometry (`_neighbor_empty`), and an `fn_list` whose `network` has no rows (`_fn_list_zero_rows`). R 1.3.0 reversed each, so a line digitized downstream came back digitized upstream.
-- The other stops: no `network` and no `fn_list` (`fix_flowdir_input_required`); an `id` not in the network, two values, and none (`_id_unknown`, `_id_two`, `_id_null`, `fix_flowdir_id_invalid`); no `toid` (`_no_toid`, `needs_topo`); no geometry (`_no_geometry`, `get_node_geometry_required`); empty geometry (`_geometry_empty`, `get_node_geometry_empty`); a point (`_points`, `get_node_geometry_type_invalid`); an `fn_list` whose `check_end` is another string, whose `flowline` has two rows, or whose two tables differ in CRS (`_fn_list_check_end`, `_fn_list_flowline_two`, `_fn_list_crs`, `fix_flowdir_fn_list_invalid`). R 1.3.0 returned a `try-error` for each of these, with text from R or sf, and R returns one now with the keyed text. These cases are Python's (`supported_by: [python]`), since R returns the condition; `test_utils.R` checks the R text.
+- The other stops: no `network` and no `fn_list` (`fix_flowdir_input_required`); an `id` not in the network, two values, and none (`_id_unknown`, `_id_two`, `_id_null`, `fix_flowdir_id_invalid`); no `toid` (`_no_toid`, `needs_topo`); no geometry (`_no_geometry`, `get_node_geometry_required`); empty geometry (`_geometry_empty`, `get_node_geometry_empty_ids`); a point (`_points`, `get_node_geometry_type_invalid_ids`); an `fn_list` whose `check_end` is another string, whose `flowline` has two rows, or whose two tables differ in CRS (`_fn_list_check_end`, `_fn_list_flowline_two`, `_fn_list_crs`, `fix_flowdir_fn_list_invalid`). R 1.3.0 returned a `try-error` for each of these, with text from R or sf, and R returns one now with the keyed text. These cases are Python's (`supported_by: [python]`), since R returns the condition; `test_utils.R` checks the R text.
 - A geographic CRS: R's sf tests intersection on the sphere (s2) by default and Python on the plane; the two agree where the checked end is a vertex of the feature it touches, as at the shared nodes of NHDPlus flowlines. No case stores a geographic network.
 
 ## Remedies
@@ -100,11 +100,13 @@ O(n) time in the rows of `network` to find the flowline and its neighbors, and O
 | `id` not one identifier of `network` | `fix_flowdir_id_invalid` |
 | `id` on more than one row | `needs_one_toid` |
 | a `network` with no geometry | `get_node_geometry_required` |
-| the flowline's geometry empty or missing | `get_node_geometry_empty` |
-| the flowline not a `LINESTRING` or `MULTILINESTRING` | `get_node_geometry_type_invalid` |
+| the flowline's geometry empty or missing | `get_node_geometry_empty_ids` |
+| the same, for an `fn_list` flowline with no `id` | `get_node_geometry_empty` |
+| the flowline not a `LINESTRING` or `MULTILINESTRING` | `get_node_geometry_type_invalid_ids` |
+| the same, for an `fn_list` flowline with no `id` | `get_node_geometry_type_invalid` |
 | no feature with geometry to check against | `fix_flowdir_no_neighbor` |
 
-The four `fix_flowdir_` keys were drafted for these conditions (agent-drafted, for the M6 read; RULES P-4). `needs_topo` and `needs_one_toid` are reused with `fix_flowdir` added to `raised_by`, and so are the three `get_node` keys, which `get_node` raises on the flowline; their text speaks of `x` and the lines in it, which a `fix_flowdir` caller reads as the flowline.
+The four `fix_flowdir_` keys were drafted for these conditions (agent-drafted, for the M6 read; RULES P-4). `needs_topo` and `needs_one_toid` are reused with `fix_flowdir` added to `raised_by`, and so are the five `get_node` geometry keys, which `get_node` raises on the flowline; their text speaks of `x` and the lines in it, which a `fix_flowdir` caller reads as the flowline.
 
 ## References
 

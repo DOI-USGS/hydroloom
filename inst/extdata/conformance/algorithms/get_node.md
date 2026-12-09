@@ -26,14 +26,14 @@ No named kernel (K-6). ROADMAP §2 names shapely's `get_point(0)` and `get_point
 
 ## Preconditions
 
-The function reads the geometry, whatever its column is named (G-14), and the CRS; it reads no attribute column, needs no `id` and no topology, and the input does not go through `hy()` or `as_hy`. The pattern is `any`, with `geom` for the geometry (`hy_capabilities.md`). What is raised, each in both languages; which comes first on an input with two of these problems does not bind:
+The function reads the geometry, whatever its column is named (G-14), and the CRS; it needs no `id` and no topology, and the input does not go through `hy()` or `as_hy`. It reads one attribute column, the `id`, and only to name the features a feature stop names: the column that name alignment reads as `id` (R `align_names`, Python the alignment `as_hy` applies), a source alias such as NHDPlus `COMID` included (RULES B-4). A column named `id` is read first, and a table whose names do not align, as one with two aliases of one term, is read under its own names, so the stop is the geometry stop and not an alignment stop. The pattern is `any`, with `geom` for the geometry (`hy_capabilities.md`). What is raised, each in both languages; which comes first on an input with two of these problems does not bind:
 
 - `x` with no geometry (R: neither an sf object nor an sfc; Python: neither a GeoDataFrame with an active geometry column nor a GeoSeries): stop with `get_node_geometry_required`, a representation error in both languages.
 - `position` that is not `"start"` or `"end"`: stop with `get_node_position_invalid`. R stops on a value that is not `character`, has length other than one, is missing, or is any other string; Python on anything other than the `str` `"start"` or `"end"`. Case matters: `"End"` stops. Python raises `HydroloomError`.
-- A feature with empty geometry (Python: empty or missing): stop with `get_node_geometry_empty`, giving the number of such features (G-13). Python raises `HydroloomError`.
-- A feature whose geometry is not empty and not a `LINESTRING` or `MULTILINESTRING`: stop with `get_node_geometry_type_invalid`, giving each such geometry type once, in input row order, by its upper-case simple feature name (`POINT`, `POLYGON`) (G-10). Python raises `HydroloomError`.
+- A feature with empty geometry (Python: empty or missing): stop with `get_node_geometry_empty_ids`, giving the `id` of each such feature once, in input row order, where the input has an `id`; with `get_node_geometry_empty`, giving the number of such features, where it has none (G-13). Python raises `HydroloomError`.
+- A feature whose geometry is not empty and not a `LINESTRING` or `MULTILINESTRING`: stop with `get_node_geometry_type_invalid_ids`, giving each such feature's `id` with its type, as `12 (POINT)`, in input row order, where the input has an `id`; with `get_node_geometry_type_invalid`, giving each such geometry type once, in input row order, where it has none. A type is its upper-case simple feature name (`POINT`, `POLYGON`) (G-10). Python raises `HydroloomError`.
 
-The two feature stops give a count and the types, not the rows: the input need not have an `id`, and a row's position is not named (RULES B-2). The result has one row per input row, so the fix each key names removes the rows, and the caller's own identifiers follow them.
+The two feature stops name the features by `id` where the input has one, and give a count and the types where it has none, as an sf geometry list, a GeoSeries, or a table with no `id` column has none; a row's position is not named (RULES B-2). The result has one row per input row, so the fix each key names removes the rows, and the caller's own identifiers follow them.
 
 The CRS is not checked: nothing is measured, so a geographic CRS and no CRS are read as they are (G-4 binds a distance-taking function), and the coordinates pass through in the input's units.
 
@@ -81,8 +81,8 @@ O(v) time in the total number of vertices v, since R lists every coordinate befo
 - A geographic CRS: the points in degrees, the CRS that of the input (`get_node_geographic`); no CRS: the points in the input's coordinates with no CRS (`get_node_no_crs`).
 - A real network: the start of each of New Hope's 746 `MULTILINESTRING` flowlines (`get_node_new_hope`).
 - Zero rows: zero rows (`get_node_zero_rows`, I-11). R 1.3.0 stopped inside data.table (`object 'L1' not found`).
-- Empty geometry: stop (`get_node_geometry_empty`, key `get_node_geometry_empty`). R 1.3.0 dropped the feature and returned fewer points than lines, so the points no longer lined up with the rows (RULES B-1).
-- Points: stop (`get_node_points`, `get_node_geometry_type_invalid`). R 1.3.0 stopped inside data.table. A polygon stops the same way; R 1.3.0 returned the first vertex of its outer ring. No case stores a polygon.
+- Empty geometry: stop. A table with an `id` gets the `id` values (`get_node_geometry_empty_ids`, key `get_node_geometry_empty_ids`), and so does one whose `id` is `COMID` (`get_node_geometry_empty_comid`); a table with no attribute column gets the count (`get_node_geometry_empty`, key `get_node_geometry_empty`). R 1.3.0 dropped the feature and returned fewer points than lines, so the points no longer lined up with the rows (RULES B-1).
+- Points: stop. A table with an `id` gets each `id` with its type (`get_node_points_ids`, `get_node_geometry_type_invalid_ids`); a table with no attribute column gets the types (`get_node_points`, `get_node_geometry_type_invalid`). R 1.3.0 stopped inside data.table. A polygon stops the same way; R 1.3.0 returned the first vertex of its outer ring. No case stores a polygon.
 - No geometry column: stop (`get_node_no_geometry`, `get_node_geometry_required`).
 - `position` another string, two strings, no value, or a missing value: stop (`get_node_position_other`, `_position_two`, `_position_null`, `_position_na`, `get_node_position_invalid`). R 1.3.0 returned every vertex of every line as a point for any string other than `"start"` and `"end"`, and stopped in `if` for the others. The `_na` case passes R a logical `NA` and Python a one-element list holding `None`.
 - R: an sfc returns the same points as the sf table it came from; an `hy` table returns a plain sf table. `fix_flowdir` and `make_attribute_topology` call this function on lines they have checked.
@@ -93,14 +93,16 @@ O(v) time in the total number of vertices v, since R lists every coordinate befo
 | --- | --- |
 | no geometry | `get_node_geometry_required` |
 | `position` not `"start"` or `"end"` | `get_node_position_invalid` |
-| a feature with empty or missing geometry | `get_node_geometry_empty` |
-| a feature that is not a `LINESTRING` or `MULTILINESTRING` | `get_node_geometry_type_invalid` |
+| a feature with empty or missing geometry, in a table with an `id` | `get_node_geometry_empty_ids` |
+| a feature with empty or missing geometry, with no `id` | `get_node_geometry_empty` |
+| a feature that is not a `LINESTRING` or `MULTILINESTRING`, in a table with an `id` | `get_node_geometry_type_invalid_ids` |
+| a feature that is not a `LINESTRING` or `MULTILINESTRING`, with no `id` | `get_node_geometry_type_invalid` |
 
-All four keys were drafted for these stops (agent-drafted, for the M6 read; RULES P-4). `make_attribute_topology`'s `geometry_required`, `geometry_empty`, and `geometry_type_invalid` are not reused: their text names `make_attribute_topology()` and its flowlines by `id`.
+All six keys were drafted for these stops (agent-drafted, for the M6 read; RULES P-4). `make_attribute_topology`'s `geometry_required`, `geometry_empty`, and `geometry_type_invalid` are not reused: their text names `make_attribute_topology()` and its flowlines by `id`.
 
 ## References
 
-- R source: `R/utils.R` (`get_node`, and `fix_flowdir`, which calls it on one flowline), `R/make_attribute_topology.R` (`attribute_topology`, which reads every start and end through it).
+- R source: `R/utils.R` (`get_node`, `check_get_node` and `get_node_ids`, and `fix_flowdir`, which calls it on one flowline), `R/align_names.R` (`align_names`, which reads a source alias as `id`), `R/make_attribute_topology.R` (`attribute_topology`, which reads every start and end through it).
 - Tests: `tests/testthat/test_utils.R` (New Hope starts and ends, as `MULTILINESTRING` and cast to `LINESTRING`).
 - sf documentation: `st_coordinates`, whose `L1` and `L2` columns number the parts and features of a `MULTILINESTRING` (Pebesma, 2018, "Simple Features for R: Standardized Support for Spatial Vector Data," The R Journal 10(1)); shapely documentation: `get_point`, `get_coordinates`.
 - OGC Simple Feature Access, Part 1 (OGC 06-103r4): a `LineString`'s start and end points, and a `MultiLineString` as an ordered collection of `LineString`s.
