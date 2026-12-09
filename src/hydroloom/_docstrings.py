@@ -77,7 +77,6 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"sf data\.frame or sfc geometry", "table with geometry or geometry column"),
     (r"sf data\.frame or sfc", "table with geometry or geometry column"),
     (r"sf data\.frame", "table with geometry"),
-    (r"sf data\.table", "table with geometry"),
     (r"sf or sfc", "table with geometry or geometry column"),
     (r"an sf point geometry column", "a point geometry column"),
     (r"a sf object", "a table with geometry"),

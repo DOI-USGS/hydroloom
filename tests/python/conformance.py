@@ -91,13 +91,16 @@ INT32 = np.iinfo(np.int32)
 # A-4), as `index_points_to_lines` returns it in Python: identifiers are text
 # (I-1, I-2). `add_hydro_location_distance` returns its positions table with
 # every column as given, so its fixture is read the same way, and so is that of
-# `index_hydro_location_distance`, whose records are such a table. The harness
+# `index_hydro_location_distance`, whose records are such a table; and
+# `rename_geometry`, which takes any table and types nothing, so an `id` in its
+# fixture passes through as text. The harness
 # reads the identifier columns of their fixtures as decimal strings; every
 # other column is read as the fixture stores it.
 TEXT_IDENTIFIER_FIXTURES = {
     "disambiguate_indexes",
     "add_hydro_location_distance",
     "index_hydro_location_distance",
+    "rename_geometry",
 }
 
 
@@ -973,7 +976,12 @@ def run_case(case: Mapping[str, Any], manifest: Mapping[str, Any]) -> None:
         assert_raises(call, case)
         return
 
-    layer = result_to_layer(call(), case, spec["returns"])
+    result = call()
+    if "geometry_name" in case:
+        # S-4: neither harness stores the geometry column's name in the layer.
+        assert result.geometry.name == case["geometry_name"]
+
+    layer = result_to_layer(result, case, spec["returns"])
     if os.environ.get(WRITE_ENV) == "1" and "python" in case["generator"]:
         write_layer(layer, expected_path(case), case["id"])
         return

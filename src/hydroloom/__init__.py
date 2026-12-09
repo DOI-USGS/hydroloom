@@ -53,6 +53,7 @@ from hydroloom.network import (
     to_flownetwork,
 )
 from hydroloom.subpath import get_subpath
+from hydroloom.utils import rename_geometry
 
 __version__ = _version("hydroloom")
 
@@ -94,6 +95,7 @@ __all__ = [
     "navigate_network_dfs",
     "register_names",
     "representation",
+    "rename_geometry",
     "rescale_measures",
     "sort_network",
     "subset_network",

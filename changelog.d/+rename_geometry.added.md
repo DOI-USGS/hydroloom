@@ -1,0 +1,1 @@
+`rename_geometry(g, *, name)` renames the active geometry column of a GeoDataFrame and returns a new GeoDataFrame, leaving `g` unchanged. The column keeps its place among the columns. It stops with a `RepresentationError` when `g` has no active geometry column, and with a `HydroloomError` when `name` is not a non-empty string or is already another column of `g`.
