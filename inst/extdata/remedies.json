@@ -3327,7 +3327,7 @@
       "placeholders": {
         "count": "the number of features whose geometry is empty or missing"
       },
-      "condition": "One or more features have an empty or missing geometry (SPEC G-13). Such a feature has no first or last point, and leaving it out would return fewer points than lines, so the points would no longer line up with the rows. The input need not have an id, so the features are counted, not named (RULES B-2).",
+      "condition": "One or more features have an empty or missing geometry (SPEC G-13). Such a feature has no first or last point, and leaving it out would return fewer points than lines, so the points would no longer line up with the rows. The input has no id, under that name or a source alias of it such as COMID (an sfc, a GeoSeries, or a table with no such column), so the features are counted, not named (RULES B-2); a table with an id gets get_node_geometry_empty_ids.",
       "rows": "the features with empty or missing geometry, by count",
       "fix": "Remove the features with empty or missing geometry, as x[!sf::st_is_empty(x), ] or lines[~(lines.geometry.is_empty | lines.geometry.isna())] does, or give each its line geometry, then call again.",
       "raised_by": ["get_node", "fix_flowdir"],
@@ -3344,7 +3344,7 @@
       "placeholders": {
         "types": "the geometry types of the features that are not lines, each once, in input row order, by upper-case simple feature name (POINT, POLYGON), joined by \", \""
       },
-      "condition": "One or more features have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a first and a last point in the direction it is digitized.",
+      "condition": "One or more features have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a first and a last point in the direction it is digitized. The input has no id, under that name or a source alias of it such as COMID, so the types found are given (RULES B-2); a table with an id gets get_node_geometry_type_invalid_ids.",
       "rows": "the features that are not lines, by geometry type",
       "fix": "Remove the features that are not lines, or give them their line geometry, then call again.",
       "raised_by": ["get_node", "fix_flowdir"],
@@ -3361,10 +3361,10 @@
       "placeholders": {
         "rows": "the ids of the features whose geometry is empty or missing, each once, in input row order"
       },
-      "condition": "One or more features of a table with an id column have an empty or missing geometry (SPEC G-13). Such a feature has no first or last point, and leaving it out would return fewer points than lines, so the points would no longer line up with the rows. The table has an id, so the features are named by it (RULES B-2); a table with no id gets get_node_geometry_empty, which counts them.",
+      "condition": "One or more features of a table with an id, under that name or a source alias of it such as COMID, have an empty or missing geometry (SPEC G-13). Such a feature has no first or last point, and leaving it out would return fewer points than lines, so the points would no longer line up with the rows. The table has an id, so the features are named by it (RULES B-2); a table with no id gets get_node_geometry_empty, which counts them.",
       "rows": "the features with empty or missing geometry, by id",
       "fix": "Remove the features with empty or missing geometry, as x[!sf::st_is_empty(x), ] or lines[~(lines.geometry.is_empty | lines.geometry.isna())] does, or give each its line geometry, then call again.",
-      "raised_by": ["get_node"],
+      "raised_by": ["get_node", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
         "The lines in x with these ids have empty geometry, so they have no first or last point: <rows>. Remove them, as x[!sf::st_is_empty(x), ] does, or give each its line geometry, then call again."
@@ -3378,10 +3378,10 @@
       "placeholders": {
         "rows": "each id of a feature that is not a line, with its geometry type in parentheses by upper-case simple feature name, as 12 (POINT), in input row order, joined by \", \""
       },
-      "condition": "One or more features of a table with an id column have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a first and a last point in the direction it is digitized. The table has an id, so each feature is named by it with its type (RULES B-2); a table with no id gets get_node_geometry_type_invalid, which gives the types found.",
+      "condition": "One or more features of a table with an id, under that name or a source alias of it such as COMID, have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a first and a last point in the direction it is digitized. The table has an id, so each feature is named by it with its type (RULES B-2); a table with no id gets get_node_geometry_type_invalid, which gives the types found.",
       "rows": "the features that are not lines, by id, each with its geometry type",
       "fix": "Remove the features that are not lines, or give them their line geometry, then call again.",
-      "raised_by": ["get_node"],
+      "raised_by": ["get_node", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
         "get_node() reads the first or last point of each line, and x holds features that are not lines, by id and type: <rows>. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again."

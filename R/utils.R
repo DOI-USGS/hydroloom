@@ -252,7 +252,8 @@ get_node <- function(x, position = "end") {
 # table or an sfc (remedies.json key get_node_geometry_required), "start" or
 # "end" (get_node_position_invalid), no empty geometry
 # (get_node_geometry_empty, SPEC G-13), and lines only
-# (get_node_geometry_type_invalid, G-10).
+# (get_node_geometry_type_invalid, G-10); the _ids form of the last two where
+# x has an id (RULES B-2).
 check_get_node <- function(x, position) {
 
   if (!inherits(x, c("sf", "sfc"))) {
@@ -272,15 +273,39 @@ check_get_node <- function(x, position) {
   empty <- st_is_empty(geom)
 
   if (any(empty)) {
+    ids <- get_node_ids(x)
+
+    # a table with an id names the features by it, others count them (B-2):
+    # get_node_geometry_empty_ids and get_node_geometry_empty
+    if (!is.null(ids)) {
+      stop("The lines in x with these ids have empty geometry, so they have no ",
+        "first or last point: ", paste(unique(ids[empty]), collapse = ", "),
+        ". Remove them, as x[!sf::st_is_empty(x), ] does, or give each its ",
+        "line geometry, then call again.", call. = FALSE)
+    }
+
     stop(sum(empty), " of the lines in x have empty geometry, so they have no ",
       "first or last point. Remove them, as x[!sf::st_is_empty(x), ] does, or ",
       "give each its line geometry, then call again.", call. = FALSE)
   }
 
   type <- as.character(st_geometry_type(geom, by_geometry = TRUE))
-  other <- unique(type[!type %in% c("LINESTRING", "MULTILINESTRING")])
+  not_line <- !type %in% c("LINESTRING", "MULTILINESTRING")
+  other <- unique(type[not_line])
 
   if (length(other)) {
+    ids <- get_node_ids(x)
+
+    # get_node_geometry_type_invalid_ids and get_node_geometry_type_invalid
+    if (!is.null(ids)) {
+      stop("get_node() reads the first or last point of each line, and x holds ",
+        "features that are not lines, by id and type: ",
+        paste0(ids[not_line], " (", type[not_line], ")", collapse = ", "),
+        ". Every feature must be a LINESTRING or MULTILINESTRING. Remove the ",
+        "other features, or give them their line geometry, then call again.",
+        call. = FALSE)
+    }
+
     stop("get_node() reads the first or last point of each line, and x holds ",
       "features that are not lines: ", paste(other, collapse = ", "), ". Every ",
       "feature must be a LINESTRING or MULTILINESTRING. Remove the other ",
@@ -288,6 +313,29 @@ check_get_node <- function(x, position) {
   }
 
   invisible(NULL)
+}
+
+# The id of each feature of x, read as align_names() reads id, so a source
+# alias such as NHDPlus COMID counts (RULES B-4); NULL for an sfc or a table
+# with no id. A table whose names do not align is read under its own names.
+get_node_ids <- function(x) {
+
+  if (!inherits(x, "sf")) return(NULL)
+
+  d <- st_drop_geometry(x)
+
+  if ("id" %in% names(d)) return(d$id)
+
+  aligned <- tryCatch(
+    names(suppressMessages(suppressWarnings(
+      align_names(as.data.frame(d)[0, , drop = FALSE])))),
+    error = function(e) names(d))
+
+  j <- match("id", aligned)
+
+  if (is.na(j)) return(NULL)
+
+  d[[j]]
 }
 
 #' @title Fix Flow Direction

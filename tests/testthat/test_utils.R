@@ -129,6 +129,19 @@ test_that("get_node mixed lines, sfc, zero rows, and stops", {
   expect_error(get_node(sf::st_sfc(sf::st_point(c(0, 0)),
     sf::st_polygon(list(m(0, 0, 1, 0, 1, 1, 0, 0))), crs = 5070)),
     "features that are not lines: POINT, POLYGON")
+
+  # a table with an id names the features by it, under a source alias too
+  # (RULES B-2, B-4); an sfc or a table with no id counts them
+  lines <- sf::st_sf(id = c(7L, 8L, 9L),
+    geom = c(mixed, sf::st_sfc(sf::st_linestring(), crs = 5070)))
+  expect_error(get_node(lines),
+    "with these ids have empty geometry, so they have no first or last point: 9\\.")
+  names(lines)[1] <- "COMID"
+  expect_error(get_node(lines), "first or last point: 9\\.")
+  expect_error(get_node(lines[, "geom"]), "1 of the lines in x have empty geometry")
+  pts <- sf::st_sf(id = c(4L, 5L), geom = sf::st_sfc(sf::st_point(c(0, 0)),
+    sf::st_polygon(list(m(0, 0, 1, 0, 1, 1, 0, 0))), crs = 5070))
+  expect_error(get_node(pts), "by id and type: 4 \\(POINT\\), 5 \\(POLYGON\\)\\.")
 })
 
 test_that("fix_flowdir", {
@@ -247,10 +260,16 @@ test_that("fix_flowdir returns a try-error with keyed text", {
   keyed(quiet(fix_flowdir(1, sf::st_drop_geometry(net))), "get_node_geometry_required")
   empty <- net
   sf::st_geometry(empty)[1] <- sf::st_linestring()
-  keyed(quiet(fix_flowdir(1, empty)), "get_node_geometry_empty")
+  keyed(quiet(fix_flowdir(1, empty)), "get_node_geometry_empty_ids")
   point <- net
   sf::st_geometry(point)[1] <- sf::st_point(c(0, 200))
-  keyed(quiet(fix_flowdir(1, point)), "get_node_geometry_type_invalid")
+  keyed(quiet(fix_flowdir(1, point)), "get_node_geometry_type_invalid_ids")
+
+  # an fn_list flowline with no id: the count keys (RULES B-2)
+  keyed(quiet(fix_flowdir(fn_list = list(flowline = empty[1, "geom"], network = net[2, ],
+    check_end = "end"))), "get_node_geometry_empty")
+  keyed(quiet(fix_flowdir(fn_list = list(flowline = point[1, "geom"], network = net[2, ],
+    check_end = "end"))), "get_node_geometry_type_invalid")
 })
 
 test_that("rescale", {
