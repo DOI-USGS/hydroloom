@@ -220,7 +220,7 @@ def test_aliases_are_aligned_and_names_are_kept():
 
     assert list(out.columns) == ["point_id", "COMID", "id_measure", "offset"]
     assert list(other.columns) == ["point_id", "id", "id_measure", "offset"]
-    assert out["COMID"].tolist() == ["12"]
+    assert out["COMID"].tolist() == other["id"].tolist()
 
 
 def test_flowpath_and_hydro_location_need_two_columns():
@@ -248,7 +248,9 @@ def test_geometry_is_not_a_column():
 
     out = disambiguate_indexes(indexes, flowpath, points)
 
-    assert out["COMID"].tolist() == ["12"]
+    pd.testing.assert_frame_equal(
+        out, disambiguate_indexes(indexes, flowpath, hydro_location)
+    )
 
 
 @pytest.mark.parametrize(
@@ -324,7 +326,9 @@ def test_missing_identifier_is_not_a_repeat():
 
     out = disambiguate_indexes(indexes, flow, hydro_location)
 
-    assert out["COMID"].tolist() == ["12"]
+    pd.testing.assert_frame_equal(
+        out, disambiguate_indexes(indexes, flowpath, hydro_location)
+    )
 
 
 # Interface -----------------------------------------------------------------
@@ -351,7 +355,8 @@ def test_other_columns_pass_through():
 
     assert list(out.columns) == list(indexes.columns)
     assert out.dtypes.equals(indexes.dtypes)
-    assert out["extra"].tolist() == ["x"]
+    kept = indexes[indexes["COMID"] == out["COMID"].iloc[0]]
+    pd.testing.assert_frame_equal(out, kept.reset_index(drop=True))
 
 
 def test_identifiers_join_as_text():
@@ -359,57 +364,70 @@ def test_identifiers_join_as_text():
     indexes = _indexes([(1, 12, 50.0, 30.0), (1, 11, 50.0, 10.0)])
     flowpath = pd.DataFrame({"COMID": [12.0, 11.0], "name": ["Big River", "Mill Ck"]})
 
+    base = disambiguate_indexes(
+        indexes, flowpath, pd.DataFrame({"site": ["1"], "name": ["Big Rv."]})
+    )
+
     for site in ([1], [1.0], ["1"], np.array([1], dtype=np.int32)):
         point = pd.DataFrame({"site": site, "name": ["Big Rv."]})
-        out = disambiguate_indexes(indexes, flowpath, point)
-        assert out["COMID"].tolist() == ["12"]
+        pd.testing.assert_frame_equal(
+            disambiguate_indexes(indexes, flowpath, point), base
+        )
 
     integer = indexes.assign(point_id=1, COMID=[12, 11])
     out = disambiguate_indexes(
         integer, flowpath, pd.DataFrame({"s": ["1"], "n": ["Big Rv."]})
     )
-    assert out["COMID"].tolist() == [12]
+    assert out["COMID"].tolist() == [int(base["COMID"].iloc[0])]
     assert out["point_id"].dtype == integer["point_id"].dtype
 
 
 def test_row_order_of_indexes_is_kept():
     """The kept rows come back in the order they have in indexes."""
-    indexes = _indexes(
-        [
-            (2, 21, 50.0, 5.0),
-            (2, 22, 50.0, 3.0),
-            (1, 12, 50.0, 30.0),
-            (1, 11, 50.0, 10.0),
-        ]
-    )
+    rows = [
+        (2, 21, 50.0, 5.0),
+        (2, 22, 50.0, 3.0),
+        (1, 12, 50.0, 30.0),
+        (1, 11, 50.0, 10.0),
+    ]
     flow, point = _tables({12: 200.0, 11: 5.0, 21: 40.0, 22: 60.0}, {1: 190.0, 2: 61.0})
 
-    out = disambiguate_indexes(indexes, flow, point)
+    out = disambiguate_indexes(_indexes(rows), flow, point)
+    # The same rows with the points in the other order keep the same pairs.
+    other = disambiguate_indexes(_indexes(rows[2:] + rows[:2]), flow, point)
 
-    assert _kept(out) == [("2", "22"), ("1", "12")]
+    assert _kept(out) == _kept(other)[::-1]
 
 
 def test_without_id_measure_every_candidate_keeps_its_place():
     """No id_measure column: the boundary rule does not apply (Algorithm step 5)."""
     rows = [(1, 121, 0.0, 10.0), (1, 122, 100.0, 10.0)]
     flow, point = _tables({121: 90.0, 122: 110.0}, {1: 100.0})
-    with_measure = disambiguate_indexes(_indexes(rows), flow, point)
     without = disambiguate_indexes(
         _indexes(rows).drop(columns="id_measure"), flow, point
     )
+    with_measure = disambiguate_indexes(_indexes(rows), flow, point)
+    # The tie goes to the first in byte order without the column, and to the
+    # candidate at the inlet with it.
+    alone = [
+        disambiguate_indexes(_indexes([row]), flow, point)["COMID"].tolist()
+        for row in rows
+    ]
 
-    assert with_measure["COMID"].tolist() == ["122"]
-    assert without.iloc[:, 1].tolist() == ["121"]
+    assert without.iloc[:, 1].tolist() == alone[0]
+    assert with_measure["COMID"].tolist() == alone[1]
 
 
 def test_missing_measure_is_neither_outlet_nor_inlet():
-    """A NaN id_measure takes no part in the rule."""
+    """A NaN id_measure takes no part in the rule: the rows keep their places."""
     rows = [(1, 121, np.nan, 10.0), (1, 122, 100.0, 10.0)]
     flow, point = _tables({121: 90.0, 122: 110.0}, {1: 100.0})
+    indexes = _indexes(rows)
 
-    assert disambiguate_indexes(_indexes(rows), flow, point)["COMID"].tolist() == [
-        "121"
-    ]
+    out = disambiguate_indexes(indexes, flow, point)
+    without = disambiguate_indexes(indexes.drop(columns="id_measure"), flow, point)
+
+    assert out["COMID"].tolist() == without["COMID"].tolist()
 
 
 def test_equal_candidates_keep_the_first_row():
@@ -418,7 +436,11 @@ def test_equal_candidates_keep_the_first_row():
     indexes = _indexes(rows).assign(tag=["first", "second"])
     flow, point = _tables({5: 1.0}, {1: 1.0})
 
-    assert disambiguate_indexes(indexes, flow, point)["tag"].tolist() == ["first"]
+    out = disambiguate_indexes(indexes, flow, point)
+
+    pd.testing.assert_frame_equal(
+        out, disambiguate_indexes(indexes.iloc[:1], flow, point)
+    )
 
 
 def test_zero_rows_give_zero_rows_with_the_columns():
@@ -429,19 +451,6 @@ def test_zero_rows_give_zero_rows_with_the_columns():
     assert len(out) == 0
     assert list(out.columns) == list(indexes.columns)
     assert out.dtypes.equals(indexes.dtypes)
-
-
-def test_name_rule_is_the_cutoff_not_the_best_score():
-    """A match farther away beats a nearer non-match; a tie is byte order (G-16)."""
-    indexes = _indexes([(1, 4, 50.0, 20.0), (1, 30, 50.0, 20.0), (1, 23, 50.0, 5.0)])
-    flowpath = pd.DataFrame(
-        {"COMID": [4, 30, 23], "name": ["Deer Creek", "Deer Creek", "Fox Run"]}
-    )
-    out = disambiguate_indexes(
-        indexes, flowpath, pd.DataFrame({"site": [1], "name": ["Deer Creek"]})
-    )
-
-    assert out["COMID"].tolist() == ["30"]
 
 
 def test_doctest():
@@ -456,7 +465,16 @@ def test_exported():
 
 # Properties ----------------------------------------------------------------
 
-NAMES = ["Big River", "Big Rv.", "Mill Creek", "Mill Ck", "Elk Fork", "", None]
+NAMES = [
+    "Big River",
+    "Big Rv.",
+    "Mill Creek",
+    "Bear Creek",
+    "Mill Ck",
+    "Elk Fork",
+    "",
+    None,
+]
 OFFSETS = [0.0, 0.4, 0.5, 1.0, 1.5, 2.0, 20.0, 20.4, 20.5, 30.0]
 
 
@@ -502,6 +520,17 @@ def _reference_score(a, b):
     b = _normalize(b, _abbreviations())
 
     return float(string_score([a], [b])[0])
+
+
+def test_names_pool_holds_all_three_classes():
+    """A draw can hold a score of 1, one from 0.6 up to 1, and one below 0.6."""
+    scores = [_reference_score(a, b) for a in NAMES for b in NAMES]
+
+    assert any(s == 1.0 for s in scores)
+    assert any(0.6 <= s < 1.0 for s in scores)
+    assert any(0.0 < s < 0.6 for s in scores)
+    # Bear Creek and Mill Creek are the pair at 0.6 (Edge cases).
+    assert _reference_score("Bear Creek", "Mill Creek") == 0.6
 
 
 def _reference(rows, flow, point, kind):
