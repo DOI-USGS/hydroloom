@@ -8185,6 +8185,30 @@ fixtures:
   rules:
   - D-8
   bytes: 73728
+- file: rename_geometry_geometry.gpkg
+  source: rename_geometry_worked_example with its geometry column named geometry
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - a
+  - b
+  exercises: 'a geometry column already named geometry: renamed to its own name, the
+    table unchanged'
+  rules:
+  - G-14
+  bytes: 98304
+- file: rename_geometry_worked_example.gpkg
+  source: synthetic; the worked example in algorithms/rename_geometry.md
+  rows: 3
+  geometry: EPSG:5070
+  columns:
+  - a
+  - b
+  exercises: 'a geometry column renamed: the attributes, points, and CRS pass through'
+  rules:
+  - G-14
+  - D-14
+  bytes: 98304
 - file: return_divergence.gpkg
   source: synthetic
   rows: 10

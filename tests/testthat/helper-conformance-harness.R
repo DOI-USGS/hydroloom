@@ -664,6 +664,8 @@ run_conformance_case <- function(case, fn_entry, dir = conformance_dir(),
 
   id_problems <- if (fn != "align_names") id_type_problems(result) else character()
 
+  id_problems <- c(id_problems, geometry_name_problems(result, case$geometry_name))
+
   expected <- if (is.null(case$expected)) paste0(fn, ".gpkg") else case$expected
   path <- file.path(dir, "expected", expected)
 
@@ -690,6 +692,23 @@ run_conformance_case <- function(case, fn_entry, dir = conformance_dir(),
       "; run with HYDROLOOM_WRITE_EXPECTED=1"))
 
   c(id_problems, cmp(read_layer(path, case$id)))
+}
+
+# The name of the result's active geometry column (G-14), where the case gives
+# geometry_name (S-4). Checked on the result, since the layer stores the
+# geometry under geom whatever the result calls it.
+geometry_name_problems <- function(result, expected) {
+
+  if (is.null(expected)) return(character())
+
+  actual <- if (inherits(result, "sf")) attr(result, "sf_column")
+
+  if (is.null(actual) || !identical(actual, expected) || !actual %in% names(result) ||
+    !inherits(result[[actual]], "sfc"))
+    return(sprintf("geometry column named %s, expected %s",
+      if (is.null(actual)) "(none)" else paste(actual, collapse = ", "), expected))
+
+  character()
 }
 
 # In-memory identifier type (I-1, I-2; D2-10): every identifier column of a

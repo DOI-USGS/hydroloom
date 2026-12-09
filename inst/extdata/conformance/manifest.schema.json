@@ -165,6 +165,11 @@
           "description": "Keep the geometry column in the expectation layer to check pass-through (G-14). Absent or false: the layer stores attributes only and the fixture holds the geometry (S-5).",
           "type": "boolean"
         },
+        "geometry_name": {
+          "description": "The name the result's active geometry column must have (G-14): R attr(result, \"sf_column\"), Python result.geometry.name. Checked on the result; neither harness stores the column's name in the expectation layer.",
+          "type": "string",
+          "minLength": 1
+        },
         "columns": {
           "description": "The columns, by result name, the expectation layer keeps (D3-163): a real-network case keeps id, toid, and the columns the function writes. Absent: every column.",
           "type": "array",
@@ -180,7 +185,7 @@
       "allOf": [
         {
           "if": { "required": ["raises"] },
-          "then": { "not": { "anyOf": [{ "required": ["columns"] }, { "required": ["geometry"] }] } }
+          "then": { "not": { "anyOf": [{ "required": ["columns"] }, { "required": ["geometry"] }, { "required": ["geometry_name"] }] } }
         },
         {
           "if": { "required": ["r_only"] },
