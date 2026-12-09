@@ -89,7 +89,7 @@ EXPECTED_FIRES = {
     r"(?<=for each id in )x\b": 3,
     r"NOTE: x will be projected to the projection of the points layer\.": 3,
     r"point_id is the row or list element in the point input\.": 3,
-    r"(?<!CRS of )`x`": 112,
+    r"(?<!CRS of )`x`": 110,
     r"c\(UM, DM, UT, DD\) or equivalently c\(upmain, downmain, up, down\)": 7,
     r"`hy\(\)`": 32,
     r"`hy_network_type\(\)`": 1,
@@ -115,14 +115,22 @@ def _fields(entry):
 def test_table_fires_as_counted():
     """Every pair fires, as many times as counted, over the whole JSON."""
     totals = dict.fromkeys((pattern for pattern, _ in SUBSTITUTIONS), 0)
-    for entry in r_docs().values():
+    for alias, entry in r_docs().items():
         for text in _fields(entry):
-            counts = substitute(text)[1]
+            counts = substitute(text, alias)[1]
             for pattern, n in zip(totals, counts, strict=True):
                 totals[pattern] += n
 
     assert totals == EXPECTED_FIRES
     assert min(totals.values()) > 0
+
+
+def test_get_subpath_keeps_its_x():
+    """The network argument of get_subpath is `x`, so its text is not rewritten."""
+    text = hydroloom.get_subpath.__doc__
+
+    assert "`x`" in text
+    assert "`network`" not in text
 
 
 # Throwaway functions whose signatures follow the Python Signature of each

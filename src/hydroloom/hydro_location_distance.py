@@ -663,7 +663,8 @@ def _place_impl(
     # Step 4: the hydro location each record names, by the pair as text.
     n = len(positions)
     record_agg = _text_column(records.aligned, records.columns, "aggregate_id")
-    record_name = _text_column(records.aligned, records.columns, "hydro_location_id")
+    assert records.name is not None
+    record_name = records.name
     distance = _numbers(records.aligned["distance_km"])
     asked = pd.DataFrame({"a": record_agg, "h": record_name, "r": np.arange(n)})
     asked = asked[asked["a"].notna() & asked["h"].notna()]

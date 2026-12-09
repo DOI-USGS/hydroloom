@@ -120,7 +120,9 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"`Inf`", "infinity"),
     # R call syntax, and R functions with a differently named Python counterpart.
     # Backticked `x` is the network everywhere but check_valid, whose `x` is
-    # the lines operand (A-9, phase 3). index_points_to_lines names its
+    # the lines operand (A-9, phase 3), and get_subpath, whose network
+    # argument is still `x` (`_KEEPS_X`; a roxygen rewording is the
+    # maintainer's, P-4). index_points_to_lines names its
     # operand `lines`, in backticks and bare, and its points are positions
     # counted from 1; these pairs run before the generic `x` pair.
     (r"(?<=flowline ids from )`x`(?= of the same length)", "`lines`"),
@@ -163,6 +165,11 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
 
 _COMPILED = tuple((re.compile(pattern), repl) for pattern, repl in SUBSTITUTIONS)
 
+# The pair that rewrites backticked `x` to `network`, and the aliases whose
+# text keeps `x` because the Python argument is named `x`.
+_NETWORK_X = r"(?<!CRS of )`x`"
+_KEEPS_X = frozenset({"get_subpath"})
+
 # Python-only arguments (A-9) have no roxygen text; theirs comes from the
 # Signature section of the function's description. Keyed by alias.
 PYTHON_ARGUMENTS: dict[str, dict[str, str]] = {
@@ -189,14 +196,17 @@ _DEFAULT_R_NAMES = {"network": "x"}
 _EXAMPLES = re.compile(r"^Examples\n-{8,}\n", re.MULTILINE)
 
 
-def substitute(text: str) -> tuple[str, list[int]]:
-    """Apply the substitution table to one field.
+def substitute(text: str, alias: str | None = None) -> tuple[str, list[int]]:
+    """Apply the substitution table to one field of the Rd entry ``alias``.
 
     Returns the substituted text and the number of fires of each pair, in
-    table order.
+    table order. An alias in ``_KEEPS_X`` keeps backticked `x`.
     """
     counts = []
     for pattern, repl in _COMPILED:
+        if alias in _KEEPS_X and pattern.pattern == _NETWORK_X:
+            counts.append(0)
+            continue
         text, n = pattern.subn(repl, text)
         counts.append(n)
 
@@ -212,11 +222,11 @@ def r_docs() -> dict[str, dict[str, Any]]:
     return docs
 
 
-def _field(text: str, *, period: bool = False) -> str:
+def _field(text: str, *, period: bool = False, alias: str | None = None) -> str:
     # Substitute, then capitalize the first letter unless the first word is an
     # identifier; numpydoc wants summary, parameter, and return text to end
     # with a period.
-    text = substitute(text)[0].strip()
+    text = substitute(text, alias)[0].strip()
     first = text.split(maxsplit=1)[0] if text else ""
     if text[:1].isalpha() and text[0].islower() and "_" not in first:
         text = text[0].upper() + text[1:]
@@ -274,9 +284,9 @@ def compose(
 
     # A field is appended only if text is left after substitution, so a field
     # that is R-only from start to end adds nothing.
-    parts = [_field(entry["title"], period=True)]
+    parts = [_field(entry["title"], period=True, alias=alias)]
     for key in ("description", "details"):
-        text = _field(entry.get(key) or "")
+        text = _field(entry.get(key) or "", alias=alias)
         if text:
             parts.append(text)
 
@@ -292,21 +302,21 @@ def compose(
             raise KeyError(f"{alias}.{param.name}")
         # PYTHON_ARGUMENTS text already replaces the R text; an R-only
         # argument with no Python text keeps its line and no description.
-        text = _field(r_args[r_name], period=True)
+        text = _field(r_args[r_name], period=True, alias=alias)
         line = _parameter_line(param)
         params.append(f"{line}\n{_indent(text)}" if text else line)
     if params:
         parts.append(_section("Parameters", "\n".join(params)))
 
-    value = _field(entry.get("value") or "", period=True)
+    value = _field(entry.get("value") or "", period=True, alias=alias)
     if value:
         returns = _annotation(signature.return_annotation)
         parts.append(_section("Returns", f"{returns}\n{_indent(value)}"))
 
     notes = [
-        f"{_field(title)}:\n\n{_field(text)}"
+        f"{_field(title, alias=alias)}:\n\n{_field(text, alias=alias)}"
         for title, text in (entry.get("sections") or {}).items()
-        if _field(text)
+        if _field(text, alias=alias)
     ]
     notes.append(f"Documentation adapted from `{alias}()` in the hydroloom R package.")
     parts.append(_section("Notes", "\n\n".join(notes)))

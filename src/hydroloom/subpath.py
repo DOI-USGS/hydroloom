@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import warnings
 from typing import Any
 
 import geopandas as gpd  # type: ignore[import-untyped]
 import numpy as np
 import pandas as pd  # type: ignore[import-untyped]
-import shapely  # type: ignore[import-untyped]
 from numpy.typing import NDArray
 from shapely.geometry import LineString  # type: ignore[import-untyped]
 from shapely.ops import substring  # type: ignore[import-untyped]
@@ -23,7 +21,7 @@ from hydroloom._hy import (
     requires,
 )
 from hydroloom._kernels.subpath import subpath_pieces
-from hydroloom.errors import HydroloomError, HydroloomWarning, _stack_level, msg
+from hydroloom.errors import HydroloomError, msg
 from hydroloom.hydro_location_distance import (
     _aggregate_flowpath_axis,
     _clamped,
@@ -34,6 +32,7 @@ from hydroloom.hydro_location_distance import (
     _rows,
     _Table,
 )
+from hydroloom.measures import _combined_lines
 
 __all__ = ["get_subpath"]
 
@@ -98,20 +97,8 @@ def _cut(
         raise HydroloomError(
             msg("subpath_geometry_invalid", rows=_join(ids[used[blank]].tolist()))
         )
-    multi = shapely.get_num_geometries(lines.array) > 1
-    if multi.any():
-        warnings.warn(
-            msg("lines_multipart_combined", rows=_join(ids[used[multi]].tolist())),
-            HydroloomWarning,
-            stacklevel=_stack_level(),
-        )
-
     # One line through the parts in stored order; Z and M are dropped.
-    xy, owner = shapely.get_coordinates(
-        np.asarray(lines.array, dtype=object), return_index=True
-    )
-    joined = shapely.linestrings(xy, indices=owner) if len(used) else []
-
+    joined = _combined_lines(lines.array, ids[used])
     out = np.full(len(flowline), LineString(), dtype=object)
     real = np.flatnonzero(flowline >= 0)
     first = 1 - to_measure[real] / 100

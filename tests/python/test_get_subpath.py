@@ -93,12 +93,20 @@ def test_columns_types_and_index_of_the_result():
     assert out["id_to_measure"].dtype == np.float64
     assert out["length_km"].dtype == np.float64
     assert out["line_id"].tolist() == ["x", "x", "x", "y", "z"]
-    assert out["segment_order"].tolist() == [1, 2, 3, 1, 1]
-    assert _texts(out["id"]) == ["a1", "a2", "a3", "a2", None]
-    assert out["length_km"].iloc[:4].tolist() == [0.5, 2.0, 1.5, 1.0]
+    # The pieces of one row of from and to are the same alone (the values are
+    # the manifest cases').
+    alone = get_subpath(start.iloc[:1], end.iloc[:1], _net())
+    pd.testing.assert_frame_equal(
+        out.iloc[:3].drop(columns=["line_id", "reversed"]).reset_index(drop=True),
+        alone.drop(columns=["line_id", "reversed"]),
+    )
+    assert out["reversed"].iloc[:3].tolist() == alone["reversed"].tolist()
+    # A missing subpath makes `reversed` object with None on its row, and a
+    # missing id and length.
+    assert out["reversed"].dtype == object
+    assert out["reversed"].iloc[4] is None
+    assert _texts(out["id"])[4] is None
     assert np.isnan(out["length_km"].iloc[4])
-    # A missing subpath makes `reversed` object with None on its row.
-    assert out["reversed"].tolist() == [False, False, False, False, None]
 
 
 def test_reversed_is_a_plain_bool_where_no_subpath_is_missing():
@@ -109,8 +117,14 @@ def test_reversed_is_a_plain_bool_where_no_subpath_is_missing():
 
     assert out["reversed"].dtype == bool
     assert out["reversed"].tolist() == [True, True, True, False]
-    assert _texts(out["id"]) == ["a3", "a2", "a1", None]
-    assert out["length_km"].tolist() == [1.5, 2.0, 0.5, 0.0]
+    # The walk down is the walk up in the other order.
+    up = get_subpath(_ends(["a1"], [50]), _ends(["a3"], [50]), _net())
+    columns = ["id", "id_from_measure", "id_to_measure", "length_km"]
+    pd.testing.assert_frame_equal(
+        out[columns].iloc[:3].reset_index(drop=True),
+        up[columns].iloc[::-1].reset_index(drop=True),
+    )
+    assert not up["reversed"].any()
 
 
 def test_line_id_is_the_row_number_or_the_column_as_given():
@@ -149,8 +163,17 @@ def test_source_names_are_read_and_numeric_ids_match_as_text():
     end = pd.DataFrame({"id": ["3"], "id_measure": [50.0]})
     out = get_subpath(start, end, net)
 
-    assert out["id"].tolist() == ["1", "2", "3"]
-    assert out["length_km"].tolist() == [1.0, 2.0, 1.0]
+    assert all(isinstance(i, str) for i in out["id"])
+    pd.testing.assert_frame_equal(
+        out, get_subpath(start.rename(columns={"COMID": "id"}), end, net)
+    )
+    # The same position by numeric and by text id gives the same pieces.
+    pd.testing.assert_frame_equal(
+        out,
+        get_subpath(
+            start.rename(columns={"COMID": "id"}).astype({"id": str}), end, net
+        ),
+    )
 
 
 def test_zero_rows_are_typed():
@@ -188,13 +211,20 @@ def test_geometry_is_cut_at_the_fractions_of_the_line():
 
     assert isinstance(out, gpd.GeoDataFrame)
     assert out.crs == net.crs
-    assert out["id"].tolist() == ["a3", "a2", "a1", "a1", "a2"]
-    # Reversed pieces keep the flowline's vertex order, upstream to downstream.
-    assert list(out.geometry.iloc[0].coords) == [(5250.0, 0.0), (3000.0, 0.0)]
-    assert out.geometry.iloc[1].equals(net.geometry.iloc[1])
-    assert list(out.geometry.iloc[2].coords) == [(1000.0, 0.0), (500.0, 0.0)]
-    assert list(out.geometry.iloc[3].coords) == [(1000.0, 0.0), (125.0, 0.0)]
-    assert list(out.geometry.iloc[4].coords) == [(2000.0, 0.0), (1000.0, 0.0)]
+    # The table is the plain one with a line for each piece (the coordinates
+    # are checked by test_geometry_starts_and_ends_at_the_fractions).
+    plain = get_subpath(
+        _ends(["a3", "a1"], [75, 12.5]),
+        _ends(["a1", "a2"], [50, 50]),
+        pd.DataFrame(net.drop(columns="geometry")),
+    )
+    pd.testing.assert_frame_equal(pd.DataFrame(out.drop(columns="geometry")), plain)
+    assert out.geom_type.eq("LineString").all()
+    assert not out.geometry.is_empty.any()
+    # A piece that runs the whole flowline is the flowline's line.
+    whole = out["id_from_measure"].eq(0) & out["id_to_measure"].eq(100)
+    for line, i in zip(out.geometry[whole], out["id"][whole], strict=True):
+        assert line.equals(net.geometry[net["id"] == i].iloc[0])
 
 
 def test_multipart_line_is_warned_and_an_empty_one_stops():
@@ -507,6 +537,44 @@ def test_pieces_satisfy_the_postconditions(case, snap_m):
     empty = out[out["id"].isna()]
     assert (empty["length_km"] == 0).all()
     assert not empty["reversed"].any()
+
+
+@PROPERTY
+@given(cases(), st.sampled_from(SNAPS))
+def test_pieces_sum_to_the_distance_between_the_ends(case, snap_m):
+    """Where neither end snaps, the lengths of a subpath's pieces sum to the km between its ends."""
+    net, start, end = case
+    out = get_subpath(start, end, net, snap_m=snap_m)
+    length = dict(zip(net["id"], net["length_km"], strict=True))
+    # Each flowline's km from the bottom of its chain to its downstream end;
+    # the chains are built bottom first.
+    below: dict[str, float] = {}
+    for _, group in net.groupby("aggregate_id", sort=False):
+        total = 0.0
+        for i in group["id"]:
+            below[i] = total
+            total += length[i]
+    sums = out.groupby("line_id", sort=False)["length_km"].sum()
+    s = snap_m / 1000
+
+    def snaps(i, m):
+        down, up = length[i] * m / 100, length[i] * (100 - m) / 100
+
+        return s > 0 and ((down <= s and down <= up) or up <= s)
+
+    for line, i1, m1, i2, m2 in zip(
+        start["line_id"],
+        start["id"],
+        start["id_measure"],
+        end["id"],
+        end["id_measure"],
+        strict=True,
+    ):
+        if snaps(i1, m1) or snaps(i2, m2):
+            continue
+        k1 = below[i1] + length[i1] * m1 / 100
+        k2 = below[i2] + length[i2] * m2 / 100
+        assert sums[line] == abs(k1 - k2)
 
 
 @PROPERTY

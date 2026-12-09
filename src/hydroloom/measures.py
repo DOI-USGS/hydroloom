@@ -57,6 +57,26 @@ def _numbers(values: ArrayLike) -> NDArray[np.float64]:
     return np.atleast_1d(np.asarray(values, dtype=np.float64)).ravel()
 
 
+def _combined_lines(lines: ArrayLike, ids: NDArray[np.object_]) -> NDArray[np.object_]:
+    # One line through the parts of each geometry in stored order, Z and M
+    # dropped. A geometry of more than one part warns, listing its ``ids``.
+    parts = np.asarray(lines, dtype=object)
+    multi = shapely.get_num_geometries(parts) > 1
+    if multi.any():
+        warnings.warn(
+            msg("lines_multipart_combined", rows=_join(ids[multi].tolist())),
+            HydroloomWarning,
+            stacklevel=_stack_level(),
+        )
+    if not len(parts):
+        return np.empty(0, dtype=object)
+
+    xy, owner = shapely.get_coordinates(parts, return_index=True)
+    joined: NDArray[np.object_] = shapely.linestrings(xy, indices=owner)
+
+    return joined
+
+
 def _positions(mask: NDArray[np.bool_]) -> str:
     # Positions in the messages count from 1, after recycling.
     return _join((np.flatnonzero(mask) + 1).tolist())
@@ -401,32 +421,22 @@ def _get_hydro_location_impl(
             )
     rescaled = rescale_measures(measure, row_low, row_high)
 
-    # A named flowline of more than one part, in flowpath row order.
-    parts = shapely.get_num_geometries(lines.array)
+    # A named flowline of more than one part warns, in flowpath row order; one
+    # line through the parts in stored order for each named flowline.
     named = np.unique(pos[known])
-    multi = named[parts[named] > 1]
-    if len(multi):
-        warnings.warn(
-            msg(
-                "lines_multipart_combined",
-                rows=_join(uniques.to_numpy(dtype=object)[multi].tolist()),
-            ),
-            HydroloomWarning,
-            stacklevel=_stack_level(),
-        )
+    combined = _combined_lines(
+        lines.array[named], uniques.to_numpy(dtype=object)[named]
+    )
 
-    # Steps 5 to 7: one line through the parts in stored order, for each
-    # flowline a row with a position names; the fraction from the first vertex.
+    # Steps 5 to 7: the fraction from the first vertex, for each row with a
+    # position.
     want = np.flatnonzero(~np.isnan(rescaled))
     values = np.full(n, None, dtype=object)
     if len(want):
-        need, inverse = np.unique(pos[want], return_inverse=True)
-        parts_xy, owner = shapely.get_coordinates(
-            np.asarray(lines.array[need], dtype=object), return_index=True
-        )
-        joined = shapely.linestrings(parts_xy, indices=owner)
         fraction = (100.0 - rescaled[want]) / 100.0
-        values[want] = _points_along(joined[inverse], fraction)
+        values[want] = _points_along(
+            combined[np.searchsorted(named, pos[want])], fraction
+        )
 
     return gpd.GeoSeries(values, index=aligned.index, crs=flow.crs)
 
