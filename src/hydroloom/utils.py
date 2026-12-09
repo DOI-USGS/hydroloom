@@ -2,18 +2,27 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import geopandas as gpd  # type: ignore[import-untyped]
 import pandas as pd  # type: ignore[import-untyped]
 import shapely  # type: ignore[import-untyped]
+from shapely.geometry import MultiLineString  # type: ignore[import-untyped]
 
 from hydroloom._docstrings import doc
-from hydroloom._hy import Representation, _geometry_name, _route, requires
+from hydroloom._hy import (
+    Representation,
+    _as_hy,
+    _classify,
+    _geometry_name,
+    _route,
+    requires,
+)
 from hydroloom.errors import CRSError, HydroloomError, RepresentationError, msg
 from hydroloom.geometry import _LINES, _endpoints, _has_length_unit
 
-__all__ = ["get_node", "rename_geometry", "st_compatibalize"]
+__all__ = ["fix_flowdir", "get_node", "rename_geometry", "st_compatibalize"]
 
 
 def _active_geometry_name(g: Any) -> Any:
@@ -191,5 +200,150 @@ def get_node(lines: gpd.GeoDataFrame, *, position: str = "end") -> gpd.GeoDataFr
 
     native = {Representation.HY: _get_node_impl}
     out: gpd.GeoDataFrame = _route(lines, get_node, native, position=position)
+
+    return out
+
+
+def _reverse_line(geometry: Any) -> Any:
+    # fix_flowdir.md step 4: shapely.reverse reverses the coordinates of each
+    # part and keeps the parts in order, so a MULTILINESTRING also takes its
+    # parts in reverse order.
+    if geometry.geom_type == "MultiLineString":
+        return MultiLineString([shapely.reverse(p) for p in reversed(geometry.geoms)])
+
+    return shapely.reverse(geometry)
+
+
+def _check_direction(
+    flowline: gpd.GeoDataFrame, features: Any, end: str, label: Any
+) -> gpd.GeoSeries:
+    """Keep or reverse a flowline by its ``end`` against ``features`` (steps 2 to 5).
+
+    ``flowline`` is one row. `get_node` makes the geometry checks of the
+    flowline and reads the end (step 3); ``features`` is the GeoSeries of the
+    features checked against.
+    """
+    point = get_node(flowline, position=end).geometry.iloc[0]
+
+    # Step 2: empty and missing features are dropped; none left stops.
+    features = features[~(features.isna() | features.is_empty)]
+    if len(features) == 0:
+        raise HydroloomError(msg("fix_flowdir_no_neighbor"))
+
+    geometry = flowline.geometry.iloc[0]
+    if not shapely.intersects(point, features.to_numpy()).any():
+        geometry = _reverse_line(geometry)
+
+    return gpd.GeoSeries(
+        [geometry], index=[label], crs=flowline.crs, name=flowline.geometry.name
+    )
+
+
+def _fix_flowdir_impl(df: pd.DataFrame, *, id: Any, index: pd.Index) -> gpd.GeoSeries:
+    """Check the flowline ``id`` of a topo or flownetwork frame (steps 1 to 5).
+
+    `fix_flowdir` has checked the pattern. ``index`` is the index of the
+    network as given, since `_as_hy` resets it (B-4).
+    """
+    if not isinstance(id, str):
+        raise HydroloomError(msg("fix_flowdir_id_invalid"))
+    match = (df["id"] == id).to_numpy()
+    if not match.any():
+        raise HydroloomError(msg("fix_flowdir_id_invalid"))
+    if match.sum() > 1:
+        raise RepresentationError(
+            msg("needs_one_toid", function="fix_flowdir", rows=id)
+        )
+
+    position = int(match.argmax())
+    flowline = df.iloc[[position]]
+    if _active_geometry_name(df) is None:
+        raise RepresentationError(msg("get_node_geometry_required"))
+
+    # Step 1: the end against the flowline downstream; an outlet's (I-4) start
+    # against every flowline upstream.
+    downstream = (df["id"] == df["toid"].iloc[position]).to_numpy()
+    if downstream.any():
+        end, rows = "end", downstream
+    else:
+        end, rows = "start", (df["toid"] == id).to_numpy()
+
+    return _check_direction(flowline, df.geometry[rows], end, index[position])
+
+
+def _is_geometry_table(table: Any) -> bool:
+    return isinstance(table, gpd.GeoDataFrame) and (
+        _active_geometry_name(table) is not None
+    )
+
+
+def _fn_list_valid(fn_list: Any) -> bool:
+    # fix_flowdir.md Preconditions: a mapping of one flowline, a network in its
+    # CRS, and check_end.
+    if not isinstance(fn_list, Mapping):
+        return False
+    flowline: Any = fn_list.get("flowline")
+    network: Any = fn_list.get("network")
+    end: Any = fn_list.get("check_end")
+
+    return bool(
+        _is_geometry_table(flowline)
+        and len(flowline) == 1
+        and _is_geometry_table(network)
+        and flowline.crs == network.crs
+        and isinstance(end, str)
+        and end in ("start", "end")
+    )
+
+
+@requires(Representation.TOPO, columns=["geom"])
+@doc("fix_flowdir")
+def fix_flowdir(
+    network: gpd.GeoDataFrame | None = None,
+    id: str | None = None,
+    *,
+    fn_list: Mapping[str, Any] | None = None,
+) -> gpd.GeoSeries:
+    """Fix flowline direction.
+
+    Examples
+    --------
+    >>> import geopandas as gpd
+    >>> from shapely.geometry import LineString
+    >>> from hydroloom import fix_flowdir
+    >>> network = gpd.GeoDataFrame(
+    ...     {"id": [1, 2], "toid": [2, 0]},
+    ...     geometry=[
+    ...         LineString([(0, 300), (0, 200)]),
+    ...         LineString([(0, 100), (0, 200)]),
+    ...     ],
+    ...     crs=5070,
+    ... )
+    >>> fix_flowdir(network, "2").to_wkt().tolist()
+    ['LINESTRING (0 200, 0 100)']
+    """
+    if fn_list is not None:
+        if not _fn_list_valid(fn_list):
+            raise HydroloomError(msg("fix_flowdir_fn_list_invalid"))
+        flowline = fn_list["flowline"]
+
+        return _check_direction(
+            flowline,
+            fn_list["network"].geometry,
+            fn_list["check_end"],
+            flowline.index[0],
+        )
+    if network is None:
+        raise HydroloomError(msg("fix_flowdir_input_required"))
+
+    df, _ = _as_hy(network)
+    if _classify(df) is Representation.FLOWNETWORK:
+        # One row per flowline is the flowline checked; its neighbors may have
+        # a row per path, which the test reads as one feature each. `_route`
+        # would stop on any repeated id, so the pattern check stops here.
+        return _fix_flowdir_impl(df, id=id, index=network.index)
+
+    native = {Representation.TOPO: _fix_flowdir_impl}
+    out: gpd.GeoSeries = _route(df, fix_flowdir, native, id=id, index=network.index)
 
     return out

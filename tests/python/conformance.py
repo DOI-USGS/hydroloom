@@ -232,6 +232,15 @@ def read_args(args: Mapping[str, Any] | None) -> dict[str, Any]:
             args[name] = read_fixture(value)
         elif isinstance(value, Mapping) and set(value) == {"value", "unit"}:
             args[name] = UNITS.Quantity(value["value"], value["unit"])
+        elif isinstance(value, Mapping):
+            # A map of literals and fixture paths (S-4), as fix_flowdir's
+            # fn_list: each fixture path is read as its table.
+            args[name] = {
+                key: read_fixture(item)
+                if isinstance(item, str) and item.endswith(".gpkg")
+                else item
+                for key, item in value.items()
+            }
 
     return args
 
@@ -279,11 +288,14 @@ def frame_to_layer(
     the one-column ``value`` frame in row order, as the R harness writes an unnamed
     double vector (accumulate_downstream.md Signature); a one-dimensional array
     becomes the same frame (rescale_measures.md Signature); a GeoSeries of
-    points becomes the ``x``, ``y`` frame (get_hydro_location.md Signature).
+    points becomes the ``x``, ``y`` frame (get_hydro_location.md Signature), and a
+    GeoSeries of lines the one-column ``geometry`` frame (fix_flowdir.md Signature).
     """
     if isinstance(result, bool | np.bool_):
         return scalar_to_layer(bool(result))
     if isinstance(result, gpd.GeoSeries):
+        if result.geom_type.isin(["LineString", "MultiLineString"]).any():
+            return lines_to_layer(result)
         return points_to_layer(result)
     if isinstance(result, pd.Series):
         return series_to_layer(result)
@@ -342,6 +354,17 @@ def layer_to_frame(layer: pd.DataFrame) -> pd.DataFrame:
         layer[col] = _text(layer[col], col, "convert")
 
     return layer
+
+
+def lines_to_layer(lines: gpd.GeoSeries) -> pd.DataFrame:
+    """Convert a GeoSeries of lines to a one-column ``geometry`` layer.
+
+    The R harness writes a geometry list of lines as a layer of that geometry
+    (fix_flowdir.md Signature); the series' index and name are not stored.
+    """
+    return gpd.GeoDataFrame(
+        {"geometry": lines.reset_index(drop=True)}, geometry="geometry", crs=lines.crs
+    )
 
 
 def points_to_layer(points: gpd.GeoSeries) -> pd.DataFrame:

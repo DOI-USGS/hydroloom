@@ -53,7 +53,7 @@ from hydroloom.network import (
     to_flownetwork,
 )
 from hydroloom.subpath import get_subpath
-from hydroloom.utils import get_node, rename_geometry, st_compatibalize
+from hydroloom.utils import fix_flowdir, get_node, rename_geometry, st_compatibalize
 
 __version__ = _version("hydroloom")
 
@@ -75,6 +75,7 @@ __all__ = [
     "capabilities",
     "check_hy_graph",
     "disambiguate_indexes",
+    "fix_flowdir",
     "get_bridge_flowlines",
     "get_confluences",
     "get_hydro_location",

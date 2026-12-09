@@ -98,6 +98,8 @@ NOT_ROW_MAPPED: dict[str, str] = {
     "waterbody (index_points_to_waterbodies.md Signature)",
     "get_subpath": "one group of rows per row of from, in from row order, each "
     "group one row per piece (get_subpath.md Signature)",
+    "fix_flowdir": "one geometry, the flowline's, not one row per flowline "
+    "(fix_flowdir.md Signature)",
 }
 
 # Functions whose argument of that name is row-aligned with the fixture (the
