@@ -3254,6 +3254,70 @@
         "sf1 already has a column named <name> that is not its geometry column, and <name> is the name of the geometry column of sf2, which st_compatibalize() gives the geometry of sf1. Rename or drop that column of sf1, or rename the geometry column of sf2, as rename_geometry() does, then call again."
       ],
       "python_class": "HydroloomError"
+    },
+    "get_node_geometry_required": {
+      "kind": "error",
+      "message": "get_node() reads the first or last point of each line in x, and x has no geometry. Pass an sf table or an sfc geometry list of lines, as sf::read_sf() reads, then call again.",
+      "message_python": "get_node() reads the first or last point of each line in lines, and lines has no geometry. Pass a GeoDataFrame with an active geometry column or a GeoSeries of lines, as geopandas.read_file() reads, then call again.",
+      "placeholders": {},
+      "condition": "The input has no geometry: in R it is neither an sf object nor an sfc geometry list, in Python neither a GeoDataFrame with an active geometry column nor a GeoSeries (G-14). A table of attributes alone has no lines to read a point from.",
+      "rows": "all",
+      "fix": "Read the lines with their geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
+      "raised_by": ["get_node"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "get_node() reads the first or last point of each line in x, and x has no geometry. Pass an sf table or an sfc geometry list of lines, as sf::read_sf() reads, then call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "get_node_position_invalid": {
+      "kind": "error",
+      "message": "position must be \"start\" or \"end\": get_node() returns the first point of each line for \"start\" and the last point for \"end\". Pass position = \"start\" or position = \"end\", then call again.",
+      "placeholders": {},
+      "condition": "position is not one of the two strings \"start\" and \"end\", case included: another string, a number, more than one value, no value, or a missing value.",
+      "rows": "none",
+      "fix": "Pass position = \"start\" or position = \"end\", then call again.",
+      "raised_by": ["get_node"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "position must be \"start\" or \"end\": get_node() returns the first point of each line for \"start\" and the last point for \"end\". Pass position = \"start\" or position = \"end\", then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "get_node_geometry_empty": {
+      "kind": "error",
+      "message": "{count} of the lines in x have empty geometry, so they have no first or last point. Remove them, as x[!sf::st_is_empty(x), ] does, or give each its line geometry, then call again.",
+      "message_python": "{count} of the lines have empty or missing geometry, so they have no first or last point. Remove them, as lines[~(lines.geometry.is_empty | lines.geometry.isna())] does, or give each its line geometry, then call again.",
+      "placeholders": {
+        "count": "the number of features whose geometry is empty or missing"
+      },
+      "condition": "One or more features have an empty or missing geometry (SPEC G-13). Such a feature has no first or last point, and leaving it out would return fewer points than lines, so the points would no longer line up with the rows. The input need not have an id, so the features are counted, not named (RULES B-2).",
+      "rows": "the features with empty or missing geometry, by count",
+      "fix": "Remove the features with empty or missing geometry, as x[!sf::st_is_empty(x), ] or lines[~(lines.geometry.is_empty | lines.geometry.isna())] does, or give each its line geometry, then call again.",
+      "raised_by": ["get_node"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<count> of the lines in x have empty geometry, so they have no first or last point. Remove them, as x[!sf::st_is_empty(x), ] does, or give each its line geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "get_node_geometry_type_invalid": {
+      "kind": "error",
+      "message": "get_node() reads the first or last point of each line, and x holds features that are not lines: {types}. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again.",
+      "message_python": "get_node() reads the first or last point of each line, and lines holds features that are not lines: {types}. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again.",
+      "placeholders": {
+        "types": "the geometry types of the features that are not lines, each once, in input row order, by upper-case simple feature name (POINT, POLYGON), joined by \", \""
+      },
+      "condition": "One or more features have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a first and a last point in the direction it is digitized.",
+      "rows": "the features that are not lines, by geometry type",
+      "fix": "Remove the features that are not lines, or give them their line geometry, then call again.",
+      "raised_by": ["get_node"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "get_node() reads the first or last point of each line, and x holds features that are not lines: <types>. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }

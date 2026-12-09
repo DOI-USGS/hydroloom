@@ -218,17 +218,24 @@ check_rename_geometry <- function(g, name) {
 #' plot(sf::st_geometry(end), add = TRUE)
 #'
 get_node <- function(x, position = "end") {
+
+  check_get_node(x, position)
+
   in_crs <- st_crs(x)
 
-  x <- x |>
+  geom <- st_geometry(x)
+
+  if (length(geom) == 0) {
+    return(st_sf(geometry = st_sfc(st_point(), crs = in_crs)[0]))
+  }
+
+  # every feature as a MULTILINESTRING, so L2 numbers the features whatever
+  # their mix of LINESTRING and MULTILINESTRING (algorithms/get_node.md)
+  x <- st_cast(geom, "MULTILINESTRING") |>
     st_coordinates() |>
     as.data.table()
 
-  if ("L2" %in% names(x)) {
-    by <- "L2"
-  } else {
-    by <- "L1"
-  }
+  by <- "L2"
 
   if (position == "end") {
     x <- x[, .SD[.N], by = by]
@@ -239,6 +246,48 @@ get_node <- function(x, position = "end") {
   x <- x[, c("X", "Y")]
 
   st_as_sf(x, coords = c("X", "Y"), crs = in_crs)
+}
+
+# The lines and the position (algorithms/get_node.md; RULES B-1, B-3): an sf
+# table or an sfc (remedies.json key get_node_geometry_required), "start" or
+# "end" (get_node_position_invalid), no empty geometry
+# (get_node_geometry_empty, SPEC G-13), and lines only
+# (get_node_geometry_type_invalid, G-10).
+check_get_node <- function(x, position) {
+
+  if (!inherits(x, c("sf", "sfc"))) {
+    hy_representation_error("get_node() reads the first or last point of each ",
+      "line in x, and x has no geometry. Pass an sf table or an sfc geometry ",
+      "list of lines, as sf::read_sf() reads, then call again.", call. = FALSE)
+  }
+
+  if (!(is.character(position) && length(position) == 1 && !is.na(position) &&
+    position %in% c("start", "end"))) {
+    stop("position must be \"start\" or \"end\": get_node() returns the first ",
+      "point of each line for \"start\" and the last point for \"end\". Pass ",
+      "position = \"start\" or position = \"end\", then call again.", call. = FALSE)
+  }
+
+  geom <- st_geometry(x)
+  empty <- st_is_empty(geom)
+
+  if (any(empty)) {
+    stop(sum(empty), " of the lines in x have empty geometry, so they have no ",
+      "first or last point. Remove them, as x[!sf::st_is_empty(x), ] does, or ",
+      "give each its line geometry, then call again.", call. = FALSE)
+  }
+
+  type <- as.character(st_geometry_type(geom, by_geometry = TRUE))
+  other <- unique(type[!type %in% c("LINESTRING", "MULTILINESTRING")])
+
+  if (length(other)) {
+    stop("get_node() reads the first or last point of each line, and x holds ",
+      "features that are not lines: ", paste(other, collapse = ", "), ". Every ",
+      "feature must be a LINESTRING or MULTILINESTRING. Remove the other ",
+      "features, or give them their line geometry, then call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
 }
 
 #' @title Fix Flow Direction

@@ -763,6 +763,14 @@ Changes to behavior:
   returned a table whose geometry sf could not find. Two tables without a
   coordinate reference system return `sf1` renamed, its coordinates
   unchanged, where two with none at all stopped in sf.
+- `get_node()` stops, with text from the shared remedies catalog, on a line
+  with empty geometry, where it dropped the line and returned fewer points
+  than lines; on a `position` other than `"start"` or `"end"`, where any
+  other string returned every vertex; on features that are not lines, where
+  points stopped inside data.table and a polygon returned a vertex of its
+  ring; and on an input with no geometry. A table with no rows, and one that
+  mixes `LINESTRING` and `MULTILINESTRING`, return their points, where both
+  stopped inside data.table or sf.
 
 hydroloom 1.3.0
 ==========

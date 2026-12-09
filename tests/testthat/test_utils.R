@@ -102,6 +102,35 @@ test_that("get_node", {
       "1", c("X", "Y"))), ignore_attr = TRUE, tolerance = 1e-3)
 })
 
+test_that("get_node mixed lines, sfc, zero rows, and stops", {
+
+  # algorithms/get_node.md: a mix of LINESTRING and MULTILINESTRING, the
+  # first point of the first part and the last point of the last part
+  m <- function(...) matrix(c(...), ncol = 2, byrow = TRUE)
+  mixed <- sf::st_sfc(sf::st_linestring(m(0, 0, 0, 100)),
+    sf::st_multilinestring(list(m(5, 5, 5, 50), m(6, 6, 6, 60))), crs = 5070)
+
+  expect_equal(unname(sf::st_coordinates(get_node(mixed, "start"))), m(0, 0, 5, 5))
+  expect_equal(unname(sf::st_coordinates(get_node(mixed, "end"))), m(0, 100, 6, 60))
+  expect_equal(attr(get_node(mixed), "sf_column"), "geometry")
+
+  z <- get_node(sf::st_sf(id = 1L, geom = mixed[1])[0, ])
+  expect_equal(nrow(z), 0)
+  expect_s3_class(sf::st_geometry(z), "sfc_POINT")
+  expect_equal(sf::st_crs(z), sf::st_crs(5070))
+
+  expect_error(get_node(data.frame(id = 1)), "x has no geometry",
+    class = "hydroloom_representation_error")
+  expect_error(get_node(mixed, "middle"), "position must be \"start\" or \"end\"")
+  expect_error(get_node(mixed, c("start", "end")), "position must be")
+  expect_error(get_node(mixed, NA), "position must be")
+  expect_error(get_node(c(mixed, sf::st_sfc(sf::st_linestring(), crs = 5070))),
+    "1 of the lines in x have empty geometry")
+  expect_error(get_node(sf::st_sfc(sf::st_point(c(0, 0)),
+    sf::st_polygon(list(m(0, 0, 1, 0, 1, 1, 0, 0))), crs = 5070)),
+    "features that are not lines: POINT, POLYGON")
+})
+
 test_that("fix_flowdir", {
   x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
 
