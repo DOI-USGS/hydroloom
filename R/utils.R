@@ -341,41 +341,131 @@ fix_flowdir <- function(id, network = NULL, fn_list = NULL) {
   try({
 
     if (!is.null(fn_list)) {
+
+      check_fix_flowdir_fn_list(fn_list)
+
       f <- fn_list$flowline
 
-      check_line <- hy(fn_list$network)
+      check_line <- fn_list$network
 
       check_position <- fn_list$check_end
+
     } else {
+
+      check_fix_flowdir(if (missing(id)) NULL else id, network)
+
       f <- network[network$id == id, ]
 
-      if (is_outlet(f)) {
+      # an outlet's toid is not an id of the network (I-4): its start is
+      # checked against every flowline upstream; any other flowline's end
+      # against the flowline downstream (algorithms/fix_flowdir.md)
+      if (!f$toid %in% network$id) {
 
-        check_line <- network[network$toid == f$id, ][1, ]
+        check_line <- network[which(network$toid == f$id), ]
 
         check_position <- "start"
 
       } else {
 
-        check_line <- network[network$id == f$toid, ][1, ]
+        check_line <- network[which(network$id == f$toid), ]
 
         check_position <- "end"
 
       }
     }
 
-    suppressMessages(
-      check_end <- st_join(get_node(f, position = check_position),
-        select(check_line, check_id = "id")))
+    node <- get_node(f, position = check_position)
 
-    reverse <- is.na(check_end$check_id)
+    # a feature with empty geometry is no flowline to check against
+    check_line <- st_geometry(check_line)
+    check_line <- check_line[!st_is_empty(check_line)]
 
-    if (reverse) {
-      st_geometry(f)[reverse] <- st_reverse(st_geometry(f)[reverse])
+    if (length(check_line) == 0) {
+      stop("fix_flowdir() reads the direction of a flowline from a flowline it ",
+        "connects to, and this flowline has none to read it from: it is an ",
+        "outlet no flowline in network flows to, the flowlines it connects to ",
+        "have empty geometry, or fn_list$network holds no feature with ",
+        "geometry. Pass a network that holds a flowline upstream or downstream ",
+        "of it, or leave this flowline's geometry as it is, then call again.",
+        call. = FALSE)
+    }
+
+    if (!any(st_intersects(node, check_line, sparse = FALSE))) {
+      st_geometry(f) <- reverse_line(st_geometry(f))
     }
 
     return(st_geometry(f))
   })
+}
+
+# Every coordinate in reverse order: a MULTILINESTRING's parts in reverse
+# order, each part reversed, so the start becomes the end as get_node() reads
+# them (algorithms/fix_flowdir.md); st_reverse() keeps the order of the parts.
+reverse_line <- function(g) {
+
+  st_sfc(lapply(g, function(l) {
+    if (!inherits(l, "MULTILINESTRING")) return(st_reverse(l))
+
+    structure(rev(lapply(l, function(p) p[rev(seq_len(nrow(p))), , drop = FALSE])),
+      class = class(l))
+  }), crs = st_crs(g))
+}
+
+# The network form (algorithms/fix_flowdir.md; RULES B-1, B-3): network given
+# (remedies.json key fix_flowdir_input_required), with toid (needs_topo), id
+# one identifier of network (fix_flowdir_id_invalid), and one row for it
+# (needs_one_toid).
+check_fix_flowdir <- function(id, network) {
+
+  if (is.null(network)) {
+    stop("fix_flowdir() checks the direction of one flowline against the ",
+      "flowlines it connects to, and neither network nor fn_list was given. ",
+      "Pass network, a table of flowlines with id and toid, and the id of the ",
+      "flowline to check, or pass fn_list, then call again.", call. = FALSE)
+  }
+
+  if (!"toid" %in% names(network))
+    hy_representation_error("fix_flowdir", hy_guidance_topo, call. = FALSE)
+
+  if (!(is.atomic(id) && length(id) == 1 && !is.na(id) && id %in% network$id)) {
+    stop("id must be one identifier of a flowline in network: fix_flowdir() ",
+      "checks the direction of that flowline. Pass id as one value of the id ",
+      "column of network, then call again.", call. = FALSE)
+  }
+
+  if (sum(network$id == id) > 1) {
+    hy_representation_error("fix_flowdir() needs one downstream flowline per ",
+      "flowline, and this network gives these flowlines more than one toid, one ",
+      "per path below a divergence (a place where a river splits): ", id,
+      ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+      "call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
+}
+
+# The fn_list form (algorithms/fix_flowdir.md; RULES B-1, B-3; remedies.json
+# key fix_flowdir_fn_list_invalid): a list holding flowline, an sf table of
+# one row; network, an sf table in the same coordinate reference system; and
+# check_end, "start" or "end".
+check_fix_flowdir_fn_list <- function(fn_list) {
+
+  ok <- is.list(fn_list) && !inherits(fn_list, "data.frame") &&
+    inherits(fn_list$flowline, "sf") && nrow(fn_list$flowline) == 1 &&
+    inherits(fn_list$network, "sf") &&
+    st_crs(fn_list$flowline) == st_crs(fn_list$network) &&
+    is.character(fn_list$check_end) && length(fn_list$check_end) == 1 &&
+    !is.na(fn_list$check_end) && fn_list$check_end %in% c("start", "end")
+
+  if (!ok) {
+    stop("fn_list must be a list of flowline, one flowline as an sf table of ",
+      "one row; network, an sf table of the flowlines upstream or downstream ",
+      "of it, in the same coordinate reference system; and check_end, ",
+      "\"start\" where network is upstream or \"end\" where it is downstream. ",
+      "Build fn_list in that form, then call again.", call. = FALSE)
+  }
+
+  invisible(NULL)
 }
 
 #' @title Rescale Aggregate id Measure to id Measure

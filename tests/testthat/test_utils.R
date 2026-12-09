@@ -173,6 +173,78 @@ test_that("fix_flowdir", {
   expect_equal(n1, get_node(x[707, ], position = "end"))
 })
 
+test_that("fix_flowdir reads headwaters, outlets, and multipart lines", {
+
+  m <- function(...) matrix(c(...), ncol = 2, byrow = TRUE)
+
+  # 1 and 4 flow to 2, 2 to the outlet 3; 5 stands alone
+  net <- sf::st_sf(id = 1:5, toid = c(2L, 3L, 0L, 2L, 0L), geom = sf::st_sfc(
+    sf::st_linestring(m(0, 300, 0, 200)),
+    sf::st_linestring(m(0, 200, 0, 100)),
+    sf::st_linestring(m(0, 100, 0, 0)),
+    sf::st_linestring(m(100, 300, 0, 200)),
+    sf::st_linestring(m(500, 100, 500, 0)), crs = 5070))
+
+  rev_net <- net
+  sf::st_geometry(rev_net) <- sf::st_reverse(sf::st_geometry(net))
+
+  # a headwater, a middle flowline, and an outlet, either way they are stored
+  for (i in 1:4) {
+    expect_equal(fix_flowdir(i, net), sf::st_geometry(net)[i])
+    expect_equal(fix_flowdir(i, rev_net), sf::st_geometry(net)[i])
+  }
+
+  # every New Hope headwater comes back as it is (1.3.0 reversed each)
+  x <- add_toids(hy(sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))))
+  hw <- which(!x$id %in% x$toid)[1:10]
+  for (i in hw) expect_equal(fix_flowdir(x$id[i], x), sf::st_geometry(x)[i])
+
+  # a two-part line stored upstream: the parts and their coordinates reversed
+  ml <- sf::st_sf(id = 1:2, toid = c(2L, 0L), geom = sf::st_sfc(
+    sf::st_multilinestring(list(m(0, 200, 0, 250), m(0, 250, 0, 300))),
+    sf::st_multilinestring(list(m(0, 200, 0, 100))), crs = 5070))
+
+  expect_identical(sf::st_as_text(fix_flowdir(1, ml)),
+    "MULTILINESTRING ((0 300, 0 250), (0 250, 0 200))")
+
+  # fn_list with two flowlines upstream, both touching the start
+  expect_equal(fix_flowdir(fn_list = list(flowline = net[2, ], network = net[c(1, 4), ],
+    check_end = "start")), sf::st_geometry(net)[2])
+})
+
+test_that("fix_flowdir returns a try-error with keyed text", {
+
+  m <- function(...) matrix(c(...), ncol = 2, byrow = TRUE)
+
+  net <- sf::st_sf(id = 1:3, toid = c(2L, 0L, 0L), geom = sf::st_sfc(
+    sf::st_linestring(m(0, 200, 0, 100)),
+    sf::st_linestring(m(0, 100, 0, 0)),
+    sf::st_linestring(m(500, 100, 500, 0)), crs = 5070))
+
+  keyed <- function(r, key) {
+    expect_s3_class(r, "try-error")
+    expect_true(warning_matches_key(conditionMessage(attr(r, "condition")), key), info = key)
+  }
+
+  quiet <- function(expr) {
+    utils::capture.output(r <- expr, type = "message")
+    r
+  }
+
+  keyed(quiet(fix_flowdir(1)), "fix_flowdir_input_required")
+  keyed(quiet(fix_flowdir(9, net)), "fix_flowdir_id_invalid")
+  keyed(quiet(fix_flowdir(network = net)), "fix_flowdir_id_invalid")
+  keyed(quiet(fix_flowdir(3, net)), "fix_flowdir_no_neighbor")
+  keyed(quiet(fix_flowdir(1, net[, c("id")])), "needs_topo")
+  dup <- net[1, ]
+  dup$toid <- 3L
+  keyed(quiet(fix_flowdir(1, rbind(net, dup))), "needs_one_toid")
+  keyed(quiet(fix_flowdir(fn_list = list(flowline = net[1, ], network = net[2, ],
+    check_end = "middle"))), "fix_flowdir_fn_list_invalid")
+  keyed(quiet(fix_flowdir(fn_list = list(flowline = net[1, ], network = net[0, ],
+    check_end = "end"))), "fix_flowdir_no_neighbor")
+})
+
 test_that("rescale", {
   expect_equal(rescale_measures(50, 50, 100), 0)
   expect_equal(rescale_measures(49.95, 50, 100), 0)

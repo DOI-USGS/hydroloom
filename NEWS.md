@@ -771,6 +771,18 @@ Changes to behavior:
   ring; and on an input with no geometry. A table with no rows, and one that
   mixes `LINESTRING` and `MULTILINESTRING`, return their points, where both
   stopped inside data.table or sf.
+- `fix_flowdir()` reads a flowline as an outlet only when its `toid` is not
+  an `id` of the network, where it asked of the one row it had selected and
+  so reversed every headwater flowline; an outlet's start is checked against
+  every flowline upstream, where only the first was read. A
+  `MULTILINESTRING` is reversed with its parts in reverse order, where
+  `sf::st_reverse()` kept the parts in order and the reversed line still
+  ended upstream. A flowline with nothing to check against (an outlet no
+  flowline flows to, a neighbor with empty geometry, or an `fn_list` network
+  with no rows) returns a `try-error`, where it was reversed. An `fn_list`
+  network with more than one feature is read, where it stopped, and needs no
+  `id`. As before, a failed check returns a `try-error`; its text now comes
+  from the shared remedies catalog.
 
 hydroloom 1.3.0
 ==========

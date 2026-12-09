@@ -10,7 +10,7 @@
       "condition": "The function needs each flowline's downstream flowline (toid), and the network has no toid. Where the network has fromnode/tonode, the identifiers of the points at each end of every flowline, the functions build toid themselves with add_toids(), except check_hy_graph() and make_index_ids(), which stop here; add_toids() builds toid for them. Where the network has neither, it holds identifiers and no downstream connections. Where the downstream column has a source name the vocabulary lacks, registering it as toid (hydroloom_names() in R, register_names() in Python) is the alternative.",
       "rows": "all",
       "fix": "Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again.",
-      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
+      "raised_by": ["sort_network", "add_topo_sort", "make_index_ids", "navigate_network_dfs", "check_hy_graph", "make_node_topology", "get_bridge_flowlines", "add_levelpaths", "add_pathlength", "add_streamorder", "accumulate_downstream", "to_flownetwork", "add_streamlevel", "add_pfafstetter", "navigate_connected_paths", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs toid, each flowline's downstream flowline, and the network has none. All rows are affected. Add a toid column from the source data, or, where the network has fromnode and tonode, build it with add_toids(); then call again."
@@ -28,7 +28,7 @@
       "condition": "The function follows one downstream flowline from each flowline, and the network is a flownetwork: it repeats id, one row per downstream connection below a divergence (a place where a river splits), so some flowlines have more than one toid.",
       "rows": "the flowlines with more than one toid, by id",
       "fix": "Keep each listed flowline's main path, its row with downmain TRUE, then call again.",
-      "raised_by": ["add_pathlength", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
+      "raised_by": ["add_pathlength", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance", "get_subpath", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
         "<function>() needs one downstream flowline per flowline, and this network gives these flowlines more than one toid, one per path below a divergence (a place where a river splits): <rows>. Keep each listed flowline's main path, its row with downmain TRUE, and call again."
@@ -3263,7 +3263,7 @@
       "condition": "The input has no geometry: in R it is neither an sf object nor an sfc geometry list, in Python neither a GeoDataFrame with an active geometry column nor a GeoSeries (G-14). A table of attributes alone has no lines to read a point from.",
       "rows": "all",
       "fix": "Read the lines with their geometry, as sf::read_sf() or geopandas.read_file() does, then call again.",
-      "raised_by": ["get_node"],
+      "raised_by": ["get_node", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
         "get_node() reads the first or last point of each line in x, and x has no geometry. Pass an sf table or an sfc geometry list of lines, as sf::read_sf() reads, then call again."
@@ -3295,7 +3295,7 @@
       "condition": "One or more features have an empty or missing geometry (SPEC G-13). Such a feature has no first or last point, and leaving it out would return fewer points than lines, so the points would no longer line up with the rows. The input need not have an id, so the features are counted, not named (RULES B-2).",
       "rows": "the features with empty or missing geometry, by count",
       "fix": "Remove the features with empty or missing geometry, as x[!sf::st_is_empty(x), ] or lines[~(lines.geometry.is_empty | lines.geometry.isna())] does, or give each its line geometry, then call again.",
-      "raised_by": ["get_node"],
+      "raised_by": ["get_node", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
         "<count> of the lines in x have empty geometry, so they have no first or last point. Remove them, as x[!sf::st_is_empty(x), ] does, or give each its line geometry, then call again."
@@ -3312,10 +3312,68 @@
       "condition": "One or more features have a geometry other than LINESTRING or MULTILINESTRING, such as points or polygons (SPEC G-10). Only a line has a first and a last point in the direction it is digitized.",
       "rows": "the features that are not lines, by geometry type",
       "fix": "Remove the features that are not lines, or give them their line geometry, then call again.",
-      "raised_by": ["get_node"],
+      "raised_by": ["get_node", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
         "get_node() reads the first or last point of each line, and x holds features that are not lines: <types>. Every feature must be a LINESTRING or MULTILINESTRING. Remove the other features, or give them their line geometry, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "fix_flowdir_input_required": {
+      "kind": "error",
+      "message": "fix_flowdir() checks the direction of one flowline against the flowlines it connects to, and neither network nor fn_list was given. Pass network, a table of flowlines with id and toid, and the id of the flowline to check, or pass fn_list, then call again.",
+      "placeholders": {},
+      "condition": "Neither network nor fn_list is given, so there is no flowline to check and nothing to check it against.",
+      "rows": "none",
+      "fix": "Pass network and id, or fn_list, then call again.",
+      "raised_by": ["fix_flowdir"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "fix_flowdir() checks the direction of one flowline against the flowlines it connects to, and neither network nor fn_list was given. Pass network, a table of flowlines with id and toid, and the id of the flowline to check, or pass fn_list, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "fix_flowdir_fn_list_invalid": {
+      "kind": "error",
+      "message": "fn_list must be a list of flowline, one flowline as an sf table of one row; network, an sf table of the flowlines upstream or downstream of it, in the same coordinate reference system; and check_end, \"start\" where network is upstream or \"end\" where it is downstream. Build fn_list in that form, then call again.",
+      "message_python": "fn_list must be a mapping of flowline, one flowline as a GeoDataFrame of one row; network, a GeoDataFrame of the flowlines upstream or downstream of it, in the same coordinate reference system; and check_end, \"start\" where network is upstream or \"end\" where it is downstream. Build fn_list in that form, then call again.",
+      "placeholders": {},
+      "condition": "fn_list is not a list (Python: a mapping) holding flowline, a table with geometry of one row; network, a table with geometry in the same coordinate reference system as flowline; and check_end, \"start\" or \"end\". fix_flowdir() checks the end check_end names of the one flowline against the features of network.",
+      "rows": "none",
+      "fix": "Build fn_list with flowline, network, and check_end in that form, then call again.",
+      "raised_by": ["fix_flowdir"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "fn_list must be a list of flowline, one flowline as an sf table of one row; network, an sf table of the flowlines upstream or downstream of it, in the same coordinate reference system; and check_end, \"start\" where network is upstream or \"end\" where it is downstream. Build fn_list in that form, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "fix_flowdir_id_invalid": {
+      "kind": "error",
+      "message": "id must be one identifier of a flowline in network: fix_flowdir() checks the direction of that flowline. Pass id as one value of the id column of network, then call again.",
+      "placeholders": {},
+      "condition": "id is missing, has more or fewer than one value, is a missing value, or is not an id of network, so there is no one flowline to check (RULES B-1).",
+      "rows": "none",
+      "fix": "Pass id as one value of the id column of network, then call again.",
+      "raised_by": ["fix_flowdir"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "id must be one identifier of a flowline in network: fix_flowdir() checks the direction of that flowline. Pass id as one value of the id column of network, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "fix_flowdir_no_neighbor": {
+      "kind": "error",
+      "message": "fix_flowdir() reads the direction of a flowline from a flowline it connects to, and this flowline has none to read it from: it is an outlet no flowline in network flows to, the flowlines it connects to have empty geometry, or fn_list$network holds no feature with geometry. Pass a network that holds a flowline upstream or downstream of it, or leave this flowline's geometry as it is, then call again.",
+      "message_python": "fix_flowdir() reads the direction of a flowline from a flowline it connects to, and this flowline has none to read it from: it is an outlet no flowline in network flows to, the flowlines it connects to have empty geometry, or fn_list[\"network\"] holds no feature with geometry. Pass a network that holds a flowline upstream or downstream of it, or leave this flowline's geometry as it is, then call again.",
+      "placeholders": {},
+      "condition": "The flowline has no feature with geometry to check its direction against: it is an outlet (its toid is not an id of network) and no flowline in network has its id as toid, the flowline downstream or every flowline upstream has empty or missing geometry, or fn_list's network has no feature with geometry. Its direction cannot be read, and reversing or keeping it would be a guess (RULES B-1).",
+      "rows": "the flowline checked",
+      "fix": "Pass a network that holds a flowline upstream or downstream of the flowline, or leave its geometry as it is, then call again.",
+      "raised_by": ["fix_flowdir"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "fix_flowdir() reads the direction of a flowline from a flowline it connects to, and this flowline has none to read it from: it is an outlet no flowline in network flows to, the flowlines it connects to have empty geometry, or fn_list$network holds no feature with geometry. Pass a network that holds a flowline upstream or downstream of it, or leave this flowline's geometry as it is, then call again."
       ],
       "python_class": "HydroloomError"
     }
