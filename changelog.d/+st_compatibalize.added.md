@@ -1,0 +1,1 @@
+`st_compatibalize(sf1, sf2)` transforms the geometry of `sf1` to the coordinate reference system of `sf2` and gives it the name of the geometry column of `sf2`. It stops with `CRSError` when only one of the two tables has a coordinate reference system, and with `HydroloomError` when `sf1` already has a column with that name.

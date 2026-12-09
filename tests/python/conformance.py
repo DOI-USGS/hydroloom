@@ -93,7 +93,7 @@ INT32 = np.iinfo(np.int32)
 # every column as given, so its fixture is read the same way, and so is that of
 # `index_hydro_location_distance`, whose records are such a table; and
 # `rename_geometry`, which takes any table and types nothing, so an `id` in its
-# fixture passes through as text. The harness
+# fixture passes through as text; `st_compatibalize` takes any table likewise. The harness
 # reads the identifier columns of their fixtures as decimal strings; every
 # other column is read as the fixture stores it.
 TEXT_IDENTIFIER_FIXTURES = {
@@ -101,6 +101,7 @@ TEXT_IDENTIFIER_FIXTURES = {
     "add_hydro_location_distance",
     "index_hydro_location_distance",
     "rename_geometry",
+    "st_compatibalize",
 }
 
 
@@ -804,6 +805,46 @@ def align_layers(
     return actual, expected, types
 
 
+def _assert_geometry_close(a: pd.Series, e: pd.Series, atol: float) -> None:
+    """Assert two geometry columns agree, coordinates within ``atol`` (S-4).
+
+    CRS, geometry type, Z presence, and coordinate count compare exactly; the
+    coordinates compare within ``atol`` in the units of the CRS. A missing
+    geometry matches only a missing geometry.
+    """
+    import shapely
+
+    ga, ge = gpd.GeoSeries(a), gpd.GeoSeries(e)
+    assert ga.crs == ge.crs, f"geometry CRS {ga.crs}, expected {ge.crs}"
+    assert len(ga) == len(ge)
+    xa, xe = ga.array, ge.array
+    for name, fa, fe in (
+        ("type", shapely.get_type_id(xa), shapely.get_type_id(xe)),
+        ("Z", shapely.has_z(xa), shapely.has_z(xe)),
+        (
+            "coordinate count",
+            shapely.get_num_coordinates(xa),
+            shapely.get_num_coordinates(xe),
+        ),
+    ):
+        bad = np.flatnonzero(fa != fe)
+        if len(bad):
+            raise AssertionError(
+                f"geometry {name} differs at row {int(bad[0])}: "
+                f"{fa[bad[0]]!r}, expected {fe[bad[0]]!r}"
+            )
+    ca = shapely.get_coordinates(xa, include_z=True)
+    ce = shapely.get_coordinates(xe, include_z=True)
+    diff = np.abs(ca - ce)
+    bad = ~((diff <= atol) | (np.isnan(ca) & np.isnan(ce)))
+    if bad.any():
+        i = int(np.flatnonzero(bad.any(axis=1))[0])
+        raise AssertionError(
+            f"{int(bad.any(axis=1).sum())} coordinates differ beyond atol {atol}; "
+            f"first: {ca[i].tolist()}, expected {ce[i].tolist()}"
+        )
+
+
 def assert_layer_equal(
     actual: pd.DataFrame,
     expected: pd.DataFrame,
@@ -844,7 +885,10 @@ def assert_layer_equal(
         if col == "geometry":
             from geopandas.testing import assert_geoseries_equal
 
-            assert_geoseries_equal(gpd.GeoSeries(a), gpd.GeoSeries(e))
+            if tolerance:
+                _assert_geometry_close(a, e, atol or 0.0)
+            else:
+                assert_geoseries_equal(gpd.GeoSeries(a), gpd.GeoSeries(e))
         elif hydroloom_name(col) in ROUNDED_MEASURES and pd.api.types.is_float_dtype(e):
             places = ROUNDED_MEASURES[hydroloom_name(col)]
             pd.testing.assert_series_equal(
