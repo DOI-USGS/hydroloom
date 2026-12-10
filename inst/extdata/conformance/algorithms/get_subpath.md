@@ -99,9 +99,10 @@ rows included:
   texts in place of the function called (accident, B-3).
 - A flowline of `x` with an `aggregate_id` whose `length_km` is infinite or below 0: stop with
   `aggregate_flowpath_length_invalid`, naming those flowlines by `id` in input row order
-  (RULES B-1). A piece of such a flowline has no length, and an infinite length makes the km
-  above it on the axis undefined as an exact sum (NaN in Python's once-rounded sum, M6g run 1
-  unit 7 spec S-02). A flowline with no `aggregate_id` is not read. R 1.3.0 raised an internal
+  (RULES B-1). A piece of such a flowline has no length, and on the axis an infinite length
+  makes the km of every flowline above it infinite or NaN and a negative one makes the km
+  decrease up the chain (`get_confluences.md` Definition, the aggregate flowpath axis, whose
+  stop this is). A flowline with no `aggregate_id` is not read. R 1.3.0 raised an internal
   `foverlaps` error on an infinite length and returned an empty row on a negative one
   (accident, B-3).
 - `snap_m` missing, not a number, or more than one value: stop with `subpath_snap_invalid`. R
@@ -399,9 +400,9 @@ subpaths, and O(n + P) to list P pieces; O(N + n + P) space. The cut is one call
 
 `aggregate_flowpath_length_invalid` and the six `subpath_` keys were drafted for these
 conditions (agent-drafted, for the M6 read; RULES P-4). `aggregate_flowpath_length_invalid`
-names the function called, so the three other functions of the group can raise it when their
-descriptions take the stop (BACKLOG M6). `needs_one_toid`, `needs_topo`, the four other
-`aggregate_flowpath_` keys, `hydro_location_distance_measure_outside`, and
+names the function called, and the three other functions of the group raise it too, since it
+is a stop of the axis (`get_confluences.md` Remedies). `needs_one_toid`, `needs_topo`, the
+four other `aggregate_flowpath_` keys, `hydro_location_distance_measure_outside`, and
 `lines_multipart_combined` gain `get_subpath` in `raised_by`.
 
 ## References

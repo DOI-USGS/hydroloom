@@ -59,3 +59,15 @@ the Python port read the description, not this file.
   `get_confluences_divergence_not_number` and `_divergence_text_number`. R read "minor" and
   "2.0" as not 2 and changes under a ROADMAP §4 row, with NEWS. `get_subpath` reads no
   `divergence` and leaves the key's `raised_by`.
+- 2026-12-10, suite 0.1.0, M6h run 2 unit 7 (BACKLOG M6, the infinite or negative
+  `length_km` row; M6g run 1 unit 7 spec S-02): the Definition, "The aggregate flowpath
+  axis", gains the stop on an infinite or negative `length_km` on a flowline with an
+  `aggregate_id`, `aggregate_flowpath_length_invalid`, in every function that builds the axis
+  (RULES B-1): under the recurrence such a length gives infinite, NaN, or decreasing km above
+  it. Preconditions, Postconditions, the Algorithm binding list, Remedies, and Edge cases
+  (`get_confluences_length_infinite`, `_length_negative`) carry it. R returned the rows and
+  changes under a ROADMAP §4 row, with NEWS. From unit 4 hydro H-01: the example of a
+  `divergence` with no numeric reading is "?", and the labels "none", "main", "minor" of
+  `hy_vocab.json` are refused, as no other function reads them (RULES B-2, B-4; BACKLOG M6,
+  the `divergence` labels row); no behavior change. From unit 4 spec S-01: Edge cases name
+  `get_confluences_node_divergence_text`, a node table's text `divergence` not read.

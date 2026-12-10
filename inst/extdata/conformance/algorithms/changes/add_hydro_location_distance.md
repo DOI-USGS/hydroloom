@@ -54,3 +54,9 @@ of the Python port read the description, not this file.
   `add_hydro_location_distance_number_invalid` and `_text_number`. R stopped on any text
   with "non-numeric argument to binary operator" (accident, B-3; NEWS, no ROADMAP §4 row).
   A text `id_measure` of `hydro_locations` is a BACKLOG M6 row.
+- 2026-12-10, suite 0.1.0, M6h run 2 unit 7 (BACKLOG M6, the infinite or negative
+  `length_km` row): Preconditions and Remedies gain the axis stop
+  `aggregate_flowpath_length_invalid` on a flowline with an `aggregate_id` and an infinite or
+  negative `length_km` (`get_confluences.md` Definition; RULES B-1); Edge cases name
+  `add_hydro_location_distance_length_infinite` and `_length_negative`. R returned distances
+  from infinite, NaN, or decreasing km and changes under a ROADMAP §4 row, with NEWS.

@@ -35,3 +35,10 @@ port read the description, not this file.
   `from` follows the corrected roxygen, "the subpath is walked from this end to `to`, either of
   which may be upstream", for "the ends are unordered", false under walk order (unit 8 hydro
   H-01, RULES B-4). A sync of roxygen text; no behavior change.
+- 2026-12-10, suite 0.1.0, M6h run 2 unit 7 (BACKLOG M6, the infinite or negative
+  `length_km` row): the Preconditions sentence on `aggregate_flowpath_length_invalid` cites
+  the axis recurrence of `get_confluences.md` (infinite or NaN km above an infinite length,
+  decreasing km above a negative one) in place of "undefined as an exact sum (NaN in
+  Python's once-rounded sum)", the sum M6h run 1 unit 1 replaced. The stop is now the axis's,
+  raised by the four functions of the group; Remedies says so. No `get_subpath` behavior
+  change.

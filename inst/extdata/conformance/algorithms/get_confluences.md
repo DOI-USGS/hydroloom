@@ -76,18 +76,26 @@ first on an input with two of these problems does not bind:
   `id`, in input row order (RULES B-1). A missing `length_km` on a flowline with no
   `aggregate_id` is not read. R 1.3.0 left the km above it missing and returned the rows
   (ROADMAP §4).
+- A flowline with an `aggregate_id` whose `length_km` is infinite or below 0 (Definition, the
+  aggregate flowpath axis): stop with `aggregate_flowpath_length_invalid`, naming those
+  flowlines by `id`, in input row order (RULES B-1). Such a `length_km` on a flowline with no
+  `aggregate_id` is not read. R 1.3.0 gave the km above it infinite, NaN, or decreasing and
+  returned the rows (ROADMAP §4).
 - An aggregate flowpath that is not one chain (Definition, the aggregate flowpath axis): stop
   with `aggregate_flowpath_not_continuous`, naming the `aggregate_id` values, each once, in
   the order of each one's first row in the input (G-9: the axis is refused when the
   flowlines of an `aggregate_id` do not link one to the next; RULES B-1).
 - `hy_topo` with `divergence`: a flowline whose `divergence` is present and has no numeric
-  reading, such as the text "minor": stop with `confluences_divergence_not_number`, naming
+  reading, such as the text "?": stop with `confluences_divergence_not_number`, naming
   those flowlines by `id`, in input row order, whether or not a tributary drains to them
   (RULES B-1: read as missing it is not 2, and a tributary that drains to a minor path would
   get a confluence with no warning; B-2: a coding with no physical reading is refused). A
   text that reads as a decimal number, such as "2" or "2.0", is that number (B-2: it has one
   physical reading; B-4: the type is the meaning, not the source's coding), so "2" is a minor
-  path. How other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does not
+  path. The labels `hy_vocab.json` gives the codes, "none", "main", and "minor", are refused as
+  any other text is: no function of the package reads a `divergence` label, and reading them
+  here alone would read one table two ways (B-4; BACKLOG M6, the `divergence` labels row).
+  How other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does not
   bind. A `hy_node` table's `divergence` is not read and stops nothing. R 1.3.0 read "minor"
   and "2.0" as not 2 (ROADMAP §4, the text `divergence` row).
 
@@ -160,7 +168,13 @@ flowlines by `id` in input row order (RULES B-1: a missing value in a column a f
 up along the network stops the call). The stop holds in every function that builds the
 axis, `get_confluences` among them though it reads no km, and whether or not a position the
 call reads lies above the flowline. A missing `length_km` on a flowline with no
-`aggregate_id` is not on the axis and is not read.
+`aggregate_id` is not on the axis and is not read. A `length_km` that is infinite or below 0
+on a flowline with an `aggregate_id` stops the call in the same functions, with
+`aggregate_flowpath_length_invalid`, naming those flowlines by `id` in input row order
+(RULES B-1): under the recurrence an infinite length makes `from_km` infinite on every
+flowline above it, an infinite and a negative infinite length make it NaN, and a negative
+length makes the km decrease up the chain, so the km of a position above it, and the order of
+positions along it, are lost. A `length_km` of 0 is a length and is read.
 
 ### Confluences
 
@@ -226,8 +240,9 @@ through gives no row in the node form where the edge list follows its `toid`.
    one, in the input row order of the bottoms, `id_measure` 100. Return the rows.
 
 Binding: the link rules of step 2, the missing-node rule among them; the chain rule and its
-stop, the `topo_sort` reading among them; the missing `length_km` stop and the flowlines it
-reads; the receiver rules of each representation, the
+stop, the `topo_sort` reading among them; the missing `length_km` stop, the infinite or
+negative `length_km` stop, and the flowlines they read; the receiver rules of each
+representation, the
 `divergence` 2 rule and the pass-through rule with their warnings; the placement at
 `id_measure` 100 on the receiving flowline; the columns, their types and names; and the row
 order of step 5 (D-14). Tie rule: two tributaries that join one receiving flowline both give
@@ -257,6 +272,8 @@ does not bind.
   flowpath is not one chain, naming every such `aggregate_id`.
 - The call stops with `aggregate_flowpath_length_missing` exactly where some flowline with
   an `aggregate_id` has no `length_km`, naming every such flowline.
+- The call stops with `aggregate_flowpath_length_invalid` exactly where some flowline with
+  an `aggregate_id` has an infinite or negative `length_km`, naming every such flowline.
 
 ## Complexity
 
@@ -284,10 +301,12 @@ flowpath a sort (or `topo_sort`); O(n) space.
   `confluences_divergence_dropped` (`get_confluences_divergence`, `_divergence_warning`). A
   receiving flowline with a missing `divergence` is not a minor path: its row is kept, with
   no warning (`get_confluences_divergence_missing`). A `divergence` with no numeric reading
-  stops, naming the flowline whether or not a tributary drains to it
-  (`get_confluences_divergence_not_number`); a text column whose values read as decimal
-  numbers gives the rows and warning of the numbers (`get_confluences_divergence_text_number`,
-  `_divergence_text_number_warning`).
+  stops, naming the flowline whether or not a tributary drains to it: c1's label "minor" and
+  d1's "?" alike (`get_confluences_divergence_not_number`); a text column whose values read
+  as decimal numbers gives the rows and warning of the numbers
+  (`get_confluences_divergence_text_number`, `_divergence_text_number_warning`). A node
+  table's `divergence` is not read: the node worked example with a text `divergence` gives
+  its rows (`get_confluences_node_divergence_text`).
 - A node table where the receiving aggregate flowpath passes through the node beside a
   starting distributary: the one that passes through (`get_confluences_node_through`). Two
   that start and none that passes through: no row, with `confluences_receiver_ambiguous`
@@ -303,7 +322,8 @@ flowpath a sort (or `topo_sort`); O(n) space.
   (`get_confluences_flownetwork`, `_no_topology`, `_no_aggregate_id`, `_no_length`). A
   missing `length_km` on a flowline with an `aggregate_id`: stop
   (`get_confluences_length_missing`); on one with none: the rows, unchanged
-  (`get_confluences_length_missing_off_axis`).
+  (`get_confluences_length_missing_off_axis`). An infinite or a negative `length_km` on a2:
+  stop, though no km is read (`get_confluences_length_infinite`, `_length_negative`).
 - Two runs given one `aggregate_id`, and one `aggregate_id` on both paths below a split in a
   node table: stop (`get_confluences_two_runs`, `_node_split`).
 - An sf network without `length_km`: R measures the lines and runs; Python stops
@@ -331,6 +351,7 @@ flowpath a sort (or `topo_sort`); O(n) space.
 | no `aggregate_id` column | `aggregate_flowpath_aggregate_id_required` |
 | no `length_km` column (R: and not sf) | `aggregate_flowpath_length_required` |
 | a flowline with an `aggregate_id` and no `length_km` value | `aggregate_flowpath_length_missing` |
+| a flowline with an `aggregate_id` and an infinite or negative `length_km` | `aggregate_flowpath_length_invalid` |
 | an aggregate flowpath that is not one chain | `aggregate_flowpath_not_continuous` |
 | a `divergence` with no numeric reading (`hy_topo`) | `confluences_divergence_not_number` |
 | a tributary bottom whose `toid` has `divergence` 2 (warning, `hy_topo`) | `confluences_divergence_dropped` |
@@ -340,6 +361,10 @@ The four `aggregate_flowpath_` keys and the two `confluences_` keys were drafted
 conditions (agent-drafted, for the M6 read; RULES P-4), `aggregate_flowpath_length_missing`
 in the fix round. The `aggregate_flowpath_` keys name
 the function called, so the three later functions of the group raise them too.
+`aggregate_flowpath_length_invalid`, drafted for `get_subpath` (`get_subpath.md` Remedies),
+names the function called and gains `get_confluences`, `add_hydro_location_distance`, and
+`index_hydro_location_distance` in `raised_by`, its text reused, since every function that
+builds the axis raises it.
 `confluences_divergence_not_number` was drafted in M6h run 2 unit 1 (agent-drafted, RULES
 P-4); `get_confluences` alone raises it, since no other function of the group reads
 `divergence`.

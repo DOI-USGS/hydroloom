@@ -103,6 +103,9 @@ these problems does not bind. The stops on `x` hold whatever the rows of `indexe
   `aggregate_flowpath_aggregate_id_required`; no `length_km` column,
   `aggregate_flowpath_length_required`; a flowline with an `aggregate_id` and no `length_km`
   value, `aggregate_flowpath_length_missing` (ROADMAP §4, the missing `length_km` row; NEWS);
+  a flowline with an `aggregate_id` and an infinite or negative `length_km`,
+  `aggregate_flowpath_length_invalid` (ROADMAP §4, the infinite or negative `length_km` row;
+  NEWS), where R 1.3.0 returned distances from infinite, NaN, or decreasing km;
   an aggregate flowpath that is not one chain, `aggregate_flowpath_not_continuous`. R only: an
   sf `x` with no `length_km` runs, with `length_km` measured from its geometry in km
   (`sf::st_length()`), as 1.3.0 did; Python reads `length_km` only and stops (RULES B-5,
@@ -348,9 +351,11 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
   (`add_hydro_location_distance_no_hydro_locations`). Zero rows of `indexes`: zero rows, the
   three columns typed (`add_hydro_location_distance_zero_rows`, I-11).
 - A flownetwork, no topology, no `aggregate_id`, no `length_km`, a missing `length_km`, an
-  aggregate flowpath that is not one chain: stop (`add_hydro_location_distance_flownetwork`,
-  `_no_topology`, `_no_aggregate_id`, `_no_length`, `_length_missing`, `_not_continuous`). An
-  sf `x` without `length_km`: R measures its lines and runs; Python stops
+  infinite or negative `length_km`, an aggregate flowpath that is not one chain: stop
+  (`add_hydro_location_distance_flownetwork`, `_no_topology`, `_no_aggregate_id`,
+  `_no_length`, `_length_missing`, `_length_infinite`, `_length_negative`,
+  `_not_continuous`). An sf `x` without `length_km`: R measures its lines and runs; Python
+  stops
   (`add_hydro_location_distance_geometry`, `_geometry_python`).
 - A table without the columns read, an `id` not in `x`, an `id_measure` 0.1 or more outside 0
   to 100, and a hydro location with a missing `id_measure`, `id`, or `hydro_location_id`:
@@ -394,6 +399,7 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
 | no `aggregate_id` column in `x` | `aggregate_flowpath_aggregate_id_required` |
 | no `length_km` column in `x` (R: and not sf) | `aggregate_flowpath_length_required` |
 | a flowline of `x` with an `aggregate_id` and no `length_km` value | `aggregate_flowpath_length_missing` |
+| a flowline of `x` with an `aggregate_id` and an infinite or negative `length_km` | `aggregate_flowpath_length_invalid` |
 | an aggregate flowpath of `x` that is not one chain | `aggregate_flowpath_not_continuous` |
 | `indexes` or `hydro_locations` without the columns read | `hydro_location_distance_columns_missing` |
 | an `id` of `indexes` or `hydro_locations` not in `x` | `hydro_location_distance_id_unknown` |
@@ -405,8 +411,9 @@ The four `hydro_location_distance_` keys were drafted for these conditions (agen
 for the M6 read; RULES P-4); each names the table in `{argument}` where it applies to both.
 `hydro_location_distance_number_invalid` was drafted in M6h run 2 unit 1 (agent-drafted,
 RULES P-4) and names the table, the column, and the identifier its rows are named by.
-`needs_one_toid`, `needs_topo`, and the four `aggregate_flowpath_` keys gain
-`add_hydro_location_distance` in `raised_by`.
+`needs_one_toid`, `needs_topo`, and the five `aggregate_flowpath_` keys gain
+`add_hydro_location_distance` in `raised_by`, `aggregate_flowpath_length_invalid`, drafted
+for `get_subpath`, with its text reused.
 
 ## References
 
