@@ -1,0 +1,26 @@
+# Findings — Text divergence, id_measure, and distance_km stop (follow-up) — merged — 2026-12-09
+
+## 1. Implementation
+
+| id | severity | anchor | location | claim | fix | response |
+|----|----|----|----|----|----|----|
+| H-01 | should | SPEC B-2 | get_confluences.md § Preconditions, the `divergence` stop; fixture get_confluences_divergence_not_number (c1); remedies.json confluences_divergence_not_number `condition` | The example of a coding "with no numeric reading" is "minor", which is the vocabulary's own label for code 2 (hy_vocab.json `divergence.values`: 2 is "minor"). A user who exported NHDPlus or HR divergence decoded to its labels has a coding with one physical reading, and B-2 says such a coding is accepted. Refusing it is safe because the call stops, but the sentence gives as the type case of an unreadable value the one text a river scientist would expect to be read. | Use "?" (d1 already carries it) or another non-label text as the example in Preconditions, Edge cases, the fixture comment, and the `condition` field. Then decide, in one Preconditions sentence, whether the labels "none", "main", and "minor" are refused or read through `values`. If they stay refused, give the reason and open a BACKLOG row for reading them. |  |
+| S-01 | should | description get_confluences §Preconditions (binding sentence: "A `hy_node` table's `divergence` is not read and stops nothing") | src/hydroloom/hydro_location_distance.py:296 | The `not node` guard that implements this sentence has no case in `manifest/get_confluences.yaml` and no Python test. Removing the guard would leave every test passing. §Edge cases names no node-form case either. | Add a manifest case (a node table with a text `divergence`, same rows as the node worked example), or a language-local test that compares the result with the same call without the column. |  |
+| S-02 | should | checklist Helper reuse | src/hydroloom/hydro_location_distance.py:78-114 | `_stop_on_text` repeats the once-each, row-order dedupe that `_first_rows` in `network.py` does, and `_numbers_or_stop` there has the same shape (read through `_numbers`, stop by key naming rows). `_not_number` is `notna() & isna(_numbers(...))`. | Say in the PR body why `_numbers_or_stop` and `_first_rows` do not fit (different key and placeholders), or take the id array through a shared dedupe helper. |  |
+
+## 2. Description
+
+- A row with a text `id_measure` and a missing `id` (`indexes`), or a text `distance_km` and a missing `hydro_location_id` (`positions`): the row is left out of `{rows}` because it has no identifier to name, and the call still stops. If every offending row has a missing identifier, `{rows}` is the empty string. The implementer's note records the first case.
+- An empty string, or the text "NaN" or "nan", in `divergence`, `id_measure`, or `distance_km`: `pd.to_numeric(errors="coerce")` gives missing for each, the value is not missing as text, so the call stops and names the row. The description says only that other text forms such as spaces, hexadecimal, and "Inf" do not bind. A CSV read with `dtype=str` produces an empty string, so which side it falls on matters to users, and R's reading of it is not in the description.
+- A text `divergence` on a flowline with no `aggregate_id`: the code stops (every flowline of the table is read), which follows "whether or not a tributary drains to them". Only a flowline that no tributary drains to is in a case (`get_confluences_divergence_not_number`, d1).
+- `get_confluences` on a table with both `toid` and node columns: it is read as `hy_topo` (A-3), so the text `divergence` stops it. The sentence says "`hy_node` table"; the classification rule covers it, but no case does.
+- Which stop comes first when a text value and another stop share a call (the axis stop, `id_unknown`, `measure_outside`): the code takes the axis stop first in `get_confluences` and the text stop first, among the table checks, in the distance functions. The descriptions say the order does not bind.
+
+## 3. Idiom without anchor
+
+| id | severity | anchor | location | claim | fix |
+|----|----|----|----|----|----|
+| H-02 | verify | source CONCEPT-mainstems.md, 3DHP 2024 | get_confluences.md § Preconditions; case get_confluences_new_hope_3dhp | The calibration documents do not say how 3DHP ships `divergence` (integer, decimal, or text). The only 3DHP case reads it as a number, so the new stop is untested on a 3DHP coding. If 3DHP or a 3DHP export carries divergence as text labels, every call on it would stop. | Confirm the 3DHP field type against the 3DHP data model. If it is text, add a 3DHP-shaped case and settle H-01 before merge. |
+| H-03 | verify | SPEC B-1, "A broken divergence coding raises" | get_confluences.md § Preconditions, "A text that reads as a decimal number ... is that number" | The new sentence admits text "2.5" or "3" as a number. A number outside 0, 1, 2 has no reading under the `divergence` values map, yet it is read as not a minor path with no stop, so a tributary draining to it gets a confluence. The numeric case predates this diff. The text form is new. | Decide whether a `divergence` outside 0, 1, 2 (text or number) stops with `confluences_divergence_not_number` or a sibling key. If it does not, say in Edge cases that it is read as not 2. |
+
+VERDICT: APPROVED
