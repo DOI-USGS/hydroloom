@@ -800,12 +800,13 @@ Changes to behavior:
 - `check_valid()` tests and repairs geometry on the plane with GEOS whatever
   the coordinate reference system, as its polygon buffer already did, so a
   self-intersecting polygon in longitude and latitude keeps all its area
-  where s2 kept part of it. It returns one feature per input feature: a
-  feature with nothing of the input's highest dimension (a line among
-  polygons, a polygon of no area, a line of no length) comes back as an
-  empty geometry of that dimension, where every row not of the most common
-  type was dropped when a `GEOMETRYCOLLECTION` was present and lines and
-  points were returned among polygons otherwise. Only invalid features are
+  where s2 kept part of it. It returns one feature per input feature, each of
+  its own input dimension, so a line among polygons stays a line and a
+  polygon among flowlines a polygon: a feature with nothing of its dimension
+  left after the repair (a polygon of no area, a line of no length) comes
+  back as an empty geometry of that dimension, where every row not of the
+  most common type was dropped when a `GEOMETRYCOLLECTION` was present and
+  the repair's line or point was returned otherwise. Only invalid features are
   repaired and every polygon is buffered, so a valid polygon beside an
   invalid one can start at another vertex. The sf and sfc methods do the
   same. Geometry with no coordinate reference system stops when `out_prj`

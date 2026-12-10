@@ -143,7 +143,7 @@ test_that("check_valid.sfc mirrors sf behavior", {
   expect_false(any(grepl("^GEOM", types)))
 })
 
-test_that("check_valid keeps every row and the input's highest dimension", {
+test_that("check_valid keeps every row and each row's own dimension", {
   m <- function(...) matrix(c(...), ncol = 2, byrow = TRUE)
   sq <- sf::st_polygon(list(m(0, 0, 10, 0, 10, 10, 0, 10, 0, 0)))
   gc <- sf::st_geometrycollection(list(sf::st_linestring(m(40, 40, 45, 45))))
@@ -153,8 +153,8 @@ test_that("check_valid keeps every row and the input's highest dimension", {
   result <- check_valid(x)
   expect_equal(result$a, 1:3)
   expect_equal(as.character(sf::st_geometry_type(result)),
-    c("POLYGON", "POLYGON", "POLYGON"))
-  expect_equal(sf::st_is_empty(result), c(FALSE, TRUE, TRUE))
+    c("POLYGON", "LINESTRING", "LINESTRING"))
+  expect_equal(sf::st_is_empty(result), c(FALSE, FALSE, FALSE))
 
   l <- sf::st_sfc(sf::st_linestring(m(0, 0, 0, 0)), sf::st_linestring(m(0, 0, 1, 0)),
     crs = 5070)

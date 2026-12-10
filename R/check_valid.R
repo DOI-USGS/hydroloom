@@ -1,8 +1,8 @@
 #' @title Check and Repair Geometry Validity
 #' @description Validates sf geometry, repairs invalid features, unifies
 #'   geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION
-#'   artifacts from \code{st_make_valid()} by keeping the parts of the
-#'   highest geometry dimension in the input.
+#'   artifacts from \code{st_make_valid()} by keeping the parts of each
+#'   feature's own geometry dimension.
 #' @param x sf data.frame, sfc geometry, or NULL.
 #' @param ... additional arguments passed to methods.
 #' @returns Same class as input: sf data.frame, sfc, or NULL.
@@ -76,16 +76,20 @@ check_valid.sfc <- function(x, out_prj = sf::st_crs(x), ...) {
         geos_method = "valid_structure", geos_keep_collapsed = TRUE))
     }
 
-    kept <- max(vapply(unclass(x), geom_dim, integer(1)))
+    # each feature keeps its own input dimension; one with none (an empty
+    # collection) is left as it is (REVIEW_12092026-M6h-run1 item 5)
+    dims <- vapply(unclass(x), geom_dim, integer(1))
 
-    if (kept >= 0) {
+    geoms <- lapply(seq_along(geoms), function(i) {
+      if (dims[i] < 0) geoms[[i]] else keep_dim(geoms[[i]], dims[i])
+    })
 
-      geoms <- lapply(geoms, keep_dim, dim = kept)
+    poly <- dims == 2
 
-      x <- sf::st_sfc(geoms, crs = crs)
+    if (any(poly)) suppressMessages(suppressWarnings(
+      geoms[poly] <- unclass(sf::st_buffer(sf::st_sfc(geoms[poly], crs = crs), 0))))
 
-      if (kept == 2) suppressMessages(suppressWarnings(x <- sf::st_buffer(x, 0)))
-    }
+    x <- sf::st_sfc(geoms, crs = crs)
   }
 
   if (transform) x <- sf::st_transform(x, out_prj)
