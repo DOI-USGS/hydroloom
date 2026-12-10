@@ -3282,7 +3282,9 @@ fixtures:
   - G-14
   bytes: 98304
 - file: check_valid_walker_catchments.gpkg
-  source: inst/extdata/walker_cats.gpkg with featureid and its geometry only, stored
+  source: inst/extdata/walker_cats.gpkg, a generalized sample of 62 NHDPlusV2 catchments
+    (about 15 vertices each, EPSG:4326), not raw NHDPlusV2 catchments, with featureid
+    and its geometry only, stored
     as geometry
   rows: 62
   geometry: EPSG:4326

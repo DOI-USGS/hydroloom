@@ -75,7 +75,7 @@ row is an edge of the graph. Missing `toid` becomes the reserved outlet value on
 
 A node-topology table (`fromnode`/`tonode`, no `toid`, A-2 `hy_node`) is not converted
 in either language (D3-45, superseding D3-58). The function stops with `needs_topo`
-(in R, the second of the key's `r_text` entries), raised as
+(in R, the key's one `r_text` entry, with `check_hy_graph` as `<function>`), raised as
 `hydroloom_representation_error` in R and `RepresentationError` in Python (D3-87,
 D3-90). The `via` entry above is guidance, not a conversion the function applies. The
 one call that gives the function a `toid` is `add_toids(return_dendritic = FALSE)`,
