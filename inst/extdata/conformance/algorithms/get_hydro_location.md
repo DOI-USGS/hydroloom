@@ -353,8 +353,10 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
 | no CRS, or no axis unit of length, R warning for this release | `hydro_location_crs_missing_planar` |
 | a named flowline of more than one part (warning) | `lines_multipart_combined` |
 
-The eleven `hydro_location_` keys were drafted for these conditions (agent-drafted, for the M6
-read; RULES P-4), and `hydro_location_crs_missing_planar` in M6h run 2 unit 8. The two measure keys are this function's own, in place of `rescale_measures`'
+Eleven of the twelve `hydro_location_` keys were drafted for these conditions (agent-drafted,
+for the M6 read; RULES P-4). `hydro_location_crs_missing_planar` was drafted for the R warning
+(agent-drafted, M6h run 2 unit 8; RULES P-4). The two measure keys are this function's own, in
+place of `rescale_measures`'
 `measure_range_invalid` and `measure_outside_range`, whose text tells the caller to pass
 `from` and `to`, arguments a caller of this function never passes; their fix names
 `flowpath`'s measures and the rows of `indexes`. `no_id_column` and `lines_multipart_combined`
