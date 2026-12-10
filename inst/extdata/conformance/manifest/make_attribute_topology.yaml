@@ -304,6 +304,34 @@ cases:
     raises: warning
     raises_key: crs_missing_meters
 
+  # G-4, D-10, B-5 (hydro H-01, H-04): longitude and latitude with no CRS.
+  # R warns, reads them as meters, and ranks the starts on their unrounded
+  # distance, as 1.3.0 did: 1 drains to 2 only, not also to 3, 0.003 degree
+  # away. min_distance is 0.005, so the ends of 2 and 3 have no start within
+  # it and are outlets in 1.3.0 and in R
+  - id: make_attribute_topology_no_crs_lonlat
+    function: make_attribute_topology
+    fixture: make_attribute_topology_no_crs_lonlat.gpkg
+    args: {min_distance: 0.005}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: make_attribute_topology.md §Preconditions
+
+  # G-4, ROADMAP §4: the warning on that input
+  - id: make_attribute_topology_no_crs_lonlat_warning
+    function: make_attribute_topology
+    fixture: make_attribute_topology_no_crs_lonlat.gpkg
+    args: {min_distance: 0.005}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: make_attribute_topology.md §Preconditions
+    raises: warning
+    raises_key: crs_missing_meters
+
   # G-4, ROADMAP §4: a geographic CRS; R warns for one minor release and
   # reads min_distance in degrees, then raises
   - id: make_attribute_topology_geographic

@@ -245,6 +245,34 @@ cases:
     raises: warning
     raises_key: waterbodies_crs_missing_meters
 
+  # G-4, D-10, B-5 (hydro H-03, H-04): longitude and latitude with no CRS on
+  # both. R warns, reads them as meters, and ranks on the unrounded
+  # distance, as on a geographic CRS: near_wbid is 9, 0.0005 degree away,
+  # not 10, 0.0025 away and first in byte order
+  - id: index_points_to_waterbodies_no_crs_lonlat
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_no_crs_lonlat.gpkg
+    args: {points: index_points_to_waterbodies_no_crs_lonlat_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_waterbodies.md §Preconditions
+
+  # G-4, ROADMAP §4: the warning on that input
+  - id: index_points_to_waterbodies_no_crs_lonlat_warning
+    function: index_points_to_waterbodies
+    fixture: index_points_to_waterbodies_no_crs_lonlat.gpkg
+    args: {points: index_points_to_waterbodies_no_crs_lonlat_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_waterbodies.md §Preconditions
+    raises: warning
+    raises_key: waterbodies_crs_missing_meters
+
   # ROADMAP §2: 1 has two polygon parts; 2, a single-part MULTIPOLYGON, is
   # not named
   - id: index_points_to_waterbodies_multipart

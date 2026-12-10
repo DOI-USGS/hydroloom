@@ -37,9 +37,9 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_pfafstetter` | `add_pfafstetter` | r, python | 23 | 0 | 0 |
 | `accumulate_downstream` | `accumulate_downstream` | r, python | 37 | 0 | 0 |
 | `navigate_hydro_network` | `navigate_hydro_network` | r, python | 61 | 2 | 1 |
-| `make_attribute_topology` | `make_attribute_topology` | r, python | 33 | 17 | 2 |
-| `index_points_to_lines` | `index_points_to_lines` | r, python | 44 | 4 | 2 |
-| `index_points_to_waterbodies` | `index_points_to_waterbodies` | r, python | 28 | 4 | 2 |
+| `make_attribute_topology` | `make_attribute_topology` | r, python | 35 | 19 | 2 |
+| `index_points_to_lines` | `index_points_to_lines` | r, python | 46 | 6 | 2 |
+| `index_points_to_waterbodies` | `index_points_to_waterbodies` | r, python | 30 | 6 | 2 |
 | `disambiguate_indexes` | `disambiguate_indexes` | r, python | 21 | 0 | 0 |
 | `rescale_measures` | `rescale_measures` | r, python | 11 | 0 | 0 |
 | `add_measures` | `add_measures` | r, python | 31 | 4 | 3 |

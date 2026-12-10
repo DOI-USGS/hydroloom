@@ -6495,6 +6495,27 @@ fixtures:
   rules:
   - G-4
   bytes: 98304
+- file: index_points_to_lines_no_crs_lonlat.gpkg
+  source: synthetic; two flowlines in longitude and latitude with no CRS
+  rows: 2
+  geometry: no CRS
+  columns: id
+  exercises: 'longitude and latitude with no CRS: R reads them as meters and ranks
+    on the unrounded offset, choosing the nearer of two flowlines within one unit'
+  rules:
+  - G-4
+  - D-10
+  bytes: 98304
+- file: index_points_to_lines_no_crs_lonlat_points.gpkg
+  source: synthetic; one point in longitude and latitude with no CRS
+  rows: 1
+  geometry: no CRS
+  columns: []
+  exercises: a point 0.0005 degree from one flowline and 0.0025 from another
+  rules:
+  - G-4
+  - D-10
+  bytes: 102400
 - file: index_points_to_lines_no_crs_points.gpkg
   source: index_points_to_lines_worked_example_points with no CRS
   rows: 3
@@ -6703,6 +6724,28 @@ fixtures:
   rules:
   - G-4
   bytes: 98304
+- file: index_points_to_waterbodies_no_crs_lonlat.gpkg
+  source: synthetic; two waterbodies in longitude and latitude with no CRS
+  rows: 2
+  geometry: no CRS
+  columns: wbid
+  exercises: 'longitude and latitude with no CRS: R reads them as meters and ranks
+    on the unrounded distance, choosing the nearer of two waterbodies within one unit'
+  rules:
+  - G-4
+  - D-10
+  bytes: 102400
+- file: index_points_to_waterbodies_no_crs_lonlat_points.gpkg
+  source: synthetic; one point in longitude and latitude with no CRS
+  rows: 1
+  geometry: no CRS
+  columns: []
+  exercises: a point 0.0005 degree from one waterbody and 0.0025 from another, in
+    neither
+  rules:
+  - G-4
+  - D-10
+  bytes: 102400
 - file: index_points_to_waterbodies_no_crs_points.gpkg
   source: index_points_to_waterbodies_worked_example_points with no CRS
   rows: 4
@@ -7202,6 +7245,17 @@ fixtures:
   exercises: 'no CRS: R reads the coordinates as meters; Python raises crs_missing'
   rules:
   - G-4
+  bytes: 98304
+- file: make_attribute_topology_no_crs_lonlat.gpkg
+  source: synthetic; three flowlines in longitude and latitude with no CRS
+  rows: 3
+  geometry: no CRS
+  columns: id
+  exercises: 'longitude and latitude with no CRS: R reads them as meters and ranks
+    the starts on their unrounded distance, keeping the nearer of two within one unit'
+  rules:
+  - G-4
+  - D-10
   bytes: 98304
 - file: make_attribute_topology_no_geometry.gpkg
   source: make_attribute_topology_worked_example without its geometry

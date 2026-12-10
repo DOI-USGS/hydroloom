@@ -200,6 +200,31 @@ fixture(sf::st_set_crs(ipl_points(list(c(10, 25), c(60, 50), c(1000, 1000))), NA
 if (build("index_points_to_lines_no_crs_points"))
   index$index_points_to_lines_no_crs_points$geometry <- "no CRS"
 
+# Longitude and latitude with no CRS on both (hydro H-02, H-04). 9 runs east
+# along y = 35.900 and 10 along y = 35.903, from x = -78.91 to -78.89 with a
+# vertex at -78.90. The point (-78.900, 35.9005) is 0.0005 degree from 9 and
+# 0.0025 from 10, both within the default search_radius read as coordinate
+# units, and both round to 0 units, where byte order puts 10 first; 1.3.0
+# chose 9, the nearer, at measure 50.
+fixture(sf::st_sf(id = c(9L, 10L), geom = sf::st_sfc(lapply(list(
+  c(-78.91, 35.900, -78.90, 35.900, -78.89, 35.900),
+  c(-78.91, 35.903, -78.90, 35.903, -78.89, 35.903)),
+  function(xy) sf::st_linestring(matrix(xy, ncol = 2, byrow = TRUE))))),
+  "index_points_to_lines_no_crs_lonlat",
+  "synthetic; two flowlines in longitude and latitude with no CRS",
+  "longitude and latitude with no CRS: R reads them as meters and ranks on the unrounded offset, choosing the nearer of two flowlines within one unit",
+  c("G-4", "D-10"))
+if (build("index_points_to_lines_no_crs_lonlat"))
+  index$index_points_to_lines_no_crs_lonlat$geometry <- "no CRS"
+
+fixture(sf::st_set_crs(ipl_points(list(c(-78.900, 35.9005))), NA),
+  "index_points_to_lines_no_crs_lonlat_points",
+  "synthetic; one point in longitude and latitude with no CRS",
+  "a point 0.0005 degree from one flowline and 0.0025 from another",
+  c("G-4", "D-10"))
+if (build("index_points_to_lines_no_crs_lonlat_points"))
+  index$index_points_to_lines_no_crs_lonlat_points$geometry <- "no CRS"
+
 # Points that are not points (G-10): the worked example's lines.
 fixture(sf::st_sf(geom = sf::st_geometry(ipl_worked)),
   "index_points_to_lines_points_not_points",

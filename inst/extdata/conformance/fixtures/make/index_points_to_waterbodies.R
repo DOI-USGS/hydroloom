@@ -195,6 +195,30 @@ fixture(sf::st_set_crs(ipw_worked_points, NA), "index_points_to_waterbodies_no_c
 if (build("index_points_to_waterbodies_no_crs_points"))
   index$index_points_to_waterbodies_no_crs_points$geometry <- "no CRS"
 
+# Longitude and latitude with no CRS on both (hydro H-03, H-04). 9 spans
+# y = 35.901 to 35.911 and 10 y = 35.890 to 35.898, both x = -78.905 to
+# -78.895. The point (-78.900, 35.9005) is in neither, 0.0005 degree below 9
+# and 0.0025 above 10, both within the default search_radius read as
+# coordinate units, and both round to 0 units, where byte order puts 10
+# first; ranked unrounded, as on a geographic CRS, 9 is nearest.
+fixture(sf::st_set_crs(ipw_waterbodies(c(9L, 10L), list(
+  list(ipw_square(-78.905, 35.901, -78.895, 35.911)),
+  list(ipw_square(-78.905, 35.890, -78.895, 35.898)))), NA),
+  "index_points_to_waterbodies_no_crs_lonlat",
+  "synthetic; two waterbodies in longitude and latitude with no CRS",
+  "longitude and latitude with no CRS: R reads them as meters and ranks on the unrounded distance, choosing the nearer of two waterbodies within one unit",
+  c("G-4", "D-10"))
+if (build("index_points_to_waterbodies_no_crs_lonlat"))
+  index$index_points_to_waterbodies_no_crs_lonlat$geometry <- "no CRS"
+
+fixture(sf::st_set_crs(ipw_points(list(c(-78.900, 35.9005))), NA),
+  "index_points_to_waterbodies_no_crs_lonlat_points",
+  "synthetic; one point in longitude and latitude with no CRS",
+  "a point 0.0005 degree from one waterbody and 0.0025 from another, in neither",
+  c("G-4", "D-10"))
+if (build("index_points_to_waterbodies_no_crs_lonlat_points"))
+  index$index_points_to_waterbodies_no_crs_lonlat_points$geometry <- "no CRS"
+
 # Waterbody tables that stop (SPEC G-10, G-13, A-10): no geometry, no wbid,
 # a missing wbid, and the worked example's boundaries as lines.
 fixture(sf::st_drop_geometry(ipw_worked), "index_points_to_waterbodies_no_geometry",

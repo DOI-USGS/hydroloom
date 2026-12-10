@@ -200,3 +200,21 @@ fixture(sf::st_set_crs(mat_worked, NA), "make_attribute_topology_no_crs",
   "G-4")
 if (build("make_attribute_topology_no_crs"))
   index$make_attribute_topology_no_crs$geometry <- "no CRS"
+
+# Longitude and latitude with no CRS, as a table of coordinates read from a
+# file carries them (hydro H-01, H-04). 1 ends at (-78.900, 35.900), where 2
+# starts; 3 starts 0.003 degree east of it. Both are within the case's
+# min_distance of 0.005, read as coordinate units, and round to the same
+# whole unit; 1.3.0 kept only 2, the nearer. The ends of 2 and 3 have no
+# start within 0.005, so both are outlets, as in 1.3.0.
+fixture(sf::st_sf(id = 1:3, geom = sf::st_sfc(lapply(list(
+  c(-78.920, 35.900, -78.900, 35.900),
+  c(-78.900, 35.900, -78.880, 35.890),
+  c(-78.897, 35.900, -78.897, 35.880)),
+  function(xy) sf::st_linestring(matrix(xy, ncol = 2, byrow = TRUE))))),
+  "make_attribute_topology_no_crs_lonlat",
+  "synthetic; three flowlines in longitude and latitude with no CRS",
+  "longitude and latitude with no CRS: R reads them as meters and ranks the starts on their unrounded distance, keeping the nearer of two within one unit",
+  c("G-4", "D-10"))
+if (build("make_attribute_topology_no_crs_lonlat"))
+  index$make_attribute_topology_no_crs_lonlat$geometry <- "no CRS"

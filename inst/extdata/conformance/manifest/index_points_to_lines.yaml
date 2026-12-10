@@ -354,6 +354,34 @@ cases:
     raises: warning
     raises_key: index_crs_missing_meters
 
+  # G-4, D-10, B-5 (hydro H-02, H-04): longitude and latitude with no CRS on
+  # both. R warns, reads them as meters, and ranks on the unrounded offset,
+  # as 1.3.0 did: the point goes on 9, 0.0005 degree away, not on 10,
+  # 0.0025 away and first in byte order
+  - id: index_points_to_lines_no_crs_lonlat
+    function: index_points_to_lines
+    fixture: index_points_to_lines_no_crs_lonlat.gpkg
+    args: {points: index_points_to_lines_no_crs_lonlat_points.gpkg}
+    compare: tolerance
+    atol: 1.0e-9
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_lines.md §Preconditions
+
+  # G-4, ROADMAP §4: the warning on that input
+  - id: index_points_to_lines_no_crs_lonlat_warning
+    function: index_points_to_lines
+    fixture: index_points_to_lines_no_crs_lonlat.gpkg
+    args: {points: index_points_to_lines_no_crs_lonlat_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_lines.md §Preconditions
+    raises: warning
+    raises_key: index_crs_missing_meters
+
   # B-2: search_radius negative, and as text
   - id: index_points_to_lines_search_radius_negative
     function: index_points_to_lines
