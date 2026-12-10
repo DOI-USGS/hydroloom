@@ -275,6 +275,33 @@ cases:
     raises: error
     raises_key: aggregate_flowpath_length_missing
 
+  # the worked example with length_km Inf on a2, then -2 on a2: the axis stops
+  # on an infinite or negative length (add_hydro_location_distance.md Preconditions;
+  # get_confluences.md Definition, the aggregate flowpath axis; RULES B-1)
+  - id: add_hydro_location_distance_length_infinite
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_subpath_length_infinite.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_invalid
+
+  - id: add_hydro_location_distance_length_negative
+    function: add_hydro_location_distance
+    fixture: add_hydro_location_distance_zero_rows.gpkg
+    args: {hydro_locations: add_hydro_location_distance_no_hydro_locations.gpkg,
+      x: get_subpath_length_negative.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: aggregate_flowpath_length_invalid
+
   - id: add_hydro_location_distance_not_continuous
     function: add_hydro_location_distance
     fixture: add_hydro_location_distance_zero_rows.gpkg

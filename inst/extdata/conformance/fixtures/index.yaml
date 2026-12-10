@@ -4376,6 +4376,22 @@ fixtures:
     through gives no confluence, with a warning; the others are kept
   rules: []
   bytes: 73728
+- file: get_confluences_node_divergence_text.gpkg
+  source: synthetic; get_confluences_node with divergence as text, a2 "minor" and
+    the others "?"
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - aggregate_id
+  - length_km
+  - divergence
+  exercises: 'a node table''s divergence is not read and stops nothing: the rows of
+    get_confluences_node'
+  rules: []
+  bytes: 73728
 - file: get_confluences_node_missing.gpkg
   source: synthetic node table; d1 (D) joins A at the start of a2; b1 (B) has no tonode
     and c1 (C) no fromnode

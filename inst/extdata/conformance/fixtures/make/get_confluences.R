@@ -94,8 +94,10 @@ fixture(data.frame(
   "synthetic; a1 splits into a2 (A, main path) and c1 (C, minor path, divergence 2); b1 (B) drains to c1, d1 (D) to a1",
   "a tributary whose toid is a minor path (divergence 2) gives no confluence, with a warning; the others are kept")
 
-# get_confluences_divergence with divergence as text: c1 "minor" and d1 "?"
-# have no numeric reading; the others read as numbers.
+# get_confluences_divergence with divergence as text: c1 "minor", the
+# hy_vocab.json label of code 2, and d1 "?" have no numeric reading and are
+# refused alike (algorithms/get_confluences.md Preconditions); the others read
+# as numbers.
 fixture(data.frame(
   id = c("a2", "a1", "c1", "b1", "d1"),
   toid = c("", "a2", "", "c1", "a1"),
@@ -119,6 +121,15 @@ fixture(data.frame(
   "synthetic; get_confluences_divergence with divergence as text, c1 \"2.0\"",
   "a text divergence that reads as a decimal number is that number: the rows and warning of get_confluences_divergence",
   c("B-2", "B-4"))
+
+# get_confluences_node with divergence as text: a2, which F and B join, holds
+# "minor" and the others "?". A node table's divergence is not read, so the
+# rows are get_confluences_node's, with no stop and no warning.
+fixture(transform(gc_nodes(gc_net()),
+  divergence = ifelse(gc_net()$id == "a2", "minor", "?")),
+  "get_confluences_node_divergence_text",
+  "synthetic; get_confluences_node with divergence as text, a2 \"minor\" and the others \"?\"",
+  "a node table's divergence is not read and stops nothing: the rows of get_confluences_node")
 
 # node n1: a_up (A) ends there, a_dn (A) and c1 (C) start there, b1 (B) ends
 # there; A passes through n1, so B joins A at a_dn.
