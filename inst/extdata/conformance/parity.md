@@ -45,7 +45,7 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_measures` | `add_measures` | r, python | 30 | 3 | 3 |
 | `get_hydro_location` | `get_hydro_location` | r, python | 27 | 3 | 2 |
 | `get_partial_length` | `get_partial_length` | r, python | 27 | 0 | 0 |
-| `navigate_connected_paths` | `navigate_connected_paths` | r, python | 19 | 0 | 0 |
+| `navigate_connected_paths` | `navigate_connected_paths` | r, python | 20 | 0 | 0 |
 | `get_confluences` | `get_confluences` | r, python | 33 | 1 | 1 |
 | `add_hydro_location_distance` | `add_hydro_location_distance` | r, python | 37 | 1 | 1 |
 | `index_hydro_location_distance` | `index_hydro_location_distance` | r, python | 36 | 1 | 1 |

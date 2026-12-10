@@ -227,6 +227,20 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # one unique outlet on a cyclic network: the network is checked before the
+  # empty return for no pair (Algorithm step 2). R 1.3.0 stopped on the cycle,
+  # and the development version returned zero rows (accident, B-3)
+  - id: navigate_connected_paths_cycle_one_outlet
+    function: navigate_connected_paths
+    fixture: navigate_connected_paths_cycle.gpkg
+    args: {outlets: ["1", "1"]}
+    raises: error
+    raises_key: network_cycle
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   - id: navigate_connected_paths_no_toid
     function: navigate_connected_paths
     fixture: navigate_connected_paths_no_toid.gpkg
