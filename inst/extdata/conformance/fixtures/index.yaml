@@ -3176,12 +3176,23 @@ fixtures:
   - D-8
   bytes: 73728
 - file: check_valid_collections.gpkg
-  source: synthetic; mixed geometry types in one layer
-  rows: 6
+  source: synthetic; mixed geometry types in one layer, nested collections
+  rows: 9
   geometry: EPSG:5070
   columns: a
-  exercises: 'the highest dimension of the input kept: collection parts of that dimension,
-    an empty geometry for a feature with none, every row kept'
+  exercises: 'each row''s own dimension kept: collection parts of that dimension at
+    any depth, more than one as the multipart type, an empty part dropped, an empty
+    geometry for a feature with none, every row kept'
+  rules:
+  - G-13
+  - G-14
+  bytes: 98304
+- file: check_valid_empty_collections.gpkg
+  source: synthetic; two empty geometry collections
+  rows: 2
+  geometry: EPSG:5070
+  columns: a
+  exercises: 'rows with no dimension: returned as they are'
   rules:
   - G-13
   - G-14
@@ -3238,6 +3249,17 @@ fixtures:
   - G-4
   - G-13
   bytes: 98304
+- file: check_valid_one_row.gpkg
+  source: synthetic; row 6 of check_valid_polygons alone
+  rows: 1
+  geometry: EPSG:5070
+  columns: a
+  exercises: 'a table of one row whose polygon has no area: an empty polygon in its
+    row'
+  rules:
+  - G-13
+  - G-14
+  bytes: 98304
 - file: check_valid_points.gpkg
   source: synthetic; points and multipoints
   rows: 3
@@ -3259,6 +3281,19 @@ fixtures:
   - G-13
   - G-14
   bytes: 98304
+- file: check_valid_walker_catchments.gpkg
+  source: inst/extdata/walker_cats.gpkg with featureid and its geometry only, stored
+    as geometry
+  rows: 62
+  geometry: EPSG:4326
+  columns: featureid
+  exercises: 'a real catchment coverage of valid polygons: buffered and simplified
+    in its CRS'
+  rules:
+  - G-12
+  - G-13
+  - G-14
+  bytes: 118784
 - file: coastal.gpkg
   source: tests/testthat/data/coastal.rds
   rows: 548

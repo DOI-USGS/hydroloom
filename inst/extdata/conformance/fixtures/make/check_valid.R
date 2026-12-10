@@ -26,9 +26,13 @@ fixture(sf::st_sf(a = 1:6, geometry = sf::st_sfc(
   "valid and invalid polygons: reorientation, repair of a bowtie and a spike, a collinear vertex removed, a one-part multipolygon demoted, a polygon of no area emptied",
   c("G-13", "G-14"), layer_options = "GEOMETRY_NAME=geometry")
 
-# Polygons beside collections and a line: the highest dimension is polygon, a
-# collection keeps its polygon parts, and a feature with none is emptied.
-fixture(sf::st_sf(a = 1:6, geometry = sf::st_sfc(
+# Polygons beside collections and a line: each row keeps its own dimension, a
+# collection keeps its parts of that dimension, and a feature with none is
+# emptied. Rows 7 to 9: a collection of two polygons, a collection of a
+# two-part multipolygon and a nested collection of a polygon (written from WKT,
+# since sf::st_geometrycollection() refuses a nested collection), and a
+# collection of an empty polygon and a square.
+fixture(sf::st_sf(a = 1:9, geometry = sf::st_sfc(
   cv_square(0, 0),
   sf::st_geometrycollection(list(cv_square(20, 0), sf::st_linestring(cv_m(20, 0, 25, 5)))),
   sf::st_geometrycollection(list(sf::st_linestring(cv_m(40, 0, 45, 5)))),
@@ -36,11 +40,45 @@ fixture(sf::st_sf(a = 1:6, geometry = sf::st_sfc(
   sf::st_multipolygon(list(list(cv_m(80, 0, 90, 0, 90, 10, 80, 10, 80, 0)),
     list(cv_m(100, 0, 110, 0, 110, 10, 100, 10, 100, 0)))),
   sf::st_polygon(),
+  sf::st_geometrycollection(list(cv_square(120, 0), cv_square(140, 0))),
+  sf::st_as_sfc(paste("GEOMETRYCOLLECTION (MULTIPOLYGON (((160 0, 170 0, 170 10, 160 10, 160 0)),",
+    "((180 0, 190 0, 190 10, 180 10, 180 0))),",
+    "GEOMETRYCOLLECTION (POLYGON ((200 0, 210 0, 210 10, 200 10, 200 0))))"))[[1]],
+  sf::st_geometrycollection(list(sf::st_polygon(), cv_square(220, 0))),
   crs = 5070)),
   "check_valid_collections",
-  "synthetic; mixed geometry types in one layer",
-  "the highest dimension of the input kept: collection parts of that dimension, an empty geometry for a feature with none, every row kept",
+  "synthetic; mixed geometry types in one layer, nested collections",
+  "each row's own dimension kept: collection parts of that dimension at any depth, more than one as the multipart type, an empty part dropped, an empty geometry for a feature with none, every row kept",
   c("G-13", "G-14"), layer_options = "GEOMETRY_NAME=geometry")
+
+# One row, a polygon of no area: it comes back as POLYGON EMPTY.
+fixture(sf::st_sf(a = 1L, geometry = sf::st_sfc(
+  sf::st_polygon(list(cv_m(100, 0, 110, 0, 105, 0, 100, 0))),
+  crs = 5070)),
+  "check_valid_one_row",
+  "synthetic; row 6 of check_valid_polygons alone",
+  "a table of one row whose polygon has no area: an empty polygon in its row",
+  c("G-13", "G-14"), layer_options = "GEOMETRY_NAME=geometry")
+
+# Only empty collections: no row has a dimension, so each is returned as it is.
+fixture(sf::st_sf(a = 1:2, geometry = sf::st_sfc(
+  sf::st_geometrycollection(), sf::st_geometrycollection(),
+  crs = 5070)),
+  "check_valid_empty_collections",
+  "synthetic; two empty geometry collections",
+  "rows with no dimension: returned as they are",
+  c("G-13", "G-14"), layer_options = "GEOMETRY_NAME=geometry")
+
+# The Walker Lake catchments, a real NHDPlusV2 coverage of 62 valid polygons
+# in EPSG:4326, with featureid only, stored as geometry: the polygon path, the
+# buffer and the simplification, on real data.
+fixture(local({
+  w <- sf::read_sf(file.path("inst", "extdata", "walker_cats.gpkg"))
+  sf::st_sf(featureid = w$featureid, geometry = sf::st_geometry(w))
+}), "check_valid_walker_catchments",
+  "inst/extdata/walker_cats.gpkg with featureid and its geometry only, stored as geometry",
+  "a real catchment coverage of valid polygons: buffered and simplified in its CRS",
+  c("G-12", "G-13", "G-14"), layer_options = "GEOMETRY_NAME=geometry")
 
 # Lines: a collinear and a repeated vertex removed, a line of no length
 # emptied, a one-part multilinestring demoted, a two-part one kept, and a line

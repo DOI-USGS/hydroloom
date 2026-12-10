@@ -23,8 +23,10 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
-  # the highest dimension, polygon, kept: a collection's polygon part, an
-  # empty polygon for a collection of a line and for a line, every row kept
+  # each row's own dimension kept: a collection's polygon part, a line and a
+  # collection of a line as lines beside polygons, more than one part of a
+  # collection at any depth as a multipolygon, an empty part dropped, every
+  # row kept
   - id: check_valid_collections
     function: check_valid
     fixture: check_valid_collections.gpkg
@@ -127,6 +129,39 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # I-11: zero rows with an out_prj, returned in that CRS
+  - id: check_valid_zero_rows_out_prj
+    function: check_valid
+    fixture: make_attribute_topology_zero_rows.gpkg
+    args: {out_prj: 4326}
+    geometry: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # one row, a polygon of no area: an empty polygon in its row
+  - id: check_valid_one_row
+    function: check_valid
+    fixture: check_valid_one_row.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # only empty collections: no row has a dimension, each returned as it is
+  - id: check_valid_empty_collections
+    function: check_valid
+    fixture: check_valid_empty_collections.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # no geometry: stop
   - id: check_valid_no_geometry
     function: check_valid
@@ -143,6 +178,18 @@ cases:
   - id: check_valid_new_hope
     function: check_valid
     fixture: check_valid_new_hope.gpkg
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a real catchment coverage: the Walker Lake NHDPlusV2 catchments, valid
+  # polygons in EPSG:4326, buffered and simplified on the plane
+  - id: check_valid_walker_catchments
+    function: check_valid
+    fixture: check_valid_walker_catchments.gpkg
     geometry: true
     geometry_name: geometry
     compare: exact

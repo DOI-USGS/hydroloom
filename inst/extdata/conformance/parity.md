@@ -54,4 +54,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `st_compatibalize` | `st_compatibalize` | r, python | 9 | 0 | 0 |
 | `get_node` | `get_node` | r, python | 22 | 0 | 0 |
 | `fix_flowdir` | `fix_flowdir` | r, python | 32 | 0 | 15 |
-| `check_valid` | `check_valid` | r, python | 12 | 0 | 0 |
+| `check_valid` | `check_valid` | r, python | 16 | 0 | 0 |
