@@ -71,3 +71,12 @@ test_that("navigate_connected_paths", {
   expect_equal(pl_asis$network_distance_km[pl_asis$id_1 == 5329357 & pl_asis$id_2 == 5329365],
     3.6, tolerance = 0.01)
 })
+
+# outlets = NULL is in no form; is.atomic(NULL) is TRUE before R 4.4
+test_that("navigate_connected_paths stops on NULL outlets", {
+
+  x <- data.frame(id = 1:2, toid = c(2L, 0L), length_km = 1)
+
+  expect_error(navigate_connected_paths(x, NULL),
+    "outlets is not one of the forms navigate_connected_paths() reads", fixed = TRUE)
+})

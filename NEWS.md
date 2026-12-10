@@ -647,11 +647,12 @@ Changes to behavior:
   outlets on separate trees, where it paired them. Two flowlines that join
   at a confluence, and an outlet paired with itself, are 0 km apart, where
   the pair had no row. One outlet, or a list of two single outlets,
-  returns a result where it stopped, and a node table is converted with
-  `add_toids()`. It stops, with text from the shared remedies catalog, on
-  a missing `length_km`, where it returned a missing distance, and on
-  `outlets` in no form it reads, an outlet not in the network, a repeated
-  `id`, and a network without `length_km`.
+  returns a result where it stopped, on a network with no cycle; a cycle
+  still stops the call. A node table is converted with `add_toids()`.
+  It stops, with text from the shared remedies catalog, on a missing
+  `length_km`, where it returned a missing distance, and on `outlets` in
+  no form it reads, an outlet not in the network, a repeated `id`, and a
+  network without `length_km`.
 - `get_confluences()` on a flownetwork stops and says to keep each
   flowline's main path, where it recursed until "evaluation nested too
   deeply". In a node table a flowline with no `tonode` joins no flowline

@@ -92,10 +92,12 @@ navigate_connected_paths <- function(x, outlets, status = FALSE) {
   empty <- data.frame(id_1 = x$id[0], id_2 = x$id[0], network_distance_km = numeric(0))
   empty$path <- list()
 
-  if (length(pairs$from) == 0) return(empty)
-
-  # network_cycle from make_index_ids (A-10)
+  # network_cycle from make_index_ids (A-10), before the empty return, so a
+  # cyclic network stops with no pair too (algorithms/navigate_connected_paths.md
+  # Algorithm step 2)
   index <- make_index_ids(select(x, id, toid))
+
+  if (length(pairs$from) == 0) return(empty)
 
   ids <- index$to_list$id
   to_pos <- as.integer(index$to[1, ])
@@ -185,7 +187,9 @@ connected_paths_pairs <- function(outlets) {
       given = c(a, b)))
   }
 
-  if (!is.atomic(outlets) || !is.null(dim(outlets))) stop_connected_paths_outlets_form()
+  # is.atomic(NULL) is TRUE before R 4.4
+  if (is.null(outlets) || !is.atomic(outlets) || !is.null(dim(outlets)))
+    stop_connected_paths_outlets_form()
 
   u <- unique(outlets)
   if (length(u) < 2) return(list(from = u[0], to = u[0], given = u))
