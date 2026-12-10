@@ -315,8 +315,9 @@ cases:
     raises_key: points_crs_geographic
 
   # G-4: no CRS on either (the GeoPackages read back with GDAL's undefined
-  # Cartesian CRS, no unit of length). R reads the coordinates as meters, as
-  # 1.3.0 did: the worked example's rows
+  # Cartesian CRS, no unit of length). For one minor release R warns
+  # (_no_crs_warning) and reads the coordinates as meters, as 1.3.0 did: the
+  # worked example's rows
   - id: index_points_to_lines_no_crs
     function: index_points_to_lines
     fixture: index_points_to_lines_no_crs.gpkg
@@ -339,6 +340,19 @@ cases:
     generator: [python]
     raises: error
     raises_key: index_crs_missing
+
+  # G-4, ROADMAP §4: the warning of the no-CRS reading, then a stop
+  - id: index_points_to_lines_no_crs_warning
+    function: index_points_to_lines
+    fixture: index_points_to_lines_no_crs.gpkg
+    args: {points: index_points_to_lines_no_crs_points.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: index_points_to_lines.md §Preconditions
+    raises: warning
+    raises_key: index_crs_missing_meters
 
   # B-2: search_radius negative, and as text
   - id: index_points_to_lines_search_radius_negative

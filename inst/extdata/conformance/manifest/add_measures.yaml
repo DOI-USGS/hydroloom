@@ -337,8 +337,9 @@ cases:
     raises: error
     raises_key: measures_crs_geographic
 
-  # G-4: no CRS; R reads the coordinates as meters, as 1.3.0 did: the worked
-  # example's measures
+  # G-4, ROADMAP §4: no CRS; for one minor release R warns
+  # (_no_crs_warning) and reads the coordinates as meters, as 1.3.0 did: the
+  # worked example's measures
   - id: add_measures_no_crs
     function: add_measures
     fixture: add_measures_no_crs.gpkg
@@ -361,3 +362,16 @@ cases:
     generator: [python]
     raises: error
     raises_key: measures_crs_missing
+
+  # G-4, ROADMAP §4: the warning of the no-CRS reading, then a stop
+  - id: add_measures_no_crs_warning
+    function: add_measures
+    fixture: add_measures_no_crs.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_measures.md §Preconditions
+    raises: warning
+    raises_key: measures_crs_missing_meters

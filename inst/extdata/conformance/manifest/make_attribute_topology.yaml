@@ -266,8 +266,9 @@ cases:
     raises_key: geometry_required
 
   # G-4: no CRS (the GeoPackage reads back with GDAL's undefined Cartesian
-  # CRS, which has no unit of length). R reads the coordinates as meters, as
-  # 1.3.0 did: the worked example's connections
+  # CRS, which has no unit of length). For one minor release R warns
+  # (_no_crs_warning) and reads the coordinates as meters, as 1.3.0 did: the
+  # worked example's connections
   - id: make_attribute_topology_no_crs
     function: make_attribute_topology
     fixture: make_attribute_topology_no_crs.gpkg
@@ -289,6 +290,19 @@ cases:
     generator: [python]
     raises: error
     raises_key: crs_missing
+
+  # G-4, ROADMAP §4: the warning of the no-CRS reading, then a stop
+  - id: make_attribute_topology_no_crs_warning
+    function: make_attribute_topology
+    fixture: make_attribute_topology_no_crs.gpkg
+    args: {min_distance: 10}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: make_attribute_topology.md §Preconditions
+    raises: warning
+    raises_key: crs_missing_meters
 
   # G-4, ROADMAP §4: a geographic CRS; R warns for one minor release and
   # reads min_distance in degrees, then raises

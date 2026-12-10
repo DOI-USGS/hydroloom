@@ -149,8 +149,9 @@ cases:
     generator: [r]
     r_only: get_hydro_location.md §Preconditions
 
-  # G-4: no CRS; R reads the coordinates as planar, as 1.3.0 did: the worked
-  # example's points
+  # G-4, ROADMAP §4: no CRS; for one minor release R warns (_no_crs_warning)
+  # and reads the coordinates as planar, as 1.3.0 did: the worked example's
+  # points
   - id: get_hydro_location_no_crs
     function: get_hydro_location
     fixture: get_hydro_location_hy_names_indexes.gpkg
@@ -173,6 +174,19 @@ cases:
     generator: [python]
     raises: error
     raises_key: hydro_location_crs_missing
+
+  # G-4, ROADMAP §4: the warning of the no-CRS reading, then a stop
+  - id: get_hydro_location_no_crs_warning
+    function: get_hydro_location
+    fixture: get_hydro_location_hy_names_indexes.gpkg
+    args: {flowpath: get_hydro_location_no_crs.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: get_hydro_location.md §Preconditions
+    raises: warning
+    raises_key: hydro_location_crs_missing_planar
 
   # G-4, ROADMAP §4: a geographic CRS; R warns for one minor release and
   # measures in degrees, then raises
