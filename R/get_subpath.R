@@ -146,21 +146,6 @@ get_subpath_impl <- function(from, to, x, axis, snap_m) {
 
   snap_km <- as.numeric(snap_m) / 1000
 
-  # an infinite or negative length gives no length to a piece and no order of
-  # positions along the flowline (RULES B-1; remedies.json key
-  # aggregate_flowpath_length_invalid). A flowline with no aggregate_id is not
-  # on the axis and is not read.
-  bad_length <- is.infinite(axis$length_km) | axis$length_km < 0
-  if (any(bad_length)) {
-    bad_id <- x$id[as.character(x$id) %in% as.character(axis$id[bad_length])]
-    stop("length_km is infinite or negative on these flowlines: ",
-      paste(bad_id, collapse = ", "), ". get_subpath() reads length_km as the ",
-      "length in km of each flowline along its aggregate flowpath, so a length that ",
-      "is not a finite number of km at or above 0 gives no length to the pieces cut ",
-      "from it. Take each listed flowline's length in km from the source data ",
-      "(NHDPlus LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
-  }
-
   from_in <- subpath_table(from, "from")
   to_in <- subpath_table(to, "to")
 

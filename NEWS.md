@@ -676,6 +676,12 @@ Changes to behavior:
   last place, and a position equally near a hydro location below and one
   above can take the other (7 of the 746 flowline midpoints of the New Hope
   network in `add_hydro_location_distance()`).
+- `get_confluences()`, `add_hydro_location_distance()`, and
+  `index_hydro_location_distance()` stop on an infinite or negative
+  `length_km` on a flowline with an `aggregate_id`, naming the flowlines, as
+  `get_subpath()` does, where the distances above an infinite length were
+  infinite or `NaN`, those above a negative one decreased up the aggregate
+  flowpath, and `get_confluences()` returned its rows.
 - `hy_capabilities()` reports `get_confluences()` available only on a
   network with `aggregate_id` and `length_km`, which it needs.
 - `add_hydro_location_distance()` stops where a position or hydro location

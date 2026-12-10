@@ -2884,7 +2884,7 @@
       "placeholders": {
         "rows": "the ids of the flowlines whose divergence is present and not a number, each once, in input row order"
       },
-      "condition": "The divergence column of a network with toid holds a value that is present and not a number on one or more flowlines, such as the text \"minor\". get_confluences reads divergence 2 as a minor path and drops the confluence where a tributary drains to one, so reading a text value as missing could return a confluence that should be dropped, with no warning (RULES B-1). A value with no numeric reading is refused (RULES B-2); a text that reads as a decimal number, such as \"2\", is that number (RULES B-2, B-4). A missing divergence is not 2 and does not raise (algorithms/get_confluences.md Definition).",
+      "condition": "The divergence column of a network with toid holds a value that is present and not a number on one or more flowlines, such as the text \"?\". The labels hy_vocab.json gives the codes, \"none\", \"main\", and \"minor\", are refused as any other text is, since no function of the package reads a divergence label (RULES B-4). get_confluences reads divergence 2 as a minor path and drops the confluence where a tributary drains to one, so reading a text value as missing could return a confluence that should be dropped, with no warning (RULES B-1). A value with no numeric reading is refused (RULES B-2); a text that reads as a decimal number, such as \"2\", is that number (RULES B-2, B-4). A missing divergence is not 2 and does not raise (algorithms/get_confluences.md Definition).",
       "rows": "the flowlines whose divergence is not a number, by id",
       "fix": "Recompute divergence with add_divergence(), or give the listed flowlines their number from the source data, then call again.",
       "raised_by": ["get_confluences"],
@@ -3068,10 +3068,10 @@
         "rows": "the ids of the flowlines with an aggregate_id and an infinite or negative length_km, in input row order",
         "function": "the function called"
       },
-      "condition": "One or more flowlines with an aggregate_id have a length_km that is infinite or below 0. A piece of such a flowline has no length, and the order of positions along it is lost, so a subpath through it would be a wrong answer (RULES B-1). On the aggregate flowpath axis an infinite length also makes the km of every flowline above it undefined in an exact sum. A flowline with no aggregate_id is on no aggregate flowpath and is not read.",
+      "condition": "One or more flowlines with an aggregate_id have a length_km that is infinite or below 0. A piece of such a flowline has no length, and the order of positions along it is lost, so a subpath through it would be a wrong answer (RULES B-1). On the aggregate flowpath axis an infinite length makes the km of every flowline above it infinite or NaN, and a negative length makes the km decrease up the chain, so a distance or placement above it would be a wrong answer too; every function that builds the axis stops, get_confluences among them though it reads no km (algorithms/get_confluences.md Definition). A flowline with no aggregate_id is on no aggregate flowpath and is not read.",
       "rows": "the flowlines with an aggregate_id and an infinite or negative length_km, by id",
       "fix": "Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again.",
-      "raised_by": ["get_subpath"],
+      "raised_by": ["get_subpath", "get_confluences", "add_hydro_location_distance", "index_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
         "length_km is infinite or negative on these flowlines: <rows>. <function>() reads length_km as the length in km of each flowline along its aggregate flowpath, so a length that is not a finite number of km at or above 0 gives no length to the pieces cut from it. Take each listed flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), then call again."

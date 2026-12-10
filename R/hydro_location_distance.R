@@ -63,8 +63,9 @@ aggregate_flowpath_link_node <- function(x) {
 #' (fromnode, tonode in place of toid). Rows with NA aggregate_id are
 #' dropped. If length_km is absent and x is sf, st_length() supplies it.
 #' @param fun name of the calling function, for the stop text
-#' (remedies.json keys aggregate_flowpath_aggregate_id_required and
-#' aggregate_flowpath_length_required).
+#' (remedies.json keys aggregate_flowpath_aggregate_id_required,
+#' aggregate_flowpath_length_required, aggregate_flowpath_length_missing and
+#' aggregate_flowpath_length_invalid).
 #' @returns tibble with id, aggregate_id, topo_sort, length_km, link,
 #' from_km, to_km, one row per identified flowline, ordered bottom first
 #' within each mainstem.
@@ -106,6 +107,21 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
       "along each aggregate flowpath from its bottom flowline, so a flowline with no ",
       "length leaves every flowline above it on its aggregate flowpath without a ",
       "distance. Take each listed flowline's length in km from the source data ",
+      "(NHDPlus LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
+
+  # an infinite length makes from_km infinite or NaN on every flowline above
+  # it and a negative one makes the km decrease up the chain, so a position
+  # above it has no km (RULES B-1; remedies.json key
+  # aggregate_flowpath_length_invalid; get_confluences.md Definition). A
+  # flowline with no aggregate_id is not on the axis and is not read.
+  bad_length <- !is.na(x$aggregate_id) &
+    (is.infinite(x$length_km) | x$length_km < 0)
+  if (any(bad_length))
+    stop("length_km is infinite or negative on these flowlines: ",
+      paste(x$id[bad_length], collapse = ", "), ". ", fun, "() reads length_km as ",
+      "the length in km of each flowline along its aggregate flowpath, so a length ",
+      "that is not a finite number of km at or above 0 gives no length to the pieces ",
+      "cut from it. Take each listed flowline's length in km from the source data ",
       "(NHDPlus LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
 
   if (inherits(x, "hy_node")) {
