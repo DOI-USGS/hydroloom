@@ -23,3 +23,4 @@ the Python port read the description, not this file.
     own-start exclusion of `attribute_topology()`, already in NEWS, is captured as the
     intended behavior (`add_measures_own_start`; `8825b2e` closed the BACKLOG M6 own-start
     row).
+- 2026-12-10, suite 0.1.0, M6h run 2 unit 8 (BACKLOG M6, the R `make_attribute_topology()` no-CRS row; REVIEW_12052026-M6d-run1 item 1; ROADMAP §4, the no-CRS row; RULES B-5, P-2): Preconditions and Edge cases say R warns `measures_crs_missing_meters` on no CRS, or one with no axis unit of length, and reads the coordinates as meters for this minor release, then raises `measures_crs_missing`, where they said R read them with no warning. Remedies gain the R warning key, agent-drafted beside `measures_crs_missing` since a key is one `kind` (P-4). Case `add_measures_no_crs_warning`; the `_no_crs` layer is unchanged.

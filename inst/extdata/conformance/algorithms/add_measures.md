@@ -79,8 +79,10 @@ problems does not bind:
     (ROADMAP §4, G-4 row; RULES B-5). A degree of longitude is a different distance at each
     latitude, so lengths in degrees give wrong measures.
   - none, or one with no axis unit of length: Python raises `measures_crs_missing`
-    (`CRSError`). R reads the coordinates as meters, as 1.3.0 did, with no warning
-    (`add_measures_no_crs`), as `make_attribute_topology` does.
+    (`CRSError`). R warns `measures_crs_missing_meters` and, for this minor release, reads
+    the coordinates as meters, as 1.3.0 did and as `make_attribute_topology` does; a later
+    release raises `measures_crs_missing` (ROADMAP §4, the no-CRS row; RULES B-5;
+    `add_measures_no_crs`, `_no_crs_warning`).
 - An aggregate feature whose flowlines are not one unbroken line (Definition): stop with
   `aggregate_id_not_linear`, naming the `aggregate_id` values, each once, in the order of
   each one's first row in the input. No measure runs along a split, a confluence, a gap, or
@@ -252,8 +254,9 @@ O(n²); a kd-tree gives O(n log n).
   (`add_measures_empty_geometry`, `add_measures_points`, `measures_geometry_invalid`): stop.
 - A geographic CRS: R warns and measures in degrees (`add_measures_geographic`,
   `measures_crs_geographic_degrees`); Python raises (`_geographic_python`,
-  `measures_crs_geographic`). No CRS: R reads meters (`add_measures_no_crs`); Python raises
-  (`_no_crs_python`, `measures_crs_missing`).
+  `measures_crs_geographic`). No CRS: R warns and reads meters (`add_measures_no_crs`,
+  `_no_crs_warning`, `measures_crs_missing_meters`); Python raises (`_no_crs_python`,
+  `measures_crs_missing`).
 - Missing weight, empty name: not read.
 
 ## Remedies
@@ -266,14 +269,16 @@ O(n²); a kd-tree gives O(n log n).
 | empty, missing, or non-line geometry | `measures_geometry_invalid` |
 | geographic CRS, Python | `measures_crs_geographic` |
 | geographic CRS, R warning for this release | `measures_crs_geographic_degrees` |
-| no CRS, or no axis unit of length (Python only) | `measures_crs_missing` |
+| no CRS, or no axis unit of length, Python | `measures_crs_missing` |
+| no CRS, or no axis unit of length, R warning for this release | `measures_crs_missing_meters` |
 | a feature's flowlines are not one unbroken line | `aggregate_id_not_linear` |
 | a flowline of zero length (warning) | `measures_line_zero_length` |
 
 `measures_aggregate_id_required`, `measures_geometry_required`, `measures_geometry_invalid`,
 `measures_crs_geographic`, `measures_crs_geographic_degrees`, `measures_crs_missing`,
 `aggregate_id_not_linear`, and `measures_line_zero_length` were drafted for these conditions
-(agent-drafted, for the M6 read; RULES P-4). `no_id_column` gains `add_measures` in
+(agent-drafted, for the M6 read; RULES P-4), and `measures_crs_missing_meters` in M6h run 2
+unit 8. `no_id_column` gains `add_measures` in
 `raised_by`, its text reused.
 
 ## References

@@ -42,7 +42,7 @@ The input goes through `hy()` (R) or `as_hy` (Python), which raise their own con
 - The coordinate reference system (G-4), read on entry:
   - projected, or neither projected nor geographic (an engineering CRS), with an axis unit of length: `min_distance` is converted to that unit by the CRS's exact factor (G-2, G-4): EPSG:5070 in meters as given; EPSG:2264 (US survey feet) divided by 1200/3937 m.
   - geographic: Python raises `crs_geographic` (`CRSError`), naming the CRS. R warns `crs_geographic_degrees` and, for this minor release, reads `min_distance` in degrees and ranks candidates on their unrounded distance, as 1.3.0 did; a later release raises `crs_geographic` (ROADMAP §4, G-4 row). Two keys, since the two languages raise different conditions (RULES P-3).
-  - none, or one with no axis unit of length (such as the undefined Cartesian CRS GDAL gives a GeoPackage layer written without one): Python raises `crs_missing` (`CRSError`). R reads the coordinates as meters, as 1.3.0 did, with no warning (`make_attribute_topology_no_crs`).
+  - none, or one with no axis unit of length (such as the undefined Cartesian CRS GDAL gives a GeoPackage layer written without one): Python raises `crs_missing` (`CRSError`). R warns `crs_missing_meters` and, for this minor release, reads the coordinates as meters, as 1.3.0 did; a later release raises `crs_missing` (ROADMAP §4, the no-CRS row; `make_attribute_topology_no_crs`, `_no_crs_warning`).
 
 In both languages the text of every stop comes from `remedies.json` by key (A-10).
 
@@ -102,7 +102,7 @@ R compares each end with every start: O(n²) time and O(n) space beyond the resu
 - Missing or empty geometry: stop (`make_attribute_topology_empty_geometry`, `geometry_empty`).
 - Points: stop (`make_attribute_topology_points`, `geometry_type_invalid`).
 - No geometry column: stop (`make_attribute_topology_no_geometry`, `geometry_required`); no `id`: stop (`make_attribute_topology_no_id`, `no_id_column`).
-- A geographic CRS: R warns `crs_geographic_degrees` and reads degrees (`make_attribute_topology_geographic`); Python raises `crs_geographic` (`_geographic_python`). No CRS: R reads meters (`make_attribute_topology_no_crs`); Python raises (`_no_crs_python`).
+- A geographic CRS: R warns `crs_geographic_degrees` and reads degrees (`make_attribute_topology_geographic`); Python raises `crs_geographic` (`_geographic_python`). No CRS: R warns `crs_missing_meters` and reads meters (`make_attribute_topology_no_crs`, `_no_crs_warning`); Python raises (`_no_crs_python`).
 - `min_distance` negative, text, a logical, NaN, a missing value, no value, or two values: stop (`make_attribute_topology_min_distance_negative`, `_min_distance_text`, `_min_distance_bool`, `_min_distance_nan`, `_min_distance_na`, `_min_distance_null`, `_min_distance_two`, `min_distance_invalid`). R 1.3.0 compared text with the distances as text and made every flowline an outlet on a negative value. The `_na` case passes R a logical `NA` and Python a one-element list holding `None`; no manifest literal gives R a numeric `NA_real_`, which the same check stops.
 - A geometry column named `shape`: the worked example's rows (`make_attribute_topology_shape`, G-14).
 - R's `future` workers, where a plan is set, each compute whole rows, so the rows do not depend on the plan; no case runs under a plan.
@@ -121,9 +121,10 @@ R compares each end with every start: O(n²) time and O(n) space beyond the resu
 | an `id` on more than one row | `lines_id_repeated` |
 | geographic CRS, Python | `crs_geographic` |
 | geographic CRS, R warning for this release | `crs_geographic_degrees` |
-| no CRS, or no axis unit of length (Python only) | `crs_missing` |
+| no CRS, or no axis unit of length, Python | `crs_missing` |
+| no CRS, or no axis unit of length, R warning for this release | `crs_missing_meters` |
 
-`min_distance_invalid`, `geometry_required`, `geometry_empty`, `geometry_type_invalid`, `lines_id_repeated`, `crs_geographic`, `crs_geographic_degrees`, and `crs_missing` were drafted for these stops (agent-drafted, for the M6 read; RULES P-4). `no_id_column` gains `make_attribute_topology` in `raised_by`, its text reused.
+`min_distance_invalid`, `geometry_required`, `geometry_empty`, `geometry_type_invalid`, `lines_id_repeated`, `crs_geographic`, `crs_geographic_degrees`, and `crs_missing` were drafted for these stops (agent-drafted, for the M6 read; RULES P-4). `crs_missing_meters` was drafted for the R warning (agent-drafted, M6h run 2 unit 8; RULES P-4). `no_id_column` gains `make_attribute_topology` in `raised_by`, its text reused.
 
 ## References
 

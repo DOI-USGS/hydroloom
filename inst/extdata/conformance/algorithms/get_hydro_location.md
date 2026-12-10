@@ -138,8 +138,10 @@ these problems does not bind:
     line's length in degrees than in meters, and a share of the length in degrees is not
     its share in meters.
   - none, or one with no axis unit of length: Python raises `hydro_location_crs_missing`
-    (`CRSError`). R reads the coordinates as planar, as 1.3.0 did, with no warning, as
-    `add_measures` does (`get_hydro_location_no_crs`).
+    (`CRSError`). R warns `hydro_location_crs_missing_planar` and, for this minor release,
+    reads the coordinates as planar, as 1.3.0 did and as `add_measures` does; a later
+    release raises `hydro_location_crs_missing` (ROADMAP §4, the no-CRS row; RULES B-5;
+    `get_hydro_location_no_crs`, `_no_crs_warning`).
 - A named flowline of more than one part: warn `lines_multipart_combined`, naming the
   flowlines by `id`, each once, in `flowpath` row order, and return (G-10). The warning's fix
   merges the parts into one line; casting them to single-part rows would stop with
@@ -320,8 +322,9 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
   (`get_hydro_location_legacy_point_id`, R only); Python stops (Preconditions; B-5).
 - A geographic CRS: R warns and measures in degrees (`get_hydro_location_geographic`,
   `hydro_location_crs_geographic_degrees`); Python raises (`_geographic_python`,
-  `hydro_location_crs_geographic`). No CRS: R reads the coordinates as planar
-  (`get_hydro_location_no_crs`); Python raises (`_no_crs_python`, `hydro_location_crs_missing`).
+  `hydro_location_crs_geographic`). No CRS: R warns and reads the coordinates as planar
+  (`get_hydro_location_no_crs`, `_no_crs_warning`, `hydro_location_crs_missing_planar`);
+  Python raises (`_no_crs_python`, `hydro_location_crs_missing`).
 - Zero rows: an empty result (`get_hydro_location_zero_rows`, I-11). R 1.3.0 returned `NULL`;
   a caller could test that with `is.null`, so the change is a named step (ROADMAP §4,
   `get_hydro_location` row; RULES B-3).
@@ -346,11 +349,12 @@ O(N) match of identifiers against N flowlines; O(n + V) space.
 | a measure 0.1 or more outside its flowline's range | `hydro_location_measure_outside_range` |
 | geographic CRS, Python | `hydro_location_crs_geographic` |
 | geographic CRS, R warning for this release | `hydro_location_crs_geographic_degrees` |
-| no CRS, or no axis unit of length (Python only) | `hydro_location_crs_missing` |
+| no CRS, or no axis unit of length, Python | `hydro_location_crs_missing` |
+| no CRS, or no axis unit of length, R warning for this release | `hydro_location_crs_missing_planar` |
 | a named flowline of more than one part (warning) | `lines_multipart_combined` |
 
 The eleven `hydro_location_` keys were drafted for these conditions (agent-drafted, for the M6
-read; RULES P-4). The two measure keys are this function's own, in place of `rescale_measures`'
+read; RULES P-4), and `hydro_location_crs_missing_planar` in M6h run 2 unit 8. The two measure keys are this function's own, in place of `rescale_measures`'
 `measure_range_invalid` and `measure_outside_range`, whose text tells the caller to pass
 `from` and `to`, arguments a caller of this function never passes; their fix names
 `flowpath`'s measures and the rows of `indexes`. `no_id_column` and `lines_multipart_combined`
