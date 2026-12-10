@@ -9,7 +9,7 @@ An infinite or negative length_km on a flowline with an aggregate_id now stops a
 | id | severity | anchor | response | disposition |
 |----|----|----|----|----|
 | H-01 | should | SPEC P-3 | A case no wrong answer motivates: BACKLOG After parity at the end of the run. | backlog M6 |
-| H-02 | should | SPEC B-2 | Joins the review file item on divergence labels, which proposes the Preconditions wording. | — |
+| H-02 | should | SPEC B-2 | Joins the review file item on divergence labels; accepted, REVIEW_12102026-M6h-run2 item 3 (2026-12-10); the Preconditions wording lands in the remedies unit. | B-4 |
 | S-01 | should | description get_confluences §Postconditions (last bullet); harness rule "Property tests come from the description's Postconditions" | A property no wrong answer motivates: BACKLOG After parity at the end of the run. | backlog M6 |
 | S-02 | should | description get_subpath §Preconditions (invalid-length bullet: "A flowline with no `aggregate_id` is not read"); SPEC A-10 | A stop with untyped text a user can hit: BACKLOG M6 row at the end of the run. | backlog M6 |
 
