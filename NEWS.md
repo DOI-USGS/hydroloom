@@ -828,8 +828,10 @@ Changes to behavior:
   since longitude and latitude with none are read as meters and give a wrong
   answer. For this release the coordinates are read as before, as meters
   (as planar coordinates in `get_hydro_location()`); a later release will
-  stop. The two index functions warn where neither input has one; where
-  only one has one they already stop.
+  stop. The two index functions warn where neither input has a coordinate
+  reference system with a unit of length, and stop where only one input has
+  it, where they stopped inside sf when the other had the undefined
+  Cartesian one.
 
 hydroloom 1.3.0
 ==========

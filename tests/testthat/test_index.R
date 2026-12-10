@@ -74,6 +74,25 @@ test_that("index to waterbodies stops when only one input has a CRS", {
   expect_equal(match$in_wbid, 1L)
 })
 
+test_that("an undefined Cartesian CRS on one input stops as no CRS does", {
+
+  f <- tempfile(fileext = ".gpkg")
+  sf::write_sf(sf::st_sf(a = 1, geom = sf::st_sfc(sf::st_point(c(50, 50)))), f, quiet = TRUE)
+  pt <- sf::read_sf(f)
+
+  sq <- sf::st_polygon(list(matrix(c(0, 0, 40, 0, 40, 40, 0, 40, 0, 0),
+    ncol = 2, byrow = TRUE)))
+  wb <- sf::st_sf(wbid = 1L, geom = sf::st_sfc(sq, crs = 5070))
+  fl <- sf::st_sf(COMID = 1L, geom = sf::st_sfc(
+    sf::st_linestring(matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE)), crs = 5070))
+
+  expect_error(index_points_to_lines(fl, pt),
+    "The points or the flowlines have no coordinate reference system")
+
+  expect_error(index_points_to_waterbodies(wb, pt),
+    "The points or the waterbodies have no coordinate reference system")
+})
+
 sr <- units::set_units(0.1, "degrees")
 
 if (requireNamespace("hydrogeofetch", quietly = TRUE) &&

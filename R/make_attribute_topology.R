@@ -198,8 +198,9 @@ check_line_geometry <- function(x) {
 # Meters per CRS unit (SPEC G-2, G-4). A geographic CRS warns
 # (remedies.json key crs_geographic_degrees) and returns NA, so distances are
 # read in degrees for this release. No CRS, or one with no unit of length,
-# warns (crs_missing_meters) and reads the coordinates as meters for this
-# release, as 1.3.0 did; Python raises crs_missing (ROADMAP §4; RULES B-5).
+# warns (crs_missing_meters) and returns NA, so the coordinates are read as
+# meters and candidates ranked unrounded for this release, as 1.3.0 did;
+# Python raises crs_missing (ROADMAP §4; RULES B-5).
 crs_meters_per_unit <- function(x) {
 
   crs <- st_crs(x)
@@ -211,7 +212,7 @@ crs_meters_per_unit <- function(x) {
       "coordinate reference system the coordinates are in, as ",
       "sf::st_set_crs(x, 5070) does, then call again.",
       call. = FALSE)
-    return(1)
+    return(NA_real_)
   }
 
   if (isTRUE(st_is_longlat(x))) {

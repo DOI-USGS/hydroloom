@@ -207,7 +207,8 @@ index_points_to_lines.hy <- function(x, points,
 
 # The candidate search and selection (algorithms/index_points_to_lines.md,
 # Algorithm). radius is in CRS units; meters is the CRS unit in meters, NA
-# on a geographic CRS, where distances are ranked unrounded (G-4 release).
+# on a geographic CRS, where distances are ranked unrounded (G-4 release), as
+# they are with no CRS, as 1.3.0 ranked them (ROADMAP §4, the no-CRS row; B-5).
 point_to_line_index <- function(x, points, radius, precision, meters,
                                 max_matches, ids, aggregate_ids) {
 
@@ -248,7 +249,7 @@ point_to_line_index <- function(x, points, radius, precision, meters,
     c(0, cumsum(count)))
 
   offset <- if (is.na(meters)) proj$distance else proj$distance * meters
-  rank <- if (is.na(meters)) offset else round(offset / index_tie_tol)
+  rank <- if (is.na(meters) || crs_undefined(points)) offset else round(offset / index_tie_tol)
 
   key <- id_text(atts$id[pairs$line])
   boundary <- boundary_order(lines, pairs, proj$fraction, rank, key)
@@ -495,11 +496,12 @@ index_search_radius <- function(search_radius, meters) {
 # for this release. Neither input with a CRS, or with a unit of length, warns
 # (index_crs_missing_meters, waterbodies_crs_missing_meters) and reads the
 # coordinates as meters for this release, as 1.3.0 did (ROADMAP §4; RULES
-# B-5); one with no CRS and one with a CRS stops (index_crs_missing,
-# waterbodies_crs_missing). what names x and distance the returned distance.
+# B-5); one with no CRS, or with no unit of length, and one with a CRS that
+# has one stops (index_crs_missing, waterbodies_crs_missing; SPEC A-10). what names x and distance the returned distance.
 index_crs_meters <- function(x, points, what = "flowlines", distance = "offset") {
 
-  if (is.na(st_crs(points)) != is.na(st_crs(x))) {
+  if (is.na(st_crs(points)) != is.na(st_crs(x)) ||
+    crs_undefined(points) != crs_undefined(x)) {
     stop("The points or the ", what, " have no coordinate reference system ",
       "with a unit of length, so search_radius, in meters, cannot be compared ",
       "with their coordinates. Set the coordinate reference system the ",
@@ -516,8 +518,6 @@ index_crs_meters <- function(x, points, what = "flowlines", distance = "offset")
       "call again.", call. = FALSE)
     return(1)
   }
-
-  if (is.na(st_crs(points))) return(1)
 
   if (isTRUE(st_is_longlat(points))) {
     warning("The points are in ", crs_name(points), ", a geographic coordinate ",
@@ -860,7 +860,8 @@ waterbody_containing <- function(waterbodies, points, key) {
 # units), as a row of waterbodies, and that distance in meters (degrees on a
 # geographic CRS, meters NA). The distance is project_point_to_line's on each
 # ring's original vertices (SPEC G-6, K-6); the rank is the distance rounded to
-# tie_tol, then identifier byte order (D-1, D-10). Candidates come from the
+# tie_tol, unrounded on a geographic CRS or with no CRS, then identifier byte
+# order (D-1, D-10). Candidates come from the
 # rings densified to no segment longer than radius: a boundary point within
 # radius of a point has a densified vertex within 1.5 radius of it.
 waterbody_nearest <- function(waterbodies, points, radius, meters, key) {
@@ -912,7 +913,7 @@ waterbody_nearest <- function(waterbodies, points, radius, meters, key) {
   pairs <- pairs[!duplicated(pairs[c("point", "wb")]), , drop = FALSE]
 
   dist <- if (is.na(meters)) pairs$d else pairs$d * meters
-  rank <- if (is.na(meters)) dist else round(dist / index_tie_tol)
+  rank <- if (is.na(meters) || crs_undefined(points)) dist else round(dist / index_tie_tol)
 
   o <- order(pairs$point, rank, key[pairs$wb], method = "radix")
   pairs <- pairs[o, , drop = FALSE]
