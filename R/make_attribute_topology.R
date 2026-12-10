@@ -198,13 +198,21 @@ check_line_geometry <- function(x) {
 # Meters per CRS unit (SPEC G-2, G-4). A geographic CRS warns
 # (remedies.json key crs_geographic_degrees) and returns NA, so distances are
 # read in degrees for this release. No CRS, or one with no unit of length,
-# reads the coordinates as meters, as 1.3.0 did; Python raises crs_missing
-# (RULES B-5).
+# warns (crs_missing_meters) and reads the coordinates as meters for this
+# release, as 1.3.0 did; Python raises crs_missing (ROADMAP §4; RULES B-5).
 crs_meters_per_unit <- function(x) {
 
   crs <- st_crs(x)
 
-  if (is.na(crs)) return(1)
+  if (crs_undefined(x)) {
+    warning("The flowlines have no coordinate reference system with a unit of ",
+      "length, and min_distance is in meters. For this release their ",
+      "coordinates are read as meters; a later release will stop. Set the ",
+      "coordinate reference system the coordinates are in, as ",
+      "sf::st_set_crs(x, 5070) does, then call again.",
+      call. = FALSE)
+    return(1)
+  }
 
   if (isTRUE(st_is_longlat(x))) {
     warning("The flowlines are in ", crs$input, ", a geographic coordinate ",

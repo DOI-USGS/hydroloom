@@ -51,6 +51,18 @@ get_hydro_location <- function(indexes, flowpath) {
       "then call again.", call. = FALSE)
   }
 
+  # no CRS, or one with no unit of length: planar for this release, as 1.3.0
+  # read it (remedies.json key hydro_location_crs_missing_planar; ROADMAP §4;
+  # RULES B-5)
+  if (crs_undefined(flowpath)) {
+    warning("The flowlines have no coordinate reference system with a unit of ",
+      "length, so get_hydro_location() cannot tell whether their coordinates ",
+      "give distances. For this release get_hydro_location() measures along ",
+      "them as planar coordinates; a later release will stop. Set the ",
+      "coordinate reference system the coordinates are in, as ",
+      "sf::st_set_crs(flowpath, 5070) does, then call again.", call. = FALSE)
+  }
+
   n <- nrow(indexes)
 
   if (n == 0) return(st_sfc(st_point(), crs = crs)[0])

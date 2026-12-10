@@ -1592,13 +1592,25 @@
       "kind": "error",
       "message": "The flowlines have no coordinate reference system with a unit of length, so min_distance, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in, as lines.set_crs(5070) does, then call again.",
       "placeholders": {},
-      "condition": "The flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). The distance in meters cannot be converted to the units of the coordinates. R reads the coordinates as meters, as 1.3.0 did.",
+      "condition": "The flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). The distance in meters cannot be converted to the units of the coordinates. Python raises; R warns with crs_missing_meters for one minor release, then raises this key (ROADMAP §4, the no-CRS row).",
       "rows": "all",
       "fix": "Set the coordinate reference system the coordinates are in, then call again.",
       "raised_by": ["make_attribute_topology"],
       "languages": ["python"],
       "r_text": [],
       "python_class": "CRSError"
+    },
+    "crs_missing_meters": {
+      "kind": "warning",
+      "message": "The flowlines have no coordinate reference system with a unit of length, and min_distance is in meters. For this release their coordinates are read as meters; a later release will stop. Set the coordinate reference system the coordinates are in, as sf::st_set_crs(x, 5070) does, then call again.",
+      "placeholders": {},
+      "condition": "The flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). For one minor release R warns and reads the coordinates as meters, as 1.3.0 did; a later release stops with crs_missing, as Python does (ROADMAP §4, the no-CRS row).",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in, as sf::st_set_crs(x, 5070) does, then call again.",
+      "raised_by": ["make_attribute_topology"],
+      "languages": ["r"],
+      "r_text": ["The flowlines have no coordinate reference system with a unit of length, and min_distance is in meters. For this release their coordinates are read as meters; a later release will stop. Set the coordinate reference system the coordinates are in, as sf::st_set_crs(x, 5070) does, then call again."],
+      "python_class": null
     },
     "crs_geographic": {
       "kind": "error",
@@ -1740,7 +1752,7 @@
       "message": "The points or the flowlines have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again.",
       "message_python": "The points or the flowlines have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as points.set_crs(5070) does, then call again.",
       "placeholders": {},
-      "condition": "The points or the flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). In Python either one stops. In R, one with a CRS and one without stops; neither with a CRS reads the coordinates as meters, as 1.3.0 did.",
+      "condition": "The points or the flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). In Python either one stops. In R, one with a CRS and one without stops; where neither has one, R warns with index_crs_missing_meters for one minor release and reads the coordinates as meters, as 1.3.0 did, then raises this key (ROADMAP §4, the no-CRS row).",
       "rows": "all",
       "fix": "Set the coordinate reference system the coordinates are in on both the points and the flowlines, then call again.",
       "raised_by": ["index_points_to_lines"],
@@ -1749,6 +1761,18 @@
         "The points or the flowlines have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again."
       ],
       "python_class": "CRSError"
+    },
+    "index_crs_missing_meters": {
+      "kind": "warning",
+      "message": "The points and the flowlines have no coordinate reference system with a unit of length, and search_radius is in meters. For this release their coordinates are read as meters, and offset with them; a later release will stop. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again.",
+      "placeholders": {},
+      "condition": "Neither the points nor the flowlines carry a coordinate reference system with a unit of length, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). For one minor release R warns and reads the coordinates, search_radius, and offset as meters, as 1.3.0 did; a later release stops with index_crs_missing, as Python does (ROADMAP §4, the no-CRS row).",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in on both the points and the flowlines, then call again.",
+      "raised_by": ["index_points_to_lines"],
+      "languages": ["r"],
+      "r_text": ["The points and the flowlines have no coordinate reference system with a unit of length, and search_radius is in meters. For this release their coordinates are read as meters, and offset with them; a later release will stop. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again."],
+      "python_class": null
     },
     "lines_crs_transformed": {
       "kind": "warning",
@@ -2104,7 +2128,7 @@
       "message": "The points or the waterbodies have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again.",
       "message_python": "The points or the waterbodies have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as points.set_crs(5070) does, then call again.",
       "placeholders": {},
-      "condition": "The points or the waterbodies carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). In Python either one stops. In R, one with a CRS and one without stops; neither with a CRS reads the coordinates as meters. R 1.3.0 raised an internal error on both.",
+      "condition": "The points or the waterbodies carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). In Python either one stops. In R, one with a CRS and one without stops; where neither has one, R warns with waterbodies_crs_missing_meters for one minor release and reads the coordinates as meters, then raises this key (ROADMAP §4, the no-CRS row). R 1.3.0 raised an internal error on both.",
       "rows": "all",
       "fix": "Set the coordinate reference system the coordinates are in on both the points and the waterbodies, then call again.",
       "raised_by": ["index_points_to_waterbodies"],
@@ -2113,6 +2137,18 @@
         "The points or the waterbodies have no coordinate reference system with a unit of length, so search_radius, in meters, cannot be compared with their coordinates. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again."
       ],
       "python_class": "CRSError"
+    },
+    "waterbodies_crs_missing_meters": {
+      "kind": "warning",
+      "message": "The points and the waterbodies have no coordinate reference system with a unit of length, and search_radius is in meters. For this release their coordinates are read as meters, and near_wb_dist with them; a later release will stop. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again.",
+      "placeholders": {},
+      "condition": "Neither the points nor the waterbodies carry a coordinate reference system with a unit of length, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). For one minor release R warns and reads the coordinates, search_radius, and near_wb_dist as meters; a later release stops with waterbodies_crs_missing, as Python does (ROADMAP §4, the no-CRS row).",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in on both the points and the waterbodies, then call again.",
+      "raised_by": ["index_points_to_waterbodies"],
+      "languages": ["r"],
+      "r_text": ["The points and the waterbodies have no coordinate reference system with a unit of length, and search_radius is in meters. For this release their coordinates are read as meters, and near_wb_dist with them; a later release will stop. Set the coordinate reference system the coordinates are in on both, as sf::st_set_crs(points, 5070) does, then call again."],
+      "python_class": null
     },
     "waterbodies_crs_transformed": {
       "kind": "warning",
@@ -2391,13 +2427,25 @@
       "kind": "error",
       "message": "The flowlines have no coordinate reference system with a unit of length, so add_measures() cannot tell whether their coordinates give distances. Set the coordinate reference system the coordinates are in, as lines.set_crs(5070) does, then call again.",
       "placeholders": {},
-      "condition": "The flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). Lengths of longitude and latitude read as planar coordinates give wrong measures. R reads the coordinates as meters, as 1.3.0 did.",
+      "condition": "The flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). Lengths of longitude and latitude read as planar coordinates give wrong measures. Python raises; R warns with measures_crs_missing_meters for one minor release, then raises this key (ROADMAP §4, the no-CRS row).",
       "rows": "all",
       "fix": "Set the coordinate reference system the coordinates are in, then call again.",
       "raised_by": ["add_measures"],
       "languages": ["python"],
       "r_text": [],
       "python_class": "CRSError"
+    },
+    "measures_crs_missing_meters": {
+      "kind": "warning",
+      "message": "The flowlines have no coordinate reference system with a unit of length, so add_measures() cannot tell whether their coordinates give distances. For this release their coordinates are read as meters; a later release will stop. Set the coordinate reference system the coordinates are in, as sf::st_set_crs(x, 5070) does, then call again.",
+      "placeholders": {},
+      "condition": "The flowlines carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). For one minor release R warns and reads the coordinates as meters, as 1.3.0 did; a later release stops with measures_crs_missing, as Python does (ROADMAP §4, the no-CRS row).",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in, as sf::st_set_crs(x, 5070) does, then call again.",
+      "raised_by": ["add_measures"],
+      "languages": ["r"],
+      "r_text": ["The flowlines have no coordinate reference system with a unit of length, so add_measures() cannot tell whether their coordinates give distances. For this release their coordinates are read as meters; a later release will stop. Set the coordinate reference system the coordinates are in, as sf::st_set_crs(x, 5070) does, then call again."],
+      "python_class": null
     },
     "aggregate_id_not_linear": {
       "kind": "error",
@@ -2593,13 +2641,25 @@
       "kind": "error",
       "message": "The flowlines have no coordinate reference system with a unit of length, so get_hydro_location() cannot tell whether their coordinates give distances. Set the coordinate reference system the coordinates are in, as flowpath.set_crs(5070) does, then call again.",
       "placeholders": {},
-      "condition": "flowpath carries no coordinate reference system, or one whose axes have no unit of length, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). Longitude and latitude read as planar coordinates place the point by a wrong share of the line. R reads the coordinates as planar, as 1.3.0 did.",
+      "condition": "flowpath carries no coordinate reference system, or one whose axes have no unit of length, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). Longitude and latitude read as planar coordinates place the point by a wrong share of the line. Python raises; R warns with hydro_location_crs_missing_planar for one minor release, then raises this key (ROADMAP §4, the no-CRS row).",
       "rows": "all",
       "fix": "Set the coordinate reference system the coordinates are in, then call again.",
       "raised_by": ["get_hydro_location"],
       "languages": ["python"],
       "r_text": [],
       "python_class": "CRSError"
+    },
+    "hydro_location_crs_missing_planar": {
+      "kind": "warning",
+      "message": "The flowlines have no coordinate reference system with a unit of length, so get_hydro_location() cannot tell whether their coordinates give distances. For this release get_hydro_location() measures along them as planar coordinates; a later release will stop. Set the coordinate reference system the coordinates are in, as sf::st_set_crs(flowpath, 5070) does, then call again.",
+      "placeholders": {},
+      "condition": "flowpath carries no coordinate reference system, or one whose axes have no unit of length, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). For one minor release R warns and measures along the flowlines as planar coordinates, as 1.3.0 did; a later release stops with hydro_location_crs_missing, as Python does (ROADMAP §4, the no-CRS row).",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in, as sf::st_set_crs(flowpath, 5070) does, then call again.",
+      "raised_by": ["get_hydro_location"],
+      "languages": ["r"],
+      "r_text": ["The flowlines have no coordinate reference system with a unit of length, so get_hydro_location() cannot tell whether their coordinates give distances. For this release get_hydro_location() measures along them as planar coordinates; a later release will stop. Set the coordinate reference system the coordinates are in, as sf::st_set_crs(flowpath, 5070) does, then call again."],
+      "python_class": null
     },
     "partial_length_network_required": {
       "kind": "error",

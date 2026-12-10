@@ -67,7 +67,8 @@ test_that("index to waterbodies stops when only one input has a CRS", {
   expect_error(index_points_to_waterbodies(sf::st_set_crs(wb, NA), sf::st_set_crs(pt, 5070)),
     "The points or the waterbodies have no coordinate reference system")
 
-  match <- index_points_to_waterbodies(sf::st_set_crs(wb, NA), pt)
+  expect_warning(match <- index_points_to_waterbodies(sf::st_set_crs(wb, NA), pt),
+    "For this release their coordinates are read as meters, and near_wb_dist with them")
 
   expect_equal(match$near_wb_dist, 50)
   expect_equal(match$in_wbid, 1L)

@@ -492,8 +492,10 @@ index_search_radius <- function(search_radius, meters) {
 # Meters per CRS unit of the points (SPEC G-4, G-5). A geographic CRS warns
 # (remedies.json key points_crs_geographic_degrees, or
 # waterbodies_crs_geographic_degrees with what = "waterbodies") and returns NA
-# for this release. Neither input with a CRS reads the coordinates as meters,
-# as 1.3.0 did; one with and one without stops (index_crs_missing,
+# for this release. Neither input with a CRS, or with a unit of length, warns
+# (index_crs_missing_meters, waterbodies_crs_missing_meters) and reads the
+# coordinates as meters for this release, as 1.3.0 did (ROADMAP §4; RULES
+# B-5); one with no CRS and one with a CRS stops (index_crs_missing,
 # waterbodies_crs_missing). what names x and distance the returned distance.
 index_crs_meters <- function(x, points, what = "flowlines", distance = "offset") {
 
@@ -503,6 +505,16 @@ index_crs_meters <- function(x, points, what = "flowlines", distance = "offset")
       "with their coordinates. Set the coordinate reference system the ",
       "coordinates are in on both, as sf::st_set_crs(points, 5070) does, then ",
       "call again.", call. = FALSE)
+  }
+
+  if (crs_undefined(points) && crs_undefined(x)) {
+    warning("The points and the ", what, " have no coordinate reference system ",
+      "with a unit of length, and search_radius is in meters. For this release ",
+      "their coordinates are read as meters, and ", distance, " with them; a ",
+      "later release will stop. Set the coordinate reference system the ",
+      "coordinates are in on both, as sf::st_set_crs(points, 5070) does, then ",
+      "call again.", call. = FALSE)
+    return(1)
   }
 
   if (is.na(st_crs(points))) return(1)

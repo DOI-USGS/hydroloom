@@ -820,6 +820,16 @@ Changes to behavior:
   names one, where it stopped in sf or ended the R session, and a failed
   repair stops where it warned and returned the invalid geometry. Its stop
   text comes from the shared remedies catalog.
+- `make_attribute_topology()`, `index_points_to_lines()`,
+  `index_points_to_waterbodies()`, `add_measures()`, and
+  `get_hydro_location()` warn on flowlines, points, or waterbodies with no
+  coordinate reference system, or with the undefined Cartesian one a
+  GeoPackage written without a coordinate reference system reads back with,
+  since longitude and latitude with none are read as meters and give a wrong
+  answer. For this release the coordinates are read as before, as meters
+  (as planar coordinates in `get_hydro_location()`); a later release will
+  stop. The two index functions warn where neither input has one; where
+  only one has one they already stop.
 
 hydroloom 1.3.0
 ==========
