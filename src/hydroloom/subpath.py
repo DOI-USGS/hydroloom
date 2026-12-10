@@ -53,24 +53,6 @@ def _snap_km(snap_m: Any) -> float:
     return float(snap_m) / 1000 if snap_m > 0 else 0.0
 
 
-def _stop_on_invalid_length(net: pd.DataFrame) -> None:
-    # An infinite or negative length_km on a flowline with an aggregate_id
-    # stops before the axis is built, which an infinite length would turn to
-    # NaN above it. The columns, where absent, are the axis's stops.
-    if "aggregate_id" not in net.columns or "length_km" not in net.columns:
-        return
-
-    length = _floats(net["length_km"])
-    has = net["aggregate_id"].notna().to_numpy()
-    with np.errstate(invalid="ignore"):
-        invalid = has & (np.isinf(length) | (length < 0))
-    if invalid.any():
-        rows = _join(net["id"].to_numpy(dtype=object)[invalid].tolist())
-        raise HydroloomError(
-            msg("aggregate_flowpath_length_invalid", rows=rows, function=_NAME)
-        )
-
-
 def _line_id(start: _Table, n: int) -> pd.Series:
     # `from`'s line_id where it has one, otherwise the row number from 1.
     column = start.columns.get("line_id", "line_id")
@@ -123,7 +105,6 @@ def _get_subpath_impl(
     true. Rows are in the order of ``from_``, then walk order (D-14).
     """
     # Step 1: the axis and its stops.
-    _stop_on_invalid_length(net)
     axis = _aggregate_flowpath_axis(net, _NAME, node=node)
 
     # Step 2: read and check the two tables, ``from`` first.

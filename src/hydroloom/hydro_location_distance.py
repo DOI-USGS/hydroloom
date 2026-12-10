@@ -27,7 +27,7 @@ from hydroloom._kernels.nearest import nearest_in_group
 from hydroloom._kernels.placement import place_on_axis
 from hydroloom.errors import HydroloomError, HydroloomWarning, _stack_level, msg
 from hydroloom.measures import _TOLERANCE
-from hydroloom.network import _numbers, _put_column
+from hydroloom.network import _first_rows, _numbers, _put_column
 
 __all__ = [
     "add_hydro_location_distance",
@@ -96,12 +96,12 @@ def _stop_on_text(
     identifier: str,
 ) -> None:
     # A table value that is not a number stops the call, naming the rows by
-    # the identifier each carries, each once, in row order.
+    # the identifier each carries, each once, in row order (`_first_rows`); a
+    # row with no identifier is not named.
     text = _not_number(values)
     if text.any():
-        rows = _join(
-            list(dict.fromkeys(v for v in ids[text].tolist() if v is not None))
-        )
+        named = text & pd.notna(ids)
+        rows = _join(_first_rows(pd.DataFrame({"id": ids}), named))
         raise HydroloomError(
             msg(
                 "hydro_location_distance_number_invalid",
@@ -157,7 +157,8 @@ def _aggregate_flowpath_axis(net: pd.DataFrame, fun: str, *, node: bool) -> _Axi
     true; ``fun`` is the name of the public function, for the messages. Four
     functions build the axis, so the checks of the Preconditions that belong to
     it are here: the columns, a missing ``length_km`` on a flowline with an
-    ``aggregate_id``, and an aggregate flowpath that is not one chain.
+    ``aggregate_id``, an infinite or negative ``length_km`` on one, and an
+    aggregate flowpath that is not one chain.
     """
     if "aggregate_id" not in net.columns:
         raise HydroloomError(
@@ -178,6 +179,16 @@ def _aggregate_flowpath_axis(net: pd.DataFrame, fun: str, *, node: bool) -> _Axi
         rows = _join(net["id"].to_numpy(dtype=object)[absent].tolist())
         raise HydroloomError(
             msg("aggregate_flowpath_length_missing", rows=rows, function=fun)
+        )
+
+    # An infinite or negative length stops here, before `chain_axis` turns an
+    # infinite one to NaN above it; a length of 0 is read.
+    with np.errstate(invalid="ignore"):
+        invalid = has & (np.isinf(length) | (length < 0))
+    if invalid.any():
+        rows = _join(net["id"].to_numpy(dtype=object)[invalid].tolist())
+        raise HydroloomError(
+            msg("aggregate_flowpath_length_invalid", rows=rows, function=fun)
         )
 
     codes_raw, uniques = pd.factorize(pd.Series(agg, dtype=object))
