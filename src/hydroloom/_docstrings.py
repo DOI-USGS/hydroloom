@@ -68,6 +68,14 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"\Adata\.frame or list\. ", ""),
     (r"\Adata\.frame\. ", ""),
     (r"\Avector ", "sequence "),
+    # check_valid: R takes and returns NULL for NULL and passes `out_prj` to
+    # st_transform; Python raises on None and passes it to to_crs
+    # (check_valid.md Signature). These run before the spatial-class pairs.
+    (
+        r"sf data\.frame, sfc( geometry)?, or NULL",
+        "table with geometry or geometry column",
+    ),
+    (r", passed to `st_transform`(?=\.)", ""),
     # Spatial classes.
     (
         r"sfc_POINT simple feature geometry list of length `nrow\(indexes\)`",
@@ -83,7 +91,6 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"\bsf geometry", "geometry"),
     (r"When sfc is provided", "When a geometry column is provided"),
     (r"the return value is sfc", "the return value is a geometry column"),
-    (r"\bsfc geometry\b", "geometry column"),
     (r"\bsfc\b", "geometry column"),
     # Tables.
     (r"data,frame", "table"),

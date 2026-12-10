@@ -1,0 +1,1 @@
+`check_valid` keeps each feature's own dimension: a polygon row comes back as polygons and a line row as lines, so a waterbody beside flowlines no longer empties the flowlines. Only polygon rows are buffered, and an empty `GEOMETRYCOLLECTION` comes back as it is.

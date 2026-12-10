@@ -451,6 +451,17 @@ def _keep_dimension(geometry: Any, dimension: int) -> Any:
     return parts[0] if len(parts) == 1 else _MULTI[dimension](parts)
 
 
+def _dimensions(geometry: Any) -> Any:
+    # The dimension of each feature read from its type: -1 for a missing
+    # feature and an empty collection. Only a collection needs a loop.
+    type_id = shapely.get_type_id(geometry)
+    dimension = np.where(type_id >= 0, _DIMENSION[type_id], -1)
+    for i in np.flatnonzero(type_id == _COLLECTION):
+        dimension[i] = _dimension(geometry[i])
+
+    return dimension
+
+
 def _check_valid_geometry(
     geometry: Any, crs: Any, out_prj: pyproj.CRS | None
 ) -> tuple[Any, Any]:
@@ -468,13 +479,16 @@ def _check_valid_geometry(
         flat[invalid], method="structure", keep_collapsed=True
     )
 
-    # Steps 3 and 4: the input's highest dimension, from the features as they
-    # came in, not the repair's.
-    dimension = max([-1] + [_dimension(g) for g in flat])
-    if dimension >= 0:
-        out = np.array([_keep_dimension(g, dimension) for g in out], dtype=object)
-    if dimension == 2:
-        out = shapely.buffer(out, 0)
+    # Steps 3 and 4: each feature keeps its own input dimension, read from
+    # the features as they came in, not the repair's. A feature with none (an
+    # empty collection, a missing feature) is left as it is.
+    dimension = _dimensions(flat)
+    after = shapely.get_type_id(out)
+    redo = (dimension >= 0) & ((after == _COLLECTION) | (_dimensions(out) != dimension))
+    for i in np.flatnonzero(redo):
+        out[i] = _keep_dimension(out[i], int(dimension[i]))
+    polygon = dimension == 2
+    out[polygon] = shapely.buffer(out[polygon], 0)
 
     # Step 5.
     if out_prj is not None:

@@ -13,6 +13,7 @@ from __future__ import annotations
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import pyproj
 import pytest
 import shapely
 from hypothesis import given
@@ -105,6 +106,10 @@ def tables(draw, kinds=tuple(KINDS)):
     """Draw a table of features of the named kinds, with a permuted index."""
     n = draw(st.integers(0, 6))
     geoms = [draw(features(list(kinds))) for _ in range(n)]
+    # Half the tables carry a Z on every vertex, which step 1 drops.
+    z = draw(st.one_of(st.none(), st.integers(-9, 9).map(float)))
+    if z is not None and n:
+        geoms = list(shapely.force_3d(np.array(geoms, dtype=object), z=z))
     index = draw(st.permutations(range(10, 10 + n))) if n else []
     frame = gpd.GeoDataFrame(
         {"a": list(range(n))},
@@ -146,7 +151,7 @@ def _raises(error, key, call):
 def test_untransformed_cases_match_the_layers_byte_for_byte(case):
     """The geometry equals the layer's, vertex order and ring orientation included."""
     spec = CASES[case]
-    out = check_valid(read_fixture(spec["fixture"]))
+    out = check_valid(read_fixture(spec["fixture"]), **spec.get("args", {}))
     expected = read_expected(spec)
 
     assert out.geometry.name == spec.get("geometry_name", "geometry")
@@ -160,9 +165,9 @@ def test_untransformed_cases_match_the_layers_byte_for_byte(case):
 @PROPERTY
 @given(tables())
 def test_postconditions(x):
-    """Rows, columns, CRS, validity, 2-D, one dimension, no collection, no one-part multi."""
+    """Rows, columns, CRS, validity, 2-D, each row's dimension, no collection."""
     before = x.copy()
-    kept = max([-1] + [_dimension(g) for g in x.geometry])
+    kept = [_dimension(g) for g in x.geometry]
 
     out = check_valid(x)
 
@@ -176,15 +181,18 @@ def test_postconditions(x):
     geometry = out.geometry.array
     assert shapely.is_valid(geometry).all()
     assert not shapely.has_z(geometry).any()
-    assert not (shapely.get_type_id(geometry) == 7).any()
+    # A collection comes back only for an input empty collection.
+    collection = shapely.get_type_id(geometry) == 7
+    assert (collection == (np.array(kept, dtype=int) == -1)).all()
     sizes = shapely.get_num_geometries(geometry)
     multi = np.isin(shapely.get_type_id(geometry), [4, 5, 6])
     assert not (multi & (sizes == 1)).any()
     full = ~shapely.is_empty(geometry)
-    if kept >= 0:
-        assert all(_dimension(g) == kept for g in out.geometry[full])
-    else:
-        assert not full.any()
+    for dimension, feature, kept_full in zip(kept, out.geometry, full, strict=True):
+        if kept_full:
+            assert _dimension(feature) == dimension
+        elif dimension == -1:
+            assert feature.geom_type == "GeometryCollection"
     # The input is unchanged.
     pd.testing.assert_frame_equal(x, before)
     assert x.geometry.to_wkb().tolist() == before.geometry.to_wkb().tolist()
@@ -265,32 +273,15 @@ def test_geoseries_gives_the_geometry_of_the_table(x):
 # Behavior ------------------------------------------------------------------
 
 
-def test_worked_example_rows_by_text():
-    """The bowtie splits into its triangles; the polygon of no area is emptied."""
-    x = gpd.GeoDataFrame(
-        {"a": [1, 2, 3]},
-        geometry=[
-            Polygon([(20, 0), (30, 10), (30, 0), (20, 10)]),
-            Polygon([(80, 0), (90, 0), (90, 10), (80, 10)]),
-            Polygon([(100, 0), (110, 0), (105, 0)]),
-        ],
-        crs=5070,
-    )
-
-    out = check_valid(x)
-
-    assert out.geometry.to_wkt().tolist() == [
-        "MULTIPOLYGON (((20 0, 20 10, 25 5, 20 0)), ((25 5, 30 10, 30 0, 25 5)))",
-        "POLYGON ((80 0, 80 10, 90 10, 90 0, 80 0))",
-        "POLYGON EMPTY",
-    ]
-
-
 def test_geographic_crs_is_repaired_on_the_plane():
-    """A bowtie in EPSG:4326 comes back as both its triangles."""
-    x = gpd.GeoSeries([Polygon([(0, 0), (10, 10), (10, 0), (0, 10)])], crs=4326)
+    """A bowtie in EPSG:4326 comes back as the repair of the same bowtie in EPSG:5070."""
+    bowtie = Polygon([(0, 0), (10, 10), (10, 0), (0, 10)])
 
-    assert check_valid(x).iloc[0].geom_type == "MultiPolygon"
+    geographic = check_valid(gpd.GeoSeries([bowtie], crs=4326))
+    projected = check_valid(gpd.GeoSeries([bowtie], crs=5070))
+
+    assert geographic.crs == 4326
+    assert geographic.to_wkb().tolist() == projected.to_wkb().tolist()
 
 
 def test_missing_geometry_stays_missing():
@@ -390,6 +381,25 @@ def test_no_crs_with_out_prj():
         lambda: check_valid(gpd.GeoDataFrame(geometry=x), out_prj=5070),
     )
     assert check_valid(x).crs is None
+
+
+def test_undefined_cartesian_crs_with_out_prj():
+    """The undefined Cartesian CRS of a GeoPackage with no CRS reads as no CRS."""
+    undefined = pyproj.CRS.from_wkt(
+        'LOCAL_CS["Undefined Cartesian SRS",LOCAL_DATUM["unknown",32767],'
+        'UNIT["unknown",0],AXIS["X",EAST],AXIS["Y",NORTH]]'
+    )
+    x = gpd.GeoSeries([Polygon([(0, 0), (10, 0), (10, 10)])], crs=undefined)
+    assert x.crs is not None
+
+    _raises(CRSError, "check_valid_crs_missing", lambda: check_valid(x, out_prj=5070))
+    _raises(
+        CRSError,
+        "check_valid_crs_missing",
+        lambda: check_valid(gpd.GeoDataFrame(geometry=x), out_prj=5070),
+    )
+    assert check_valid(x).crs == undefined
+    assert check_valid(x, out_prj=undefined).crs == undefined
 
 
 def test_out_prj_is_keyword_only():

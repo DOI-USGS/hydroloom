@@ -40,19 +40,20 @@ EXPECTED_FIRES = {
     r"\Adata\.frame or list\. ": 1,
     r"\Adata\.frame\. ": 148,
     r"\Avector ": 36,
+    r"sf data\.frame, sfc( geometry)?, or NULL": 6,
+    r", passed to `st_transform`(?=\.)": 3,
     r"sfc_POINT simple feature geometry list of length `nrow\(indexes\)`": 1,
     r"sf sf data\.frame": 1,
     r"sf data\.frame or sfc geometry": 3,
     r"sf data\.frame or sfc": 3,
-    r"sf data\.frame": 17,
+    r"sf data\.frame": 11,
     r"sf or sfc": 3,
     r"an sf point geometry column": 4,
     r"a sf object": 1,
     r"\bsf geometry": 3,
     r"When sfc is provided": 3,
     r"the return value is sfc": 3,
-    r"\bsfc geometry\b": 3,
-    r"\bsfc\b": 7,
+    r"\bsfc\b": 4,
     r"data,frame": 5,
     r"\bdataframe\b": 1,
     r"data\.frame": 129,
@@ -81,7 +82,7 @@ EXPECTED_FIRES = {
     r"When NULL": 6,
     r"is NULL": 3,
     r"Default NULL": 6,
-    r"or NULL": 12,
+    r"or NULL": 6,
     r"`Inf`": 6,
     r"(?<=flowline ids from )`x`(?= of the same length)": 3,
     r"(?<=aggregate_id field of )`x`": 3,
@@ -396,6 +397,15 @@ def test_disambiguate_indexes_reads_language_neutral():
         "if none does." in " ".join(text.split())
     )
     assert "the one at the start is returned" in " ".join(value.split())
+
+
+def test_check_valid_drops_the_r_null_and_transform_text():
+    """Python raises on None and passes out_prj to to_crs, not st_transform."""
+    text = hydroloom.check_valid.__doc__
+
+    assert "NULL" not in text
+    assert "or `None`" not in text
+    assert "st_transform" not in text
 
 
 def test_python_argument_without_r_text_raises():
