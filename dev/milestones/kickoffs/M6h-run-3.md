@@ -32,16 +32,16 @@ line in unit 1's commit.
    `fix_flowdir` keys of its own) is filled at the R and Python raise sites in the same
    commit; the BACKLOG `remedies.json` row leaves in it.
 2. `dissolve_polygons` — description and cases, from `benchmarks/wbd/RESULTS.md`:
-   ROADMAP A2 (`coverage_union_all` with `union_all` fallback, where the fallback tests
+   ROADMAP §2 (`coverage_union_all` with `union_all` fallback, where the fallback tests
    validity as well as catching an exception; holes by `get_interiors` and `Polygon`
    rebuild; gaps by `buffer(+d).buffer(-d)`, with the segment count R uses; largest part
-   by `get_parts` and `area`; `groupby` for summaries; G-5); the A4 row on the
+   by `get_parts` and `area`; `groupby` for summaries; G-5); the §4 row on the
    `work_crs` default (deprecated, then required), R warning with NEWS where it lands;
    what it does with an empty catchment from `check_valid` (BACKLOG M6 row, G-13);
    drafted keys; cases and fixtures under 1 MiB, R-generated layers.
 3. `dissolve_polygons` — Python.
 4. `divergence` labels package-wide (follow-up) — the BACKLOG M6 row: one ingest rule
-   (SPEC, in a `plan:` commit, with the A4 row) reading "none", "main", "minor" as 0, 1,
+   (SPEC, in a `plan:` commit, with the §4 row) reading "none", "main", "minor" as 0, 1,
    2 through `hy_vocab.json` `divergence.values` in every function that reads
    `divergence`, R and Python; a sentence in each description that reads it; the
    `get_confluences` refusal of labels lifted, fixture row c1 kept as "?"; a case each
@@ -88,14 +88,14 @@ The orchestrator builds nothing (P-5). It runs `pixi run merge-findings` and
 
 ## BACKLOG rows pulled in
 
-- `remedies.json`: the accepted read applied (BACKLOG M6; unit 1; A4 row not needed).
-- `dissolve_polygons` and an empty catchment (BACKLOG M6; unit 2; A4 row exists for
+- `remedies.json`: the accepted read applied (BACKLOG M6; unit 1; §4 row not needed).
+- `dissolve_polygons` and an empty catchment (BACKLOG M6; unit 2; §4 row exists for
   `work_crs`; added if the empty-catchment call changes R).
-- `divergence` as the labels of its codes (BACKLOG M6; unit 4; A4 row added).
+- `divergence` as the labels of its codes (BACKLOG M6; unit 4; §4 row added).
 - A text `id_measure` outside the text-`divergence` row's two tables (BACKLOG M6; unit 5;
-  A4 row not needed, B-3).
-- `get_node` review items from M6h run 2 unit 3 (BACKLOG M6; unit 6; A4 row not needed).
-- `get_subpath` text `length_km` off the axis (BACKLOG M6; unit 7; A4 row not needed).
+  §4 row not needed, B-3).
+- `get_node` review items from M6h run 2 unit 3 (BACKLOG M6; unit 6; §4 row not needed).
+- `get_subpath` text `length_km` off the axis (BACKLOG M6; unit 7; §4 row not needed).
 
 A row leaves BACKLOG in the commit that lands its last part; a row with parts left is
 rewritten in that commit to what is left.
