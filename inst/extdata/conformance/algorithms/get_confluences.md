@@ -92,14 +92,11 @@ first on an input with two of these problems does not bind:
   get a confluence with no warning; B-2: a coding with no physical reading is refused). A
   text that reads as a decimal number, such as "2" or "2.0", is that number (B-2: it has one
   physical reading; B-4: the type is the meaning, not the source's coding), so "2" is a minor
-  path. The labels `hy_vocab.json` gives the codes, "none", "main", and "minor", are refused as
-  any other text is. B-2 alone would read a label, which has one physical reading; refusing
-  it departs from B-2 until the BACKLOG M6 `divergence` labels row decides whether every
-  function that reads `divergence` reads the labels, since no function of the package reads
-  one now and reading them here alone would read one table two ways.
-  How other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does not
+  path. A `divergence` label `hy_vocab.json` gives its codes, "none", "main", or "minor",
+  is read as that code, 0, 1, or 2, on ingest (SPEC I-16), so "minor" is a minor path and
+  no label stops. How other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does not
   bind. A `hy_node` table's `divergence` is not read and stops nothing. R 1.3.0 read "minor"
-  and "2.0" as not 2 (ROADMAP §4, the text `divergence` row).
+  and "2.0" as not 2 (ROADMAP §4, the text `divergence` row and the `divergence` labels row).
 
 Warnings, after which the function returns the other confluences:
 
@@ -303,10 +300,12 @@ flowpath a sort (or `topo_sort`); O(n) space.
   `confluences_divergence_dropped` (`get_confluences_divergence`, `_divergence_warning`). A
   receiving flowline with a missing `divergence` is not a minor path: its row is kept, with
   no warning (`get_confluences_divergence_missing`). A `divergence` with no numeric reading
-  stops, naming the flowline whether or not a tributary drains to it: c1's label "minor" and
-  d1's "?" alike (`get_confluences_divergence_not_number`); a text column whose values read
+  stops, naming the flowline whether or not a tributary drains to it: c1's and d1's "?"
+  alike (`get_confluences_divergence_not_number`); a text column whose values read
   as decimal numbers gives the rows and warning of the numbers
-  (`get_confluences_divergence_text_number`, `_divergence_text_number_warning`). A node
+  (`get_confluences_divergence_text_number`, `_divergence_text_number_warning`), and so
+  does one of the labels, c1 "minor" (`get_confluences_divergence_labels`,
+  `_divergence_labels_warning`). A node
   table's `divergence` is not read: the node worked example with a text `divergence` gives
   its rows (`get_confluences_node_divergence_text`).
 - A node table where the receiving aggregate flowpath passes through the node beside a

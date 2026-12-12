@@ -78,3 +78,4 @@ reviewers of the Python port read the description, not this file.
 - 2026-12-11, suite 0.1.0, M6h run 3 unit 1 (REVIEW_12102026-M6h-run2 item 1; M6h run 2
   unit 1 hydro H-08): the `needs_topo` pointer reads "the key's `r_text`", as the key has
   one entry; no binding change.
+- 2026-12-11, suite 0.1.0, M6h run 3 unit 4 (BACKLOG M6, the `divergence` labels row; SPEC I-16; ROADMAP §4, the `divergence` labels row; RULES B-2, B-4): Preconditions: a `divergence` label of `hy_vocab.json` is read as its code on ingest, so check 1 does not label it; Edge cases name `check_hy_graph_divergence_labels`.

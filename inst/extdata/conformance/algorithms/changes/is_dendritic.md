@@ -91,3 +91,4 @@ reviewers of the Python port read the description, not this file.
   `validate_data` that is not a `bool` (Signature, Preconditions, Remedies); R's base
   error on `NA` stays outside A-10. New raise case
   `is_dendritic_validate_data_not_bool_python`, Python only.
+- 2026-12-11, suite 0.1.0, M6h run 3 unit 4 (BACKLOG M6, the `divergence` labels row; SPEC I-16; ROADMAP §4, the `divergence` labels row; RULES B-2, B-4): Preconditions: a `divergence` label of `hy_vocab.json` is read as its code, R on input that is not `hy()` output after the flag check and Python in `as_hy`; Edge cases name `is_dendritic_divergence_labels` (`validate_data` false, `FALSE`, where 1.3.0 gave `TRUE`).

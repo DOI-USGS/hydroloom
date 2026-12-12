@@ -89,7 +89,9 @@ Raising on unusable input is read as consistent with A-10, which covers the grap
 problems the check finds (D3-61).
 
 `divergence_check = TRUE` reads `fromnode` and `divergence`, and `divergence_fraction`
-when that column is present. A missing `fromnode` or `divergence` column stops with
+when that column is present. A `divergence` label `hy_vocab.json` gives its codes,
+"none", "main", or "minor", is read as that code, 0, 1, or 2, on ingest (SPEC I-16), so
+check 1 of Definition does not label it. A missing `fromnode` or `divergence` column stops with
 `divergence_check_missing_columns`, naming the absent columns. The divergence check runs
 before the `toid` requirement is tested and before cycle detection, in both languages, so
 its stop comes first whatever the graph holds. On a node-topology table with
@@ -237,6 +239,7 @@ O(n).
 
 ## Edge cases
 
+- `divergence_valid` with `divergence` as the labels of its codes (`check_hy_graph_divergence_labels`, `divergence_check = TRUE`): read as the codes on ingest (SPEC I-16), so `TRUE`. R 1.3.0 labeled every row "divergence not in {0, 1, 2}".
 - One flowline: `TRUE`, unless its `toid` is its own `id`, which returns the row with
   `component = 1`, `reciprocal = FALSE`.
 - No connections (all terminals): `TRUE`.

@@ -49,7 +49,7 @@ What is raised, each in both languages; which comes first on an input with two o
 - A cycle: stop with `network_cycle`, from the sort (Algorithm step 4; `sort_network.md`).
 - With `total` true, a flowline whose upstream flowlines (those with a row whose `toid` is it) also drain to different sets of other flowlines: stop with `bridge_junctions_unrepresentable`, naming those flowlines by `id` (`get_bridge_flowlines.md` Preconditions). Python raises `HydroloomError`.
 
-A `divergence` value other than 2 is read as not a minor path; values other than 0, 1, and 2 are not checked. A `divergence_fraction` value is read as given, without a range check. Geometry is not read, so no CRS is checked (RULES B-3). In both languages the text of every stop comes from `remedies.json` by key (A-10), apart from the two R stops above that predate the catalog.
+A `divergence` label `hy_vocab.json` gives its codes, "none", "main", or "minor", is read as that code, 0, 1, or 2, on ingest (SPEC I-16). A `divergence` value other than 2 is read as not a minor path; values other than 0, 1, and 2 are not checked. A `divergence_fraction` value is read as given, without a range check. Geometry is not read, so no CRS is checked (RULES B-3). In both languages the text of every stop comes from `remedies.json` by key (A-10), apart from the two R stops above that predate the catalog.
 
 ## Definition
 
@@ -95,6 +95,7 @@ Apportioned routing: O(n + m) time and O(n + m) space for n flowlines and m conn
 
 ## Edge cases
 
+- `divergence` as the labels of its codes (`divergence_labels.gpkg`, `accumulate_downstream_divergence` with "none", "main", "minor"): read as the codes on ingest (SPEC I-16), so 1, 3, 4, 4, 16 (`accumulate_downstream_divergence_labels`). R 1.3.0 read "minor" as a main path and gave 1, 3, 5, 4, 17.
 - One flowline: its own value (`accumulate_downstream_single_flowline`, S-6).
 - No connections (every `toid` terminal): every flowline its own value (`accumulate_downstream_all_terminals`, S-6, with `total = TRUE`).
 - A confluence and two chains, with a flowline draining to an `id` outside the table, which is an outlet (`accumulate_downstream_worked_example`, I-4); total routing gives the same values there (`_worked_example_total`); the rows reversed give the same values in the reversed order (`_worked_example_shuffled`, D-7).

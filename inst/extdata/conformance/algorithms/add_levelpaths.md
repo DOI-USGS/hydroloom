@@ -58,7 +58,7 @@ The input goes through `hy()` (R) or `as_hy` (Python), which raise their own con
 
 - `hy`, an identifier and neither `toid` nor `fromnode`/`tonode`: stop with the representation guidance (`needs_topo`). R classes it `hydroloom_representation_error`; Python raises `RepresentationError`.
 - `hy_flownetwork` without a `divergence` column: stop (`divergence_required`). The function keeps only the main path where a flowline splits, and `divergence` says which downstream flowline that is. Python raises `HydroloomError`.
-- `hy_flownetwork` with a flowline whose two or more rows hold no main connection, or more than one (Algorithm step 5): stop (`divergence_coding_invalid`), naming the downstream flowlines of those rows by `id`. Python raises `HydroloomError`. A flowline whose only row leads to a flowline coded 2 is kept with the warning `divergence_minor_only_path` (Python `HydroloomWarning`), once per call.
+- `hy_flownetwork` with a flowline whose two or more rows hold no main connection, or more than one (Algorithm step 5): stop (`divergence_coding_invalid`), naming the downstream flowlines of those rows by `id`. Python raises `HydroloomError`. A flowline whose only row leads to a flowline coded 2 is kept with the warning `divergence_minor_only_path` (Python `HydroloomWarning`), once per call. A `divergence` label `hy_vocab.json` gives its codes, "none", "main", or "minor", is read as that code, 0, 1, or 2, on ingest (SPEC I-16).
 - A missing value (R `NA` or `NaN`, Python `NaN` or `None`) in the `weight_attribute` column on any row: stop naming the flowlines by `id`, each once, in the order of each one's first row in the input, and the column as the caller named it (`weight_missing`; SPEC S-6). The stop is raised whether or not the weight would decide a confluence. Python raises `HydroloomError`. In R, the `data.frame` route checks right after `hy()`, before the representation is checked, and the typed methods check after it; which of `needs_topo` and `weight_missing` comes first on an input that has both problems does not bind.
 
 No cycle check runs before the walk, and a supplied `topo_sort` is not checked (Edge cases). A missing name is not an error: it is read as no name (Algorithm step 4). In both languages the text of every stop comes from `remedies.json` by key (A-10).
@@ -108,6 +108,7 @@ O(n log n + m) time and O(n + m) space for n flowlines and m rows: the byte-orde
 
 ## Edge cases
 
+- `add_levelpaths_flownetwork` with `divergence` as the labels of its codes (`add_levelpaths_flownetwork_labels`): read as the codes on ingest (SPEC I-16), so its rows. R 1.3.0 returned the outlet alone.
 - One flowline: a level path of one; `topo_sort` 1, `levelpath` 1, `levelpath_outlet_id` its own `id` (`add_levelpaths_single_flowline`, S-6).
 - No connections (all terminals): five singleton level paths, each `levelpath` the flowline's `topo_sort`, 1 to 5 in `add_topo_sort` order (`add_levelpaths_all_terminals`, S-6).
 - Name match beats weight; a name beats no name; weight decides within a tier (`add_levelpaths_worked_example`, `add_levelpaths_weight`).

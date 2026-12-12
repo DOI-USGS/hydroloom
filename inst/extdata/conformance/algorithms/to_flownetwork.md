@@ -48,7 +48,7 @@ The input goes through `hy(x, clean = TRUE)` (R) or `as_hy` (Python), which rais
 - no `levelpath` (`hy_flownetwork`): stop (`flownetwork_levelpath_required`).
 - one `id` with more than one value of `divergence` or of `levelpath` across its rows: stop naming those flowlines by `id` (`flownetwork_attribute_inconsistent`). A `hy_topo` or a converted `hy_node` cannot meet this.
 - `levelpath` missing on a flowline at either end of a connection whose `toid` is an `id` in the table: stop naming those flowlines by `id` in input row order (`levelpath_missing`, I-9). A missing `levelpath` on a flowline at no such connection is not read.
-- `divergence` missing on the downstream flowline of a connection whose `toid` is an `id` in the table: stop naming those flowlines by `id` in input row order (`flownetwork_divergence_missing`, I-9). A missing `divergence` on a flowline no such connection drains to is not read.
+- `divergence` missing on the downstream flowline of a connection whose `toid` is an `id` in the table: stop naming those flowlines by `id` in input row order (`flownetwork_divergence_missing`, I-9). A missing `divergence` on a flowline no such connection drains to is not read. A `divergence` label `hy_vocab.json` gives its codes, "none", "main", or "minor", is read as that code, 0, 1, or 2, on ingest (SPEC I-16).
 - more than one connection of one flowline with `downmain` TRUE (Definition): stop naming the downstream flowlines of each such flowline by `id` (`downmain_divergence_conflict`).
 - more than one connection into one flowline with `upmain` TRUE: stop naming the upstream flowlines of each such flowline by `id` (`upmain_levelpath_conflict`).
 
@@ -99,6 +99,7 @@ O(n + m) time with hashing (O(m log m) with sorted joins) and O(n + m) space, fo
 
 ## Edge cases
 
+- The worked example with `divergence` as the labels of its codes (`to_flownetwork_divergence_labels`): read as the codes on ingest (SPEC I-16), so its rows, `downmain` FALSE on 1 -> 3. R 1.3.0 stopped with an internal error.
 - One flowline: one row, `toid` the outlet value, `upmain` FALSE, `downmain` TRUE (`to_flownetwork_single_flowline`).
 - No connections (every `toid` outside the table), with one row per flowline, as always on the `hy_topo` and `hy_node` routes: each row `upmain` FALSE and `downmain` TRUE.
 - Two or more connections of one flowline leaving the table and none inside, on the `hy_flownetwork` route: each has `downmain` FALSE and `upmain` FALSE, and the function does not stop, since the table does not say which of them is the main path (`to_flownetwork_both_leave`).

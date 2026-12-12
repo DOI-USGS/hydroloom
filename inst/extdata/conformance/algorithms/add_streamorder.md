@@ -39,7 +39,7 @@ The input goes through `hy()` (R) or `as_hy` (Python), which raise their own con
 - `hy_flownetwork` (`id` repeated with `toid`, I-6): the connections are every row's (`id`, `toid`) pair.
 - `hy_node` (`fromnode`/`tonode`, no `toid`): the connections are every downstream connection the nodes give, the pairs `add_toids()` returns with `return_dendritic = FALSE` (in Python, the edge list `to_flownetwork` builds from the nodes): a flowline connects to every flowline whose `fromnode` is its `tonode`. Nothing is printed and no warning is given. The result is one row per input row, not per connection; the input's node columns come back unchanged and no `toid` is added.
 
-A split is a flowline with two or more downstream connections; the flowlines in the table that those connections reach leave the split. `divergence` is read wherever the table carries it, on every representation: `divergence` 2 marks a minor path, and 0 and 1 mark a flowline that is not one. A missing value is read only on a flowline that leaves a split, where it stops; on any other flowline it is read as not a minor path (RULES B-1: the stop is raised only where the documented output cannot be formed). What is raised, in check order:
+A split is a flowline with two or more downstream connections; the flowlines in the table that those connections reach leave the split. `divergence` is read wherever the table carries it, on every representation: `divergence` 2 marks a minor path, and 0 and 1 mark a flowline that is not one. A `divergence` label `hy_vocab.json` gives its codes, "none", "main", or "minor", is read as that code, 0, 1, or 2, on ingest (SPEC I-16). A missing value is read only on a flowline that leaves a split, where it stops; on any other flowline it is read as not a minor path (RULES B-1: the stop is raised only where the documented output cannot be formed). What is raised, in check order:
 
 - `hy`, an identifier and neither `toid` nor `fromnode`/`tonode`: stop with the representation guidance (`needs_topo`). R classes it `hydroloom_representation_error`; Python raises `RepresentationError`.
 - A table read through its nodes whose rows give one `id` more than one (`fromnode`, `tonode`) pair (possible only where `id` repeats): stop with `node_id_repeated`, since a flowline has one pair of ends (RULES B-2). R raises it from its node class as `hydroloom_representation_error`; Python raises `RepresentationError`.
@@ -95,6 +95,7 @@ O(n + m) time and O(n + m) space for n flowlines and m connections beyond the so
 
 ## Edge cases
 
+- `add_streamorder_divergence` with `divergence` as the labels of its codes (`add_streamorder_divergence_labels`): read as the codes on ingest (SPEC I-16), so its orders and stream calculators. R 1.3.0 kept both connections at each split and returned 13 rows.
 - One flowline: order 1, stream calculator 1 (`add_streamorder_single_flowline`, S-6). Its node columns are read; it has no split.
 - No connections (every `toid` terminal): every flowline order 1 (`add_streamorder_all_terminals`, S-6).
 - A dendritic network (`add_streamorder_worked_example`): 3 and 9 rise where equal orders meet, 5 does not where orders 2 and 1 meet. The same rows reversed give the same values in the reversed order (`add_streamorder_worked_example_shuffled`, D-7).

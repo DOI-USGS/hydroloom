@@ -63,7 +63,10 @@ Each holds for both values of `validate_data`, since each is a data error, not a
 divergence. `hy()` output has passed the same checks and R reads it as it stands.
 Python also raises `identifier_mixed_type`, which is Python only. No representation
 check and no conversion is applied. For its answer it reads five columns when present,
-by their hydroloom names: `divergence`, `toid`, `id`, `fromnode`, and `tonode`.
+by their hydroloom names: `divergence`, `toid`, `id`, `fromnode`, and `tonode`. A
+`divergence` label `hy_vocab.json` gives its codes, "none", "main", or "minor", is read
+as that code, 0, 1, or 2, on ingest (SPEC I-16): R reads it so on input that is not
+`hy()` output, after the flag check, as `hy()` does, and Python in `as_hy`.
 
 `validate_data` must be a single `TRUE` or `FALSE`. R stops with the base error
 "missing value where TRUE/FALSE needed" on `NA`, and only when the divergence test has
@@ -223,7 +226,9 @@ O(n) time: one pass over `divergence`, one hash pass over `id`, and one over the
   `COMID` and `ToCOMID` as `id` and `toid` and is `FALSE` by rule 2.
 - `divergence` stored as text, or coded outside 0, 1, 2: R compares with `==` against 2,
   so text `"2"` reads as minor and 3 is ignored. This is captured R behavior, not
-  contract; no case.
+  contract; no case. A label, such as "minor", is read as its code on ingest
+  (Preconditions, SPEC I-16): `is_dendritic_divergence_labels`, with `validate_data`
+  false so the shared `fromnode` does not answer, is `FALSE`, where R 1.3.0 gave `TRUE`.
 - Zero-row table: `TRUE`.
 - Missing weight, zero-length line, empty name: not read; `TRUE` on the S-6 fixtures.
 

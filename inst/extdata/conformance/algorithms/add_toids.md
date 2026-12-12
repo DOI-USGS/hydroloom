@@ -39,7 +39,7 @@ The input, after `hy()` (R) or `as_hy` (Python), must be the `hy_node` pattern: 
 - no `toid` and not the `hy_node` pattern (node columns missing, or `id` repeats): stop with the representation guidance (`needs_node`).
 - `return_dendritic = TRUE` without `divergence`: stop (`divergence_required`).
 - `return_dendritic = TRUE` with `divergence` missing on one or more rows, at a split or not: stop naming the rows by `id` (`divergence_missing`, I-9, D3-56).
-- `return_dendritic = TRUE` with a broken divergence coding at a split, a node that is the `tonode` of at least one flowline and the `fromnode` of two or more: every downstream flowline there has `divergence` 2, or two or more have a `divergence` other than 2. Stop naming the downstream flowlines at each such split by `id` (`divergence_coding_invalid`, D3-72). A node that is the `fromnode` of one flowline only is not a split, whatever that flowline's `divergence`. The check reads any value other than 2 as the main path; a main path coded 0 passes it with a warning (Edge cases, D3-174).
+- `return_dendritic = TRUE` with a broken divergence coding at a split, a node that is the `tonode` of at least one flowline and the `fromnode` of two or more: every downstream flowline there has `divergence` 2, or two or more have a `divergence` other than 2. Stop naming the downstream flowlines at each such split by `id` (`divergence_coding_invalid`, D3-72). A node that is the `fromnode` of one flowline only is not a split, whatever that flowline's `divergence`. The check reads any value other than 2 as the main path; a main path coded 0 passes it with a warning (Edge cases, D3-174). A `divergence` label `hy_vocab.json` gives its codes, "none", "main", or "minor", is read as that code, 0, 1, or 2, on ingest (SPEC I-16).
 
 With `return_dendritic = FALSE`, `divergence` is not read, so none of the last three applies and neither tolerated-coding warning of Edge cases is raised.
 
@@ -84,6 +84,7 @@ The join and the split check are O(n log n) time (O(n + m) with hashing) and O(n
 
 ## Edge cases
 
+- A node table with `divergence` as the labels of its codes (`divergence_labels.gpkg`, `add_toids_divergence_labels`): read as the codes on ingest (SPEC I-16), so 1 drains to the main path 2 only. R 1.3.0 read "minor" as not 2 and kept 1 -> 3 as well.
 - One flowline: returns one row with the outlet value as `toid`.
 - No connections (every `tonode` unmatched, or every `tonode` missing): every row is a terminal; row order is input order.
 - Zero rows: returns zero rows with `toid` typed as `id` (I-11).
