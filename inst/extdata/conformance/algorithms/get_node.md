@@ -26,7 +26,7 @@ No named kernel (K-6). ROADMAP §2 names shapely's `get_point(0)` and `get_point
 
 ## Preconditions
 
-The function reads the geometry, whatever its column is named (G-14), and the CRS; it needs no `id` and no topology, and the input does not go through `hy()` or `as_hy`. It reads one attribute column, the `id`, and only to name the features a feature stop names: the column that name alignment reads as `id` (R `align_names`, Python the alignment `as_hy` applies), a source alias such as NHDPlus `COMID` included (RULES B-4). A column named `id` is read first, and a table whose names do not align, as one with two aliases of one term, is read under its own names, so the stop is the geometry stop and not an alignment stop. The pattern is `any`, with `geom` for the geometry (`hy_capabilities.md`). What is raised, each in both languages; which comes first on an input with two of these problems does not bind:
+The function reads the geometry, whatever its column is named (G-14), and the CRS; it needs no `id` and no topology, and the input does not go through `hy()` or `as_hy`. It reads one attribute column, the `id`, and only to name the features a feature stop names: the column that name alignment reads as `id` (R `align_names`, Python the alignment `as_hy` applies), a source alias such as NHDPlus `COMID` included (RULES B-4). A column named `id` is read first. Two aliases of `id` align: the later in map order is read as `id` (`algorithms/align_names.md`, step 5), so a table with `COMID` and `featureid` names the features by `featureid`. A table whose names do not align, as one with three aliases of `id` (`COMID`, `featureid`, and `nhdplusid`), is read under its own names, so the stop is the geometry stop and not an alignment stop. A table with two attribute columns named `id` stops with `column_name_duplicate`, naming both, where a feature stop would name the features, since either column could be the `id` (RULES B-4); Python raises `KeyError`. The check runs only where a feature stop is reached, so such a table with every feature a line returns its points. The pattern is `any`, with `geom` for the geometry (`hy_capabilities.md`). What is raised, each in both languages; which comes first on an input with two of these problems does not bind:
 
 - `x` with no geometry (R: neither an sf object nor an sfc; Python: neither a GeoDataFrame with an active geometry column nor a GeoSeries): stop with `get_node_geometry_required`, a representation error in both languages.
 - `position` that is not `"start"` or `"end"`: stop with `get_node_position_invalid`. R stops on a value that is not `character`, has length other than one, is missing, or is any other string; Python on anything other than the `str` `"start"` or `"end"`. Case matters: `"End"` stops. Python raises `HydroloomError`.
@@ -83,6 +83,7 @@ O(v) time in the total number of vertices v, since R lists every coordinate befo
 - Zero rows: zero rows (`get_node_zero_rows`, I-11). R 1.3.0 stopped inside data.table (`object 'L1' not found`).
 - Empty geometry: stop. A table with an `id` gets the `id` values (`get_node_geometry_empty_ids`, key `get_node_geometry_empty_ids`), and so does one whose `id` is `COMID` (`get_node_geometry_empty_comid`); a table with no attribute column gets the count (`get_node_geometry_empty`, key `get_node_geometry_empty`). R 1.3.0 dropped the feature and returned fewer points than lines, so the points no longer lined up with the rows (RULES B-1).
 - Points: stop. A table with an `id` gets each `id` with its type (`get_node_points_ids`, `get_node_geometry_type_invalid_ids`); a table with no attribute column gets the types (`get_node_points`, `get_node_geometry_type_invalid`). R 1.3.0 stopped inside data.table. A polygon stops the same way; R 1.3.0 returned the first vertex of its outer ring. No case stores a polygon.
+- Two attribute columns named `id` and a feature with empty geometry: stop with `column_name_duplicate` and not the feature stop; R, before this stop, read the first `id` and named the features by it. No shared case: a GeoPackage cannot hold two columns of one name, so `test_utils.R` builds the table in memory and the Python test does the same.
 - No geometry column: stop (`get_node_no_geometry`, `get_node_geometry_required`).
 - `position` another string, two strings, no value, or a missing value: stop (`get_node_position_other`, `_position_two`, `_position_null`, `_position_na`, `get_node_position_invalid`). R 1.3.0 returned every vertex of every line as a point for any string other than `"start"` and `"end"`, and stopped in `if` for the others. The `_na` case passes R a logical `NA` and Python a one-element list holding `None`.
 - R: an sfc returns the same points as the sf table it came from; an `hy` table returns a plain sf table. `fix_flowdir` and `make_attribute_topology` call this function on lines they have checked.
@@ -97,8 +98,9 @@ O(v) time in the total number of vertices v, since R lists every coordinate befo
 | a feature with empty or missing geometry, with no `id` | `get_node_geometry_empty` |
 | a feature that is not a `LINESTRING` or `MULTILINESTRING`, in a table with an `id` | `get_node_geometry_type_invalid_ids` |
 | a feature that is not a `LINESTRING` or `MULTILINESTRING`, with no `id` | `get_node_geometry_type_invalid` |
+| two attribute columns named `id`, where a feature stop is reached | `column_name_duplicate` |
 
-All six keys were drafted for these stops (agent-drafted, for the M6 read; RULES P-4). `make_attribute_topology`'s `geometry_required`, `geometry_empty`, and `geometry_type_invalid` are not reused: their text names `make_attribute_topology()` and its flowlines by `id`.
+The first six keys were drafted for these stops (agent-drafted, for the M6 read; RULES P-4); `column_name_duplicate` is `align_names`'s, whose text holds for two columns named `id`. `make_attribute_topology`'s `geometry_required`, `geometry_empty`, and `geometry_type_invalid` are not reused: their text names `make_attribute_topology()` and its flowlines by `id`.
 
 ## References
 
@@ -109,6 +111,7 @@ All six keys were drafted for these stops (agent-drafted, for the M6 read; RULES
 - NHDPlus Version 2 User Guide (McKay and others, 2012): flowlines are digitized in the direction of flow, so a flowline's start is its upstream end and its end its downstream end; the source `make_attribute_topology.md` cites for the convention.
 - Descriptions: `algorithms/make_attribute_topology.md` (the start and end of a flowline, and the geometry stops), `algorithms/rename_geometry.md` and `algorithms/st_compatibalize.md` (`geometry_name`, `any` with `geom`), `algorithms/hy_capabilities.md`.
 - SPEC A-9, A-10, D-14, G-4, G-10, G-12, G-13, G-14, I-11, K-6, S-4; RULES B-1, B-2, B-3, B-4, B-5, P-3.
+- `algorithms/align_names.md` step 5 (two aliases of one term, the later in map order taken), and `column_name_duplicate`.
 
 ## Worked example
 
