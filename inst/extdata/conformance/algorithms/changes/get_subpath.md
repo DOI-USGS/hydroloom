@@ -42,3 +42,11 @@ port read the description, not this file.
   Python's once-rounded sum)", the sum M6h run 1 unit 1 replaced. The stop is now the axis's,
   raised by the four functions of the group; Remedies says so. No `get_subpath` behavior
   change.
+- 2026-12-12, suite 0.1.0, M6h run 3 unit 5 (BACKLOG M6, the text `id_measure` row):
+  Preconditions stop on an `id_measure` of `from` or `to` that is present, on a row with
+  an `id`, and has no numeric reading, with `hydro_location_distance_number_invalid`,
+  naming the rows by `id`, each once, in row order (RULES B-1, B-2), and read a text that is
+  a decimal number as that number (B-2, B-4); a row with a missing `id` is the missing row
+  and its `id_measure` is not read. Postconditions, Edge cases, and Remedies name the key
+  and the cases `get_subpath_number_invalid` and `_text_number`. R stopped on any text with
+  "non-numeric argument to binary operator" (accident, B-3; NEWS, no ROADMAP §4 row).

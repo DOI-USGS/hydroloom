@@ -60,3 +60,14 @@ of the Python port read the description, not this file.
   negative `length_km` (`get_confluences.md` Definition; RULES B-1); Edge cases name
   `add_hydro_location_distance_length_infinite` and `_length_negative`. R returned distances
   from infinite, NaN, or decreasing km and changes under a ROADMAP §4 row, with NEWS.
+- 2026-12-12, suite 0.1.0, M6h run 3 unit 5 (BACKLOG M6, the text `id_measure` row):
+  Preconditions stop on an `id_measure` of `hydro_locations` that is present, on a row with
+  a `hydro_location_id`, and has no numeric reading, with the agent-drafted key
+  `hydro_location_measure_number_invalid`, naming the rows by `hydro_location_id`, each
+  once, in input row order (RULES B-1, B-2), and read a text that is a decimal number as that
+  number (B-2, B-4). `hydro_location_distance_number_invalid` is not widened to this table:
+  its text says a row may be left empty, and an empty `id_measure` here stops (B-2: draft a
+  key rather than widen one whose text would be false). Postconditions, Edge cases, and
+  Remedies name the key and the cases `_hydro_location_number_invalid` and
+  `_hydro_location_text_number`. R stopped on any text with "non-numeric argument to binary
+  operator" (accident, B-3; NEWS, no ROADMAP §4 row).

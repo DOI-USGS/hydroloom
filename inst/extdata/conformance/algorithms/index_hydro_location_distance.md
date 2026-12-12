@@ -147,8 +147,16 @@ these problems does not bind. The stops on `x` hold whatever the rows of `positi
   the meaning, not the source's coding), and `positions` is returned with that column as
   given. How other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does
   not bind. R 1.3.0 stopped on any text `distance_km`, "0.5" included, with "non-numeric
-  argument to binary operator" (accident, B-3; NEWS). A text `id_measure` of
-  `hydro_locations` is not decided here (BACKLOG M6, the text `id_measure` row).
+  argument to binary operator" (accident, B-3; NEWS).
+- A row of `hydro_locations` whose `hydro_location_id` is present and whose `id_measure` is
+  present and has no numeric reading: stop with `hydro_location_measure_number_invalid`,
+  naming the `hydro_location_id` of those rows, each once, in input row order, exactly as
+  `add_hydro_location_distance.md` Preconditions read the same table (RULES B-4: two functions
+  that read one table agree on it; B-1, B-2). A row whose `hydro_location_id` is missing stops
+  with `distance_placement_value_missing` and is not named. A text that reads as a decimal
+  number, such as "100", is that number (B-2, B-4); how other text forms read does not bind.
+  R 1.3.0 stopped on any text `id_measure` of `hydro_locations`, "100" included, with
+  "non-numeric argument to binary operator" (accident, B-3; NEWS).
 
 A missing `aggregate_id`, `hydro_location_id`, or `distance_km` on a record is a gap in the
 record the caller holds, and its row is returned with missing values (Definition); it stops
@@ -320,7 +328,9 @@ missing values.
   `hydro_locations` is not an `id` of `x`, with `hydro_location_distance_measure_outside`
   exactly where some present `id_measure` of it lies 0.1 or more outside 0 to 100, with
   `distance_placement_value_missing` exactly where some row of it has a missing
-  `hydro_location_id`, `id`, or `id_measure`, and with `distance_placement_pair_repeated`
+  `hydro_location_id`, `id`, or `id_measure`, with `hydro_location_measure_number_invalid`
+  exactly where some row of it with a present `hydro_location_id` has a present `id_measure`
+  with no numeric reading, and with `distance_placement_pair_repeated`
   exactly where two of its rows on the axis share a pair.
 
 ## Complexity
@@ -376,6 +386,9 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
   numeric reading stop, naming G once and F (`_number_invalid`); every value a decimal
   number as text gives the worked example's placements, with the `distance_km` column
   returned as text, as given, and not stored (`_text_number`).
+- A text `id_measure` on `hydro_locations`: G and B with no numeric reading stop, naming G
+  and B (`_hydro_location_number_invalid`); every value the decimal number 100 as text gives
+  the worked example's placements (`_hydro_location_text_number`).
 - A flowline with `length_km` 0 holds no target inside the axis, and the two tie rules of
   Algorithm decide between it and its neighbor (`_zero_length`, on chain Z: z1 1 km, z2 0 km,
   z3 2 km, z4 0 km at the top, from a hydro location at the bottom of z1). A target at 2 km
@@ -405,6 +418,7 @@ hydro locations, and O(n log N) to place n records; O(N + n + h) space.
 | a row of `hydro_locations` with a missing `hydro_location_id`, `id`, or `id_measure` | `distance_placement_value_missing` |
 | one aggregate flowpath and `hydro_location_id` pair on two rows of `hydro_locations` | `distance_placement_pair_repeated` |
 | a `distance_km` of `positions` with no numeric reading | `hydro_location_distance_number_invalid` |
+| an `id_measure` of `hydro_locations` with no numeric reading, on a row with a `hydro_location_id` | `hydro_location_measure_number_invalid` |
 
 The four `distance_placement_` keys were drafted for these conditions (agent-drafted, for the
 M6 read; RULES P-4). `needs_one_toid`, `needs_topo`, the five `aggregate_flowpath_` keys, and
@@ -412,6 +426,8 @@ M6 read; RULES P-4). `needs_one_toid`, `needs_topo`, the five `aggregate_flowpat
 `raised_by`, `aggregate_flowpath_length_invalid`, drafted for `get_subpath`, with its text
 reused. `hydro_location_distance_number_invalid` was drafted in M6h run 2 unit 1
 (agent-drafted, RULES P-4) for this function and `add_hydro_location_distance`.
+`hydro_location_measure_number_invalid` was drafted in M6h run 3 unit 5 (agent-drafted,
+RULES P-4) for the `hydro_locations` table both functions read.
 
 ## References
 

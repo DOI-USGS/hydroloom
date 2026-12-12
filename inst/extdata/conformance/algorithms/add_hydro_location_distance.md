@@ -132,8 +132,21 @@ these problems does not bind. The stops on `x` hold whatever the rows of `indexe
   meaning, not the source's coding), and `indexes` is returned with that column as given. How
   other text forms read, such as surrounding spaces, hexadecimal, or "Inf", does not bind. R
   1.3.0 stopped on any text `id_measure` of `indexes`, "50" included, with "non-numeric
-  argument to binary operator" (accident, B-3; NEWS). A text `id_measure` of
-  `hydro_locations` is not decided here (BACKLOG M6, the text `id_measure` row).
+  argument to binary operator" (accident, B-3; NEWS).
+- A row of `hydro_locations` whose `hydro_location_id` is present and whose `id_measure` is
+  present and has no numeric reading, such as the text "top": stop with
+  `hydro_location_measure_number_invalid`, naming the `hydro_location_id` of those rows, each
+  once, in input row order (RULES B-1: read as missing, the row would stop with
+  `hydro_location_distance_value_missing`, whose text says no value was given; B-2: a coding
+  with no physical reading is refused, and the row is named by the identifier the table
+  carries). A row whose `hydro_location_id` is missing stops with
+  `hydro_location_distance_value_missing` and is not named. A text that reads as a decimal
+  number, such as "100", is that number (B-2, B-4), as on `indexes`; how other text forms
+  read does not bind. `hydro_location_distance_number_invalid` is not raised here: its text
+  says a row may be left empty, and an empty `id_measure` of `hydro_locations` stops (B-2: a
+  raise site raises the key whose condition describes its input). R 1.3.0 stopped on any
+  text `id_measure` of `hydro_locations`, "100" included, with "non-numeric argument to
+  binary operator" (accident, B-3; NEWS).
 - A row of `indexes` or of `hydro_locations` whose `id_measure` is present and lies 0.1 or
   more below 0 or above 100: stop with `hydro_location_distance_measure_outside`, naming the
   table and those rows by position counting from 1, `indexes` checked first. `id_measure` is
@@ -306,7 +319,9 @@ returns the same hydro location does not change the result.
   `hydro_locations` give every `hydro_location_id` and `distance_km` missing.
 - The call stops with `hydro_location_distance_id_unknown` exactly where some present `id` of
   either table is not an `id` of `x`, with `hydro_location_distance_measure_outside` exactly
-  where some present `id_measure` of either table lies 0.1 or more outside 0 to 100, and with
+  where some present `id_measure` of either table lies 0.1 or more outside 0 to 100, with
+  `hydro_location_measure_number_invalid` exactly where some row of `hydro_locations` with a
+  present `hydro_location_id` has a present `id_measure` with no numeric reading, and with
   `hydro_location_distance_value_missing` exactly where some row of `hydro_locations` has a
   missing `hydro_location_id`, `id`, or `id_measure`.
 
@@ -345,6 +360,10 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
   reading stop, naming a1 once and a3 (`add_hydro_location_distance_number_invalid`); every
   value a decimal number as text gives the worked example's distances, the `id_measure`
   column returned as text, as given, and not stored (`add_hydro_location_distance_text_number`).
+- A text `id_measure` on `hydro_locations`: G and B with no numeric reading stop, naming G and
+  B (`add_hydro_location_distance_hydro_location_number_invalid`); every value the decimal
+  number 100 as text gives the worked example's distances
+  (`add_hydro_location_distance_hydro_location_text_number`).
 - A hydro location on a flowline with no `aggregate_id`: no position takes it
   (`add_hydro_location_distance_off_axis`).
 - No hydro locations: every `hydro_location_id` and `distance_km` missing
@@ -405,12 +424,15 @@ sort h hydro locations and O(n log h) to search for n positions; O(N + n + h) sp
 | an `id` of `indexes` or `hydro_locations` not in `x` | `hydro_location_distance_id_unknown` |
 | an `id_measure` of `indexes` or `hydro_locations` 0.1 or more outside 0 to 100 | `hydro_location_distance_measure_outside` |
 | an `id_measure` of `indexes` with no numeric reading | `hydro_location_distance_number_invalid` |
+| an `id_measure` of `hydro_locations` with no numeric reading, on a row with a `hydro_location_id` | `hydro_location_measure_number_invalid` |
 | a row of `hydro_locations` with a missing `hydro_location_id`, `id`, or `id_measure` | `hydro_location_distance_value_missing` |
 
 The four `hydro_location_distance_` keys were drafted for these conditions (agent-drafted,
 for the M6 read; RULES P-4); each names the table in `{argument}` where it applies to both.
 `hydro_location_distance_number_invalid` was drafted in M6h run 2 unit 1 (agent-drafted,
 RULES P-4) and names the table, the column, and the identifier its rows are named by.
+`hydro_location_measure_number_invalid` was drafted in M6h run 3 unit 5 (agent-drafted,
+RULES P-4), raised by both distance functions on the one `hydro_locations` table they read.
 `needs_one_toid`, `needs_topo`, and the five `aggregate_flowpath_` keys gain
 `add_hydro_location_distance` in `raised_by`, `aggregate_flowpath_length_invalid`, drafted
 for `get_subpath`, with its text reused.

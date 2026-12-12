@@ -118,6 +118,19 @@ rows included:
 - An `id` of `from` or `to` whose flowline in `x` has no `aggregate_id`: stop with
   `subpath_aggregate_id_missing`, naming the table and those values, each once, in row order.
   The flowline is on no aggregate flowpath (`get_confluences.md` Definition).
+- A row of `from` or `to` whose `id` is present and whose `id_measure` is present and has no
+  numeric reading, such as the text "fifty": stop with
+  `hydro_location_distance_number_invalid`, with `{argument}` `from` (Python `from_`) or
+  `to`, `{column}` `id_measure`, and `{identifier}` `id`, naming the `id` of those rows, each
+  once, in row order (RULES B-1: read as missing, the subpath would come back as the missing
+  row where a position was given; B-2: a coding with no physical reading is refused). A row
+  whose `id` is missing is the missing row whatever its `id_measure` holds, so its
+  `id_measure` is not read and stops nothing. A text that reads as a decimal number, such as
+  "50", is that number (B-2: it has one physical reading; B-4: the type is the meaning, not
+  the source's coding), exactly as `add_hydro_location_distance.md` Preconditions read the
+  `id_measure` of `indexes`. How other text forms read, such as surrounding spaces,
+  hexadecimal, or "Inf", does not bind. R 1.3.0 stopped on any text `id_measure`, "50"
+  included, with "non-numeric argument to binary operator" (accident, B-3; NEWS).
 - An `id_measure` of `from` or `to` that is present and lies 0.1 or more below 0 or above 100:
   stop with `hydro_location_distance_measure_outside`, `{argument}` `from` or `to`, naming the
   rows by position counting from 1. A value less than 0.1 outside is read as the nearer end,
@@ -315,7 +328,9 @@ a subpath with no pieces has one row with a missing `id`.
 - Zero rows of `from` and `to` give zero rows with the seven columns, typed (I-11).
 - The call stops with `subpath_id_unknown` exactly where some present `id` of `from` or `to`
   is not an `id` of `x`, with `subpath_aggregate_id_missing` exactly where some present `id`
-  names a flowline with no `aggregate_id`, with `hydro_location_distance_measure_outside`
+  names a flowline with no `aggregate_id`, with `hydro_location_distance_number_invalid`
+  exactly where some row with a present `id` has a present `id_measure` with no numeric
+  reading, with `hydro_location_distance_measure_outside`
   exactly where some present `id_measure` lies 0.1 or more outside 0 to 100, with
   `subpath_aggregate_flowpath_differs` exactly where some row's two present ends are on
   different aggregate flowpaths, and with `aggregate_flowpath_length_invalid` exactly where
@@ -370,6 +385,10 @@ subpaths, and O(n + P) to list P pieces; O(N + n + P) space. The cut is one call
   end on a flowline with no `aggregate_id`, and the two ends on A and B, across B's
   confluence: stop (`_rows_differ`, `_columns_missing`, `_id_unknown`, `_off_axis`,
   `_aggregate_flowpath_differs`).
+- A text `id_measure` on `from`: p1 and p4 on a1 and p3 on a2 with no numeric reading stop,
+  naming a1 once and a2; p9, whose `id` is missing, holds text too and is not named
+  (`_number_invalid`). Every value of the worked example's `from` a decimal number as text,
+  -0.05 and 100.1 among them, gives the worked example's rows (`_text_number`).
 - `new_hope` in NHDPlus names (`_new_hope`): the 75 flowlines of the New Hope River (mainstem
   2408056) each from 0 to 100 give themselves alone, and twelve subpaths on it and Morgan
   Creek (2408909), half given from above, give their pieces in walk order with their cut
@@ -393,6 +412,7 @@ subpaths, and O(n + P) to list P pieces; O(N + n + P) space. The cut is one call
 | `from` and `to` with different numbers of rows | `subpath_rows_differ` |
 | an `id` of `from` or `to` not in `x` | `subpath_id_unknown` |
 | an `id` of `from` or `to` on a flowline with no `aggregate_id` | `subpath_aggregate_id_missing` |
+| an `id_measure` of `from` or `to` with no numeric reading, on a row with an `id` | `hydro_location_distance_number_invalid` |
 | an `id_measure` of `from` or `to` 0.1 or more outside 0 to 100 | `hydro_location_distance_measure_outside` |
 | the two ends of a subpath on different aggregate flowpaths | `subpath_aggregate_flowpath_differs` |
 | a flowline a piece is cut from with no line geometry | `subpath_geometry_invalid` |
@@ -403,7 +423,9 @@ conditions (agent-drafted, for the M6 read; RULES P-4). `aggregate_flowpath_leng
 names the function called, and the three other functions of the group raise it too, since it
 is a stop of the axis (`get_confluences.md` Remedies). `needs_one_toid`, `needs_topo`, the
 four other `aggregate_flowpath_` keys, `hydro_location_distance_measure_outside`, and
-`lines_multipart_combined` gain `get_subpath` in `raised_by`.
+`lines_multipart_combined` gain `get_subpath` in `raised_by`. So does
+`hydro_location_distance_number_invalid` (M6h run 3 unit 5), whose text is true of `from` and
+`to`: a missing `id_measure` there gives the missing row, as on `indexes`.
 
 ## References
 
