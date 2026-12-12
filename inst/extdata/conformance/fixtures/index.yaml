@@ -3284,8 +3284,7 @@ fixtures:
 - file: check_valid_walker_catchments.gpkg
   source: inst/extdata/walker_cats.gpkg, a generalized sample of 62 NHDPlusV2 catchments
     (about 15 vertices each, EPSG:4326), not raw NHDPlusV2 catchments, with featureid
-    and its geometry only, stored
-    as geometry
+    and its geometry only, stored as geometry
   rows: 62
   geometry: EPSG:4326
   columns: featureid
@@ -3685,6 +3684,128 @@ fixtures:
   rules:
   - I-11
   bytes: 73728
+- file: dissolve_polygons_empty.gpkg
+  source: synthetic; a square and POLYGON EMPTY, as check_valid() returns a polygon
+    of no area
+  rows: 2
+  geometry: EPSG:5070
+  columns: a
+  exercises: an empty polygon stops (G-13)
+  rules:
+  - G-13
+  bytes: 98304
+- file: dissolve_polygons_feet.gpkg
+  source: synthetic; holes and a gap in EPSG:2264 (US survey feet)
+  rows: 3
+  geometry: EPSG:2264
+  columns: grp
+  exercises: max_hole_area in square meters and gap_tolerance in meters, converted
+    by the CRS's exact factor
+  rules:
+  - G-2
+  - G-4
+  bytes: 98304
+- file: dissolve_polygons_gap.gpkg
+  source: synthetic; two squares 2 m apart in EPSG:5070
+  rows: 2
+  geometry: EPSG:5070
+  columns: a
+  exercises: the expand-contract gap step at 30 segments per quarter circle, closing
+    and not closing a gap
+  rules:
+  - G-2
+  - G-14
+  bytes: 98304
+- file: dissolve_polygons_geographic.gpkg
+  source: synthetic; two adjacent one-degree squares in EPSG:4326
+  rows: 2
+  geometry: EPSG:4326
+  columns: a
+  exercises: 'a geographic working CRS: R warns and works in degrees for one release,
+    Python raises'
+  rules:
+  - G-4
+  - G-5
+  bytes: 98304
+- file: dissolve_polygons_groups.gpkg
+  source: synthetic; a text group column with missing values and an integer one
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - grp
+  - code
+  exercises: a missing group value is a group of its own; an integer group column
+    keeps its type; first-appearance order
+  rules:
+  - D-14
+  bytes: 98304
+- file: dissolve_polygons_holes.gpkg
+  source: synthetic; holes of known area in EPSG:5070
+  rows: 6
+  geometry: EPSG:5070
+  columns: grp
+  exercises: holes below, at, and above max_hole_area; a hole made by the union; an
+    island in a filled lake
+  rules:
+  - G-2
+  - G-14
+  bytes: 98304
+- file: dissolve_polygons_no_crs.gpkg
+  source: synthetic; two adjacent squares with no CRS (GDAL writes an undefined Cartesian
+    CRS)
+  rows: 2
+  geometry: EPSG:NA
+  columns: a
+  exercises: 'no CRS: R warns and reads meters for one release with work_crs NULL;
+    a work_crs stops; Python raises'
+  rules:
+  - G-4
+  - G-5
+  bytes: 98304
+- file: dissolve_polygons_not_polygon.gpkg
+  source: synthetic; a square and a line in one layer
+  rows: 2
+  geometry: EPSG:5070
+  columns: a
+  exercises: a feature that is not a polygon stops
+  rules:
+  - G-10
+  bytes: 98304
+- file: dissolve_polygons_squares.gpkg
+  source: synthetic; the worked example in algorithms/dissolve_polygons.md
+  rows: 4
+  geometry: EPSG:5070
+  columns: grp
+  exercises: groups in first-appearance order, a shared edge dissolved, two disjoint
+    parts kept, the largest-part tie
+  rules:
+  - D-14
+  - G-14
+  bytes: 98304
+- file: dissolve_polygons_walker.gpkg
+  source: inst/extdata/walker_cats.gpkg in EPSG:5070 with featureid, a basin column
+    from the roxygen example (the outlet each catchment drains to through navigate_network_dfs
+    on inst/extdata/walker.gpkg), and its geometry as geom
+  rows: 62
+  geometry: EPSG:5070
+  columns:
+  - featureid
+  - basin
+  exercises: a real catchment coverage dissolved by basin, with and without the gap
+    step; the geometry name kept
+  rules:
+  - G-2
+  - G-14
+  bytes: 118784
+- file: dissolve_polygons_zero_rows.gpkg
+  source: synthetic; zero rows with a text group column
+  rows: 0
+  geometry: EPSG:5070
+  columns: grp
+  exercises: 'I-11: zero rows in, zero rows out with the group column'
+  rules:
+  - I-11
+  bytes: 98304
 - file: divergence_at_split.gpkg
   source: synthetic (test_check_hy_graph.R "divergence coding problems are found",
     at_split)

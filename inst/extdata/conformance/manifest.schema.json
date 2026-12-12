@@ -176,6 +176,11 @@
           "type": "string",
           "minLength": 1
         },
+        "geometry_compare": {
+          "description": "area: each feature's geometry type, number of parts, and number of holes compare exactly, and the planar area of the symmetric difference of the actual and expected feature compares within atol, in the square units of the result's CRS, in place of the coordinates; for a function whose result's point set binds and whose vertex order does not (algorithms/dissolve_polygons.md; S-4, M6h run 3 unit 2).",
+          "type": "string",
+          "enum": ["area"]
+        },
         "columns": {
           "description": "The columns, by result name, the expectation layer keeps (D3-163): a real-network case keeps id, toid, and the columns the function writes. Absent: every column.",
           "type": "array",
@@ -186,7 +191,8 @@
       },
       "dependencies": {
         "raises_key": ["raises"],
-        "prepare": ["fixture"]
+        "prepare": ["fixture"],
+        "geometry_compare": ["geometry", "atol"]
       },
       "allOf": [
         {

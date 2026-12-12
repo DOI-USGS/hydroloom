@@ -1,0 +1,399 @@
+# hydroloom conformance cases for dissolve_polygons (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The fixture is polys (Python polygons). The layer
+# is the result's attributes and its geometry under geom (P-3), since the
+# geometry is what the function writes. The union binds as a point set, not
+# its vertex order (algorithms/dissolve_polygons.md, Algorithm), so the
+# geometry compares under geometry_compare area: each feature's type, parts,
+# and holes exactly, the area of its symmetric difference with the layer's
+# within atol, in square units of the result's CRS (S-4). Every case but the
+# work_crs ones passes work_crs, so none warns for it.
+cases:
+  # dissolve_polygons ---------------------------------------------------------
+  # worked example: groups in first-appearance order (b, then a), b's shared
+  # edge dissolved, a's two equal squares kept as two parts
+  - id: dissolve_polygons_worked_example
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {group_id: grp, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no group_id: every polygon in one row, no attribute column
+  - id: dissolve_polygons_all
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # single_polygon: b's one part; a's tie of equal areas goes to the part with
+  # the smaller xmin, the square at x 300, listed after the one at x 500
+  - id: dissolve_polygons_single
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {group_id: grp, single_polygon: true, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a work_crs: unioned in EPSG:3857 and returned in the input's EPSG:5070;
+  # the transform there and back moves coordinates by well under a millimeter
+  - id: dissolve_polygons_work_crs
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {group_id: grp, work_crs: 3857}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-4
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # work_crs not given: R warns and works in EPSG:5070 for one release
+  - id: dissolve_polygons_work_crs_default
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {group_id: grp}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: dissolve_polygons.md §Preconditions
+    raises: warning
+    raises_key: dissolve_work_crs_default
+
+  # work_crs not given: Python raises
+  - id: dissolve_polygons_work_crs_required
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {group_id: grp}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: dissolve_work_crs_required
+
+  # group_id names no column: R stops with its own text, Python raises
+  # KeyError (A-10, RULES B-2); no catalog key
+  - id: dissolve_polygons_group_missing
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {group_id: zz, work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # max_hole_area Inf, the default: every hole removed, the hole the union
+  # makes in r included, and the island of i absorbed into its filled lake
+  - id: dissolve_polygons_holes_removed
+    function: dissolve_polygons
+    fixture: dissolve_polygons_holes.gpkg
+    args: {group_id: grp, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_hole_area 0: every hole kept, i's island a part of its own
+  - id: dissolve_polygons_holes_kept
+    function: dissolve_polygons
+    fixture: dissolve_polygons_holes.gpkg
+    args: {group_id: grp, max_hole_area: 0, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_hole_area 400: holes of 100 square meters removed, the hole of
+  # exactly 400 and the larger ones kept
+  - id: dissolve_polygons_holes_threshold
+    function: dissolve_polygons
+    fixture: dissolve_polygons_holes.gpkg
+    args: {group_id: grp, max_hole_area: 400, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # gap_tolerance 0: the two squares 2 m apart stay two parts
+  - id: dissolve_polygons_gap_none
+    function: dissolve_polygons
+    fixture: dissolve_polygons_gap.gpkg
+    args: {work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # gap_tolerance 5: the gap closed; the rounded corners the buffer leaves
+  # differ by about 0.08 square meters between 8 and 30 segments per quarter
+  # circle, far above atol
+  - id: dissolve_polygons_gap
+    function: dissolve_polygons
+    fixture: dissolve_polygons_gap.gpkg
+    args: {gap_tolerance: 5, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # gap_tolerance 0.9: an expansion of 0.9 m from each side leaves 0.2 m of
+  # the 2 m gap, so the squares stay two parts
+  - id: dissolve_polygons_gap_narrow
+    function: dissolve_polygons
+    fixture: dissolve_polygons_gap.gpkg
+    args: {gap_tolerance: 0.9, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2 in feet: max_hole_area 20 square meters removes the hole of 100
+  # square feet (9.29 square meters) and keeps the one of 400 (37.16), where
+  # 1.3.0 kept both
+  - id: dissolve_polygons_feet_holes
+    function: dissolve_polygons
+    fixture: dissolve_polygons_feet.gpkg
+    args: {group_id: grp, max_hole_area: 20, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-5
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-2 in feet: gap_tolerance 1 m is 3.28 ft, which closes g's 4 ft gap,
+  # where 1.3.0's 1 ft did not; every hole kept
+  - id: dissolve_polygons_feet_gap
+    function: dissolve_polygons
+    fixture: dissolve_polygons_feet.gpkg
+    args: {group_id: grp, gap_tolerance: 1, max_hole_area: 0, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-5
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a missing group value is a group of its own, second, as it first appears
+  # in row 2
+  - id: dissolve_polygons_missing_group
+    function: dissolve_polygons
+    fixture: dissolve_polygons_groups.gpkg
+    args: {group_id: grp, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an integer group column keeps its type; 2 comes before 1, as it first
+  # appears
+  - id: dissolve_polygons_integer_group
+    function: dissolve_polygons
+    fixture: dissolve_polygons_groups.gpkg
+    args: {group_id: code, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows with a group column
+  - id: dissolve_polygons_zero_rows
+    function: dissolve_polygons
+    fixture: dissolve_polygons_zero_rows.gpkg
+    args: {group_id: grp, work_crs: null}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # G-13: an empty polygon stops
+  - id: dissolve_polygons_empty
+    function: dissolve_polygons
+    fixture: dissolve_polygons_empty.gpkg
+    args: {work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_geometry_empty
+
+  # a line among the polygons stops
+  - id: dissolve_polygons_not_polygon
+    function: dissolve_polygons
+    fixture: dissolve_polygons_not_polygon.gpkg
+    args: {work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_not_polygon
+
+  # no geometry: stop
+  - id: dissolve_polygons_no_geometry
+    function: dissolve_polygons
+    fixture: make_attribute_topology_no_geometry.gpkg
+    args: {work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_geometry_required
+
+  # a geographic working CRS: R warns and works in degrees for one release
+  - id: dissolve_polygons_geographic
+    function: dissolve_polygons
+    fixture: dissolve_polygons_geographic.gpkg
+    args: {work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: dissolve_polygons.md §Preconditions
+    raises: warning
+    raises_key: dissolve_crs_geographic_degrees
+
+  # a geographic working CRS: Python raises
+  - id: dissolve_polygons_geographic_python
+    function: dissolve_polygons
+    fixture: dissolve_polygons_geographic.gpkg
+    args: {work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: dissolve_crs_geographic
+
+  # no CRS and work_crs NULL: R warns and reads meters for one release
+  - id: dissolve_polygons_no_crs
+    function: dissolve_polygons
+    fixture: dissolve_polygons_no_crs.gpkg
+    args: {work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: dissolve_polygons.md §Preconditions
+    raises: warning
+    raises_key: dissolve_crs_missing_meters
+
+  # no CRS and work_crs None: Python raises
+  - id: dissolve_polygons_no_crs_python
+    function: dissolve_polygons
+    fixture: dissolve_polygons_no_crs.gpkg
+    args: {work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [python]
+    generator: [python]
+    raises: error
+    raises_key: dissolve_crs_missing
+
+  # no CRS and a work_crs: both stop
+  - id: dissolve_polygons_no_crs_work_crs
+    function: dissolve_polygons
+    fixture: dissolve_polygons_no_crs.gpkg
+    args: {work_crs: 5070}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_crs_missing
+
+  # a real catchment coverage: the 62 Walker Lake catchments dissolved into
+  # their three basins, geometry name geom kept (G-14)
+  - id: dissolve_polygons_walker
+    function: dissolve_polygons
+    fixture: dissolve_polygons_walker.gpkg
+    args: {group_id: basin, work_crs: null}
+    geometry: true
+    geometry_name: geom
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-2
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same with the gap step at 1 m: 8 and 30 segments per quarter circle
+  # differ by 0.11 to 0.13 square meters per basin, above atol
+  - id: dissolve_polygons_walker_gap
+    function: dissolve_polygons
+    fixture: dissolve_polygons_walker.gpkg
+    args: {group_id: basin, gap_tolerance: 1, work_crs: null}
+    geometry: true
+    geometry_name: geom
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-2
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

@@ -419,7 +419,7 @@ column_problem <- function(name, a, e, tol = NULL) {
 # "ignore", when both are sorted on key (all columns by name when key is
 # NULL), byte order. Returns a character vector of problems.
 compare_layers <- function(actual, expected, compare = "exact", order = "exact",
-  key = NULL, atol = NULL, rtol = NULL, id_cols = layer_id_cols) {
+  key = NULL, atol = NULL, rtol = NULL, id_cols = layer_id_cols, geometry_compare = NULL) {
 
   a_geom <- if (inherits(actual, "sf")) sf::st_geometry(actual)
   e_geom <- if (inherits(expected, "sf")) sf::st_geometry(expected)
@@ -479,8 +479,21 @@ compare_layers <- function(actual, expected, compare = "exact", order = "exact",
     # S-4: under compare tolerance a feature's type and coordinate count
     # compare exactly and its coordinates within atol, in the units of the CRS
     # (transformed coordinates need not agree to the last bit across PROJ
-    # builds; st_compatibalize); otherwise the WKB compares exactly.
-    same <- if (compare == "tolerance") {
+    # builds; st_compatibalize); otherwise the WKB compares exactly. Under
+    # geometry_compare area a feature's type, part count, and hole count
+    # compare exactly and the planar area of its symmetric difference with
+    # the expected feature within atol, in the square units of the CRS
+    # (dissolve_polygons, whose vertex order does not bind).
+    same <- if (identical(geometry_compare, "area")) {
+      tol <- if (is.null(atol)) 0 else atol
+      pa <- sf::st_set_crs(ga, NA)
+      pe <- sf::st_set_crs(ge, NA)
+      function(i) {
+        identical(class(ga[[i]]), class(ge[[i]])) &&
+          identical(polygon_counts(ga[[i]]), polygon_counts(ge[[i]])) &&
+          as.numeric(sf::st_area(sf::st_sym_difference(pa[i], pe[i]))) <= tol
+      }
+    } else if (compare == "tolerance") {
       tol <- if (is.null(atol)) 0 else atol
       function(i) {
         ca <- sf::st_coordinates(ga[[i]])
@@ -501,6 +514,17 @@ compare_layers <- function(actual, expected, compare = "exact", order = "exact",
   }
 
   problems
+}
+
+# Parts and holes of a polygon feature, for geometry_compare area (S-4): a
+# POLYGON is one part, a MULTIPOLYGON its members, holes its rings after the
+# first of each part; any other feature has none.
+polygon_counts <- function(g) {
+
+  parts <- if (inherits(g, "MULTIPOLYGON")) unclass(g) else if (inherits(g, "POLYGON")) list(g) else list()
+  parts <- Filter(length, parts)
+
+  c(length(parts), sum(vapply(parts, function(p) length(p) - 1L, 0L)))
 }
 
 # Read a fixture: one layer per file (S-5).
@@ -707,7 +731,8 @@ run_conformance_case <- function(case, fn_entry, dir = conformance_dir(),
   path <- file.path(dir, "expected", expected)
 
   cmp <- function(old) compare_layers(layer, old, compare = case$compare,
-    order = case$order, key = fn_entry$key, atol = case$atol, rtol = case$rtol)
+    order = case$order, key = fn_entry$key, atol = case$atol, rtol = case$rtol,
+    geometry_compare = case$geometry_compare)
 
   # A layer is written only when it is missing or its values differ, so an
   # expectation file whose layers all match is left untouched (D2-20).
