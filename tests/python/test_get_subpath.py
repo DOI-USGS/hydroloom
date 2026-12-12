@@ -272,7 +272,7 @@ def test_stops_carry_their_text():
         assert stop(start, end, net, snap_m=bad) == msg("subpath_snap_invalid")
 
     assert stop(start.drop(columns="id_measure"), end, net) == msg(
-        "subpath_columns_missing", argument="from", columns="id_measure"
+        "subpath_columns_missing", argument="from_", columns="id_measure"
     )
     assert stop(start, end.drop(columns=["id", "id_measure"]), net) == msg(
         "subpath_columns_missing", argument="to", columns=_join(["id", "id_measure"])
@@ -282,19 +282,19 @@ def test_stops_carry_their_text():
     )
     assert stop(
         _ends(["zz", "a1", "zz", "yy"], [1] * 4), _ends(["a1"] * 4, [1] * 4), net
-    ) == msg("subpath_id_unknown", argument="from", rows="zz, yy")
+    ) == msg("subpath_id_unknown", argument="from_", rows="zz, yy")
     assert stop(start, _ends(["nope"], [1]), net) == msg(
         "subpath_id_unknown", argument="to", rows="nope"
     )
     assert stop(_ends(["u1", "u1"], [1, 2]), _ends(["a1", "a1"], [1, 2]), net) == msg(
-        "subpath_aggregate_id_missing", argument="from", rows="u1"
+        "subpath_aggregate_id_missing", argument="from_", rows="u1"
     )
     assert stop(start, _ends(["u1"], [1]), net) == msg(
         "subpath_aggregate_id_missing", argument="to", rows="u1"
     )
     assert stop(
         _ends(["a1", "a1"], [0, -0.1]), _ends(["a1", "a1"], [1, 1]), net
-    ) == msg("hydro_location_distance_measure_outside", argument="from", rows="2")
+    ) == msg("hydro_location_distance_measure_outside", argument="from_", rows="2")
     assert stop(
         _ends(["a1", "a2", "b1"], [1, 1, 1]), _ends(["a2", "b1", "b1"], [1, 1, 1]), net
     ) == msg("subpath_aggregate_flowpath_differs", rows="2")

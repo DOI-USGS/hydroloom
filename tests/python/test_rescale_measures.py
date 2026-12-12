@@ -232,7 +232,8 @@ def test_outside_stop_names_every_position():
     )
 
     assert (
-        "lie 0.1 or more outside the from_ to to range of their flowline: 2, 3," in text
+        "lie 0.1 or more outside their flowline's range, from `from_` to `to`: 2, 3,"
+        in text
     )
 
 

@@ -88,11 +88,13 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
       x[[length_km]] <- as.numeric(units::set_units(sf::st_length(x),
         "km", mode = "standard"))
     } else {
-      stop(fun, "() builds each aggregate flowpath from its bottom flowline up by ",
-        "length_km, the length of each flowline in km, and the network has no ",
-        "length_km and no geometry to measure it from. Add the length of each ",
-        "flowline in km from the source data (NHDPlus LENGTHKM, 3DHP lengthkm), ",
-        "then call again.", call. = FALSE)
+      stop(fun, "() builds each aggregate flowpath (the mainstem or other run ",
+        "of linked flowlines that share an aggregate_id; an aggregate feature ",
+        "is that grouping read by its from- and to-measures) from its bottom ",
+        "flowline up by length_km, the length of each flowline in km, and the ",
+        "network has no length_km and no geometry to measure it from. Add the ",
+        "length of each flowline in km from the source data (NHDPlus ",
+        "LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
     }
   }
 
@@ -103,11 +105,14 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
   no_length <- !is.na(x$aggregate_id) & is.na(x$length_km)
   if (any(no_length))
     stop("length_km has no value on these flowlines: ",
-      paste(x$id[no_length], collapse = ", "), ". ", fun, "() adds up length_km ",
-      "along each aggregate flowpath from its bottom flowline, so a flowline with no ",
-      "length leaves every flowline above it on its aggregate flowpath without a ",
-      "distance. Take each listed flowline's length in km from the source data ",
-      "(NHDPlus LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
+      paste(x$id[no_length], collapse = ", "), ". ", fun, "() adds up ",
+      "length_km along each aggregate flowpath (the mainstem or other run of ",
+      "linked flowlines that share an aggregate_id; an aggregate feature is ",
+      "that grouping read by its from- and to-measures) from its bottom ",
+      "flowline, so a flowline with no length leaves every flowline above it ",
+      "on its aggregate flowpath without a distance. Take each listed ",
+      "flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP ",
+      "lengthkm), then call again.", call. = FALSE)
 
   # an infinite length makes from_km infinite or NaN on every flowline above
   # it and a negative one makes the km decrease up the chain, so a position
@@ -118,11 +123,14 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
     (is.infinite(x$length_km) | x$length_km < 0)
   if (any(bad_length))
     stop("length_km is infinite or negative on these flowlines: ",
-      paste(x$id[bad_length], collapse = ", "), ". ", fun, "() reads length_km as ",
-      "the length in km of each flowline along its aggregate flowpath, so a length ",
-      "that is not a finite number of km at or above 0 gives no length to the pieces ",
-      "cut from it. Take each listed flowline's length in km from the source data ",
-      "(NHDPlus LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
+      paste(x$id[bad_length], collapse = ", "), ". ", fun, "() reads ",
+      "length_km as the length in km of each flowline along its aggregate ",
+      "flowpath (the mainstem or other run of linked flowlines that share an ",
+      "aggregate_id; an aggregate feature is that grouping read by its from- ",
+      "and to-measures), so a length that is not a finite number of km at or ",
+      "above 0 gives no length to the pieces cut from it. Take each listed ",
+      "flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP ",
+      "lengthkm), then call again.", call. = FALSE)
 
   if (inherits(x, "hy_node")) {
     link <- aggregate_flowpath_link_node(x)
@@ -170,14 +178,20 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
   broken <- broken[order(match(broken, x$aggregate_id))]
 
   if (length(broken) > 0)
-    stop("The flowlines of these aggregate flowpaths do not link one to the next ",
-      "from bottom to top: ", paste(broken, collapse = ", "), ". Each aggregate_id ",
-      "must be one unbroken run of flowlines, each draining to the one below it. A ",
-      "missing flowline, a toid down a minor path, one aggregate_id on both paths ",
-      "below a divergence, two runs given one aggregate_id, or a topo_sort that does ",
-      "not increase up the run breaks this. Correct the aggregate_id, toid or ",
-      "fromnode and tonode, or topo_sort of their flowlines, or give each run its ",
-      "own aggregate_id, then call again.", call. = FALSE)
+    stop("The flowlines of these aggregate flowpaths (the mainstem or other ",
+      "run of linked flowlines that share an aggregate_id; an aggregate ",
+      "feature is that grouping read by its from- and to-measures) do not ",
+      "link one to the next from bottom to top: ",
+      paste(broken, collapse = ", "), ". Each aggregate_id must be one ",
+      "unbroken run of flowlines, each draining to the one below it. A ",
+      "missing flowline, a toid down a minor path (the smaller channel where ",
+      "a river splits), one aggregate_id on both paths below a divergence, ",
+      "two runs given one aggregate_id, or a topo_sort (the ",
+      "upstream-to-downstream order) that does not increase up the run breaks ",
+      "this. No hydroloom call finds which of these applies. Correct the ",
+      "aggregate_id, toid or fromnode and tonode, or topo_sort of their ",
+      "flowlines, or give each run its own aggregate_id, then call again.",
+      call. = FALSE)
 
   axis
 }
@@ -306,21 +320,28 @@ get_confluences.hy_topo <- function(x) {
     # confluences_divergence_not_number)
     if (any(div$text))
       stop("Column divergence holds a value that is not a number on these ",
-        "flowlines: ", paste(x$id[div$text], collapse = ", "), ". A flowline with ",
-        "divergence 2 is a minor path, and a tributary that drains to one gets no ",
-        "confluence, so a text value could place a confluence that should be ",
-        "dropped. Recompute divergence with add_divergence(), passing the ids of ",
-        "the network's end flowlines as coastal_outlet_ids or inland_outlet_ids, ",
-        "or give the listed flowlines their number from the source data, then ",
-        "call again.", call. = FALSE)
+        "flowlines: ", paste(x$id[div$text], collapse = ", "), ". A flowline ",
+        "with divergence 2 is a minor path, and a tributary that drains to ",
+        "one gets no confluence, so a text value could place a confluence ",
+        "that should be dropped. Recompute divergence with add_divergence(), ",
+        "passing the ids of the network's outlet flowlines as ",
+        "coastal_outlet_ids or inland_outlet_ids, or give the listed ",
+        "flowlines their number from the source data, then call again. ",
+        "add_divergence() recodes every divergence, NHDPlus Divergence ",
+        "included; to keep the source coding, give the listed flowlines their ",
+        "value from the source data instead.", call. = FALSE)
 
     minor <- !is.na(div$value[m]) & div$value[m] == 2
     if (any(rows & minor))
-      warning("These tributary flowlines drain to a minor path, a flowline with ",
-        "divergence 2, so no confluence is placed for their aggregate flowpaths: ",
-        paste(x$id[rows & minor], collapse = ", "), ". Where a tributary joins ",
-        "at the split, set its toid to the main path flowline below the split, ",
-        "then call again.", call. = FALSE)
+      warning("These tributary flowlines end at a divergence (where flow ",
+        "splits) and drain to its minor path, a flowline with divergence 2, ",
+        "so no confluence is placed for their aggregate flowpaths (the ",
+        "mainstem or other run of linked flowlines that share an ",
+        "aggregate_id; an aggregate feature is that grouping read by its ",
+        "from- and to-measures): ", paste(x$id[rows & minor], collapse = ", "),
+        ". Set each one's toid to the main path flowline below the ",
+        "divergence, or pass the network with fromnode and tonode in place of ",
+        "toid, then call again.", call. = FALSE)
     rows <- rows & !minor
   }
 
@@ -406,12 +427,16 @@ get_confluences.hy_node <- function(x) {
     # key confluences_receiver_ambiguous)
     ambiguous <- unique(x$id[j$r_idx[drop]][order(j$.ord[drop])])
     if (length(ambiguous) > 0)
-      warning("These tributary flowlines end where flowlines of more than one other ",
-        "aggregate flowpath begin (a node, the point where flowlines meet), and not ",
-        "exactly one of them passes through, so no confluence is placed for their ",
-        "aggregate flowpaths: ", paste(ambiguous, collapse = ", "), ". Add the ",
-        "flowline of the receiving aggregate flowpath that ends at that point, or pass ",
-        "a network with toid, then call again.", call. = FALSE)
+      warning("These tributary flowlines end where flowlines of more than one ",
+        "other aggregate flowpath (the mainstem or other run of linked ",
+        "flowlines that share an aggregate_id; an aggregate feature is that ",
+        "grouping read by its from- and to-measures) begin (a node, the point ",
+        "where flowlines meet), and none of those aggregate flowpaths, or ",
+        "more than one, also has a flowline ending at that point, so the ",
+        "receiving one cannot be told and no confluence is placed for their ",
+        "aggregate flowpaths: ", paste(ambiguous, collapse = ", "), ". Add ",
+        "the flowline of the receiving aggregate flowpath that ends at that ",
+        "point, or pass a network with toid, then call again.", call. = FALSE)
 
     sel <- j[pick, ]
     data.table::setorder(sel, .ord)
@@ -675,11 +700,12 @@ hydro_location_distance_table <- function(tbl, argument, needed) {
   missing <- setdiff(needed, names(tbl))
   if (length(missing))
     stop(argument, " lacks ", paste(missing, collapse = ", "), ", which ",
-      "add_hydro_location_distance() reads. indexes carries id and id_measure, ",
-      "a position on each flowline, as index_points_to_lines() returns; ",
-      "hydro_locations carries hydro_location_id, id, and id_measure, as ",
-      "get_confluences() returns. Pass a table with these columns, then call ",
-      "again.", call. = FALSE)
+      "add_hydro_location_distance() reads. indexes carries id and ",
+      "id_measure, a position on each flowline, as index_points_to_lines() ",
+      "returns; hydro_locations carries hydro_location_id, id, and id_measure ",
+      "for each hydro location (a named point on a flowline, such as a ",
+      "confluence get_confluences() returns). Pass a table with these ",
+      "columns, then call again.", call. = FALSE)
 
   tbl
 }
@@ -709,16 +735,20 @@ hydro_location_distance_check <- function(tbl, argument, x_id, placing = FALSE) 
   unknown <- !is.na(ids) & !known
   if (any(unknown) && placing)
     stop("These ids of hydro_locations are not flowline ids in x: ",
-      paste(unique(ids[unknown]), collapse = ", "), ". index_hydro_location_distance() ",
-      "finds each hydro location on x by the flowline it is on, so hydro_locations ",
-      "must be on x, the network the positions are placed on. Pass hydro locations ",
-      "made on x, such as get_confluences(x), then call again.", call. = FALSE)
+      paste(unique(ids[unknown]), collapse = ", "), ". ",
+      "index_hydro_location_distance() finds each hydro location (a named ",
+      "point on a flowline, such as a confluence get_confluences() returns) ",
+      "on x by the flowline it is on, so hydro_locations must be on x, the ",
+      "network the positions are placed on. Pass hydro locations made on x, ",
+      "such as get_confluences(x), then call again.", call. = FALSE)
 
   if (any(unknown))
     stop("These ids of ", argument, " are not flowline ids in x: ",
       paste(unique(ids[unknown]), collapse = ", "), ". Each row of ", argument,
       " identifies the flowline it is on. Pass the network the positions and ",
-      "hydro locations were made on as x, then call again.", call. = FALSE)
+      "hydro locations (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) were made on as x, then call again.",
+      call. = FALSE)
 
   m <- tbl[[id_measure]]
 
@@ -814,10 +844,11 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
     is.na(ref_in[[id_measure]])
   if (any(no_value))
     stop("These rows of hydro_locations have no id, id_measure, or ",
-      "hydro_location_id: ", paste(which(no_value), collapse = ", "), ". A hydro ",
-      "location that cannot be placed or named could be the nearest one to a ",
-      "position, so no distance could be trusted. Drop the listed rows or fill ",
-      "their values, then call again.", call. = FALSE)
+      "hydro_location_id: ", paste(which(no_value), collapse = ", "), ". A ",
+      "hydro location (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) that cannot be placed or named could be the ",
+      "nearest one to a position, so no distance could be trusted. Drop the ",
+      "listed rows or fill their values, then call again.", call. = FALSE)
 
   pos <- position_to_km(pos_in[[id]], pmin(pmax(pos_in[[id_measure]], 0), 100), axis)
   ref <- position_to_km(ref_in[[id]], pmin(pmax(ref_in[[id_measure]], 0), 100), axis)
@@ -1059,10 +1090,12 @@ distance_placement_table <- function(tbl, argument, needed) {
   if (length(missing))
     stop(argument, " lacks ", paste(missing, collapse = ", "), ", which ",
       "index_hydro_location_distance() reads. positions carries aggregate_id, ",
-      "hydro_location_id, and distance_km, a distance from a hydro location, as ",
-      "add_hydro_location_distance() returns; hydro_locations carries ",
-      "hydro_location_id, id, and id_measure, as get_confluences() returns. Pass a ",
-      "table with these columns, then call again.", call. = FALSE)
+      "hydro_location_id, and distance_km, a distance from a hydro location ",
+      "(a named point on a flowline, such as a confluence get_confluences() ",
+      "returns), as add_hydro_location_distance() returns; hydro_locations ",
+      "carries hydro_location_id, id, and id_measure, as get_confluences() ",
+      "returns. Pass a table with these columns, then call again.",
+      call. = FALSE)
 
   tbl
 }
@@ -1092,11 +1125,12 @@ index_hydro_location_dist_impl <- function(positions, hydro_locations, x, axis) 
     is.na(ref_in[[id_measure]])
   if (any(no_value))
     stop("These rows of hydro_locations have no id, id_measure, or ",
-      "hydro_location_id: ", paste(which(no_value), collapse = ", "), ". A record ",
-      "names its hydro location by aggregate_id and hydro_location_id, and one that ",
-      "cannot be named or placed on x leaves the records that name it with no ",
-      "position. Drop the listed rows or fill their values, then call again.",
-      call. = FALSE)
+      "hydro_location_id: ", paste(which(no_value), collapse = ", "), ". A ",
+      "record names its hydro location (a named point on a flowline, such as ",
+      "a confluence get_confluences() returns) by aggregate_id and ",
+      "hydro_location_id, and one that cannot be named or placed on x leaves ",
+      "the records that name it with no position. Drop the listed rows or ",
+      "fill their values, then call again.", call. = FALSE)
 
   ref <- position_to_km(ref_in[[id]], pmin(pmax(ref_in[[id_measure]], 0), 100), axis)
 
@@ -1113,12 +1147,16 @@ index_hydro_location_dist_impl <- function(positions, hydro_locations, x, axis) 
   repeated <- !is.na(key_ref) &
     (duplicated(key_ref) | duplicated(key_ref, fromLast = TRUE))
   if (any(repeated))
-    stop("These rows of hydro_locations share a hydro_location_id on one aggregate ",
-      "flowpath of x, the aggregate_id of their flowlines: ",
-      paste(which(repeated), collapse = ", "), ". A record names its hydro location ",
-      "by its aggregate_id and hydro_location_id, so each pair must be on one row. Keep ",
-      "one row of each pair, or give the hydro locations distinct ",
-      "hydro_location_id values, then call again.", call. = FALSE)
+    stop("These rows of hydro_locations share a hydro_location_id on one ",
+      "aggregate flowpath (the mainstem or other run of linked flowlines that ",
+      "share an aggregate_id; an aggregate feature is that grouping read by ",
+      "its from- and to-measures) of x, the aggregate_id of their flowlines: ",
+      paste(which(repeated), collapse = ", "), ". A record names its hydro ",
+      "location (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) by its aggregate_id and hydro_location_id, ",
+      "so each pair must be on one row. Keep one row of each pair, or give ",
+      "the hydro locations distinct hydro_location_id values, then call again.",
+      call. = FALSE)
 
   rec_agg <- as.character(rec_in[[aggregate_id]])
   key_in <- paste(rec_agg, as.character(rec_in[[hydro_location_id]]), sep = "\r")

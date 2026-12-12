@@ -505,8 +505,8 @@ index_crs_meters <- function(x, points, what = "flowlines", distance = "offset")
     stop("The points or the ", what, " have no coordinate reference system ",
       "with a unit of length, so search_radius, in meters, cannot be compared ",
       "with their coordinates. Set the coordinate reference system the ",
-      "coordinates are in on both, as sf::st_set_crs(points, 5070) does, then ",
-      "call again.", call. = FALSE)
+      "coordinates are in on both, with sf::st_set_crs() and the EPSG code of ",
+      "those coordinates, then call again.", call. = FALSE)
   }
 
   if (crs_undefined(points) && crs_undefined(x)) {
@@ -522,8 +522,9 @@ index_crs_meters <- function(x, points, what = "flowlines", distance = "offset")
   if (isTRUE(st_is_longlat(points))) {
     warning("The points are in ", crs_name(points), ", a geographic coordinate ",
       "reference system in degrees, and search_radius is in meters. For this ",
-      "release search_radius and ", distance, " are read in degrees, with a default ",
-      "of 0.01 degree; a later release will stop. Project the points first, ",
+      "release search_radius is read in degrees, with a default of 0.01 ",
+      "degree, and ", distance, " is returned in degrees; a later release will ",
+      "stop. Project the points first, ",
       "as sf::st_transform(points, 5070) does for the conterminous United ",
       "States, then call again.", call. = FALSE)
     return(NA_real_)
@@ -631,8 +632,11 @@ check_index_ids <- function(x, points, ids, aggregate_ids) {
   if (!is.null(aggregate_ids)) {
     if (!is.null(ids)) {
       stop("ids and aggregate_ids cannot both be given: ids names the one ",
-        "flowline for each point and aggregate_ids the aggregate flowpath. Pass ",
-        "one of them, then call again.", call. = FALSE)
+        "flowline for each point and aggregate_ids the aggregate flowpath ",
+        "(the mainstem or other run of linked flowlines that share an ",
+        "aggregate_id; an aggregate feature is that grouping read by its ",
+        "from- and to-measures). Pass one of them, then call again.",
+        call. = FALSE)
     }
 
     if (!aggregate_id %in% names(x)) {
@@ -777,17 +781,17 @@ check_waterbodies <- function(waterbodies) {
   name <- cols[tolower(cols) %in% c(wbid, names(map)[map == wbid])]
 
   if (length(name) == 0) {
-    stop("The waterbodies have no identifier column: wbid, or a name the ",
-      "vocabulary gives it (NHDPlus COMID, NHDPlusHR Permanent_Identifier, ",
-      "3DHP id3dhp). Rename the identifier column to wbid, then call again.",
-      call. = FALSE)
+    stop("The waterbodies have no identifier column: wbid, or a name ",
+      "hydroloom reads as wbid (NHDPlus COMID, NHDPlusHR ",
+      "Permanent_Identifier, 3DHP id3dhp). Rename the identifier column to ",
+      "wbid, then call again.", call. = FALSE)
   }
 
   if (length(name) > 1) {
     stop("These columns of the waterbodies all name the waterbody identifier: ",
-      paste(name, collapse = ", "), ". index_points_to_waterbodies() reads one ",
-      "of them as wbid. Drop the others, or rename them, then call again.",
-      call. = FALSE)
+      paste(name, collapse = ", "), ". index_points_to_waterbodies() reads ",
+      "only one column as wbid. Drop the others, or rename them, then call ",
+      "again.", call. = FALSE)
   }
 
   wb_id <- ingest_ids(data.frame(wbid = waterbodies[[name]]), name)$wbid
@@ -939,10 +943,14 @@ waterbody_outlet <- function(flines, target) {
   absent <- setdiff(c(id, wbid, topo_sort), names(flines))
 
   if (length(absent)) {
-    stop("flines must carry id, wbid, and topo_sort to find each waterbody's ",
-      "outlet flowline, and it lacks ", paste(absent, collapse = ", "), ". ",
-      "Rename the columns, or register their names as aliases with ",
-      "hydroloom_names(), then call again.", call. = FALSE)
+    stop("flines must carry id, wbid, and topo_sort, the ",
+      "upstream-to-downstream order (NHDPlus Hydroseq), to find each ",
+      "waterbody's outlet flowline, and it lacks ",
+      paste(absent, collapse = ", "), ". wbid is NHDPlus WBAreaComI; rename ",
+      "NHDPlusHR WBArea_Permanent_Identifier or 3DHP waterbodyid3dhp to wbid. ",
+      "Rename or register id and wbid (NHDPlus COMID, WBAreaComI) with ",
+      "hydroloom_names(), add topo_sort with add_topo_sort(), then call again.",
+      call. = FALSE)
   }
 
   fid <- flines[[id]]

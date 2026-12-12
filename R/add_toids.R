@@ -105,24 +105,27 @@ add_toids.hy_node <- function(x, return_dendritic = TRUE) {
 
   if (return_dendritic) {
     if (!"divergence" %in% names(x)) {
-      stop("add_toids() keeps only the main channel where a flowline splits into ",
-        "two or more downstream flowlines (a divergence), which needs the ",
-        "divergence column, and the network has none. All rows are affected. ",
-        "Compute divergence with add_divergence(), passing the ids of the ",
-        "network's end flowlines as coastal_outlet_ids or inland_outlet_ids, and ",
-        "call again.", call. = FALSE)
+      stop("add_toids() keeps only the main channel where a flowline splits ",
+        "into two or more downstream flowlines (a divergence), which needs ",
+        "the divergence column, and the network has none. All rows are ",
+        "affected. Compute divergence with add_divergence(), passing the ids ",
+        "of the network's outlet flowlines as coastal_outlet_ids or ",
+        "inland_outlet_ids, and call again.", call. = FALSE)
     }
 
     miss <- is.na(x$divergence)
 
     if (any(miss))
-      stop("add_toids() keeps only the main channel where a flowline splits and ",
-        "reads divergence on every flowline to do it, and divergence has no ",
-        "value on these flowlines: ", paste(unique(x$id[miss]), collapse = ", "),
-        ". divergence is 0 not below a divergence, 1 on the main channel, 2 on a ",
-        "minor channel. Compute it with add_divergence(), passing the ids of the ",
-        "network's end flowlines as coastal_outlet_ids or inland_outlet_ids, and ",
-        "call again.", call. = FALSE)
+      stop("add_toids() keeps only the main channel where a flowline splits ",
+        "and reads divergence on every flowline to do it, and divergence has ",
+        "no value on these flowlines: ",
+        paste(unique(x$id[miss]), collapse = ", "), ". divergence is 0 not ",
+        "below a divergence, 1 on the main channel, 2 on a minor channel. ",
+        "Compute it with add_divergence(), passing the ids of the network's ",
+        "outlet flowlines as coastal_outlet_ids or inland_outlet_ids, and ",
+        "call again. add_divergence() recodes every divergence, NHDPlus ",
+        "Divergence included; to keep the source coding, give the listed ",
+        "flowlines their value from the source data instead.", call. = FALSE)
 
     # a split is a node that is some flowline's tonode and the fromnode of two
     # or more flowlines; exactly one of those must not be coded 2
@@ -208,9 +211,12 @@ stop_divergence_coding_invalid <- function(ids) {
     "channel (divergence other than 2) and the rest are minor channels ",
     "(divergence 2). These downstream flowlines leave a split where no ",
     "downstream flowline, or more than one, is coded as the main channel: ",
-    paste(ids, collapse = ", "), ". Recompute divergence with add_divergence(), ",
-    "passing the ids of the network's end flowlines as coastal_outlet_ids or ",
-    "inland_outlet_ids, and call again.", call. = FALSE)
+    paste(ids, collapse = ", "), ". Recompute divergence with ",
+    "add_divergence(), passing the ids of the network's outlet flowlines as ",
+    "coastal_outlet_ids or inland_outlet_ids, and call again. ",
+    "add_divergence() recodes every divergence, NHDPlus Divergence included; ",
+    "to keep the source coding, give the listed flowlines their value from ",
+    "the source data instead.", call. = FALSE)
 }
 
 warn_divergence_zero_main_path <- function(ids) {

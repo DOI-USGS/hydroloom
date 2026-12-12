@@ -138,12 +138,12 @@ check_repeated_pairs_internal <- function(x) {
 # first row (RULES B-2).
 stop_network_cycle <- function(cycle) {
 
-  stop("Some flowlines drain back into themselves: following them downstream ",
-    "returns to the flowline it started from (a cycle). These flowlines lie on ",
-    "a cycle: ", paste(unique(cycle$id), collapse = ", "), ". Run ",
-    "check_hy_graph() to list each cycle, or check_hy_graph(to_flownetwork(x)) ",
-    "on a node table, then correct the connection that leads back, toid or the ",
-    "tonode and fromnode that join them, and call again.", call. = FALSE)
+  stop("Some flowlines drain back into themselves: following one of them ",
+    "downstream returns to it (a cycle). These flowlines lie on a cycle: ",
+    paste(unique(cycle$id), collapse = ", "), ". Run check_hy_graph() to list ",
+    "each cycle, or check_hy_graph(to_flownetwork(x)) on a node table, then ",
+    "correct the connection that leads back, toid or the tonode and fromnode ",
+    "that join them, and call again.", call. = FALSE)
 }
 
 # Rows of x whose id and toid lie on a common cycle, with `component` and

@@ -71,3 +71,10 @@ the Python port read the description, not this file.
   `hy_vocab.json` are refused, as no other function reads them (RULES B-2, B-4; BACKLOG M6,
   the `divergence` labels row); no behavior change. From unit 4 spec S-01: Edge cases name
   `get_confluences_node_divergence_text`, a node table's text `divergence` not read.
+- 2026-12-11, suite 0.1.0, M6h run 3 unit 1 (REVIEW_12102026-M6h-run2 items 1 and 3; M6h
+  run 2 unit 7 hydro H-02): the Preconditions sentence on the refused `divergence` labels
+  says the refusal departs from RULES B-2 until the BACKLOG M6 `divergence` labels row is
+  decided, rather than citing B-4 as requiring it; no behavior change. `remedies.json`
+  `confluences_divergence_not_number` is raised by `get_confluences` alone (M6h run 2
+  unit 1 hydro H-03), and the messages of the Remedies keys were reworded (the same unit's
+  H-01 to H-20 and M-01 to M-26); the keys are unchanged.

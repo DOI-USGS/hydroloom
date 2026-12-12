@@ -125,7 +125,7 @@ test_that("get_node mixed lines, sfc, zero rows, and stops", {
   expect_error(get_node(mixed, c("start", "end")), "position must be")
   expect_error(get_node(mixed, NA), "position must be")
   expect_error(get_node(c(mixed, sf::st_sfc(sf::st_linestring(), crs = 5070))),
-    "1 of the lines in x have empty geometry")
+    "Lines with empty geometry in x: 1, so")
   expect_error(get_node(sf::st_sfc(sf::st_point(c(0, 0)),
     sf::st_polygon(list(m(0, 0, 1, 0, 1, 1, 0, 0))), crs = 5070)),
     "features that are not lines: POINT, POLYGON")
@@ -138,7 +138,7 @@ test_that("get_node mixed lines, sfc, zero rows, and stops", {
     "with these ids have empty geometry, so they have no first or last point: 9\\.")
   names(lines)[1] <- "COMID"
   expect_error(get_node(lines), "first or last point: 9\\.")
-  expect_error(get_node(lines[, "geom"]), "1 of the lines in x have empty geometry")
+  expect_error(get_node(lines[, "geom"]), "Lines with empty geometry in x: 1, so")
   pts <- sf::st_sf(id = c(4L, 5L), geom = sf::st_sfc(sf::st_point(c(0, 0)),
     sf::st_polygon(list(m(0, 0, 1, 0, 1, 1, 0, 0))), crs = 5070))
   expect_error(get_node(pts), "by id and type: 4 \\(POINT\\), 5 \\(POLYGON\\)\\.")
@@ -270,6 +270,20 @@ test_that("fix_flowdir returns a try-error with keyed text", {
     check_end = "end"))), "get_node_geometry_empty")
   keyed(quiet(fix_flowdir(fn_list = list(flowline = point[1, "geom"], network = net[2, ],
     check_end = "end"))), "get_node_geometry_type_invalid")
+
+  # the text names the flowline checked and the lines read (H-18, H-19)
+  said <- function(r) conditionMessage(attr(r, "condition"))
+  expect_match(said(quiet(fix_flowdir(3, net))), "the flowline checked, id 3, has none",
+    fixed = TRUE)
+  expect_match(said(quiet(fix_flowdir(fn_list = list(flowline = net[1, ], network = net[0, ],
+    check_end = "end")))), "the flowline checked, fn_list$flowline, has none", fixed = TRUE)
+  expect_match(said(quiet(fix_flowdir(1, sf::st_drop_geometry(net)))),
+    "fix_flowdir() reads the first or last point of each line in network", fixed = TRUE)
+  expect_match(said(quiet(fix_flowdir(1, empty))), "The lines in network with these ids",
+    fixed = TRUE)
+  expect_match(said(quiet(fix_flowdir(fn_list = list(flowline = point[1, "geom"],
+    network = net[2, ], check_end = "end")))), "and fn_list$flowline holds features",
+    fixed = TRUE)
 })
 
 test_that("rescale", {
@@ -278,5 +292,5 @@ test_that("rescale", {
   expect_equal(rescale_measures(50, 0, 50), 100)
   expect_equal(rescale_measures(50.01, 0, 50), 100)
   expect_equal(rescale_measures(25, 0, 50), 50)
-  expect_error(rescale_measures(75, 0, 50), "0.1 or more outside the from to to range")
+  expect_error(rescale_measures(75, 0, 50), "0.1 or more outside their flowline's range, from `from` to `to`")
 })

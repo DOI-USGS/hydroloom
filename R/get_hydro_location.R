@@ -160,25 +160,31 @@ get_hydro_location <- function(indexes, flowpath) {
 
   reversed <- which(present & span <= 0)
   if (length(reversed)) {
-    stop("These rows of indexes are on flowlines whose aggregate_id_from_measure ",
-      "is not less than their aggregate_id_to_measure: ",
-      paste(reversed, collapse = ", "), ", by position counting from 1. A ",
-      "flowline's from-measure is at its downstream end and its to-measure at its ",
-      "upstream end, so a flowline with the two equal has no extent on its ",
-      "aggregate feature and no position along it exists. Correct those ",
-      "flowlines' measures in flowpath, or drop those rows of indexes, then call ",
-      "again.", call. = FALSE)
+    stop("These rows of indexes are on flowlines whose ",
+      "aggregate_id_from_measure is not less than their ",
+      "aggregate_id_to_measure: ", paste(reversed, collapse = ", "), ", by ",
+      "position counting from 1. A flowline's from-measure is at its ",
+      "downstream end and its to-measure at its upstream end, so a flowline ",
+      "with the two equal has no extent on its aggregate feature (the reach ",
+      "or mainstem the flowline is part of, its aggregate_id, NHDPlus ",
+      "REACHCODE) and no position along it exists. Correct those flowlines' ",
+      "measures in flowpath, or drop those rows of indexes, then call again. ",
+      "A flowline of zero length has equal measures; merge it into the ",
+      "flowline beside it and run add_measures() again.", call. = FALSE)
   }
 
   outside <- which(present & (low >= 0.1 | high >= 0.1))
   if (length(outside)) {
-    stop("These rows of indexes have an aggregate_id_measure 0.1 or more outside ",
-      "the aggregate_id_from_measure to aggregate_id_to_measure range of their ",
-      "flowline in flowpath: ", paste(outside, collapse = ", "), ", by position ",
-      "counting from 1. A position along the aggregate feature is on a flowline ",
-      "only where the flowline covers it. Pass as flowpath the flowlines indexes ",
-      "was made on, with the measures index_points_to_lines() read, then call ",
-      "again.", call. = FALSE)
+    stop("These rows of indexes have an aggregate_id_measure 0.1 or more ",
+      "outside their flowline's range in flowpath, from ",
+      "aggregate_id_from_measure to aggregate_id_to_measure: ",
+      paste(outside, collapse = ", "), ", by position counting from 1. A ",
+      "position along the aggregate feature (the reach or mainstem the ",
+      "flowline is part of, its aggregate_id, NHDPlus REACHCODE) is on a ",
+      "flowline only where the flowline covers it. Pass as flowpath the same ",
+      "flowlines, with the same FromMeas and ToMeas, that ",
+      "index_points_to_lines() was given to make indexes, then call again.",
+      call. = FALSE)
   }
 
   # the position on each flowline's own 0 to 100 scale (algorithms/rescale_measures.md)
@@ -247,10 +253,12 @@ check_hydro_location_flowpath_measures <- function(flowpath) {
 
   if (length(missing)) {
     stop("flowpath must carry aggregate_id_from_measure and ",
-      "aggregate_id_to_measure, the measures of each flowline's ends along its ",
-      "aggregate feature, and it lacks ", paste(missing, collapse = ", "), ". ",
-      "Pass flowlines with NHDPlus FromMeas and ToMeas, or add them with ",
-      "add_measures(), then call again.", call. = FALSE)
+      "aggregate_id_to_measure, the measures of each flowline's ends along ",
+      "its aggregate feature (the reach or mainstem the flowline is part of, ",
+      "its aggregate_id, NHDPlus REACHCODE), and it lacks ",
+      paste(missing, collapse = ", "), ". Pass flowlines with NHDPlus ",
+      "FromMeas and ToMeas, or add them with add_measures(), then call again.",
+      call. = FALSE)
   }
 
   invisible(NULL)
@@ -278,9 +286,11 @@ hydro_location_indexes <- function(indexes) {
 
   if (length(missing)) {
     stop("indexes must carry id, the flowline, and a position on it, either ",
-      "aggregate_id_measure along its aggregate feature or id_measure along the ",
-      "flowline itself, and it lacks ", paste(missing, collapse = ", "), ". Pass ",
-      "the output of index_points_to_lines(), then call again.", call. = FALSE)
+      "aggregate_id_measure along its aggregate feature (the reach or ",
+      "mainstem the flowline is part of, its aggregate_id, NHDPlus REACHCODE) ",
+      "or id_measure along the flowline itself, and it lacks ",
+      paste(missing, collapse = ", "), ". Pass the output of ",
+      "index_points_to_lines(), then call again.", call. = FALSE)
   }
 
   as.data.frame(indexes)

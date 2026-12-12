@@ -247,7 +247,7 @@ def test_empty_and_missing_geometry_are_counted_without_an_id():
             HydroloomError, "get_node_geometry_empty", lambda x=lines: get_node(x)
         )
 
-        assert message.startswith("2 of the lines")
+        assert message.startswith("Lines with empty or missing geometry in lines: 2,")
 
 
 def test_id_is_read_under_a_source_alias():
@@ -298,6 +298,46 @@ def test_errors_are_value_errors_of_their_classes():
         get_node(lines)
     with pytest.raises(ValueError):
         get_node(pd.DataFrame({"a": [1]}))
+
+
+# Harness ----------------------------------------------------------------------
+
+
+def test_fix_flowdir_names_itself_and_the_flowline_it_reads():
+    """The geometry stops of fix_flowdir name fix_flowdir and the table read."""
+    from hydroloom import fix_flowdir
+
+    network = gpd.GeoDataFrame(
+        {"id": ["1", "2"], "toid": ["2", "0"]},
+        geometry=[Point(0, 0), LineString([(0, 0), (1, 1)])],
+    )
+    with pytest.raises(HydroloomError) as info:
+        fix_flowdir(network, "1")
+
+    assert "fix_flowdir() reads the first or last point" in str(info.value)
+    assert "network holds features that are not lines, by id and type: 1 (POINT)" in (
+        str(info.value)
+    )
+
+    flowline = gpd.GeoDataFrame(geometry=[Point(0, 0)])
+    fn_list = {"flowline": flowline, "network": flowline, "check_end": "end"}
+    with pytest.raises(HydroloomError) as info:
+        fix_flowdir(fn_list=fn_list)
+
+    assert 'fn_list["flowline"] holds features that are not lines: POINT' in str(
+        info.value
+    )
+
+    empty = gpd.GeoDataFrame(geometry=[LineString([(0, 0), (1, 1)])])
+    fn_list = {
+        "flowline": empty,
+        "network": gpd.GeoDataFrame(geometry=[LineString()]),
+        "check_end": "end",
+    }
+    with pytest.raises(HydroloomError) as info:
+        fix_flowdir(fn_list=fn_list)
+
+    assert 'the flowline checked, fn_list["flowline"], has none' in str(info.value)
 
 
 # Harness ----------------------------------------------------------------------

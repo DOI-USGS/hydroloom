@@ -88,10 +88,12 @@ add_measures_impl <- function(x) {
   }
 
   if (!aggregate_id %in% names(x)) {
-    stop("add_measures() measures each flowline along its aggregate feature, and ",
-      "no column was recognized as aggregate_id, such as a reachcode or mainstem ",
-      "identifier. Add the column, or register its name as an alias of ",
-      "aggregate_id with hydroloom_names(), then call again.", call. = FALSE)
+    stop("add_measures() measures each flowline along its aggregate feature ",
+      "(the reach or mainstem the flowline is part of, its aggregate_id, ",
+      "NHDPlus REACHCODE), and no column was recognized as aggregate_id, such ",
+      "as a reachcode or mainstem identifier. Add the column, or register its ",
+      "name as an alias of aggregate_id with hydroloom_names(), then call ",
+      "again.", call. = FALSE)
   }
 
   check_measures_lines(x)
@@ -163,12 +165,16 @@ add_measures_impl <- function(x) {
   bad_agg <- unique(agg[bad])
 
   if (length(bad_agg)) {
-    stop("The flowlines of these aggregate features do not link one to the next ",
-      "from top to bottom, so no measure runs along them: ",
-      paste(bad_agg, collapse = ", "), ". Each aggregate_id must be one unbroken ",
-      "line of flowlines, with no split, confluence, gap, or cycle among them. ",
-      "Check the aggregate_id and toid of their flowlines, or give each piece its ",
-      "own aggregate_id, then call again.", call. = FALSE)
+    stop("The flowlines of these aggregate features (the reach or mainstem ",
+      "each flowline is part of, its aggregate_id, NHDPlus REACHCODE) do not ",
+      "link one to the next from top to bottom, so no measure runs along ",
+      "them: ", paste(bad_agg, collapse = ", "), ". Each aggregate_id must be ",
+      "one unbroken line of flowlines, with no divergence (where flow ",
+      "splits), confluence, gap, or loop (a cycle) among them. Where the ",
+      "table has toid, correct the toid or aggregate_id of their flowlines; ",
+      "where it has none, add toid, or reverse flowlines digitized upstream ",
+      "with fix_flowdir() and merge zero-length flowlines; or give each piece ",
+      "its own aggregate_id, then call again.", call. = FALSE)
   }
 
   zero <- ids[len == 0]

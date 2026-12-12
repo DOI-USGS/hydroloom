@@ -70,11 +70,14 @@ navigate_connected_paths <- function(x, outlets, status = FALSE) {
   # connected_paths_not_dendritic (A-10)
   repeated <- unique(x$id[duplicated(x$id)])
   if (length(repeated)) {
-    stop("These ids are on more than one row of the network: ", paste(repeated, collapse = ", "),
-      ". navigate_connected_paths() follows the one downstream flowline of each flowline, so ",
-      "the network must be dendritic, one row per flowline. A flowline with a row for each ",
-      "downstream flowline, as a flownetwork has where flow splits, has more than one path ",
-      "downstream. Pass a network with one downstream flowline per flowline, as add_toids() ",
+    stop("These ids are on more than one row of the network: ",
+      paste(repeated, collapse = ", "), ". navigate_connected_paths() follows ",
+      "the one downstream flowline of each flowline, so the network must be ",
+      "dendritic, one row per flowline. A flownetwork, the table ",
+      "to_flownetwork() returns with one row per downstream connection, gives ",
+      "a flowline a row for each downstream flowline at a divergence (where ",
+      "flow splits), so that flowline has more than one path downstream. Pass ",
+      "a network with one downstream flowline per flowline, as add_toids() ",
       "returns with return_dendritic = TRUE, then call again.", call. = FALSE)
   }
 
@@ -244,11 +247,13 @@ get_partial_length <- function(hydro_location, network = NULL, flowpath = NULL) 
   # partial_length_location_columns_missing (A-10)
   missing <- setdiff(c(aggregate_id, aggregate_id_measure), names(hydro_location))
   if (length(missing)) {
-    stop("hydro_location must carry aggregate_id and aggregate_id_measure (NHDPlus ",
-      "REACHCODE and REACHCODE_measure), the aggregate feature and the position along it, ",
-      "and it lacks ", paste(missing, collapse = ", "), ". Pass locations that carry both, ",
-      "as index_points_to_lines() returns on flowlines that carry aggregate measures, then ",
-      "call again.", call. = FALSE)
+    stop("hydro_location must carry aggregate_id and aggregate_id_measure ",
+      "(NHDPlus REACHCODE, and REACHCODE_measure as index_points_to_lines() ",
+      "returns it), the aggregate feature (the reach or mainstem a location ",
+      "is on) and the position along it, and it lacks ",
+      paste(missing, collapse = ", "), ". Pass locations that carry both, as ",
+      "index_points_to_lines() returns on flowlines that carry aggregate ",
+      "measures, then call again.", call. = FALSE)
   }
 
   # a location's id, where it carries one, names its flowline
@@ -337,12 +342,14 @@ get_partial_length <- function(hydro_location, network = NULL, flowpath = NULL) 
     from[r] == to[r]]
   if (any(bad) || length(flat)) {
     bad_named <- named[named %in% fl[bad] | named %in% loc[flat]]
-    stop("The flowlines of these aggregate_id values in ", arg, " include one with a ",
-      "missing aggregate_id_from_measure or aggregate_id_to_measure, or a from-measure ",
-      "greater than its to-measure, or one a location's id names whose from-measure ",
-      "equals its to-measure: ", paste(bad_named, collapse = ", "), ". The flowline that ",
-      "holds a location is chosen by these measures and its length split by them. ",
-      "Correct the measures of those flowlines, then call again.", call. = FALSE)
+    stop("These aggregate_id values in ", arg, " have a flowline whose ",
+      "measures cannot place a location: ", paste(bad_named, collapse = ", "),
+      ". Such a flowline has a missing aggregate_id_from_measure or ",
+      "aggregate_id_to_measure, or a from-measure greater than its ",
+      "to-measure, or is the flowline a location's id names and has the two ",
+      "equal. The flowline that holds a location is chosen by these measures ",
+      "and its length split by them. Correct the measures of those flowlines, ",
+      "then call again.", call. = FALSE)
   }
 
   not_found <- integer()
@@ -375,13 +382,14 @@ get_partial_length <- function(hydro_location, network = NULL, flowpath = NULL) 
 
   # partial_length_location_not_found (A-10)
   if (length(not_found)) {
-    stop("These rows of hydro_location have a position that no flowline of ", arg,
-      " holds: ", paste(not_found, collapse = ", "), ", by position counting from 1. A ",
-      "location with an id is on that flowline when the flowline has the location's ",
-      "aggregate_id and its aggregate_id_from_measure to aggregate_id_to_measure range ",
-      "includes the aggregate_id_measure, within 0.1; a location without one is on a ",
-      "flowline of its aggregate_id whose range includes it. Pass the flowlines the ",
-      "locations were indexed on, then call again.", call. = FALSE)
+    stop("These rows of hydro_location have a position that no flowline of ",
+      arg, " holds: ", paste(not_found, collapse = ", "), ", by position ",
+      "counting from 1. A location with an id is on that flowline when the ",
+      "flowline has the location's aggregate_id and its range, from ",
+      "aggregate_id_from_measure to aggregate_id_to_measure, includes the ",
+      "aggregate_id_measure within 0.1. A location without an id is on a ",
+      "flowline of its aggregate_id whose range includes it. Pass the ",
+      "flowlines the locations were indexed on, then call again.", call. = FALSE)
   }
 
   # partial_length_location_ambiguous (A-10)

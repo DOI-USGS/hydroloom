@@ -193,6 +193,59 @@ def _get_node_impl(lines: gpd.GeoDataFrame, *, position: str) -> gpd.GeoDataFram
     return gpd.GeoDataFrame(geometry=points)
 
 
+def _check_lines(lines: gpd.GeoDataFrame, *, function: str, argument: str) -> None:
+    # The geometry checks of get_node.md Preconditions. ``function`` and
+    # ``argument`` fill the messages: get_node and lines, or fix_flowdir and
+    # the table or fn_list element it reads as the lines.
+    if _active_geometry_name(lines) is None:
+        raise RepresentationError(
+            msg("get_node_geometry_required", function=function, argument=argument)
+        )
+
+    geometry = lines.geometry
+
+    # G-13, then G-10: a count of the empty, then each other type once.
+    # A table with an `id` names its features by it (RULES B-2); any other
+    # input gets the count and the types.
+    blank = (geometry.isna() | geometry.is_empty).to_numpy()
+    if blank.any():
+        ids = _feature_ids(lines)
+        if ids is not None:
+            rows = ", ".join(pd.unique(np.asarray(ids, dtype=object)[blank]))
+            raise HydroloomError(
+                msg("get_node_geometry_empty_ids", argument=argument, rows=rows)
+            )
+        raise HydroloomError(
+            msg("get_node_geometry_empty", argument=argument, count=int(blank.sum()))
+        )
+    wrong = ~geometry.geom_type.isin(_LINES).to_numpy()
+    if wrong.any():
+        kinds = geometry.geom_type.str.upper().to_numpy()
+        ids = _feature_ids(lines)
+        if ids is not None:
+            rows = ", ".join(
+                f"{i} ({k})"
+                for i, k in zip(np.asarray(ids)[wrong], kinds[wrong], strict=True)
+            )
+            raise HydroloomError(
+                msg(
+                    "get_node_geometry_type_invalid_ids",
+                    function=function,
+                    argument=argument,
+                    rows=rows,
+                )
+            )
+        types = pd.unique(kinds[wrong])
+        raise HydroloomError(
+            msg(
+                "get_node_geometry_type_invalid",
+                function=function,
+                argument=argument,
+                types=", ".join(types),
+            )
+        )
+
+
 @requires(columns=["geom"])
 @doc("get_node", lines="x")
 def get_node(lines: gpd.GeoDataFrame, *, position: str = "end") -> gpd.GeoDataFrame:
@@ -217,37 +270,9 @@ def get_node(lines: gpd.GeoDataFrame, *, position: str = "end") -> gpd.GeoDataFr
     if isinstance(lines, gpd.GeoSeries):
         # A geometry list alone gives the same points (get_node.md Signature).
         lines = gpd.GeoDataFrame(geometry=lines)
-    if _active_geometry_name(lines) is None:
-        raise RepresentationError(msg("get_node_geometry_required"))
+    _check_lines(lines, function="get_node", argument="lines")
     if not isinstance(position, str) or position not in ("start", "end"):
         raise HydroloomError(msg("get_node_position_invalid"))
-
-    geometry = lines.geometry
-
-    # G-13, then G-10: a count of the empty, then each other type once.
-    # A table with an `id` names its features by it (RULES B-2); any other
-    # input gets the count and the types.
-    blank = (geometry.isna() | geometry.is_empty).to_numpy()
-    if blank.any():
-        ids = _feature_ids(lines)
-        if ids is not None:
-            rows = ", ".join(pd.unique(np.asarray(ids, dtype=object)[blank]))
-            raise HydroloomError(msg("get_node_geometry_empty_ids", rows=rows))
-        raise HydroloomError(msg("get_node_geometry_empty", count=int(blank.sum())))
-    wrong = ~geometry.geom_type.isin(_LINES).to_numpy()
-    if wrong.any():
-        kinds = geometry.geom_type.str.upper().to_numpy()
-        ids = _feature_ids(lines)
-        if ids is not None:
-            rows = ", ".join(
-                f"{i} ({k})"
-                for i, k in zip(np.asarray(ids)[wrong], kinds[wrong], strict=True)
-            )
-            raise HydroloomError(msg("get_node_geometry_type_invalid_ids", rows=rows))
-        types = pd.unique(kinds[wrong])
-        raise HydroloomError(
-            msg("get_node_geometry_type_invalid", types=", ".join(types))
-        )
 
     native = {Representation.HY: _get_node_impl}
     out: gpd.GeoDataFrame = _route(lines, get_node, native, position=position)
@@ -266,20 +291,28 @@ def _reverse_line(geometry: Any) -> Any:
 
 
 def _check_direction(
-    flowline: gpd.GeoDataFrame, features: Any, end: str, label: Any
+    flowline: gpd.GeoDataFrame,
+    features: Any,
+    end: str,
+    label: Any,
+    *,
+    argument: str,
+    described: str,
 ) -> gpd.GeoSeries:
     """Keep or reverse a flowline by its ``end`` against ``features`` (steps 2 to 5).
 
     ``flowline`` is one row. `get_node` makes the geometry checks of the
     flowline and reads the end (step 3); ``features`` is the GeoSeries of the
-    features checked against.
+    features checked against. ``argument`` is how the messages name the
+    flowline's table and ``described`` how they name the flowline.
     """
+    _check_lines(flowline, function="fix_flowdir", argument=argument)
     point = get_node(flowline, position=end).geometry.iloc[0]
 
     # Step 2: empty and missing features are dropped; none left stops.
     features = features[~(features.isna() | features.is_empty)]
     if len(features) == 0:
-        raise HydroloomError(msg("fix_flowdir_no_neighbor"))
+        raise HydroloomError(msg("fix_flowdir_no_neighbor", id=described))
 
     geometry = flowline.geometry.iloc[0]
     if not shapely.intersects(point, features.to_numpy()).any():
@@ -309,7 +342,11 @@ def _fix_flowdir_impl(df: pd.DataFrame, *, id: Any, index: pd.Index) -> gpd.GeoS
     position = int(match.argmax())
     flowline = df.iloc[[position]]
     if _active_geometry_name(df) is None:
-        raise RepresentationError(msg("get_node_geometry_required"))
+        raise RepresentationError(
+            msg(
+                "get_node_geometry_required", function="fix_flowdir", argument="network"
+            )
+        )
 
     # Step 1: the end against the flowline downstream; an outlet's (I-4) start
     # against every flowline upstream.
@@ -319,7 +356,14 @@ def _fix_flowdir_impl(df: pd.DataFrame, *, id: Any, index: pd.Index) -> gpd.GeoS
     else:
         end, rows = "start", (df["toid"] == id).to_numpy()
 
-    return _check_direction(flowline, df.geometry[rows], end, index[position])
+    return _check_direction(
+        flowline,
+        df.geometry[rows],
+        end,
+        index[position],
+        argument="network",
+        described=f"id {id}",
+    )
 
 
 def _is_geometry_table(table: Any) -> bool:
@@ -383,6 +427,8 @@ def fix_flowdir(
             fn_list["network"].geometry,
             fn_list["check_end"],
             flowline.index[0],
+            argument='fn_list["flowline"]',
+            described='fn_list["flowline"]',
         )
     if network is None:
         raise HydroloomError(msg("fix_flowdir_input_required"))

@@ -570,8 +570,8 @@ hy_representation_error <- function(..., call. = TRUE) {
 hy_guidance_topo <- paste0(
   "() needs toid, each flowline's downstream flowline, and the network has ",
   "none. All rows are affected. Add a toid column from the source data, or, ",
-  "where the network has fromnode and tonode, build it with add_toids(); then ",
-  "call again.")
+  "where the network has fromnode and tonode, the identifiers of the points at ",
+  "each end of every flowline, build it with add_toids(); then call again.")
 
 # Text of remedies.json key needs_leveled after the missing columns (A-10).
 hy_guidance_leveled <- paste0(

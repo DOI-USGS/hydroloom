@@ -20,6 +20,13 @@ Changes that do not alter output:
   flowlines, and the call that fixes it; a cycle, overlapping `outlets`,
   repeated main-path flags, and repeated node pairs now list the flowlines by
   `id`.
+- The stop and warning messages of `index_points_to_lines()`,
+  `index_points_to_waterbodies()`, `add_measures()`, `rescale_measures()`,
+  `get_hydro_location()`, `get_partial_length()`,
+  `navigate_connected_paths()`, `get_node()`, `fix_flowdir()`, and
+  `rename_geometry()` are reworded, and those of the functions above are
+  reworded again where they gloss a term or name the call that fixes them;
+  `fix_flowdir()` names the flowline it checked and the table it read.
 - `add_pathlength()` on a flownetwork and `add_streamlevel()` on level paths
   that drain back into themselves stop with their own messages.
   `to_flownetwork()`, `add_streamlevel()`, and `add_pfafstetter()` given a

@@ -75,3 +75,6 @@ reviewers of the Python port read the description, not this file.
   2026-11-04).
 - 2026-11-09, suite 0.1.0, M6c run 3 unit 4 (D3-146; RULES P-2): Remedies aligned to
   `remedies.json` after the M6c run 3 read; no binding change.
+- 2026-12-11, suite 0.1.0, M6h run 3 unit 1 (REVIEW_12102026-M6h-run2 item 1; M6h run 2
+  unit 1 hydro H-08): the `needs_topo` pointer reads "the key's `r_text`", as the key has
+  one entry; no binding change.

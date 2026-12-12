@@ -172,11 +172,15 @@ get_subpath_impl <- function(from, to, x, axis, snap_m) {
 
   differ <- which(present & axis_agg[pf$k] != axis_agg[pt$k])
   if (length(differ))
-    stop("The two ends of these subpaths are on different aggregate flowpaths: ",
-      paste(differ, collapse = ", "), ", by row of from and to counting from 1. A ",
-      "subpath runs along one aggregate flowpath, so a stretch that crosses a ",
-      "confluence is two calls, one for each aggregate flowpath. Split the listed ",
-      "subpaths at the confluence, then call again.", call. = FALSE)
+    stop("The two ends of these subpaths are on different aggregate flowpaths ",
+      "(the mainstem or other run of linked flowlines that share an ",
+      "aggregate_id; an aggregate feature is that grouping read by its from- ",
+      "and to-measures): ", paste(differ, collapse = ", "), ", by row of from ",
+      "and to counting from 1. A subpath runs along one aggregate flowpath, ",
+      "so a stretch that crosses a confluence is two calls, one for each ",
+      "aggregate flowpath. Split each listed subpath at the confluence ",
+      "get_confluences() returns on the receiving aggregate flowpath, then ",
+      "call again.", call. = FALSE)
 
   # positions compared by chain position, then measure; rows of one aggregate
   # flowpath are contiguous on the axis, so the axis row orders them too
@@ -267,11 +271,14 @@ subpath_position <- function(tbl, argument, x, axis, chain, snap_km) {
 
   off <- !is.na(ids) & is.na(k)
   if (any(off))
-    stop("These ids of ", argument, " are flowlines of x with no aggregate_id: ",
-      paste(unique(ids[off]), collapse = ", "), ". A subpath runs along one ",
-      "aggregate flowpath, so each end must be on a flowline that has one. Pass ",
-      "positions on flowlines with an aggregate_id, or set the aggregate_id of the ",
-      "listed flowlines, then call again.", call. = FALSE)
+    stop("These ids of ", argument, " are flowlines of x with no ",
+      "aggregate_id: ", paste(unique(ids[off]), collapse = ", "), ". A ",
+      "subpath runs along one aggregate flowpath (the mainstem or other run ",
+      "of linked flowlines that share an aggregate_id; an aggregate feature ",
+      "is that grouping read by its from- and to-measures), so each end must ",
+      "be on a flowline that has one. Pass positions on flowlines with an ",
+      "aggregate_id, or set the aggregate_id of the listed flowlines, then ",
+      "call again.", call. = FALSE)
 
   # within 0.1 of 0 to 100 reads as the nearer end, as add_hydro_location_distance
   # reads id_measure (RULES B-4; remedies.json key

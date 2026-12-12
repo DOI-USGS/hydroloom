@@ -25,7 +25,7 @@ test_that("a divergence == 2 tributary warns and yields no confluence", {
     divergence = c(0, 2, 0, 0, 0))
 
   expect_warning(conf <- get_confluences(hy(base)),
-    "drain to a minor path")
+    "drain to its minor path")
 
   expect_equal(nrow(conf), 0)
 })

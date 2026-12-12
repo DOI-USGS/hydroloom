@@ -134,12 +134,12 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
   if (length(unique(x$id)) != nrow(x)) {
     # remedies.json key divergence_required (A-10)
     if (!divergence %in% names(x))
-      stop("add_levelpaths() keeps only the main channel where a flowline splits ",
-        "into two or more downstream flowlines (a divergence), which needs the ",
-        "divergence column, and the network has none. All rows are affected. ",
-        "Compute divergence with add_divergence(), passing the ids of the ",
-        "network's end flowlines as coastal_outlet_ids or inland_outlet_ids, and ",
-        "call again.", call. = FALSE)
+      stop("add_levelpaths() keeps only the main channel where a flowline ",
+        "splits into two or more downstream flowlines (a divergence), which ",
+        "needs the divergence column, and the network has none. All rows are ",
+        "affected. Compute divergence with add_divergence(), passing the ids ",
+        "of the network's outlet flowlines as coastal_outlet_ids or ",
+        "inland_outlet_ids, and call again.", call. = FALSE)
     req_atts <- c(required_atts_add_levelpaths, divergence)
   }
 

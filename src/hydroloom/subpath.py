@@ -108,7 +108,7 @@ def _get_subpath_impl(
     axis = _aggregate_flowpath_axis(net, _NAME, node=node)
 
     # Step 2: read and check the two tables, ``from`` first.
-    start = _read_table(from_, "from", _NEEDED, "subpath_columns_missing")
+    start = _read_table(from_, "from_", _NEEDED, "subpath_columns_missing")
     end = _read_table(to, "to", _NEEDED, "subpath_columns_missing")
     if len(start.id) != len(end.id):
         raise HydroloomError(
@@ -116,17 +116,17 @@ def _get_subpath_impl(
         )
 
     # Step 3: each end's flowline and aggregate flowpath, and its measure.
-    on_from = _on_axis(start, net, "from", "subpath_id_unknown")
+    on_from = _on_axis(start, net, "from_", "subpath_id_unknown")
     on_to = _on_axis(end, net, "to", "subpath_id_unknown")
     codes = _padded(axis.codes, -1)
-    for table, on, argument in ((start, on_from, "from"), (end, on_to, "to")):
+    for table, on, argument in ((start, on_from, "from_"), (end, on_to, "to")):
         off = (on >= 0) & (codes[on] < 0)
         if off.any():
             rows = _join(list(dict.fromkeys(table.id[off].tolist())))
             raise HydroloomError(
                 msg("subpath_aggregate_id_missing", argument=argument, rows=rows)
             )
-    m_from = _clamped(start, "from")
+    m_from = _clamped(start, "from_")
     m_to = _clamped(end, "to")
 
     # A missing id or id_measure leaves the end missing.

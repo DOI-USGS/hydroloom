@@ -175,9 +175,10 @@ rename_geometry <- function(g, name) {
 check_rename_geometry <- function(g, name) {
 
   if (!inherits(g, "sf")) {
-    hy_representation_error("rename_geometry() renames the geometry column of g, ",
-      "and g has no geometry column. Read the table with its geometry, as ",
-      "sf::read_sf() does, then call again.", call. = FALSE)
+    hy_representation_error("rename_geometry() renames the geometry column of ",
+      "g, and g has no geometry column. Read the table with its geometry, as ",
+      "sf::read_sf() does, or rebuild it with sf::st_as_sf(), then call again.",
+      call. = FALSE)
   }
 
   if (!(is.character(name) && length(name) == 1 && !is.na(name) && nzchar(name))) {
@@ -253,13 +254,15 @@ get_node <- function(x, position = "end") {
 # "end" (get_node_position_invalid), no empty geometry
 # (get_node_geometry_empty, SPEC G-13), and lines only
 # (get_node_geometry_type_invalid, G-10); the _ids form of the last two where
-# x has an id (RULES B-2).
-check_get_node <- function(x, position) {
+# x has an id (RULES B-2). fun and arg name the function and the lines read
+# where fix_flowdir() checks its flowline (remedies.json {function}, {argument}).
+check_get_node <- function(x, position, fun = "get_node", arg = "x") {
 
   if (!inherits(x, c("sf", "sfc"))) {
-    hy_representation_error("get_node() reads the first or last point of each ",
-      "line in x, and x has no geometry. Pass an sf table or an sfc geometry ",
-      "list of lines, as sf::read_sf() reads, then call again.", call. = FALSE)
+    hy_representation_error(fun, "() reads the first or last point of each ",
+      "line in ", arg, ", and ", arg, " has no geometry. Pass an sf table or ",
+      "an sfc geometry list of lines, as sf::read_sf() reads, then call again.",
+      call. = FALSE)
   }
 
   if (!(is.character(position) && length(position) == 1 && !is.na(position) &&
@@ -278,15 +281,17 @@ check_get_node <- function(x, position) {
     # a table with an id names the features by it, others count them (B-2):
     # get_node_geometry_empty_ids and get_node_geometry_empty
     if (!is.null(ids)) {
-      stop("The lines in x with these ids have empty geometry, so they have no ",
-        "first or last point: ", paste(unique(ids[empty]), collapse = ", "),
-        ". Remove them, as x[!sf::st_is_empty(x), ] does, or give each its ",
-        "line geometry, then call again.", call. = FALSE)
+      stop("The lines in ", arg, " with these ids have empty geometry, so ",
+        "they have no first or last point: ",
+        paste(unique(ids[empty]), collapse = ", "), ". Remove them, as ", arg,
+        "[!sf::st_is_empty(", arg, "), ] does, or give each its line ",
+        "geometry, then call again.", call. = FALSE)
     }
 
-    stop(sum(empty), " of the lines in x have empty geometry, so they have no ",
-      "first or last point. Remove them, as x[!sf::st_is_empty(x), ] does, or ",
-      "give each its line geometry, then call again.", call. = FALSE)
+    stop("Lines with empty geometry in ", arg, ": ", sum(empty), ", so they ",
+      "have no first or last point. Remove them, as ", arg,
+      "[!sf::st_is_empty(", arg, "), ] does, or give each its line geometry, ",
+      "then call again.", call. = FALSE)
   }
 
   type <- as.character(st_geometry_type(geom, by_geometry = TRUE))
@@ -298,18 +303,21 @@ check_get_node <- function(x, position) {
 
     # get_node_geometry_type_invalid_ids and get_node_geometry_type_invalid
     if (!is.null(ids)) {
-      stop("get_node() reads the first or last point of each line, and x holds ",
-        "features that are not lines, by id and type: ",
-        paste0(ids[not_line], " (", type[not_line], ")", collapse = ", "),
-        ". Every feature must be a LINESTRING or MULTILINESTRING. Remove the ",
-        "other features, or give them their line geometry, then call again.",
-        call. = FALSE)
+      stop(fun, "() reads the first or last point of each line, and ", arg,
+        " holds features that are not lines, by id and type: ",
+        paste0(ids[not_line], " (", type[not_line], ")", collapse = ", "), ". ",
+        "Every feature must be a LINESTRING or MULTILINESTRING. Remove the ",
+        "other features, as ", arg, "[sf::st_geometry_type(", arg, ") %in% ",
+        "c(\"LINESTRING\", \"MULTILINESTRING\"), ] does, or give them their ",
+        "line geometry, then call again.", call. = FALSE)
     }
 
-    stop("get_node() reads the first or last point of each line, and x holds ",
-      "features that are not lines: ", paste(other, collapse = ", "), ". Every ",
-      "feature must be a LINESTRING or MULTILINESTRING. Remove the other ",
-      "features, or give them their line geometry, then call again.", call. = FALSE)
+    stop(fun, "() reads the first or last point of each line, and ", arg,
+      " holds features that are not lines: ", paste(other, collapse = ", "),
+      ". Every feature must be a LINESTRING or MULTILINESTRING. Remove the ",
+      "other features, as ", arg, "[sf::st_geometry_type(", arg, ") %in% ",
+      "c(\"LINESTRING\", \"MULTILINESTRING\"), ] does, or give them their ",
+      "line geometry, then call again.", call. = FALSE)
   }
 
   invisible(NULL)
@@ -398,11 +406,17 @@ fix_flowdir <- function(id, network = NULL, fn_list = NULL) {
 
       check_position <- fn_list$check_end
 
+      # the lines read and the flowline checked, as the stops name them
+      arg <- checked <- "fn_list$flowline"
+
     } else {
 
       check_fix_flowdir(if (missing(id)) NULL else id, network)
 
       f <- network[network$id == id, ]
+
+      arg <- "network"
+      checked <- paste("id", id)
 
       # an outlet's toid is not an id of the network (I-4): its start is
       # checked against every flowline upstream; any other flowline's end
@@ -422,6 +436,8 @@ fix_flowdir <- function(id, network = NULL, fn_list = NULL) {
       }
     }
 
+    check_get_node(f, check_position, "fix_flowdir", arg)
+
     node <- get_node(f, position = check_position)
 
     # a feature with empty geometry is no flowline to check against
@@ -429,13 +445,15 @@ fix_flowdir <- function(id, network = NULL, fn_list = NULL) {
     check_line <- check_line[!st_is_empty(check_line)]
 
     if (length(check_line) == 0) {
-      stop("fix_flowdir() reads the direction of a flowline from a flowline it ",
-        "connects to, and this flowline has none to read it from: it is an ",
-        "outlet no flowline in network flows to, the flowlines it connects to ",
-        "have empty geometry, or fn_list$network holds no feature with ",
-        "geometry. Pass a network that holds a flowline upstream or downstream ",
-        "of it, or leave this flowline's geometry as it is, then call again.",
-        call. = FALSE)
+      stop("fix_flowdir() reads the direction of a flowline from a flowline ",
+        "it connects to, and the flowline checked, ", checked, ", has none to ",
+        "read it from: it is an outlet no flowline in network flows to, the ",
+        "flowlines it connects to have empty geometry, or fn_list$network ",
+        "holds no feature with geometry. Where the flowline is below a ",
+        "divergence (where flow splits), pass to_flownetwork() of the network ",
+        "as network; otherwise pass a network that holds a flowline upstream ",
+        "or downstream of it, then call again, or skip this flowline and keep ",
+        "its geometry as it is.", call. = FALSE)
     }
 
     if (!any(st_intersects(node, check_line, sparse = FALSE))) {
@@ -506,11 +524,12 @@ check_fix_flowdir_fn_list <- function(fn_list) {
     !is.na(fn_list$check_end) && fn_list$check_end %in% c("start", "end")
 
   if (!ok) {
-    stop("fn_list must be a list of flowline, one flowline as an sf table of ",
-      "one row; network, an sf table of the flowlines upstream or downstream ",
-      "of it, in the same coordinate reference system; and check_end, ",
-      "\"start\" where network is upstream or \"end\" where it is downstream. ",
-      "Build fn_list in that form, then call again.", call. = FALSE)
+    stop("fn_list must be a list with three named elements: flowline, one ",
+      "flowline as an sf table of one row; network, an sf table of the ",
+      "flowlines upstream or downstream of it, in the same coordinate ",
+      "reference system; and check_end, \"start\" where network is upstream ",
+      "or \"end\" where it is downstream. Build fn_list in that form, then ",
+      "call again.", call. = FALSE)
   }
 
   invisible(NULL)
@@ -563,19 +582,23 @@ rescale_measures <- function(measure, from, to) {
   reversed <- which(present & from >= to)
   if (length(reversed)) {
     stop("These elements have from not less than to: ",
-      paste(reversed, collapse = ", "),
-      ", by position counting from 1. A flowline's from-measure is at its ",
-      "downstream end and its to-measure at its upstream end, so from must be ",
-      "less than to. Pass each flowline's aggregate_id_from_measure as from ",
-      "and its aggregate_id_to_measure as to, then call again.", call. = FALSE)
+      paste(reversed, collapse = ", "), ", by position counting from 1. A ",
+      "flowline's from-measure is at its downstream end and its to-measure at ",
+      "its upstream end along its aggregate feature (the reach or mainstem ",
+      "the flowline is part of, its aggregate_id, NHDPlus REACHCODE), so from ",
+      "must be less than to. Pass each flowline's aggregate_id_from_measure ",
+      "as from and its aggregate_id_to_measure as to, then call again. A ",
+      "flowline of zero length has equal measures; merge it into the flowline ",
+      "beside it and run add_measures() again.", call. = FALSE)
   }
 
   # measure_outside_range (A-10): within 0.1 of the range reads as its end
   outside <- which(present & (from - measure >= 0.1 | measure - to >= 0.1))
   if (length(outside)) {
-    stop("These measures lie 0.1 or more outside the from to to range of ",
-      "their flowline: ", paste(outside, collapse = ", "),
-      ", by position counting from 1. A measure along the aggregate feature ",
+    stop("These measures lie 0.1 or more outside their flowline's range, from ",
+      "`from` to `to`: ", paste(outside, collapse = ", "), ", by position ",
+      "counting from 1. A measure along the aggregate feature (the reach or ",
+      "mainstem the flowline is part of, its aggregate_id, NHDPlus REACHCODE) ",
       "rescales to a flowline only where the flowline covers it. Pair each ",
       "measure with the from and to of the flowline it was indexed to, then ",
       "call again.", call. = FALSE)

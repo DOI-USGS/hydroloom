@@ -8,6 +8,7 @@ One M6g follow-up (the aggregate flowpath axis takes `from_km` from a float64 re
 
 Kickoff: dev/milestones/kickoffs/M6h-run-1.md (units 1 to 20).
 Kickoff: dev/milestones/kickoffs/M6h-run-2.md (units 1 to 8).
+Kickoff: dev/milestones/kickoffs/M6h-run-3.md (units 1 to 7).
 
 ## Log
 
