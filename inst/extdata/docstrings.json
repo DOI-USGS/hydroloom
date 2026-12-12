@@ -872,14 +872,14 @@
   },
   "dissolve_polygons": {
     "arguments": {
-      "polys": "sf data.frame or sfc geometry. Input polygons with POLYGON or MULTIPOLYGON geometry. When sfc is provided, `group_id` is ignored and the return value is sfc.",
+      "polys": "sf data.frame or sfc geometry. Input polygons with POLYGON or MULTIPOLYGON geometry. When sfc is provided, the return value is sfc. In R, `group_id` is ignored for sfc input.",
       "...": "additional arguments passed to methods.",
-      "group_id": "character or NULL. Column name to dissolve by. When NULL, all polygons are dissolved into a single geometry. Ignored for sfc input. Default NULL.",
+      "group_id": "character or NULL. Column name to dissolve by. When NULL, all polygons are dissolved into a single geometry. In R, ignored for sfc input. Default NULL.",
       ".fns": "named list of summary functions, or NULL. When non-NULL, each element name must match a column in `polys` and the corresponding function is applied to that column within each group (or across all rows when `group_id` is NULL). Requires `group_id` when more than one group is desired. Example: `list(AreaSqKM = sum)`. Default NULL (geometry only).",
-      "max_hole_area": "numeric. Maximum hole area (in square meters when using a projected CRS) below which holes are removed. Use `0` to keep all holes, or `Inf` to remove all holes. Default `Inf`.",
-      "gap_tolerance": "numeric. Buffer distance (in CRS units, typically meters) for the expand-contract step that absorbs sliver gaps between input polygons. Use `0` to skip. Default `0`.",
+      "max_hole_area": "numeric. Maximum hole area (in square meters) below which holes are removed. Use `0` to keep all holes, or `Inf` to remove all holes. Default `Inf`.",
+      "gap_tolerance": "numeric. Buffer distance (in meters) for the expand-contract step that absorbs sliver gaps between input polygons. Use `0` to skip. Default `0`.",
       "single_polygon": "logical. If TRUE, extract the largest polygon from each MULTIPOLYGON result, guaranteeing single POLYGON output per row. Default FALSE.",
-      "work_crs": "anything accepted by `st_crs`, or NULL. When non-NULL, input is transformed to this CRS for processing and back to the original CRS on return. When NULL, the input CRS is used as-is. Default `5070` (CONUS Albers Equal Area).",
+      "work_crs": "anything accepted by `st_crs`, or NULL. When non-NULL, input is transformed to this CRS for processing and back to the original CRS on return. When NULL, the input CRS is used as-is. In R, the default is `5070` (CONUS Albers Equal Area), and leaving `work_crs` unset warns; a later release will require it.",
       "groups": "character or factor vector, or NULL. Optional grouping vector the same length as `polys`. When non-NULL, polygons are dissolved per group and the result has one geometry per unique group value. Typically passed internally by the sf method; users should use `group_id` instead."
     },
     "description": "Dissolves (unions) a set of polygons, optionally by group, fills interior holes below a configurable area threshold, and returns clean, valid polygon geometry. Designed for merging catchments, HUC boundaries, or other polygon coverages where sliver gaps and pinhole holes are artifacts rather than real features.",
@@ -890,14 +890,14 @@
   },
   "dissolve_polygons.sf": {
     "arguments": {
-      "polys": "sf data.frame or sfc geometry. Input polygons with POLYGON or MULTIPOLYGON geometry. When sfc is provided, `group_id` is ignored and the return value is sfc.",
+      "polys": "sf data.frame or sfc geometry. Input polygons with POLYGON or MULTIPOLYGON geometry. When sfc is provided, the return value is sfc. In R, `group_id` is ignored for sfc input.",
       "...": "additional arguments passed to methods.",
-      "group_id": "character or NULL. Column name to dissolve by. When NULL, all polygons are dissolved into a single geometry. Ignored for sfc input. Default NULL.",
+      "group_id": "character or NULL. Column name to dissolve by. When NULL, all polygons are dissolved into a single geometry. In R, ignored for sfc input. Default NULL.",
       ".fns": "named list of summary functions, or NULL. When non-NULL, each element name must match a column in `polys` and the corresponding function is applied to that column within each group (or across all rows when `group_id` is NULL). Requires `group_id` when more than one group is desired. Example: `list(AreaSqKM = sum)`. Default NULL (geometry only).",
-      "max_hole_area": "numeric. Maximum hole area (in square meters when using a projected CRS) below which holes are removed. Use `0` to keep all holes, or `Inf` to remove all holes. Default `Inf`.",
-      "gap_tolerance": "numeric. Buffer distance (in CRS units, typically meters) for the expand-contract step that absorbs sliver gaps between input polygons. Use `0` to skip. Default `0`.",
+      "max_hole_area": "numeric. Maximum hole area (in square meters) below which holes are removed. Use `0` to keep all holes, or `Inf` to remove all holes. Default `Inf`.",
+      "gap_tolerance": "numeric. Buffer distance (in meters) for the expand-contract step that absorbs sliver gaps between input polygons. Use `0` to skip. Default `0`.",
       "single_polygon": "logical. If TRUE, extract the largest polygon from each MULTIPOLYGON result, guaranteeing single POLYGON output per row. Default FALSE.",
-      "work_crs": "anything accepted by `st_crs`, or NULL. When non-NULL, input is transformed to this CRS for processing and back to the original CRS on return. When NULL, the input CRS is used as-is. Default `5070` (CONUS Albers Equal Area).",
+      "work_crs": "anything accepted by `st_crs`, or NULL. When non-NULL, input is transformed to this CRS for processing and back to the original CRS on return. When NULL, the input CRS is used as-is. In R, the default is `5070` (CONUS Albers Equal Area), and leaving `work_crs` unset warns; a later release will require it.",
       "groups": "character or factor vector, or NULL. Optional grouping vector the same length as `polys`. When non-NULL, polygons are dissolved per group and the result has one geometry per unique group value. Typically passed internally by the sf method; users should use `group_id` instead."
     },
     "description": "Dissolves (unions) a set of polygons, optionally by group, fills interior holes below a configurable area threshold, and returns clean, valid polygon geometry. Designed for merging catchments, HUC boundaries, or other polygon coverages where sliver gaps and pinhole holes are artifacts rather than real features.",
@@ -908,14 +908,14 @@
   },
   "dissolve_polygons.sfc": {
     "arguments": {
-      "polys": "sf data.frame or sfc geometry. Input polygons with POLYGON or MULTIPOLYGON geometry. When sfc is provided, `group_id` is ignored and the return value is sfc.",
+      "polys": "sf data.frame or sfc geometry. Input polygons with POLYGON or MULTIPOLYGON geometry. When sfc is provided, the return value is sfc. In R, `group_id` is ignored for sfc input.",
       "...": "additional arguments passed to methods.",
-      "group_id": "character or NULL. Column name to dissolve by. When NULL, all polygons are dissolved into a single geometry. Ignored for sfc input. Default NULL.",
+      "group_id": "character or NULL. Column name to dissolve by. When NULL, all polygons are dissolved into a single geometry. In R, ignored for sfc input. Default NULL.",
       ".fns": "named list of summary functions, or NULL. When non-NULL, each element name must match a column in `polys` and the corresponding function is applied to that column within each group (or across all rows when `group_id` is NULL). Requires `group_id` when more than one group is desired. Example: `list(AreaSqKM = sum)`. Default NULL (geometry only).",
-      "max_hole_area": "numeric. Maximum hole area (in square meters when using a projected CRS) below which holes are removed. Use `0` to keep all holes, or `Inf` to remove all holes. Default `Inf`.",
-      "gap_tolerance": "numeric. Buffer distance (in CRS units, typically meters) for the expand-contract step that absorbs sliver gaps between input polygons. Use `0` to skip. Default `0`.",
+      "max_hole_area": "numeric. Maximum hole area (in square meters) below which holes are removed. Use `0` to keep all holes, or `Inf` to remove all holes. Default `Inf`.",
+      "gap_tolerance": "numeric. Buffer distance (in meters) for the expand-contract step that absorbs sliver gaps between input polygons. Use `0` to skip. Default `0`.",
       "single_polygon": "logical. If TRUE, extract the largest polygon from each MULTIPOLYGON result, guaranteeing single POLYGON output per row. Default FALSE.",
-      "work_crs": "anything accepted by `st_crs`, or NULL. When non-NULL, input is transformed to this CRS for processing and back to the original CRS on return. When NULL, the input CRS is used as-is. Default `5070` (CONUS Albers Equal Area).",
+      "work_crs": "anything accepted by `st_crs`, or NULL. When non-NULL, input is transformed to this CRS for processing and back to the original CRS on return. When NULL, the input CRS is used as-is. In R, the default is `5070` (CONUS Albers Equal Area), and leaving `work_crs` unset warns; a later release will require it.",
       "groups": "character or factor vector, or NULL. Optional grouping vector the same length as `polys`. When non-NULL, polygons are dissolved per group and the result has one geometry per unique group value. Typically passed internally by the sf method; users should use `group_id` instead."
     },
     "description": "Dissolves (unions) a set of polygons, optionally by group, fills interior holes below a configurable area threshold, and returns clean, valid polygon geometry. Designed for merging catchments, HUC boundaries, or other polygon coverages where sliver gaps and pinhole holes are artifacts rather than real features.",

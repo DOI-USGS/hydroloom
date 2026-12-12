@@ -839,6 +839,27 @@ Changes to behavior:
   reference system with a unit of length, and stop where only one input has
   it, where they stopped inside sf when the other had the undefined
   Cartesian one.
+- `dissolve_polygons()` warns when `work_crs` is not given and works in
+  EPSG:5070 as before; a later release will require `work_crs`. It also
+  warns, and works as before, where the coordinate reference system it works
+  in is geographic, so `gap_tolerance` is read in degrees, and where `polys`
+  has none and `work_crs` is `NULL`, so the coordinates are read as meters;
+  a later release will stop on both. `polys` with no coordinate reference
+  system and a `work_crs` stops, where it stopped inside sf.
+- `dissolve_polygons()` reads `gap_tolerance` in meters and `max_hole_area`
+  in square meters in a coordinate reference system in feet, converting by
+  its exact factor, where it read them in feet and square feet. It stops on
+  a polygon with empty geometry, such as `check_valid()` returns for a
+  polygon of no area, where it unioned it away and returned an empty polygon
+  for a group of only empty ones, and on a line or point among the polygons,
+  where it unioned a line in a column of mixed types away. The result keeps
+  the input's geometry column name and the type of the `group_id` column,
+  where it was named `geometry` and the groups were character. A missing
+  `group_id` value is a group of its own, where its polygons were lost; zero
+  rows with a `group_id` return zero rows, where they stopped inside R; and
+  among parts of equal area `single_polygon` keeps the one farthest west,
+  then south. The stop for an input with no geometry and the `.fns` stop
+  take their text from the shared remedies catalog.
 
 hydroloom 1.3.0
 ==========

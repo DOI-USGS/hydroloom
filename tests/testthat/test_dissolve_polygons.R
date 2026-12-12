@@ -121,7 +121,7 @@ test_that("work_crs = NULL skips CRS transform", {
 })
 
 test_that("single_polygon extracts largest from MULTIPOLYGON", {
-  # Two disjoint polygons — small and large
+  # Two disjoint polygons â€” small and large
   p_large <- sf::st_polygon(list(
     rbind(c(0, 0), c(1e5, 0), c(1e5, 1e5), c(0, 1e5), c(0, 0))))
   p_small <- sf::st_polygon(list(
@@ -163,7 +163,7 @@ test_that("work_crs accepts crs object", {
 
 test_that("input validation catches bad inputs", {
   expect_error(dissolve_polygons(data.frame(x = 1)),
-               "polys must be sf or sfc")
+               "polys is neither", class = "hydroloom_representation_error")
 
   p <- sf::st_point(c(0, 0))
   polys <- sf::st_sf(geometry = sf::st_sfc(p, crs = 5070))
@@ -177,7 +177,7 @@ test_that("input validation catches bad inputs", {
   p1 <- sf::st_polygon(list(
     rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1), c(0, 0))))
   polys <- sf::st_sf(geometry = sf::st_sfc(p1, crs = 5070))
-  expect_error(dissolve_polygons(polys, group_id = "nonexistent"),
+  expect_error(dissolve_polygons(polys, group_id = "nonexistent", work_crs = NULL),
                "not found")
 })
 
@@ -223,9 +223,9 @@ test_that(".fns validates inputs", {
     rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1), c(0, 0))))
   polys <- sf::st_sf(geometry = sf::st_sfc(p1, crs = 5070))
 
-  expect_error(dissolve_polygons(polys, .fns = list(bogus = sum)),
+  expect_error(dissolve_polygons(polys, .fns = list(bogus = sum), work_crs = NULL),
                "not found")
-  expect_error(dissolve_polygons(polys, .fns = c(a = "sum")),
+  expect_error(dissolve_polygons(polys, .fns = c(a = "sum"), work_crs = NULL),
                "named list")
 })
 
@@ -242,4 +242,112 @@ test_that("sfc input returns sfc", {
   expect_false(inherits(result, "sf"))
   expect_equal(length(result), 1)
   expect_true(all(sf::st_is_valid(result)))
+})
+
+# M6h run 3 unit 2 (algorithms/dissolve_polygons.md; ROADMAP section 4)
+
+dp_square <- function(x0, y0, s = 10) {
+  sf::st_polygon(list(rbind(c(x0, y0), c(x0 + s, y0), c(x0 + s, y0 + s),
+    c(x0, y0 + s), c(x0, y0))))
+}
+
+test_that("work_crs not given warns and works in EPSG:5070", {
+  x <- sf::st_sf(geometry = sf::st_sfc(dp_square(0, 0), crs = 5070))
+
+  w <- expect_warning(r <- dissolve_polygons(x))
+  expect_true(warning_matches_key(conditionMessage(w), "dissolve_work_crs_default"))
+  expect_equal(sf::st_crs(r), sf::st_crs(5070))
+
+  w <- expect_warning(dissolve_polygons(sf::st_geometry(x)))
+  expect_true(warning_matches_key(conditionMessage(w), "dissolve_work_crs_default"))
+
+  expect_no_warning(dissolve_polygons(x, work_crs = 5070))
+})
+
+test_that("a geographic or missing working CRS warns; no CRS with work_crs stops", {
+  g <- sf::st_sf(geometry = sf::st_sfc(dp_square(-90, 40, 1), crs = 4326))
+  w <- expect_warning(dissolve_polygons(g, work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(w), "dissolve_crs_geographic_degrees"))
+  w <- expect_warning(dissolve_polygons(sf::st_transform(g, 5070), work_crs = 4326))
+  expect_true(warning_matches_key(conditionMessage(w), "dissolve_crs_geographic_degrees"))
+
+  n <- sf::st_sf(geometry = sf::st_sfc(dp_square(0, 0), dp_square(10, 0)))
+  w <- expect_warning(r <- dissolve_polygons(n, work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(w), "dissolve_crs_missing_meters"))
+  expect_equal(nrow(r), 1)
+
+  e <- expect_error(dissolve_polygons(n, work_crs = 5070))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_crs_missing"))
+})
+
+test_that("gap_tolerance and max_hole_area are meters in a feet CRS", {
+  donut <- sf::st_polygon(list(
+    rbind(c(0, 0), c(30, 0), c(30, 30), c(0, 30), c(0, 0)),
+    rbind(c(10, 10), c(20, 10), c(20, 20), c(10, 20), c(10, 10))))
+
+  # a 100 square foot hole is 9.29 square meters
+  ft <- dissolve_polygons(sf::st_sfc(donut, crs = 2264), max_hole_area = 9, work_crs = NULL)
+  expect_length(ft[[1]], 2)
+  ft <- dissolve_polygons(sf::st_sfc(donut, crs = 2264), max_hole_area = 10, work_crs = NULL)
+  expect_length(ft[[1]], 1)
+
+  # a 4 foot gap is closed by a 1 meter (3.28 foot) expand-contract
+  gp <- sf::st_sfc(dp_square(0, 0, 100), dp_square(104, 0, 100), crs = 2264)
+  expect_s3_class(dissolve_polygons(gp, gap_tolerance = 1, work_crs = NULL)[[1]], "POLYGON")
+  expect_s3_class(dissolve_polygons(gp, gap_tolerance = 0.5, work_crs = NULL)[[1]], "MULTIPOLYGON")
+})
+
+test_that("empty and non-polygon features stop with keyed text", {
+  x <- sf::st_sf(geometry = sf::st_sfc(dp_square(0, 0), sf::st_polygon(), crs = 5070))
+  e <- expect_error(dissolve_polygons(x, work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_geometry_empty"))
+
+  m <- sf::st_sf(geometry = sf::st_sfc(dp_square(0, 0),
+    sf::st_linestring(rbind(c(0, 0), c(1, 1))), crs = 5070))
+  e <- expect_error(dissolve_polygons(m, work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_not_polygon"))
+
+  e <- expect_error(dissolve_polygons(data.frame(x = 1)),
+    class = "hydroloom_representation_error")
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_geometry_required"))
+
+  e <- expect_error(dissolve_polygons(x[1, ], .fns = sum, work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_fns_invalid"))
+})
+
+test_that("groups keep first-appearance order, type, missing values, and names", {
+  x <- sf::st_sf(grp = c(2L, NA, 1L, NA, 2L), v = 1:5,
+    geom = sf::st_sfc(dp_square(0, 0), dp_square(20, 0), dp_square(40, 0),
+      dp_square(60, 0), dp_square(10, 0), crs = 5070))
+
+  r <- dissolve_polygons(x, group_id = "grp", .fns = list(v = sum), work_crs = NULL)
+
+  expect_identical(r$grp, c(2L, NA, 1L))
+  expect_identical(r$v, c(6L, 6L, 3L))
+  expect_identical(attr(r, "sf_column"), "geom")
+  expect_equal(as.numeric(sf::st_area(r)), c(200, 200, 100))
+
+  g <- dissolve_polygons(sf::st_geometry(x), work_crs = NULL, groups = x$grp)
+  expect_equal(as.numeric(sf::st_area(g)), c(200, 200, 100))
+})
+
+test_that("zero rows return zero rows, typed", {
+  x <- sf::st_sf(grp = character(), v = integer(),
+    geometry = sf::st_sfc(crs = 5070))
+
+  r <- dissolve_polygons(x, group_id = "grp", .fns = list(v = sum), work_crs = NULL)
+  expect_equal(nrow(r), 0)
+  expect_type(r$grp, "character")
+  expect_type(r$v, "integer")
+
+  expect_equal(nrow(dissolve_polygons(x, .fns = list(v = sum), work_crs = NULL)), 0)
+  expect_length(dissolve_polygons(sf::st_geometry(x), work_crs = NULL), 0)
+})
+
+test_that("the largest part tie goes to the smallest xmin, then ymin", {
+  x <- sf::st_sfc(dp_square(100, 0), dp_square(0, 50), dp_square(0, 0), crs = 5070)
+
+  r <- dissolve_polygons(x, single_polygon = TRUE, work_crs = NULL)
+
+  expect_equal(as.numeric(sf::st_bbox(r)[c("xmin", "ymin")]), c(0, 0))
 })

@@ -31,14 +31,14 @@ dissolve_polygons(polys, ...)
 }
 \arguments{
 \item{polys}{sf data.frame or sfc geometry. Input polygons with POLYGON or
-MULTIPOLYGON geometry. When sfc is provided, \code{group_id} is ignored
-and the return value is sfc.}
+MULTIPOLYGON geometry. When sfc is provided, the return value is sfc.
+In R, \code{group_id} is ignored for sfc input.}
 
 \item{...}{additional arguments passed to methods.}
 
 \item{group_id}{character or NULL. Column name to dissolve by. When NULL,
-all polygons are dissolved into a single geometry. Ignored for sfc input.
-Default NULL.}
+all polygons are dissolved into a single geometry. In R, ignored for sfc
+input. Default NULL.}
 
 \item{.fns}{named list of summary functions, or NULL. When non-NULL,
 each element name must match a column in \code{polys} and the
@@ -48,12 +48,12 @@ corresponding function is applied to that column within each group
 Example: \code{list(AreaSqKM = sum)}.
 Default NULL (geometry only).}
 
-\item{max_hole_area}{numeric. Maximum hole area (in square meters when
-using a projected CRS) below which holes are removed. Use \code{0} to
+\item{max_hole_area}{numeric. Maximum hole area (in square meters) below
+which holes are removed. Use \code{0} to
 keep all holes, or \code{Inf} to remove all holes. Default \code{Inf}.}
 
-\item{gap_tolerance}{numeric. Buffer distance (in CRS units, typically
-meters) for the expand-contract step that absorbs sliver gaps between
+\item{gap_tolerance}{numeric. Buffer distance (in meters) for the
+expand-contract step that absorbs sliver gaps between
 input polygons. Use \code{0} to skip. Default \code{0}.}
 
 \item{single_polygon}{logical. If TRUE, extract the largest polygon from
@@ -63,7 +63,8 @@ Default FALSE.}
 \item{work_crs}{anything accepted by \code{\link[sf]{st_crs}}, or NULL.
 When non-NULL, input is transformed to this CRS for processing and back
 to the original CRS on return. When NULL, the input CRS is used as-is.
-Default \code{5070} (CONUS Albers Equal Area).}
+In R, the default is \code{5070} (CONUS Albers Equal Area), and leaving
+\code{work_crs} unset warns; a later release will require it.}
 
 \item{groups}{character or factor vector, or NULL. Optional grouping vector
 the same length as \code{polys}. When non-NULL, polygons are dissolved
@@ -136,7 +137,7 @@ most_common <- function(x) {
 }
 
 result <- dissolve_polygons(cats, group_id = "basin",
-  .fns = list(areasqkm = sum, GNIS_NAME = most_common))
+  .fns = list(areasqkm = sum, GNIS_NAME = most_common), work_crs = 5070)
 dplyr::select(result, basin, GNIS_NAME, areasqkm)
 
 plot(sf::st_geometry(result), col = sf::sf.colors(nrow(result)))
