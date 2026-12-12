@@ -25,7 +25,6 @@ from hydroloom.errors import HydroloomError, msg
 from hydroloom.hydro_location_distance import (
     _aggregate_flowpath_axis,
     _clamped,
-    _floats,
     _on_axis,
     _padded,
     _read_table,
@@ -34,6 +33,7 @@ from hydroloom.hydro_location_distance import (
     _Table,
 )
 from hydroloom.measures import _combined_lines
+from hydroloom.network import _numbers
 
 __all__ = ["get_subpath"]
 
@@ -153,7 +153,9 @@ def _get_subpath_impl(
         axis.codes,
         axis.rank,
         axis.link,
-        _floats(net["length_km"]),
+        # As the axis reads it: text with no numeric reading is missing, and
+        # the axis has stopped on one on a flowline with an aggregate_id.
+        _numbers(net["length_km"]),
         on_from,
         m_from,
         on_to,

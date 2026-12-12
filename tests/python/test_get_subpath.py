@@ -362,6 +362,27 @@ def test_an_infinite_or_negative_length_stops_on_flowlines_with_an_aggregate_id(
     assert len(get_subpath(start, end, fine)) == 1
 
 
+def test_a_text_length_is_read_only_on_flowlines_with_an_aggregate_id():
+    """A text length_km on a flowline with no aggregate_id stops nothing."""
+    start, end = _ends(["a1"], [0]), _ends(["a2"], [50])
+    text = _net().assign(
+        length_km=pd.Series([1.0, 2.0, 3.0, 2.0, "minor"], dtype=object)
+    )
+
+    pd.testing.assert_frame_equal(
+        get_subpath(start, end, text), get_subpath(start, end, _net())
+    )
+    # On a flowline with an aggregate_id the axis stops, as for a missing one.
+    worse = text.assign(
+        length_km=pd.Series([1.0, "minor", 3.0, 2.0, 1.0], dtype=object)
+    )
+    with pytest.raises(HydroloomError) as info:
+        get_subpath(start, end, worse)
+    assert str(info.value) == msg(
+        "aggregate_flowpath_length_missing", rows="a2", function=NAME
+    )
+
+
 def test_a_missing_value_of_an_end_stops_nothing():
     """A gap in a position gives the one row of missing values, not a stop."""
     out = get_subpath(
