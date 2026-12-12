@@ -14,6 +14,7 @@ from hydroloom._hy import (
     representation,
 )
 from hydroloom.disambiguate import disambiguate_indexes
+from hydroloom.dissolve import dissolve_polygons
 from hydroloom.geometry import (
     index_points_to_lines,
     index_points_to_waterbodies,
@@ -82,6 +83,7 @@ __all__ = [
     "check_hy_graph",
     "check_valid",
     "disambiguate_indexes",
+    "dissolve_polygons",
     "fix_flowdir",
     "get_bridge_flowlines",
     "get_confluences",

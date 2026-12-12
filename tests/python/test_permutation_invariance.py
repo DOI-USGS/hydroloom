@@ -100,6 +100,8 @@ NOT_ROW_MAPPED: dict[str, str] = {
     "group one row per piece (get_subpath.md Signature)",
     "fix_flowdir": "one geometry, the flowline's, not one row per flowline "
     "(fix_flowdir.md Signature)",
+    "dissolve_polygons": "one row per group, in first-appearance order, not per "
+    "polygon (dissolve_polygons.md Signature)",
 }
 
 # Functions whose argument of that name is row-aligned with the fixture (the
@@ -276,6 +278,14 @@ def check_case(
     spec = MANIFEST["functions"][case["function"]]
     returns = spec["returns"]
     compare = "values" if case["compare"] == "values" else "exact"
+    # A union binds as a point set, so its geometry compares by area (S-4).
+    point_set: dict[str, Any] = {}
+    if case.get("geometry_compare"):
+        compare = "tolerance"
+        point_set = {
+            "atol": case["atol"],
+            "geometry_compare": case["geometry_compare"],
+        }
     if case["id"] in ROW_NUMBER_COLUMNS:
         # The column counts rows of the shuffled fixture; the row of the
         # fixture it stands for is the number it had before the shuffle.
@@ -290,7 +300,13 @@ def check_case(
     if _ordered(case):
         key = ["start", "path", "order"] if returns == "traversal" else None
         assert_layer_equal(
-            actual, base, returns=returns, key=key, compare=compare, order="exact"
+            actual,
+            base,
+            returns=returns,
+            key=key,
+            compare=compare,
+            order="exact",
+            **point_set,
         )
         return
 
@@ -301,12 +317,18 @@ def check_case(
         key=spec.get("key"),
         compare=compare,
         order="ignore",
+        **point_set,
     )
     if inp.row_mapped(base):
         # D-14: a non-sorting function keeps input row order.
         expected = base.iloc[perm].reset_index(drop=True)
         assert_layer_equal(
-            actual, expected, returns=returns, compare=compare, order="exact"
+            actual,
+            expected,
+            returns=returns,
+            compare=compare,
+            order="exact",
+            **point_set,
         )
 
 

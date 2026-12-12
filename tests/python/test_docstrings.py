@@ -21,7 +21,7 @@ from hydroloom._docstrings import (
 # these; the table and these counts are reviewed together (VERIFICATION 6).
 EXPECTED_FIRES = {
     r"(?s)(?:\A|\n\n)In R,.*?(?=\n\n(?!- |\d+\. )|\Z)": 25,
-    r" In R,[^\n]*?[.?!](?=\s|\Z)": 179,
+    r" In R,[^\n]*?[.?!](?=\s|\Z)": 188,
     r"(?:\A|\n\n)For `\w+`: `[^\n]*?\.(?=\n\n|\Z)": 1,
     r"logical if TRUE": 43,
     r"logical if `TRUE`": 6,
@@ -53,7 +53,7 @@ EXPECTED_FIRES = {
     r"\bsf geometry": 3,
     r"When sfc is provided": 3,
     r"the return value is sfc": 3,
-    r"\bsfc\b": 4,
+    r"\bsfc\b": 1,
     r"data,frame": 5,
     r"\bdataframe\b": 1,
     r"data\.frame": 129,

@@ -105,6 +105,10 @@ TEXT_IDENTIFIER_FIXTURES = {
     "check_valid",
 }
 
+# Functions whose result keeps the active geometry column's name (G-14), read
+# from fixtures under the name the GeoPackage stores them with.
+STORED_GEOMETRY_NAME = {"dissolve_polygons"}
+
 
 # Shared artifacts ----------------------------------------------------------
 
@@ -881,6 +885,54 @@ def _assert_geometry_close(a: pd.Series, e: pd.Series, atol: float) -> None:
         )
 
 
+def _assert_geometry_area(a: pd.Series, e: pd.Series, atol: float) -> None:
+    """Assert two geometry columns agree as point sets (S-4 ``geometry_compare: area``).
+
+    CRS, geometry type, number of parts, and number of holes compare exactly;
+    the planar area of each feature's symmetric difference with the stored
+    feature is within ``atol``, in the square units of the CRS.
+    """
+    import shapely
+
+    ga, ge = gpd.GeoSeries(a), gpd.GeoSeries(e)
+    assert ga.crs == ge.crs, f"geometry CRS {ga.crs}, expected {ge.crs}"
+    assert len(ga) == len(ge)
+    xa, xe = ga.array.to_numpy(), ge.array.to_numpy()
+    if shapely.is_missing(xa).any() or shapely.is_missing(xe).any():
+        raise AssertionError("a geometry is missing")
+
+    def holes(x: Any) -> np.ndarray:
+        return np.array(
+            [
+                sum(
+                    len(p.interiors)
+                    for p in shapely.get_parts(g)
+                    if p.geom_type == "Polygon"
+                )
+                for g in x
+            ]
+        )
+
+    for name, fa, fe in (
+        ("type", shapely.get_type_id(xa), shapely.get_type_id(xe)),
+        ("parts", shapely.get_num_geometries(xa), shapely.get_num_geometries(xe)),
+        ("holes", holes(xa), holes(xe)),
+    ):
+        bad = np.flatnonzero(fa != fe)
+        if len(bad):
+            raise AssertionError(
+                f"geometry {name} differs at row {int(bad[0])}: "
+                f"{fa[bad[0]]!r}, expected {fe[bad[0]]!r}"
+            )
+    area = shapely.area(shapely.symmetric_difference(xa, xe))
+    bad = np.flatnonzero(~(area <= atol))
+    if len(bad):
+        raise AssertionError(
+            f"{len(bad)} geometries differ beyond atol {atol} in area; "
+            f"first at row {int(bad[0])}: {area[bad[0]]!r}"
+        )
+
+
 def assert_layer_equal(
     actual: pd.DataFrame,
     expected: pd.DataFrame,
@@ -891,6 +943,7 @@ def assert_layer_equal(
     order: str = "exact",
     atol: float | None = None,
     rtol: float | None = None,
+    geometry_compare: str | None = None,
 ) -> None:
     """Assert a result layer equals its expectation layer.
 
@@ -898,7 +951,8 @@ def assert_layer_equal(
     ``compare="tolerance"`` applies the D-13 ``atol`` per type, or the case's
     ``atol``, with ``rtol`` 0 unless the case gives one. ``compare="values"``
     brings the actual frame to the layer's stored form in place of the I-1
-    strict text check, then compares exactly (S-4). Rows are sorted before
+    strict text check, then compares exactly (S-4). ``geometry_compare="area"``
+    compares geometry as point sets within ``atol`` (S-4). Rows are sorted before
     comparison on ``key`` for a graph or traversal layer always, and for a frame
     when ``order="ignore"`` on ``id``, then ``key``, then the other non-float
     columns (all columns where there is neither ``id`` nor ``key``).
@@ -921,7 +975,9 @@ def assert_layer_equal(
         if col == "geometry":
             from geopandas.testing import assert_geoseries_equal
 
-            if tolerance:
+            if geometry_compare == "area":
+                _assert_geometry_area(a, e, atol or 0.0)
+            elif tolerance:
                 _assert_geometry_close(a, e, atol or 0.0)
             else:
                 assert_geoseries_equal(gpd.GeoSeries(a), gpd.GeoSeries(e))
@@ -967,6 +1023,13 @@ def read_case_fixture(case: Mapping[str, Any]) -> pd.DataFrame:
     identifier columns as text; every other fixture is read as stored.
     """
     frame = read_fixture(case["fixture"])
+    if case["function"] in STORED_GEOMETRY_NAME:
+        # The function keeps the geometry column's name (G-14), which the
+        # fixture stores as the case's `geometry_name` says; pyogrio reads
+        # every geometry column as `geometry`.
+        name = pyogrio.read_info(FIXTURES_DIR / case["fixture"])["geometry_name"]
+        if name and isinstance(frame, gpd.GeoDataFrame) and name != frame.geometry.name:
+            frame = frame.rename_geometry(name)
     if case["function"] in TEXT_IDENTIFIER_FIXTURES:
         return identifiers_as_text(frame)
 
@@ -1026,6 +1089,7 @@ def compare_args(case: Mapping[str, Any], spec: Mapping[str, Any]) -> dict[str, 
         "order": case["order"],
         "atol": case.get("atol"),
         "rtol": case.get("rtol"),
+        "geometry_compare": case.get("geometry_compare"),
     }
 
 
