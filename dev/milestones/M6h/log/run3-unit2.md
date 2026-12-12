@@ -14,7 +14,7 @@ dissolve_polygons described from the WBD benchmark note (benchmarks/wbd/RESULTS.
 | H-04 | should | description § Postconditions (single_polygon; .fns columns) | Edge cases sentence (dropped parts still counted in `.fns`); the run's housekeeping commit. | P-2 |
 | H-05 | should | source usgs_hydrofabric_theme.md, The Watershed Boundary Dataset | Edge cases wording ("no empty HUC12 polygon"); the run's housekeeping commit. | P-2 |
 | H-06 | should | description § Signature (Return columns) | The Preconditions sentence contradicts the Signature, which drops the column; listed in the unit 3 brief, the Signature decides (P-1); the wording in the housekeeping commit. | P-1 |
-| D-01 | should | AGENTS.md rule 9; prose § Who writes | Roxygen beyond correctness is the maintainer's (P-4): a review file item listing the changed sentences. | — |
+| D-01 | should | AGENTS.md rule 9; prose § Who writes | Roxygen beyond correctness is the maintainer's (P-4): a review file item listing the changed sentences. Accepted as written, REVIEW_12122026-M6h-run3 item 1 (2026-12-12). | P-4 |
 | D-02 | should | AGENTS.md Style (minimal diffs) | Encoding damage to an unchanged comment; the run's housekeeping commit. | P-2 |
 | D-03 | should | ROADMAP §4 (the `work_crs` row), consistency inside the diff | Plan sentence names a case id wrong; the run's housekeeping commit. | P-2 |
 | D-04 | should | description §Preconditions (`.fns` bullet); RULES P-3 | A raise case for a drafted key (desc-brief-common item 3); the run's housekeeping commit. | P-3 |
