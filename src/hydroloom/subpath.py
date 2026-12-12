@@ -30,6 +30,7 @@ from hydroloom.hydro_location_distance import (
     _padded,
     _read_table,
     _rows,
+    _stop_on_text,
     _Table,
 )
 from hydroloom.measures import _combined_lines
@@ -110,6 +111,14 @@ def _get_subpath_impl(
     # Step 2: read and check the two tables, ``from`` first.
     start = _read_table(from_, "from_", _NEEDED, "subpath_columns_missing")
     end = _read_table(to, "to", _NEEDED, "subpath_columns_missing")
+    for table, argument in ((start, "from_"), (end, "to")):
+        _stop_on_text(
+            table.aligned["id_measure"],
+            table.id,
+            argument=argument,
+            column="id_measure",
+            identifier="id",
+        )
     if len(start.id) != len(end.id):
         raise HydroloomError(
             msg("subpath_rows_differ", from_rows=len(start.id), to_rows=len(end.id))

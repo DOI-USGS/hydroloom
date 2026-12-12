@@ -91,26 +91,17 @@ def _stop_on_text(
     values: pd.Series,
     ids: NDArray[np.object_],
     *,
-    argument: str,
-    column: str,
-    identifier: str,
+    key: str = "hydro_location_distance_number_invalid",
+    **placeholders: str,
 ) -> None:
-    # A table value that is not a number stops the call, naming the rows by
-    # the identifier each carries, each once, in row order (`_first_rows`); a
-    # row with no identifier is not named.
-    text = _not_number(values)
+    # A table value that is not a number stops the call with ``key``, naming
+    # the rows by the identifier each carries, each once, in row order
+    # (`_first_rows`); a row with no identifier is not named and is left to
+    # the missing-value stop.
+    text = _not_number(values) & pd.notna(ids)
     if text.any():
-        named = text & pd.notna(ids)
-        rows = _join(_first_rows(pd.DataFrame({"id": ids}), named))
-        raise HydroloomError(
-            msg(
-                "hydro_location_distance_number_invalid",
-                argument=argument,
-                column=column,
-                identifier=identifier,
-                rows=rows,
-            )
-        )
+        rows = _join(_first_rows(pd.DataFrame({"id": ids}), text))
+        raise HydroloomError(msg(key, rows=rows, **placeholders))
 
 
 def _topo_links(net: pd.DataFrame, agg: NDArray[np.object_]) -> NDArray[np.int64]:
@@ -538,6 +529,12 @@ def _distance_impl(
     holders = _read_table(
         hydro_locations, "hydro_locations", ("hydro_location_id", "id", "id_measure")
     )
+    assert holders.name is not None
+    _stop_on_text(
+        holders.aligned["id_measure"],
+        holders.name,
+        key="hydro_location_measure_number_invalid",
+    )
     position_on = _on_axis(positions, net, "indexes")
     holder_on = _on_axis(holders, net, "hydro_locations")
     position_m = _clamped(positions, "indexes")
@@ -694,6 +691,11 @@ def _place_impl(
         identifier="hydro_location_id",
     )
     assert holders.name is not None
+    _stop_on_text(
+        holders.aligned["id_measure"],
+        holders.name,
+        key="hydro_location_measure_number_invalid",
+    )
     held_id = holders.id
     held_name = holders.name
 
