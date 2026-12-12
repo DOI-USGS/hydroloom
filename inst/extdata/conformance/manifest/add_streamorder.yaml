@@ -250,3 +250,15 @@ cases:
     generator: [r]
     raises: error
     raises_key: node_id_repeated
+
+  # I-16: add_streamorder_divergence with divergence as the labels none, main,
+  # minor: its orders and stream calculators. R 1.3.0 kept both connections at
+  # each split and returned 13 rows
+  - id: add_streamorder_divergence_labels
+    function: add_streamorder
+    fixture: add_streamorder_divergence_labels.gpkg
+    columns: [id, stream_order, stream_calculator]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

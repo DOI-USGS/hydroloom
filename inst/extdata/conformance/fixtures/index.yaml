@@ -1140,6 +1140,22 @@ fixtures:
   - I-6
   - D-11
   bytes: 73728
+- file: add_levelpaths_flownetwork_labels.gpkg
+  source: add_levelpaths_flownetwork with divergence as the hy_vocab.json labels none,
+    main, minor
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  - name
+  - weight
+  exercises: 'a label is read as its code on ingest: the rows of add_levelpaths_flownetwork'
+  rules:
+  - I-16
+  - B-2
+  bytes: 73728
 - file: add_levelpaths_flownetwork_lone_minor.gpkg
   source: 'add_levelpaths_flownetwork with 5 and 6 added: 5 divides into a main channel
     clipped from the table and the minor path 6, coded 2, which joins 4'
@@ -1873,6 +1889,22 @@ fixtures:
   rules:
   - D-8
   bytes: 73728
+- file: add_return_divergence_divergence_labels.gpkg
+  source: return_divergence with divergence as the hy_vocab.json labels none, main,
+    minor
+  rows: 10
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - length_km
+  exercises: 'a label is read as its code on ingest: the values of the worked example'
+  rules:
+  - I-16
+  - B-2
+  bytes: 73728
 - file: add_return_divergence_divergence_missing.gpkg
   source: return_divergence.gpkg without length_km, divergence missing on 6
   rows: 10
@@ -2489,6 +2521,22 @@ fixtures:
     listing 3'
   rules:
   - I-6
+  bytes: 73728
+- file: add_streamorder_divergence_labels.gpkg
+  source: add_streamorder_divergence with divergence as the hy_vocab.json labels none,
+    main, minor
+  rows: 11
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a label is read as its code on ingest: the orders and stream calculators
+    of add_streamorder_divergence'
+  rules:
+  - I-16
+  - B-2
   bytes: 73728
 - file: add_streamorder_divergence_value_invalid.gpkg
   source: add_streamorder_divergence with divergence 3 on 8
@@ -3940,6 +3988,23 @@ fixtures:
   exercises: divergence_fraction 0.6 and 0.4 at node 2; passes
   rules: []
   bytes: 73728
+- file: divergence_labels.gpkg
+  source: accumulate_downstream_divergence with divergence as the hy_vocab.json labels
+    none, main, minor
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  exercises: 'a label is read as its code on ingest: each function gives its result
+    on accumulate_downstream_divergence; hy() returns the codes as integer'
+  rules:
+  - I-16
+  - B-2
+  bytes: 73728
 - file: divergence_minor_absent.gpkg
   source: synthetic (divergence_miscoded with id 2 coded 1 and the minor branch, id
     3, removed)
@@ -4026,6 +4091,22 @@ fixtures:
   - divergence
   exercises: a divergence at node 2 coded main (id 2) and minor (id 3); passes
   rules: []
+  bytes: 73728
+- file: divergence_valid_labels.gpkg
+  source: divergence_valid with divergence as the hy_vocab.json labels none, main,
+    minor
+  rows: 4
+  geometry: none
+  columns:
+  - id
+  - toid
+  - fromnode
+  - tonode
+  - divergence
+  exercises: 'a label is read as its code on ingest: passes, as divergence_valid does'
+  rules:
+  - I-16
+  - B-2
   bytes: 73728
 - file: duplicated_edge.gpkg
   source: synthetic
@@ -4336,6 +4417,22 @@ fixtures:
     with a warning; the others are kept
   rules: []
   bytes: 73728
+- file: get_confluences_divergence_labels.gpkg
+  source: synthetic; get_confluences_divergence with divergence as the hy_vocab.json
+    labels none, main, minor
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - divergence
+  - length_km
+  exercises: 'a label is read as its code on ingest: the rows and warning of get_confluences_divergence'
+  rules:
+  - I-16
+  - B-2
+  bytes: 73728
 - file: get_confluences_divergence_missing.gpkg
   source: synthetic; a2 (A, main path) and c1 (C, minor path, divergence 2) as in
     get_confluences_divergence, without b1; d1 (D) drains to a1, whose divergence
@@ -4353,8 +4450,8 @@ fixtures:
   rules: []
   bytes: 73728
 - file: get_confluences_divergence_not_number.gpkg
-  source: synthetic; get_confluences_divergence with divergence as text, c1 "minor"
-    and d1 "?"
+  source: synthetic; get_confluences_divergence with divergence as text, c1 and d1
+    "?"
   rows: 5
   geometry: none
   columns:
@@ -9442,6 +9539,22 @@ fixtures:
   rules:
   - D-7
   - D-14
+  bytes: 73728
+- file: to_flownetwork_divergence_labels.gpkg
+  source: to_flownetwork_worked_example with divergence as the hy_vocab.json labels
+    none, main, minor
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - levelpath
+  exercises: 'a label is read as its code on ingest: the rows of the worked example'
+  rules:
+  - I-16
+  - B-2
   bytes: 73728
 - file: to_flownetwork_divergence_missing.gpkg
   source: to_flownetwork_worked_example with id 3 divergence missing

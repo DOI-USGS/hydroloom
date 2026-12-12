@@ -94,18 +94,31 @@ fixture(data.frame(
   "synthetic; a1 splits into a2 (A, main path) and c1 (C, minor path, divergence 2); b1 (B) drains to c1, d1 (D) to a1",
   "a tributary whose toid is a minor path (divergence 2) gives no confluence, with a warning; the others are kept")
 
-# get_confluences_divergence with divergence as text: c1 "minor", the
-# hy_vocab.json label of code 2, and d1 "?" have no numeric reading and are
-# refused alike (algorithms/get_confluences.md Preconditions); the others read
-# as numbers.
+# get_confluences_divergence with divergence as the hy_vocab.json labels of its
+# codes, c1 "minor": read as 2 on ingest (SPEC I-16), so the rows and warning
+# of get_confluences_divergence.
+fixture(divergence_labels(data.frame(
+  id = c("a2", "a1", "c1", "b1", "d1"),
+  toid = c("", "a2", "", "c1", "a1"),
+  aggregate_id = c("A", "A", "C", "B", "D"),
+  divergence = c(1L, 0L, 2L, 0L, 0L),
+  length_km = 1)),
+  "get_confluences_divergence_labels",
+  "synthetic; get_confluences_divergence with divergence as the hy_vocab.json labels none, main, minor",
+  "a label is read as its code on ingest: the rows and warning of get_confluences_divergence",
+  c("I-16", "B-2"))
+
+# get_confluences_divergence with divergence as text: c1 and d1 "?" have no
+# numeric reading and are refused alike (algorithms/get_confluences.md
+# Preconditions); the others read as numbers.
 fixture(data.frame(
   id = c("a2", "a1", "c1", "b1", "d1"),
   toid = c("", "a2", "", "c1", "a1"),
   aggregate_id = c("A", "A", "C", "B", "D"),
-  divergence = c("1", "0", "minor", "0", "?"),
+  divergence = c("1", "0", "?", "0", "?"),
   length_km = 1),
   "get_confluences_divergence_not_number",
-  "synthetic; get_confluences_divergence with divergence as text, c1 \"minor\" and d1 \"?\"",
+  "synthetic; get_confluences_divergence with divergence as text, c1 and d1 \"?\"",
   "a divergence with no numeric reading stops, naming each such flowline whether or not a tributary drains to it",
   c("B-1", "B-2"))
 

@@ -70,6 +70,17 @@ fixture <- function(x, name, source, exercises, rules = character(),
   invisible(f)
 }
 
+# The divergence column of x as the labels hy_vocab.json divergence.values
+# gives its codes, "none", "main", "minor" for 0, 1, 2 (SPEC I-16).
+divergence_labels <- function(x) {
+
+  values <- jsonlite::read_json(file.path("inst", "extdata", "hy_vocab.json"))$terms$divergence$values
+
+  x$divergence <- unlist(values[as.character(x$divergence)], use.names = FALSE)
+
+  x
+}
+
 lines_5070 <- function(coords) {
   sf::st_sfc(lapply(coords, function(m) sf::st_linestring(matrix(m, ncol = 2, byrow = TRUE))),
     crs = 5070)
@@ -206,6 +217,17 @@ fixture(data.frame(
   "return_divergence",
   "synthetic",
   "a minor path leaving at node 102 that returns at 104 (id 7) and, after a second divergence, at 105 (id 9)")
+
+fixture(divergence_labels(data.frame(
+  id = 1:10,
+  fromnode = c(101, 102, 103, 104, 105, 102, 106, 106, 108, 109),
+  tonode = c(102, 103, 104, 105, 109, 106, 104, 108, 105, 110),
+  divergence = c(0L, 1L, 0L, 0L, 0L, 2L, 1L, 2L, 0L, 0L),
+  length_km = 1)),
+  "add_return_divergence_divergence_labels",
+  "return_divergence with divergence as the hy_vocab.json labels none, main, minor",
+  "a label is read as its code on ingest: the values of the worked example",
+  c("I-16", "B-2"))
 
 # The divergence at node 103: id 3 reaches the inland sink (6), id 4 the
 # coast (5), so the coastal rule and the smallest-id rule disagree. Ids 7
@@ -980,6 +1002,11 @@ fixture(dvv, "divergence_valid",
   "synthetic (test_check_hy_graph.R \"valid divergence coding passes\")",
   "a divergence at node 2 coded main (id 2) and minor (id 3); passes")
 
+fixture(divergence_labels(dvv), "divergence_valid_labels",
+  "divergence_valid with divergence as the hy_vocab.json labels none, main, minor",
+  "a label is read as its code on ingest: passes, as divergence_valid does",
+  c("I-16", "B-2"))
+
 fixture(data.frame(
   id = 1:4,
   toid = c(2L, 0L, 0L, 0L),
@@ -1430,6 +1457,11 @@ tfw <- data.frame(
 fixture(tfw, "to_flownetwork_worked_example",
   "synthetic; the worked example in algorithms/to_flownetwork.md (add_toids_worked_example with levelpath)",
   "a node table with a divergence at node 20 (main 2, minor 3) rejoining at node 50: downmain FALSE on 1 -> 3, upmain FALSE on 5 -> 6")
+
+fixture(divergence_labels(tfw), "to_flownetwork_divergence_labels",
+  "to_flownetwork_worked_example with divergence as the hy_vocab.json labels none, main, minor",
+  "a label is read as its code on ingest: the rows of the worked example",
+  c("I-16", "B-2"))
 
 # The add_toids_worked_example_shuffled permutation, no seed (D-15).
 fixture(tfw[c(5, 3, 6, 1, 4, 2), ], "to_flownetwork_worked_example_shuffled",
@@ -1920,6 +1952,11 @@ fixture(alf, "add_levelpaths_flownetwork",
   "a flownetwork: 1 divides into the main path 2 and the minor path 3, which rejoin at 4; the connection 1 -> 3 is dropped, so 3 starts a level path of its own",
   c("I-6", "D-11"))
 
+fixture(divergence_labels(alf), "add_levelpaths_flownetwork_labels",
+  "add_levelpaths_flownetwork with divergence as the hy_vocab.json labels none, main, minor",
+  "a label is read as its code on ingest: the rows of add_levelpaths_flownetwork",
+  c("I-16", "B-2"))
+
 fixture(alf[, c("id", "toid", "name", "weight")], "add_levelpaths_flownetwork_no_divergence",
   "add_levelpaths_flownetwork without divergence",
   "a flownetwork without divergence: divergence_required",
@@ -2021,6 +2058,11 @@ fixture(asd, "add_streamorder_divergence",
   "synthetic",
   "a node table with two splits: minor 5 keeps order 2 with stream_calculator 0 and rejoins main 4 at 6 without raising the order (2, not 3); minor 8 keeps order 2, and 10 below it and headwater 9 takes the order of 9 (1); 11 is 2",
   c("I-6", "D-12"))
+
+fixture(divergence_labels(asd), "add_streamorder_divergence_labels",
+  "add_streamorder_divergence with divergence as the hy_vocab.json labels none, main, minor",
+  "a label is read as its code on ingest: the orders and stream calculators of add_streamorder_divergence",
+  c("I-16", "B-2"))
 
 asf <- data.frame(id = c(1L, 2L, 3L, 3L, 4L, 5L, 6L, 6L, 7L, 8L, 9L, 10L, 11L),
   toid = c(3L, 3L, 4L, 5L, 6L, 6L, 7L, 8L, 11L, 10L, 10L, 11L, 0L),

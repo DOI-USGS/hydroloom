@@ -432,3 +432,15 @@ cases:
     generator: [python]
     raises: error
     raises_key: validate_data_not_bool
+
+  # I-16: a node table with divergence as the labels none, main, minor
+  # (accumulate_downstream_divergence), validate_data false so the shared
+  # fromnode does not answer: "minor" is 2, so FALSE. R 1.3.0 gave TRUE
+  - id: is_dendritic_divergence_labels
+    function: is_dendritic
+    fixture: divergence_labels.gpkg
+    args: {validate_data: false}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

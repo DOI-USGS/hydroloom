@@ -62,11 +62,19 @@ coerce_column <- function(x, name, id_cols = character()) {
 
 # Integer when every value fits the 32-bit range; otherwise double, so a
 # count or code beyond that range (NHDPlus HR hydrosequence) is kept rather
-# than turned into NA.
+# than turned into NA. A text column holding a value with no number reading
+# stays text, so a code column that keeps text after hy() (SPEC I-16, a label
+# beside other text) is stored as the function returned it.
 whole_to_integer <- function(x) {
 
   if (is.numeric(x) && any(abs(x) > .Machine$integer.max, na.rm = TRUE))
     return(as.double(x))
+
+  if (is.character(x) || is.factor(x)) {
+    x <- as.character(x)
+    num <- suppressWarnings(as.numeric(x))
+    if (any(!is.na(x) & is.na(num))) return(x)
+  }
 
   as.integer(x)
 }

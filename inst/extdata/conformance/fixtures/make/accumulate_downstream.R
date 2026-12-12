@@ -46,6 +46,14 @@ fixture(acc_div, "accumulate_downstream_divergence",
   "a node table with a split (main 2, minor 3) that rejoins above the outlet 5: dendritic routing gives the minor path its own value, total routing counts 1 once at 5",
   "I-6")
 
+# accumulate_downstream_divergence with divergence as the hy_vocab.json labels
+# of its codes; shared by the label cases of accumulate_downstream, add_toids,
+# is_dendritic, and hy (SPEC I-16).
+fixture(divergence_labels(acc_div), "divergence_labels",
+  "accumulate_downstream_divergence with divergence as the hy_vocab.json labels none, main, minor",
+  "a label is read as its code on ingest: each function gives its result on accumulate_downstream_divergence; hy() returns the codes as integer",
+  c("I-16", "B-2"))
+
 fixture(cbind(acc_div, divergence_fraction = c(1, 0.75, 0.25, 1, 1)),
   "accumulate_downstream_divergence_fraction",
   "accumulate_downstream_divergence with divergence_fraction 0.75 on the main path 2 and 0.25 on the minor path 3",

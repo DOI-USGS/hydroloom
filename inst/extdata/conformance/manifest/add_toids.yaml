@@ -465,3 +465,17 @@ cases:
     generator: [r]
     raises: error
     raises_key: toid_already_present
+
+  # I-16: a node table with divergence as the labels none, main, minor
+  # (accumulate_downstream_divergence): 1 drains to the main path 2 only,
+  # (1,2),(2,4),(3,5),(4,5),(5,0), as with the codes. R 1.3.0 read "minor" as
+  # not 2 and kept 1 -> 3
+  - id: add_toids_divergence_labels
+    function: add_toids
+    fixture: divergence_labels.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6

@@ -485,3 +485,29 @@ cases:
     generator: [r]
     raises: error
     raises_key: id_missing
+
+  # I-16: divergence as the labels none, main, minor
+  # (accumulate_downstream_divergence): the codes 0, 1, 2, 0, 0 as integer. R
+  # 1.3.0 kept the text
+  - id: hy_divergence_labels
+    function: hy
+    fixture: divergence_labels.gpkg
+    args: {}
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-16: a label beside other text (get_confluences_node_divergence_text, a2
+  # "minor" and the others "?"): the column stays text, a2 "2" and the others
+  # "?"
+  - id: hy_divergence_labels_text
+    function: hy
+    fixture: get_confluences_node_divergence_text.gpkg
+    args: {}
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

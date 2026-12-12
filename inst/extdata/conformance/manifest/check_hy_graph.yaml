@@ -535,3 +535,16 @@ cases:
     order: exact
     supported_by: [r, python]
     generator: [r]
+
+  # I-16: divergence_valid with divergence as the labels none, main, minor:
+  # TRUE, as check_hy_graph_divergence_valid. R 1.3.0 labeled every row
+  # "divergence not in {0, 1, 2}"
+  - id: check_hy_graph_divergence_labels
+    function: check_hy_graph
+    fixture: divergence_valid_labels.gpkg
+    args:
+      divergence_check: true
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
