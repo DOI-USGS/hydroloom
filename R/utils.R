@@ -326,11 +326,19 @@ check_get_node <- function(x, position, fun = "get_node", arg = "x") {
 # The id of each feature of x, read as align_names() reads id, so a source
 # alias such as NHDPlus COMID counts (RULES B-4); NULL for an sfc or a table
 # with no id. A table whose names do not align is read under its own names.
+# Two columns named id stop (remedies.json key column_name_duplicate), since
+# either could be the id.
 get_node_ids <- function(x) {
 
   if (!inherits(x, "sf")) return(NULL)
 
   d <- st_drop_geometry(x)
+
+  if (sum(names(d) == "id") > 1) {
+    stop("Columns ", paste(names(d)[names(d) == "id"], collapse = ", "),
+      " have the same name ignoring case, and hydroloom compares names ",
+      "lowercased. Rename one so the lowercased names differ.", call. = FALSE)
+  }
 
   if ("id" %in% names(d)) return(d$id)
 

@@ -1212,10 +1212,11 @@
       "condition": "Column names are compared lowercased, so two names equal ignoring case collide.",
       "rows": "none; the columns are named in the message",
       "fix": "Rename one column so the lowercased names differ.",
-      "raised_by": ["align_names", "hy"],
+      "raised_by": ["align_names", "hy", "get_node", "fix_flowdir"],
       "languages": ["r", "python"],
       "r_text": [
-        "Names must be unique. <x> These names are duplicated: * \"<name>\" at locations <i> and <j>."
+        "Names must be unique. <x> These names are duplicated: * \"<name>\" at locations <i> and <j>.",
+        "Columns <columns> have the same name ignoring case, and hydroloom compares names lowercased. Rename one so the lowercased names differ."
       ],
       "r_text_from": "dplyr",
       "python_class": "KeyError"

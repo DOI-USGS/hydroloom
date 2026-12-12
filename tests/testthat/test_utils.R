@@ -142,6 +142,19 @@ test_that("get_node mixed lines, sfc, zero rows, and stops", {
   pts <- sf::st_sf(id = c(4L, 5L), geom = sf::st_sfc(sf::st_point(c(0, 0)),
     sf::st_polygon(list(m(0, 0, 1, 0, 1, 1, 0, 0))), crs = 5070))
   expect_error(get_node(pts), "by id and type: 4 \\(POINT\\), 5 \\(POLYGON\\)\\.")
+
+  # two columns named id stop where a feature stop names the features
+  # (column_name_duplicate); a GeoPackage cannot hold them, so no shared case
+  lines$id2 <- c(1L, 2L, 3L)
+  names(lines)[names(lines) %in% c("COMID", "id2")] <- "id"
+  expect_error(get_node(lines),
+    "^Columns id, id have the same name ignoring case")
+  expect_equal(nrow(get_node(lines[1:2, ])), 2)
+  two_three <- lines
+  names(two_three)[names(two_three) == "id"] <- c("COMID", "featureid")
+  expect_error(get_node(two_three), "first or last point: 3\\.")
+  two_three$nhdplusid <- 4:6
+  expect_error(get_node(two_three), "Lines with empty geometry in x: 1, so")
 })
 
 test_that("fix_flowdir", {

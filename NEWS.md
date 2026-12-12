@@ -805,6 +805,7 @@ Changes to behavior:
 - `get_node()` and `fix_flowdir()` name the lines with empty geometry, and
   the features that are not lines with their types, by `id` where the table
   has one (a source name such as `COMID` included), and count them otherwise.
+  A table with two columns named `id` stops there, where the first was read.
 - `fix_flowdir()` reads a flowline as an outlet only when its `toid` is not
   an `id` of the network, where it asked of the one row it had selected and
   so reversed every headwater flowline; an outlet's start is checked against
