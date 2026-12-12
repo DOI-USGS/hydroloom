@@ -289,6 +289,50 @@ def test_other_types_are_named_once_in_row_order_without_an_id():
     assert "not lines: POLYGON, POINT." in message
 
 
+def _two_id_columns(*geoms):
+    # A GeoPackage cannot hold two columns of one name, so no shared case
+    # reaches this input; the table is built in memory.
+    lines = gpd.GeoDataFrame(
+        {"id": list(range(len(geoms))), "other": list(range(len(geoms)))},
+        geometry=list(geoms),
+    )
+    lines.columns = ["id", "id", "geometry"]
+
+    return lines
+
+
+def test_two_id_columns_stop_where_a_feature_stop_is_reached():
+    """Two columns named `id` stop with column_name_duplicate, naming both."""
+    line = LineString([(0, 0), (1, 1)])
+    for geoms in ((line, LineString()), (line, Point(0, 0))):
+        message = _raises(
+            KeyError,
+            "column_name_duplicate",
+            lambda g=geoms: get_node(_two_id_columns(*g)),
+        )
+
+        assert "Columns id, id have the same name" in message
+
+
+def test_two_id_columns_do_not_stop_where_every_feature_is_a_line():
+    """The check runs only on the feature-stop path; the success path is unchanged."""
+    lines = _two_id_columns(LineString([(0, 0), (1, 1)]), LineString([(2, 2), (3, 3)]))
+
+    out = get_node(lines)
+
+    assert [(p.x, p.y) for p in out.geometry] == [(1, 1), (3, 3)]
+
+
+def test_fix_flowdir_stops_on_two_id_columns_in_the_flowline():
+    """fix_flowdir reads its fn_list flowline through the same stop."""
+    from hydroloom import fix_flowdir
+
+    flowline = _two_id_columns(LineString())
+    fn_list = {"flowline": flowline, "network": flowline, "check_end": "end"}
+
+    _raises(KeyError, "column_name_duplicate", lambda: fix_flowdir(fn_list=fn_list))
+
+
 def test_errors_are_value_errors_of_their_classes():
     """RepresentationError for no geometry, HydroloomError for the others (A-10)."""
     lines = _lines(Point(0, 0))

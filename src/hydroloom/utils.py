@@ -20,6 +20,7 @@ from hydroloom._hy import (
     _classify,
     _geometry_name,
     _identifier_values,
+    _join,
     _route,
     requires,
 )
@@ -160,6 +161,12 @@ def _feature_ids(lines: gpd.GeoDataFrame) -> list[str] | None:
     # so its stop is the geometry stop. Run only where a feature stop names
     # features, never on the success path.
     attrs = [c for c in lines.columns if c != lines.geometry.name]
+    # Two attribute columns named `id`: either could be the `id`, so the
+    # features are not named (get_node.md Preconditions, RULES B-4).
+    if attrs.count("id") > 1:
+        raise KeyError(
+            msg("column_name_duplicate", columns=_join([c for c in attrs if c == "id"]))
+        )
     column: Any = "id" if "id" in attrs else None
     if column is None:
         try:
