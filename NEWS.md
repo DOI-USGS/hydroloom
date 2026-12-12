@@ -867,6 +867,11 @@ Changes to behavior:
   among parts of equal area `single_polygon` keeps the one farthest west,
   then south. The stop for an input with no geometry and the `.fns` stop
   take their text from the shared remedies catalog.
+- `dissolve_polygons()` stops on a `.fns` name equal to `group_id` or to the
+  geometry column's name, where it returned the group column twice with no
+  summary, dropped the summary, or stopped inside `rename_geometry()`, and on
+  a missing (`NA`) `max_hole_area` or `gap_tolerance`, where it stopped
+  inside R.
 - `hy()` reads a text `divergence` of "none", "main", or "minor", the labels
   the vocabulary gives the codes 0, 1, and 2, as those codes, and so does
   `is_dendritic()` on a table that is not `hy()` output, so every function

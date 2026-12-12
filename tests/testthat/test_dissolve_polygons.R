@@ -315,6 +315,43 @@ test_that("empty and non-polygon features stop with keyed text", {
   expect_true(warning_matches_key(conditionMessage(e), "dissolve_fns_invalid"))
 })
 
+test_that("a .fns name taken by the group or geometry column stops", {
+  x <- sf::st_sf(grp = c("b", "a", "b"),
+    geometry = sf::st_sfc(dp_square(0, 0), dp_square(20, 0), dp_square(10, 0), crs = 5070))
+
+  e <- expect_error(dissolve_polygons(x, group_id = "grp",
+    .fns = list(grp = length), work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_fns_name_taken"))
+  expect_match(conditionMessage(e), "names grp,", fixed = TRUE)
+
+  e <- expect_error(dissolve_polygons(x, .fns = list(geometry = length), work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_fns_name_taken"))
+
+  g <- rename_geometry(x, "geom")
+  e <- expect_error(dissolve_polygons(g, group_id = "grp",
+    .fns = list(geom = length), work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_fns_name_taken"))
+})
+
+test_that("a missing max_hole_area or gap_tolerance stops", {
+  x <- sf::st_sf(geometry = sf::st_sfc(dp_square(0, 0), crs = 5070))
+
+  for (v in list(NA, NA_real_, NaN)) {
+    e <- expect_error(dissolve_polygons(x, max_hole_area = v, work_crs = NULL))
+    expect_true(warning_matches_key(conditionMessage(e), "dissolve_number_missing"))
+    expect_match(conditionMessage(e), "^max_hole_area ")
+
+    e <- expect_error(dissolve_polygons(sf::st_geometry(x), gap_tolerance = v,
+      work_crs = NULL))
+    expect_true(warning_matches_key(conditionMessage(e), "dissolve_number_missing"))
+    expect_match(conditionMessage(e), "^gap_tolerance ")
+  }
+
+  e <- expect_error(dissolve_polygons(x, max_hole_area = NA, gap_tolerance = NA,
+    work_crs = NULL))
+  expect_match(conditionMessage(e), "^max_hole_area ")
+})
+
 test_that("groups keep first-appearance order, type, missing values, and names", {
   x <- sf::st_sf(grp = c(2L, NA, 1L, NA, 2L), v = 1:5,
     geom = sf::st_sfc(dp_square(0, 0), dp_square(20, 0), dp_square(40, 0),

@@ -135,6 +135,17 @@ dissolve_polygons.sf <- function(polys,
     if (length(missing_cols))
       stop(".fns column(s) not found in polys: ",
            paste(missing_cols, collapse = ", "))
+
+    # remedies.json key dissolve_fns_name_taken: the result holds the group
+    # column and the geometry under these names (RULES B-1)
+    taken <- intersect(names(.fns), c(group_id, attr(polys, "sf_column")))
+    if (length(taken))
+      stop(".fns names ", paste(taken, collapse = ", "), ", the group_id ",
+        "column or the geometry column of polys, and the result holds those ",
+        "columns under the same names, so the summary would replace one of ",
+        "them. Summarise a copy of the column under another name, as ",
+        "polys$n <- polys$grp with .fns = list(n = length) does, then call ",
+        "again.", call. = FALSE)
   }
 
   groups <- if (!is.null(group_id)) polys[[group_id]] else NULL
@@ -199,6 +210,9 @@ dissolve_polygons.sfc <- function(polys,
   on.exit(suppressMessages(sf::sf_use_s2(use_s2)))
 
   check_dissolve_geometry(polys)
+
+  check_dissolve_number(max_hole_area, "max_hole_area")
+  check_dissolve_number(gap_tolerance, "gap_tolerance")
 
   # gap_tolerance in meters, as the working CRS's units (SPEC G-2, G-5)
   meters <- dissolve_crs_meters(polys, work_crs)
@@ -278,6 +292,21 @@ check_dissolve_geometry <- function(polys) {
       "polygon, such as one check_valid() returned for a polygon of no area, ",
       "has nothing to union. Remove them, as polys[!sf::st_is_empty(polys), ] ",
       "does, then call again.", call. = FALSE)
+
+  invisible(NULL)
+}
+
+#' A missing max_hole_area or gap_tolerance (NA or NaN) has no reading as an
+#' area or a distance (remedies.json key dissolve_number_missing; RULES B-1).
+#' @noRd
+check_dissolve_number <- function(x, argument) {
+
+  if (anyNA(x))
+    stop(argument, " is missing (NA), and dissolve_polygons() reads ",
+      "max_hole_area as an area in square meters and gap_tolerance as a ",
+      "distance in meters. Pass a number, as max_hole_area = 0 keeps every ",
+      "hole and gap_tolerance = 0 skips the gap step, then call again.",
+      call. = FALSE)
 
   invisible(NULL)
 }

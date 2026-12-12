@@ -55,4 +55,4 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `get_node` | `get_node` | r, python | 22 | 0 | 0 |
 | `fix_flowdir` | `fix_flowdir` | r, python | 32 | 0 | 15 |
 | `check_valid` | `check_valid` | r, python | 16 | 0 | 0 |
-| `dissolve_polygons` | `dissolve_polygons` | r, python | 28 | 3 | 3 |
+| `dissolve_polygons` | `dissolve_polygons` | r, python | 30 | 3 | 3 |
