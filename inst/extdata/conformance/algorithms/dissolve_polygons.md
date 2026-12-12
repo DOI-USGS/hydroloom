@@ -38,13 +38,15 @@ The function reads the geometry, whatever its column is named (G-14), the CRS, t
 - A feature with empty geometry (`POLYGON EMPTY`, `MULTIPOLYGON EMPTY`; Python also a missing geometry, `None`): stop with `dissolve_geometry_empty`, counting them. An empty polygon is what `check_valid` returns for a polygon of no area (`algorithms/check_valid.md`, Edge cases); G-13 makes a geometry-requiring function stop on it, and a union would otherwise drop it unseen and return an empty geometry for a group of only empty polygons.
 - `group_id` naming no column: R stops with "group_id column '<name>' not found in polys", a text with no key; Python raises `KeyError` carrying the name, with no catalog key (A-10, RULES B-2). A GeoSeries has no columns, so in Python a `group_id` or `fns` given with a GeoSeries raises `KeyError` the same way; R's sfc method takes `group_id` and `.fns` through `...` and ignores them, as 1.3.0 did.
 - `.fns` not a named list (Python: `fns` not a mapping whose values are callable): stop with `dissolve_fns_invalid`. A `.fns` name that is not a column: R stops with ".fns column(s) not found in polys: <names>", a text with no key; Python raises `KeyError` carrying the first such name (A-10, RULES B-2).
+- A `.fns` name equal to `group_id` or to the name of the active geometry column of `polys`: stop with `dissolve_fns_name_taken`, naming those names in `.fns` order. The result holds the group column and the geometry under those names (Signature), so a summary of the same name would replace one of them or be replaced by it.
+- `max_hole_area` or `gap_tolerance` missing (R `NA` or `NaN`, Python `NaN`): stop with `dissolve_number_missing`, naming the argument, `max_hole_area` where both are missing. A missing number has no reading as an area or a distance, and a comparison with it would skip the gap step and remove every hole.
 - `work_crs` not given (SPEC G-5): R warns with `dissolve_work_crs_default` and works in EPSG:5070, its 1.3.0 default, for one minor release, then stops; Python raises `dissolve_work_crs_required` (ROADMAP §4, the `work_crs` row; RULES B-5).
 - The working CRS, `work_crs` or the CRS of `polys` where `work_crs` is none, geographic (G-4, G-5): Python raises `dissolve_crs_geographic`, a `CRSError`. R warns with `dissolve_crs_geographic_degrees` and does as 1.3.0 did for one minor release, then stops: `gap_tolerance` is read in degrees, each step runs on the plane of longitude and latitude, and a hole's area is sf's geodesic area in square meters (Algorithm, step 6).
 - `polys` with no CRS, read as `algorithms/st_compatibalize.md` (Definition) reads it: R `is.na(sf::st_crs(x))` or Python `x.crs is None`, or a CRS that is not geographic and whose axes carry no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with. With a `work_crs`, stop with `dissolve_crs_missing` in both languages, a `CRSError` in Python: there is no transformation from an unknown system. With `work_crs` none, Python raises `dissolve_crs_missing`; R warns with `dissolve_crs_missing_meters` and reads the coordinates as meters, as 1.3.0 did, for one minor release, then stops (ROADMAP §4).
 
 A CRS pair with no transformation between them stops in PROJ, as in `st_compatibalize`, and a GEOS error in the union or the buffer stops with GEOS's text; neither binds or has a case.
 
-`max_hole_area` and `gap_tolerance` are not checked: a `max_hole_area` of zero or less keeps every hole, and a `gap_tolerance` of zero or less skips the gap step (Algorithm).
+`max_hole_area` and `gap_tolerance` are not otherwise checked: a `max_hole_area` of zero or less keeps every hole, and a `gap_tolerance` of zero or less skips the gap step (Algorithm).
 
 In both languages the text of every keyed stop and warning comes from `remedies.json` by key (A-10).
 
@@ -109,6 +111,8 @@ O(v log v) time in the number of vertices v of a group for the overlay union, th
 - A line among squares (`dissolve_polygons_not_polygon`): stop. R 1.3.0 tested only the column's type, so a line in a column of mixed types (`sfc_GEOMETRY`) passed and was unioned away (an accident, RULES B-1, B-3); a column of points or lines alone stopped then as now.
 - No geometry (`dissolve_polygons_no_geometry`): stop. R 1.3.0 stopped with "polys must be sf or sfc".
 - `.fns` not a named list: stop with `dissolve_fns_invalid`, with no manifest case. A case's argument names must start with a letter (`manifest.schema.json`), so no case can pass `.fns`, and the Python harness has no mapping of `.fns` to `fns`; `tests/testthat/test_dissolve_polygons.R` and Python's tests check the key.
+- A `.fns` name equal to `group_id` or to the geometry column's name: stop with `dissolve_fns_name_taken`, with no manifest case for the same reason, and the same tests check the key. R 1.3.0 returned the group values twice, as `grp` and `grp.1`, with no summary, for the `group_id` name; dropped the summary with no word for `geometry`; and for another geometry name stopped in `rename_geometry()` with text about its argument `g` (an accident, RULES B-1, B-3).
+- A missing `max_hole_area` or `gap_tolerance` (`dissolve_polygons_hole_area_nan`, `_gap_nan`, each `NaN`): stop. R 1.3.0 stopped inside R ("missing value where TRUE/FALSE needed") on `NA` and `NaN` (an accident, RULES B-3).
 - `work_crs` not given (`dissolve_polygons_work_crs_default`, R; `_work_crs_required`, Python).
 - A geographic working CRS (`dissolve_polygons_geographic`, R; `_geographic_python`, Python): two one-degree squares in EPSG:4326 with `work_crs` none. R also warns from sf that it buffers and unions longitude and latitude as planar.
 - No CRS (`dissolve_polygons_no_crs`, R; `_no_crs_python`, Python): two squares with GDAL's undefined Cartesian CRS and `work_crs` none. With `work_crs = 5070` (`dissolve_polygons_no_crs_work_crs`), stop in both; R 1.3.0 stopped in sf with "cannot transform sfc object with missing crs".
@@ -126,6 +130,8 @@ O(v log v) time in the number of vertices v of a group for the overlay union, th
 | a feature that is not a polygon | `dissolve_not_polygon` |
 | a feature with empty or missing geometry | `dissolve_geometry_empty` |
 | `.fns` not a named list (Python: a mapping of callables) | `dissolve_fns_invalid` |
+| a `.fns` name equal to `group_id` or to the geometry column's name | `dissolve_fns_name_taken` |
+| `max_hole_area` or `gap_tolerance` missing (R `NA` or `NaN`, Python `NaN`) | `dissolve_number_missing` |
 | `group_id`, or a `.fns` name, naming no column | none: R stops with its own text; Python raises KeyError (A-10, RULES B-2) |
 | `work_crs` not given (R warning, for one minor release) | `dissolve_work_crs_default` |
 | `work_crs` not given (Python) | `dissolve_work_crs_required` |
@@ -134,7 +140,7 @@ O(v log v) time in the number of vertices v of a group for the overlay union, th
 | no CRS and `work_crs` none (R warning, for one minor release) | `dissolve_crs_missing_meters` |
 | no CRS: with a `work_crs`, and in Python always | `dissolve_crs_missing` |
 
-All ten were drafted for these stops and warnings (agent-drafted, for the M6 read; RULES P-4).
+All twelve were drafted for these stops and warnings (agent-drafted, for the M6 read; RULES P-4), `dissolve_fns_name_taken` and `dissolve_number_missing` in M6h run 4.
 
 ## References
 
