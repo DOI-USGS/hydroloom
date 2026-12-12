@@ -377,6 +377,51 @@ def _flag_values(values: pd.Series, column: Any, ids: pd.Series) -> pd.Series:
     return pd.Series(number == 1, index=values.index)
 
 
+def _code_values(values: pd.Series, labels: Mapping[str, str]) -> pd.Series:
+    """Read the labels of a code column as their codes (SPEC I-16).
+
+    ``labels`` is the vocabulary's ``values`` map, code to label. A text value
+    equal to a label, exactly as written, is that label's code. A column whose
+    every present value is a label becomes an integer column, ``float64`` with
+    ``NaN`` where a value is missing; a column that also holds other text keeps
+    it, each label replaced by its code's decimal text. A column with no label,
+    a number column included, is returned as it arrives. No error is raised.
+    """
+    dtype = values.dtype
+    types = pd.api.types
+    if not (
+        dtype == object
+        or isinstance(dtype, pd.StringDtype)
+        or isinstance(dtype, pd.CategoricalDtype)
+    ):
+        return values
+    if types.is_numeric_dtype(dtype) or types.is_bool_dtype(dtype):
+        return values
+
+    code_of = {label: code for code, label in labels.items()}
+    items = values.astype(object)
+    present = ~items.isna()
+    is_label = items.map(lambda v: isinstance(v, str) and v in code_of).to_numpy(
+        dtype=bool
+    )
+    if not is_label.any():
+        return values
+
+    if bool((is_label | ~present.to_numpy()).all()):
+        number = items.map(lambda v: float(code_of[v]) if v in code_of else np.nan)
+        if bool(present.all()):
+            return pd.Series(
+                number.to_numpy(dtype=np.float64).astype(np.int32),
+                index=values.index,
+            )
+
+        return pd.Series(number.to_numpy(dtype=np.float64), index=values.index)
+
+    text = items.where(~is_label, items.map(lambda v: code_of.get(v)))
+
+    return pd.Series(text.to_numpy(dtype=object), index=values.index, dtype=object)
+
+
 def _true(values: pd.Series) -> NDArray[np.bool_]:
     return np.asarray(values.eq(True).fillna(False), dtype=bool)
 
@@ -456,6 +501,16 @@ def _as_hy(
             attrs[term] = _flag_values(
                 attrs[term], inverse.get(term, term), attrs["id"]
             )
+
+    # I-16: the labels of a code column are read as their codes, after the
+    # flag ingest.
+    for term, entry in _terms().items():
+        if (
+            entry.get("type") == "code"
+            and entry.get("values")
+            and term in attrs.columns
+        ):
+            attrs[term] = _code_values(attrs[term], entry["values"])
 
     if "toid" in attrs.columns:
         repeated = attrs.duplicated(["id", "toid"], keep=False)

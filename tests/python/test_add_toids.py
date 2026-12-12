@@ -78,9 +78,9 @@ def _outlet_as_text(layer: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def test_fill_cases_are_the_marked_eighteen():
+def test_fill_cases_are_the_marked_nineteen():
     """The parametrized set below is every case the outlet fill keeps R-only."""
-    assert len(FILL_CASES) == 18
+    assert len(FILL_CASES) == 19
 
 
 def _fill_params():

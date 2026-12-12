@@ -671,6 +671,16 @@ def _cast_integer(actual: pd.Series, dtype: Any) -> pd.Series:
     return cast
 
 
+def _unreadable_code(series: pd.Series) -> bool:
+    # A text column of which some present value has no number reading.
+    if not _is_texty(series):
+        return False
+    present = series.dropna()
+    numbers = pd.to_numeric(present, errors="coerce")
+
+    return bool(numbers.isna().any())
+
+
 def _coerce(
     actual: pd.DataFrame,
     expected: pd.DataFrame,
@@ -698,6 +708,12 @@ def _coerce(
             # (B-2) and is coerced to text like any other vocabulary type (S-7).
             how = "convert" if stored_form or kind == "text" else "strict"
             actual[col] = _text(actual[col], col, how)
+        elif kind == "code" and _unreadable_code(expected[col]):
+            # A code column holding text with no number reading stays text
+            # (I-16: a label column mixed with other text); it is compared as
+            # the text it is.
+            expected[col] = _text(expected[col], col, "keep")
+            actual[col] = _text(actual[col], col, "convert")
         elif kind in INTEGER_TYPES:
             values = expected[col].astype(np.float64)
             outside = ((values < INT32.min) | (values > INT32.max)).any()
