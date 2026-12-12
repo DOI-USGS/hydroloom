@@ -9,7 +9,7 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 
 | function | Python | supported_by | cases | r_only | python_only |
 | --- | --- | --- | --- | --- | --- |
-| `hy` | `as_hy` | r, python | 43 | 11 | 0 |
+| `hy` | `as_hy` | r, python | 44 | 11 | 0 |
 | `hy_reverse` | `hy_reverse` | r, python | 10 | 8 | 0 |
 | `is.hy` | `is_hy` | r, python | 15 | 2 | 0 |
 | `align_names` | `align_names` | r, python | 26 | 2 | 0 |

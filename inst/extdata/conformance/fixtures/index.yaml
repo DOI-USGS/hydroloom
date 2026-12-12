@@ -4037,6 +4037,22 @@ fixtures:
   - I-16
   - B-2
   bytes: 73728
+- file: divergence_labels_missing.gpkg
+  source: divergence_labels with divergence missing on flowline 4
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  exercises: 'a label column with a missing value: hy() returns the codes with the
+    missing value kept, R integer with NA, Python float64 with NaN'
+  rules:
+  - I-16
+  - B-2
+  bytes: 73728
 - file: divergence_minor_absent.gpkg
   source: synthetic (divergence_miscoded with id 2 coded 1 and the minor branch, id
     3, removed)

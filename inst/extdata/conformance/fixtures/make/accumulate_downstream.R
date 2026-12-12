@@ -54,6 +54,17 @@ fixture(divergence_labels(acc_div), "divergence_labels",
   "a label is read as its code on ingest: each function gives its result on accumulate_downstream_divergence; hy() returns the codes as integer",
   c("I-16", "B-2"))
 
+# divergence_labels with flowline 4's label missing, as a blank divergence on a
+# coastline or pipeline flowline reads (SPEC I-16: R integer with NA, Python
+# float64 with NaN).
+acc_div_labels_missing <- divergence_labels(acc_div)
+acc_div_labels_missing$divergence[4] <- NA_character_
+
+fixture(acc_div_labels_missing, "divergence_labels_missing",
+  "divergence_labels with divergence missing on flowline 4",
+  "a label column with a missing value: hy() returns the codes with the missing value kept, R integer with NA, Python float64 with NaN",
+  c("I-16", "B-2"))
+
 fixture(cbind(acc_div, divergence_fraction = c(1, 0.75, 0.25, 1, 1)),
   "accumulate_downstream_divergence_fraction",
   "accumulate_downstream_divergence with divergence_fraction 0.75 on the main path 2 and 0.25 on the minor path 3",

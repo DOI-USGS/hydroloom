@@ -121,7 +121,7 @@ test_that("work_crs = NULL skips CRS transform", {
 })
 
 test_that("single_polygon extracts largest from MULTIPOLYGON", {
-  # Two disjoint polygons â€” small and large
+  # Two disjoint polygons — small and large
   p_large <- sf::st_polygon(list(
     rbind(c(0, 0), c(1e5, 0), c(1e5, 1e5), c(0, 1e5), c(0, 0))))
   p_small <- sf::st_polygon(list(

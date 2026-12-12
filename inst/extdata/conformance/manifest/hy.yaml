@@ -499,6 +499,19 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # I-16: divergence_labels with flowline 4's label missing: the codes 0, 1, 2,
+  # missing, 0, R integer with NA, Python float64 with NaN (hy.md
+  # Postconditions)
+  - id: hy_divergence_labels_missing
+    function: hy
+    fixture: divergence_labels_missing.gpkg
+    args: {}
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # I-16: a label beside other text (get_confluences_node_divergence_text, a2
   # "minor" and the others "?"): the column stays text, a2 "2" and the others
   # "?"

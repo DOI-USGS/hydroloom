@@ -241,10 +241,11 @@ dissolve_polygons.sfc <- function(polys,
   polys
 }
 
-# R 1.3.0 worked in EPSG:5070 when work_crs was not given; for this release it
-# still does, with a warning (remedies.json key dissolve_work_crs_default),
-# and a later release stops with dissolve_work_crs_required, as Python does
-# (SPEC G-5; ROADMAP section 4; RULES B-5).
+#' R 1.3.0 worked in EPSG:5070 when work_crs was not given; for this release it
+#' still does, with a warning (remedies.json key dissolve_work_crs_default),
+#' and a later release stops with dissolve_work_crs_required, as Python does
+#' (SPEC G-5; ROADMAP section 4; RULES B-5).
+#' @noRd
 warn_work_crs_default <- function() {
 
   warning("work_crs was not given, so dissolve_polygons() works in EPSG:5070, ",
@@ -255,8 +256,9 @@ warn_work_crs_default <- function() {
     call. = FALSE)
 }
 
-# Every feature a non-empty POLYGON or MULTIPOLYGON (remedies.json keys
-# dissolve_not_polygon, dissolve_geometry_empty; SPEC G-13).
+#' Every feature a non-empty POLYGON or MULTIPOLYGON (remedies.json keys
+#' dissolve_not_polygon, dissolve_geometry_empty; SPEC G-13).
+#' @noRd
 check_dissolve_geometry <- function(polys) {
 
   types <- as.character(sf::st_geometry_type(polys, by_geometry = TRUE))
@@ -280,12 +282,13 @@ check_dissolve_geometry <- function(polys) {
   invisible(NULL)
 }
 
-# Meters per unit of the working CRS, work_crs or that of polys (SPEC G-2,
-# G-4, G-5). No CRS with a work_crs stops (dissolve_crs_missing). For this
-# release, R reads as 1.3.0 did and warns where Python stops: no CRS and no
-# work_crs reads meters (dissolve_crs_missing_meters); a geographic working
-# CRS reads gap_tolerance in degrees (dissolve_crs_geographic_degrees)
-# (ROADMAP section 4; RULES B-5).
+#' Meters per unit of the working CRS, work_crs or that of polys (SPEC G-2,
+#' G-4, G-5). No CRS with a work_crs stops (dissolve_crs_missing). For this
+#' release, R reads as 1.3.0 did and warns where Python stops: no CRS and no
+#' work_crs reads meters (dissolve_crs_missing_meters); a geographic working
+#' CRS reads gap_tolerance in degrees (dissolve_crs_geographic_degrees)
+#' (ROADMAP section 4; RULES B-5).
+#' @noRd
 dissolve_crs_meters <- function(polys, work_crs) {
 
   if (crs_undefined(polys)) {
@@ -327,8 +330,9 @@ dissolve_crs_meters <- function(polys, work_crs) {
   meters
 }
 
-# Planar area in square meters: sf::st_area() gives the CRS's units squared
-# for a projected CRS, converted here by the exact factor (SPEC G-2).
+#' Planar area in square meters: sf::st_area() gives the CRS's units squared
+#' for a projected CRS, converted here by the exact factor (SPEC G-2).
+#' @noRd
 area_square_meters <- function(x) {
 
   a <- sf::st_area(x)
