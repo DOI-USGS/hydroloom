@@ -106,6 +106,30 @@ cases:
     generator: [r]
     raises: error
 
+  # B-1: a missing max_hole_area, NaN in both languages, stops
+  - id: dissolve_polygons_hole_area_nan
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {max_hole_area: .nan, work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_number_missing
+
+  # B-1: a missing gap_tolerance, NaN in both languages, stops
+  - id: dissolve_polygons_gap_nan
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {gap_tolerance: .nan, work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_number_missing
+
   # max_hole_area Inf, the default: every hole removed, the hole the union
   # makes in r included, and the island of i absorbed into its filled lake
   - id: dissolve_polygons_holes_removed

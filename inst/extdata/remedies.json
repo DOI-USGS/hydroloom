@@ -3635,6 +3635,40 @@
       ],
       "python_class": "HydroloomError"
     },
+    "dissolve_fns_name_taken": {
+      "kind": "error",
+      "message": ".fns names {names}, the group_id column or the geometry column of polys, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polys$n <- polys$grp with .fns = list(n = length) does, then call again.",
+      "message_python": "fns names {names}, the group_id column or the geometry column of polygons, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polygons.assign(n=polygons[\"grp\"]) with fns=dict(n=len) does, then call again.",
+      "placeholders": {
+        "names": "the .fns (Python fns) names equal to group_id or to the name of the active geometry column, comma separated, in .fns order"
+      },
+      "condition": "A .fns (Python fns) name is the group_id column or the active geometry column of polys. The result carries the group_id column and the geometry under their input names, one column per .fns name beside them, and two columns cannot share a name.",
+      "rows": "none",
+      "fix": "Copy the column under another name and give that name in .fns (Python fns), then call again.",
+      "raised_by": ["dissolve_polygons"],
+      "languages": ["r", "python"],
+      "r_text": [
+        ".fns names <names>, the group_id column or the geometry column of polys, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polys$n <- polys$grp with .fns = list(n = length) does, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "dissolve_number_missing": {
+      "kind": "error",
+      "message": "{argument} is missing (NA), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
+      "message_python": "{argument} is NaN, and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area=0 keeps every hole and gap_tolerance=0 skips the gap step, then call again.",
+      "placeholders": {
+        "argument": "max_hole_area or gap_tolerance, the first of the two that is missing"
+      },
+      "condition": "max_hole_area or gap_tolerance is missing (R NA or NaN, Python NaN). A missing number has no reading as an area or a distance; a comparison with it would skip the gap step and remove every hole.",
+      "rows": "none",
+      "fix": "Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
+      "raised_by": ["dissolve_polygons"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> is missing (NA), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
     "dissolve_work_crs_default": {
       "kind": "warning",
       "message": "work_crs was not given, so dissolve_polygons() works in EPSG:5070, NAD83 / Conus Albers, as before. A later release will require work_crs. Pass work_crs = 5070 for the conterminous United States, another projected coordinate reference system in meters, or NULL to work in the coordinate reference system of polys, then call again.",
