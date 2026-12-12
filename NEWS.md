@@ -764,7 +764,7 @@ Changes to behavior:
   on the aggregate flowpath axis name `get_subpath()`, where they named an
   internal function.
 - `get_confluences()` on a network with `toid` stops on a `divergence` with
-  no numeric reading, such as "minor", naming the flowlines, where it read
+  no numeric reading, such as "?", naming the flowlines, where it read
   the value as not 2 and placed a confluence, with no warning, for a
   tributary draining to that flowline; a text that reads as a number is
   that number, so "2.0" is a minor path as "2" already was.
@@ -860,6 +860,20 @@ Changes to behavior:
   among parts of equal area `single_polygon` keeps the one farthest west,
   then south. The stop for an input with no geometry and the `.fns` stop
   take their text from the shared remedies catalog.
+- `hy()` reads a text `divergence` of "none", "main", or "minor", the labels
+  the vocabulary gives the codes 0, 1, and 2, as those codes, and so does
+  `is_dendritic()` on a table that is not `hy()` output, so every function
+  that reads `divergence` reads the labels. Where it read "minor" as not 2,
+  `accumulate_downstream()` routed flow down a minor path as a main path,
+  `get_confluences()` placed a confluence for a tributary draining to one,
+  `is_dendritic()` and the `dendritic` attribute of `hy()` read the table as
+  dendritic, `add_return_divergence()` returned no return divergence,
+  `add_toids()` and `add_streamorder()` kept both connections at a split,
+  `add_levelpaths()` on a flownetwork returned the outlet alone,
+  `to_flownetwork()` stopped, and `check_hy_graph()` reported every row as a
+  divergence not in 0, 1, or 2. A column of labels alone becomes integer; one
+  that also holds other text keeps it, each label replaced by its code, and
+  `get_confluences()` still stops on text such as "?".
 
 hydroloom 1.3.0
 ==========

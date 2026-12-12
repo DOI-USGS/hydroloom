@@ -762,7 +762,8 @@ is_dendritic <- function(x, validate_data = TRUE) {
   # hy() output is aligned and checked already. Other input is aligned first
   # (RULES B-4); then the ingest conditions stop as in hy(): no id column
   # (no_id_column), a fractional or infinite identifier, a missing id, a flag
-  # value other than 0 or 1, and a repeated (id, toid) pair (RULES B-1, B-3).
+  # value other than 0 or 1, and a repeated (id, toid) pair (RULES B-1, B-3);
+  # a divergence label is read as its code (SPEC I-16).
   if (!inherits(x, c("hy", "hy_flownetwork"))) {
     if (inherits(x, "sf")) x <- st_drop_geometry(x)
 
@@ -775,6 +776,8 @@ is_dendritic <- function(x, validate_data = TRUE) {
     x <- ingest_ids(x, in_names)
 
     x <- ingest_flags(x, in_names)
+
+    x <- ingest_codes(x)
 
     stop_repeated_pairs(x)
   }

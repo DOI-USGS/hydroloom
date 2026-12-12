@@ -48,6 +48,21 @@ vocab_flag_names <- function() {
   names(terms)[vapply(terms, function(t) identical(t$type, "flag"), logical(1))]
 }
 
+# code labels: for each hydroloom name whose vocabulary type is code and that
+# has a values map, a named integer vector, label -> code (SPEC I-16)
+vocab_code_labels <- function() {
+
+  terms <- vocab_columns()
+
+  coded <- terms[vapply(terms, function(t) {
+    identical(t$type, "code") && length(t$values) > 0
+  }, logical(1))]
+
+  lapply(coded, function(t) {
+    setNames(as.integer(names(t$values)), unlist(t$values, use.names = FALSE))
+  })
+}
+
 # alias map: named character vector, alias -> hydroloom name
 vocab_alias_map <- function() {
 

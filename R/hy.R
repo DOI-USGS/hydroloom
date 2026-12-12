@@ -81,6 +81,8 @@ hy_ingest <- function(x, clean = FALSE, add_topo = FALSE, pair_check = TRUE) {
 
   x <- ingest_flags(x, in_names)
 
+  x <- ingest_codes(x)
+
   keep_names <- orig_names
 
   if (clean) {
@@ -249,6 +251,39 @@ ingest_flags <- function(x, in_names) {
     }
 
     x[[n]] <- v == 1
+  }
+
+  x
+}
+
+# Code label ingest (SPEC I-16). In each code column whose term has a values
+# map, a text value equal to one of the map's labels is its code, so
+# divergence "none", "main", and "minor" are 0, 1, and 2 (RULES B-2, B-4). A
+# column whose every present value is a label becomes integer; one that also
+# holds other text stays text, each label replaced by its code's decimal text,
+# for the function that reads it to read as it reads text. A column with no
+# label, a number column included, is left as it arrives.
+#' @noRd
+ingest_codes <- function(x) {
+
+  labels <- vocab_code_labels()
+
+  for (n in intersect(names(labels), names(x))) {
+    v <- x[[n]]
+
+    if (!(is.character(v) || is.factor(v))) next
+
+    v <- as.character(v)
+    hit <- !is.na(v) & v %in% names(labels[[n]])
+
+    if (!any(hit)) next
+
+    if (all(hit | is.na(v))) {
+      x[[n]] <- unname(labels[[n]][v])
+    } else {
+      v[hit] <- as.character(labels[[n]][v[hit]])
+      x[[n]] <- v
+    }
   }
 
   x

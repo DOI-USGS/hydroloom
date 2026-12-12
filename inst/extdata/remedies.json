@@ -433,7 +433,7 @@
       "placeholders": {
         "rows": "the ids of the flowlines leaving a split whose divergence is missing or not 0, 1, or 2, in input row order"
       },
-      "condition": "add_return_divergence() reads divergence on each flowline that leaves a split (a junction, fromnode, that two or more flowlines leave) to tell the main channel from the minor channels, and one or more of those flowlines has no divergence or a value with no reading. A value on a flowline that leaves no split is not read.",
+      "condition": "add_return_divergence() reads divergence on each flowline that leaves a split (a junction, fromnode, that two or more flowlines leave) to tell the main channel from the minor channels, and one or more of those flowlines has no divergence or a value with no reading. The labels hy_vocab.json gives the codes, \"none\", \"main\", and \"minor\", are read as 0, 1, and 2 on ingest and do not raise (SPEC I-16). A value on a flowline that leaves no split is not read.",
       "rows": "the flowlines leaving a split with a missing or unreadable divergence, by id",
       "fix": "add_divergence(), given the coastal and inland outlets, to compute divergence. add_divergence() recomputes divergence at every split, replacing source values such as NHDPlus Divergence; to keep the source coding, give the listed rows their value from the source data instead.",
       "raised_by": ["add_return_divergence"],
@@ -2945,7 +2945,7 @@
       "placeholders": {
         "rows": "the ids of the flowlines whose divergence is present and not a number, each once, in input row order"
       },
-      "condition": "The divergence column of a network with toid holds a value that is present and not a number on one or more flowlines, such as the text \"?\". The labels hy_vocab.json gives the codes, \"none\", \"main\", and \"minor\", are refused as any other text is, since no function of the package reads a divergence label (RULES B-4). get_confluences reads divergence 2 as a minor path and drops the confluence where a tributary drains to one, so reading a text value as missing could return a confluence that should be dropped, with no warning (RULES B-1). A value with no numeric reading is refused (RULES B-2); a text that reads as a decimal number, such as \"2\", is that number (RULES B-2, B-4). A missing divergence is not 2 and does not raise (algorithms/get_confluences.md Definition).",
+      "condition": "The divergence column of a network with toid holds a value that is present and not a number on one or more flowlines, such as the text \"?\". The labels hy_vocab.json gives the codes, \"none\", \"main\", and \"minor\", are read as 0, 1, and 2 on ingest and do not raise (SPEC I-16). get_confluences reads divergence 2 as a minor path and drops the confluence where a tributary drains to one, so reading a text value as missing could return a confluence that should be dropped, with no warning (RULES B-1). A value with no numeric reading is refused (RULES B-2); a text that reads as a decimal number, such as \"2\", is that number (RULES B-2, B-4). A missing divergence is not 2 and does not raise (algorithms/get_confluences.md Definition).",
       "rows": "the flowlines whose divergence is not a number, by id",
       "fix": "Recompute divergence with add_divergence(), or give the listed flowlines their number from the source data, then call again.",
       "raised_by": ["get_confluences"],
