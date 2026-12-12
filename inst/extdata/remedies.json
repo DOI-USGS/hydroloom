@@ -3042,18 +3042,34 @@
       "kind": "error",
       "message": "{argument} holds text in {column} where a number belongs, on the rows with these {identifier} values: {rows}. A position with no number cannot be measured, and reading the text as missing would give a missing result where a value was given. Give each listed row a number, or leave it empty, then call again.",
       "placeholders": {
-        "argument": "indexes for add_hydro_location_distance(), positions for index_hydro_location_distance()",
-        "column": "id_measure for indexes, distance_km for positions",
-        "identifier": "id for indexes, the flowline each position is on; hydro_location_id for positions, the hydro location each record is measured from",
-        "rows": "the identifier values of the rows whose column holds a value that is present and not a number, each once, in input row order"
+        "argument": "indexes for add_hydro_location_distance(), positions for index_hydro_location_distance(), from (Python from_) or to for get_subpath()",
+        "column": "id_measure for indexes, from, and to; distance_km for positions",
+        "identifier": "id for indexes, from, and to, the flowline each position is on; hydro_location_id for positions, the hydro location each record is measured from",
+        "rows": "the identifier values of the rows whose column holds a value that is present and not a number, each once, in input row order; on from and to, only rows with an id"
       },
-      "condition": "id_measure of indexes (add_hydro_location_distance) or distance_km of positions (index_hydro_location_distance) holds a value that is present and not a number. Read as missing, it would give a missing result with no stop where the input was present (RULES B-1); a value with no numeric reading is refused (RULES B-2), and a text that reads as a decimal number, such as \"50\", is that number (RULES B-2, B-4). A missing value gives a missing result and does not raise. The rows are named by the identifier the table carries, id on indexes and hydro_location_id on positions (RULES B-2).",
-      "rows": "the rows of the table, by id (indexes) or by hydro_location_id (positions)",
+      "condition": "id_measure of indexes (add_hydro_location_distance), id_measure of from or to on a row with an id (get_subpath), or distance_km of positions (index_hydro_location_distance) holds a value that is present and not a number. Read as missing, it would give a missing result with no stop where the input was present (RULES B-1); a value with no numeric reading is refused (RULES B-2), and a text that reads as a decimal number, such as \"50\", is that number (RULES B-2, B-4). A missing value gives a missing result and does not raise, and on from and to a row with a missing id is the missing subpath row whatever its id_measure. The rows are named by the identifier the table carries, id on indexes, from, and to and hydro_location_id on positions (RULES B-2).",
+      "rows": "the rows of the table, by id (indexes, from, to) or by hydro_location_id (positions)",
       "fix": "Give each listed row a number or leave it missing, then call again.",
-      "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance"],
+      "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance", "get_subpath"],
       "languages": ["r", "python"],
       "r_text": [
         "<argument> holds text in <column> where a number belongs, on the rows with these <identifier> values: <rows>. A position with no number cannot be measured, and reading the text as missing would give a missing result where a value was given. Give each listed row a number, or leave it empty, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "hydro_location_measure_number_invalid": {
+      "kind": "error",
+      "message": "hydro_locations holds text in id_measure where a number belongs, on the rows with these hydro_location_id values: {rows}. A hydro location (a named point on a flowline, such as a confluence get_confluences() returns) whose id_measure is not a number cannot be placed on its flowline, and reading the text as missing would stop on a value that was given. Give each listed row a number, then call again.",
+      "placeholders": {
+        "rows": "the hydro_location_id values of the rows of hydro_locations whose id_measure is present and not a number and whose hydro_location_id is present, each once, in input row order"
+      },
+      "condition": "id_measure of hydro_locations (add_hydro_location_distance, index_hydro_location_distance) holds a value that is present and not a number on a row with a hydro_location_id. Read as missing, the row would stop with hydro_location_distance_value_missing or distance_placement_value_missing, whose text says no value was given (RULES B-1, B-2); a value with no numeric reading is refused (RULES B-2), and a text that reads as a decimal number, such as \"100\", is that number (RULES B-2, B-4). A row with a missing hydro_location_id is left to the missing-value stop. hydro_location_distance_number_invalid is not raised here, since its text says a row may be left empty and an empty id_measure of hydro_locations stops (RULES B-2: a key whose text would be false is not widened).",
+      "rows": "the rows of hydro_locations, by hydro_location_id",
+      "fix": "Give each listed row a number, then call again.",
+      "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "hydro_locations holds text in id_measure where a number belongs, on the rows with these hydro_location_id values: <rows>. A hydro location (a named point on a flowline, such as a confluence get_confluences() returns) whose id_measure is not a number cannot be placed on its flowline, and reading the text as missing would stop on a value that was given. Give each listed row a number, then call again."
       ],
       "python_class": "HydroloomError"
     },

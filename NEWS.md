@@ -774,6 +774,12 @@ Changes to behavior:
   naming the rows by `id` and by `hydro_location_id`, where they stopped
   with "non-numeric argument to binary operator" on any text column, and
   read a text that is a number, such as "50", as that number.
+  `get_subpath()` on an `id_measure` of `from` or `to`, and both distance
+  functions on an `id_measure` of `hydro_locations`, do the same: a value
+  with no numeric reading stops with text from the shared remedies catalog,
+  naming the rows by `id` and by `hydro_location_id`, and a text that is a
+  number is that number. A row of `from` or `to` with no `id` gives the
+  row of missing values whatever its `id_measure` holds.
 - `rename_geometry()` stops, with text from the shared remedies catalog,
   on a `g` that is not an sf object, where it returned the input with an
   `sf_column` attribute; on a `name` that is not one non-empty character

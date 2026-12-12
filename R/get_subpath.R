@@ -280,6 +280,14 @@ subpath_position <- function(tbl, argument, x, axis, chain, snap_km) {
       "aggregate_id, or set the aggregate_id of the listed flowlines, then ",
       "call again.", call. = FALSE)
 
+  # a text that reads as a decimal number is that number; one with no numeric
+  # reading stops on a row with an id, as on indexes (RULES B-1, B-2, B-4;
+  # remedies.json key hydro_location_distance_number_invalid). A row with no
+  # id is the missing row, so its id_measure is not read
+  hydro_location_distance_number(tbl[!is.na(ids), , drop = FALSE], argument,
+    id_measure, id)
+  m <- number_or_text(m)$value
+
   # within 0.1 of 0 to 100 reads as the nearer end, as add_hydro_location_distance
   # reads id_measure (RULES B-4; remedies.json key
   # hydro_location_distance_measure_outside)

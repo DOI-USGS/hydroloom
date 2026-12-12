@@ -812,6 +812,35 @@ hydro_location_distance_number <- function(tbl, argument, column, identifier) {
   tbl
 }
 
+#' Read the id_measure of hydro_locations
+#' @description id_measure as numbers; a value with no numeric reading on a
+#' row with a hydro_location_id stops, naming those rows by
+#' hydro_location_id (RULES B-1, B-2; remedies.json key
+#' hydro_location_measure_number_invalid). A row with no hydro_location_id is
+#' left to the missing-value stop.
+#' @param tbl aligned hydro_locations
+#' @returns tbl with id_measure as double
+#' @noRd
+hydro_location_measure_number <- function(tbl) {
+
+  num <- number_or_text(tbl[[id_measure]])
+  text <- num$text & !is.na(tbl[[hydro_location_id]])
+
+  if (any(text))
+    stop("hydro_locations holds text in id_measure where a number belongs, on ",
+      "the rows with these hydro_location_id values: ",
+      paste(unique(tbl[[hydro_location_id]][text]), collapse = ", "), ". A ",
+      "hydro location (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) whose id_measure is not a number cannot be ",
+      "placed on its flowline, and reading the text as missing would stop on a ",
+      "value that was given. Give each listed row a number, then call again.",
+      call. = FALSE)
+
+  tbl[[id_measure]] <- num$value
+
+  tbl
+}
+
 #' Elementwise a <= b with strings compared in byte order
 #' @description SPEC D-1: sort(method = "radix") orders character vectors in
 #' the C locale, so the comparison does not follow the session's collation.
@@ -832,6 +861,7 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
     c(hydro_location_id, id, id_measure))
 
   pos_in <- hydro_location_distance_number(pos_in, "indexes", id_measure, id)
+  ref_in <- hydro_location_measure_number(ref_in)
 
   hydro_location_distance_check(pos_in, "indexes", x$id)
   hydro_location_distance_check(ref_in, "hydro_locations", x$id)
@@ -1111,6 +1141,7 @@ index_hydro_location_dist_impl <- function(positions, hydro_locations, x, axis) 
 
   rec_in <- hydro_location_distance_number(rec_in, "positions", distance_km,
     hydro_location_id)
+  ref_in <- hydro_location_measure_number(ref_in)
 
   # the hydro locations are on x; the positions are not read against x's ids
   # (remedies.json keys distance_placement_id_unknown and
