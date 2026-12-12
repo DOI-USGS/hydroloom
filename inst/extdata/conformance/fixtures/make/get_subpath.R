@@ -123,6 +123,24 @@ fixture(data.frame(id = "a1"), "get_subpath_no_measure_from",
   "synthetic; one from position without id_measure",
   "from without a column read stops")
 
+# the worked example from with id_measure as text: p1 and p4 (a1) and p3 (a2)
+# have no numeric reading, and p9, whose id is missing, holds text too and is
+# not read; the others read as numbers
+fixture(transform(gsp_from(),
+  id_measure = ifelse(line_id %in% c("p1", "p3", "p4", "p9"),
+    c("half", "quarter", "top", "none")[match(line_id, c("p1", "p3", "p4", "p9"))],
+    as.character(id_measure))),
+  "get_subpath_number_invalid_from",
+  "get_subpath_worked_example_from with id_measure as text, p1, p3, p4, and p9 not numbers; p9 has no id",
+  "an id_measure with no numeric reading stops, naming the rows by id, each once; a row with no id is not read",
+  c("B-1", "B-2"))
+
+fixture(transform(gsp_from(), id_measure = as.character(id_measure)),
+  "get_subpath_text_number_from",
+  "get_subpath_worked_example_from with id_measure as text that reads as numbers",
+  "a text id_measure that reads as a decimal number is that number: the worked example's rows",
+  c("B-2", "B-4"))
+
 fixture(transform(sf::st_drop_geometry(sf::read_sf(file.path(out_dir,
   "get_confluences_worked_example.gpkg"))), length_km = ifelse(id == "a2", Inf, length_km)),
   "get_subpath_length_infinite",

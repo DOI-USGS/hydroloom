@@ -339,6 +339,32 @@ cases:
     raises: error
     raises_key: subpath_columns_missing
 
+  # B-1, B-2: the worked example from with id_measure as text, p1 and p4 (a1)
+  # and p3 (a2) not numbers: stop, naming a1 once and a2; p9 holds text too
+  # and has no id, so it is not read. R 1.3.0 stopped with "non-numeric
+  # argument to binary operator"
+  - id: get_subpath_number_invalid
+    function: get_subpath
+    fixture: get_subpath_number_invalid_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: hydro_location_distance_number_invalid
+
+  # B-2, B-4: the worked example from with id_measure as text that reads as
+  # numbers, -0.05 and 100.1 among them: the worked example's rows
+  - id: get_subpath_text_number
+    function: get_subpath
+    fixture: get_subpath_text_number_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_confluences_worked_example.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   - id: get_subpath_id_unknown
     function: get_subpath
     fixture: get_subpath_id_unknown_from.gpkg

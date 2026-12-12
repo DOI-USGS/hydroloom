@@ -172,6 +172,22 @@ fixture(transform(ahld_indexes(), id_measure = as.character(id_measure)),
   "a text id_measure that reads as a decimal number is that number: the worked example's distances",
   c("B-2", "B-4"))
 
+# the worked example confluences with id_measure as text: G and B have no
+# numeric reading; F and C read as 100
+fixture(transform(ahld_conf(),
+  id_measure = ifelse(hydro_location_id %in% c("G", "B"),
+    c("top", "end")[match(hydro_location_id, c("G", "B"))], as.character(id_measure))),
+  "add_hydro_location_distance_hydro_locations_number_invalid",
+  "add_hydro_location_distance_worked_example_confluences with id_measure as text, G and B not numbers",
+  "a hydro location id_measure with no numeric reading stops, naming the rows by hydro_location_id",
+  c("B-1", "B-2"))
+
+fixture(transform(ahld_conf(), id_measure = as.character(id_measure)),
+  "add_hydro_location_distance_hydro_locations_text_number",
+  "add_hydro_location_distance_worked_example_confluences with id_measure as text that reads as numbers",
+  "a text hydro location id_measure that reads as a decimal number is that number: the worked example's answer",
+  c("B-2", "B-4"))
+
 fixture(rbind(ahld_conf(),
   data.frame(aggregate_id = "A", hydro_location_id = "Q", id = "a1", id_measure = -5)),
   "add_hydro_location_distance_hydro_locations_measure_outside",

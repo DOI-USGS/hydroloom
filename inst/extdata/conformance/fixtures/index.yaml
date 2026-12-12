@@ -774,6 +774,38 @@ fixtures:
   rules:
   - B-1
   bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_number_invalid.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with id_measure as
+    text, G and B not numbers
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: a hydro location id_measure with no numeric reading stops, naming the
+    rows by hydro_location_id
+  rules:
+  - B-1
+  - B-2
+  bytes: 73728
+- file: add_hydro_location_distance_hydro_locations_text_number.gpkg
+  source: add_hydro_location_distance_worked_example_confluences with id_measure as
+    text that reads as numbers
+  rows: 4
+  geometry: none
+  columns:
+  - aggregate_id
+  - hydro_location_id
+  - id
+  - id_measure
+  exercises: 'a text hydro location id_measure that reads as a decimal number is that
+    number: the worked example''s answer'
+  rules:
+  - B-2
+  - B-4
+  bytes: 73728
 - file: add_hydro_location_distance_hydro_locations_value_missing.gpkg
   source: add_hydro_location_distance_worked_example_confluences with a hydro location
     Q on a1 with no id_measure
@@ -5783,6 +5815,21 @@ fixtures:
   exercises: from without a column read stops
   rules: []
   bytes: 73728
+- file: get_subpath_number_invalid_from.gpkg
+  source: get_subpath_worked_example_from with id_measure as text, p1, p3, p4, and
+    p9 not numbers; p9 has no id
+  rows: 12
+  geometry: none
+  columns:
+  - line_id
+  - id
+  - id_measure
+  exercises: an id_measure with no numeric reading stops, naming the rows by id, each
+    once; a row with no id is not read
+  rules:
+  - B-1
+  - B-2
+  bytes: 73728
 - file: get_subpath_off_axis_from.gpkg
   source: synthetic; one from position on u1, which has no aggregate_id
   rows: 1
@@ -5848,6 +5895,20 @@ fixtures:
   - id_measure
   exercises: from and to are read through align_names
   rules:
+  - B-4
+  bytes: 73728
+- file: get_subpath_text_number_from.gpkg
+  source: get_subpath_worked_example_from with id_measure as text that reads as numbers
+  rows: 12
+  geometry: none
+  columns:
+  - line_id
+  - id
+  - id_measure
+  exercises: 'a text id_measure that reads as a decimal number is that number: the
+    worked example''s rows'
+  rules:
+  - B-2
   - B-4
   bytes: 73728
 - file: get_subpath_worked_example_from.gpkg
