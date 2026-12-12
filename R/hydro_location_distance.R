@@ -832,8 +832,8 @@ hydro_location_measure_number <- function(tbl) {
       paste(unique(tbl[[hydro_location_id]][text]), collapse = ", "), ". A ",
       "hydro location (a named point on a flowline, such as a confluence ",
       "get_confluences() returns) whose id_measure is not a number cannot be ",
-      "placed on its flowline, and reading the text as missing would stop on a ",
-      "value that was given. Give each listed row a number, then call again.",
+      "placed on its flowline. Give each listed row a measure from 0 to 100, ",
+      "percent along the flowline from its downstream end, then call again.",
       call. = FALSE)
 
   tbl[[id_measure]] <- num$value

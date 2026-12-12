@@ -249,7 +249,7 @@ dissolve_polygons.sfc <- function(polys,
 warn_work_crs_default <- function() {
 
   warning("work_crs was not given, so dissolve_polygons() works in EPSG:5070, ",
-    "CONUS Albers Equal Area, as before. A later release will require ",
+    "NAD83 / Conus Albers, as before. A later release will require ",
     "work_crs. Pass work_crs = 5070 for the conterminous United States, ",
     "another projected coordinate reference system in meters, or NULL to work ",
     "in the coordinate reference system of polys, then call again.",

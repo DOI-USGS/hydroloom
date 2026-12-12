@@ -3060,17 +3060,17 @@
     },
     "hydro_location_measure_number_invalid": {
       "kind": "error",
-      "message": "hydro_locations holds text in id_measure where a number belongs, on the rows with these hydro_location_id values: {rows}. A hydro location (a named point on a flowline, such as a confluence get_confluences() returns) whose id_measure is not a number cannot be placed on its flowline, and reading the text as missing would stop on a value that was given. Give each listed row a number, then call again.",
+      "message": "hydro_locations holds text in id_measure where a number belongs, on the rows with these hydro_location_id values: {rows}. A hydro location (a named point on a flowline, such as a confluence get_confluences() returns) whose id_measure is not a number cannot be placed on its flowline. Give each listed row a measure from 0 to 100, percent along the flowline from its downstream end, then call again.",
       "placeholders": {
         "rows": "the hydro_location_id values of the rows of hydro_locations whose id_measure is present and not a number and whose hydro_location_id is present, each once, in input row order"
       },
       "condition": "id_measure of hydro_locations (add_hydro_location_distance, index_hydro_location_distance) holds a value that is present and not a number on a row with a hydro_location_id. Read as missing, the row would stop with hydro_location_distance_value_missing or distance_placement_value_missing, whose text says no value was given (RULES B-1, B-2); a value with no numeric reading is refused (RULES B-2), and a text that reads as a decimal number, such as \"100\", is that number (RULES B-2, B-4). A row with a missing hydro_location_id is left to the missing-value stop. hydro_location_distance_number_invalid is not raised here, since its text says a row may be left empty and an empty id_measure of hydro_locations stops (RULES B-2: a key whose text would be false is not widened).",
       "rows": "the rows of hydro_locations, by hydro_location_id",
-      "fix": "Give each listed row a number, then call again.",
+      "fix": "Give each listed row a measure from 0 to 100, percent along the flowline from its downstream end, then call again.",
       "raised_by": ["add_hydro_location_distance", "index_hydro_location_distance"],
       "languages": ["r", "python"],
       "r_text": [
-        "hydro_locations holds text in id_measure where a number belongs, on the rows with these hydro_location_id values: <rows>. A hydro location (a named point on a flowline, such as a confluence get_confluences() returns) whose id_measure is not a number cannot be placed on its flowline, and reading the text as missing would stop on a value that was given. Give each listed row a number, then call again."
+        "hydro_locations holds text in id_measure where a number belongs, on the rows with these hydro_location_id values: <rows>. A hydro location (a named point on a flowline, such as a confluence get_confluences() returns) whose id_measure is not a number cannot be placed on its flowline. Give each listed row a measure from 0 to 100, percent along the flowline from its downstream end, then call again."
       ],
       "python_class": "HydroloomError"
     },
@@ -3637,7 +3637,7 @@
     },
     "dissolve_work_crs_default": {
       "kind": "warning",
-      "message": "work_crs was not given, so dissolve_polygons() works in EPSG:5070, CONUS Albers Equal Area, as before. A later release will require work_crs. Pass work_crs = 5070 for the conterminous United States, another projected coordinate reference system in meters, or NULL to work in the coordinate reference system of polys, then call again.",
+      "message": "work_crs was not given, so dissolve_polygons() works in EPSG:5070, NAD83 / Conus Albers, as before. A later release will require work_crs. Pass work_crs = 5070 for the conterminous United States, another projected coordinate reference system in meters, or NULL to work in the coordinate reference system of polys, then call again.",
       "placeholders": {},
       "condition": "work_crs is not given (SPEC G-5). For one minor release R warns and works in EPSG:5070, its 1.3.0 default; a later release stops with dissolve_work_crs_required, as Python does (ROADMAP section 4, the work_crs row).",
       "rows": "all",
@@ -3645,13 +3645,13 @@
       "raised_by": ["dissolve_polygons"],
       "languages": ["r"],
       "r_text": [
-        "work_crs was not given, so dissolve_polygons() works in EPSG:5070, CONUS Albers Equal Area, as before. A later release will require work_crs. Pass work_crs = 5070 for the conterminous United States, another projected coordinate reference system in meters, or NULL to work in the coordinate reference system of polys, then call again."
+        "work_crs was not given, so dissolve_polygons() works in EPSG:5070, NAD83 / Conus Albers, as before. A later release will require work_crs. Pass work_crs = 5070 for the conterminous United States, another projected coordinate reference system in meters, or NULL to work in the coordinate reference system of polys, then call again."
       ],
       "python_class": null
     },
     "dissolve_work_crs_required": {
       "kind": "error",
-      "message": "dissolve_polygons() needs work_crs, the projected coordinate reference system the polygons are unioned in and gap_tolerance and max_hole_area are applied in. Pass work_crs=5070, CONUS Albers Equal Area, for the conterminous United States, another projected coordinate reference system in meters, or None to work in the coordinate reference system of polygons, then call again.",
+      "message": "dissolve_polygons() needs work_crs, the projected coordinate reference system the polygons are unioned in and gap_tolerance and max_hole_area are applied in. Pass work_crs=5070, NAD83 / Conus Albers, for the conterminous United States, another projected coordinate reference system in meters, or None to work in the coordinate reference system of polygons, then call again.",
       "placeholders": {},
       "condition": "work_crs is not given (SPEC G-5). Python has no default; R warns with dissolve_work_crs_default for one minor release and works in EPSG:5070, then raises this key (ROADMAP section 4, the work_crs row).",
       "rows": "all",
