@@ -36,7 +36,7 @@ The `network` form reads `id`, `toid`, and the geometry; `network` goes through 
 - `network` with no `toid`: `needs_topo`, a representation error. A node table (`fromnode`, `tonode`) is not converted; the text names `add_toids()`.
 - `id` missing, not one value, a missing value, or not an `id` of `network`: `fix_flowdir_id_invalid` (RULES B-1). Python reads `id` as a `str` and compares it with the text identifiers `as_hy` gives (I-1); R compares with `==` and `%in%`, so `"10"` and `10` both find the flowline `10`. Python raises `HydroloomError`.
 - `id` on more than one row of `network`: `needs_one_toid`, naming `id`, a representation error. A flownetwork is read where the flowline checked has one row (Edge cases).
-- The flowline's geometry is checked as `get_node` checks it (`algorithms/get_node.md`, Preconditions), with its keys: no geometry (a `network` with no geometry column), `get_node_geometry_required`; empty or missing geometry, `get_node_geometry_empty_ids`; a geometry other than `LINESTRING` or `MULTILINESTRING`, `get_node_geometry_type_invalid_ids`. The flowline of the `network` form is a row of `network`, which has an `id`, so the two take their `_ids` form, naming it (RULES B-2); an `fn_list` flowline with no `id` gets `get_node_geometry_empty` and `get_node_geometry_type_invalid`, the count forms.
+- The flowline's geometry is checked as `get_node` checks it (`algorithms/get_node.md`, Preconditions), with its keys: no geometry (a `network` with no geometry column), `get_node_geometry_required`; empty or missing geometry, `get_node_geometry_empty_ids`; a geometry other than `LINESTRING` or `MULTILINESTRING`, `get_node_geometry_type_invalid_ids`. The flowline of the `network` form is a row of `network`, which has an `id`, so the two take their `_ids` form, naming it (RULES B-2); an `fn_list` flowline with no `id` gets `get_node_geometry_empty` and `get_node_geometry_type_invalid`, the count forms. A flowline with two attribute columns named `id` stops with `column_name_duplicate`, naming both, where a feature stop would name the flowline, since either column could be the `id` (RULES B-4); Python raises `KeyError`.
 - No feature to check against (Algorithm step 2): `fix_flowdir_no_neighbor`. Python raises `HydroloomError`.
 
 The CRS is not checked beyond the `fn_list` pair: nothing is measured, so a geographic CRS and no CRS are read as they are (G-4 binds a distance-taking function).
@@ -104,9 +104,10 @@ O(n) time in the rows of `network` to find the flowline and its neighbors, and O
 | the same, for an `fn_list` flowline with no `id` | `get_node_geometry_empty` |
 | the flowline not a `LINESTRING` or `MULTILINESTRING` | `get_node_geometry_type_invalid_ids` |
 | the same, for an `fn_list` flowline with no `id` | `get_node_geometry_type_invalid` |
+| two attribute columns named `id`, where a feature stop is reached | `column_name_duplicate` |
 | no feature with geometry to check against | `fix_flowdir_no_neighbor` |
 
-The four `fix_flowdir_` keys were drafted for these conditions (agent-drafted, for the M6 read; RULES P-4). `needs_topo` and `needs_one_toid` are reused with `fix_flowdir` added to `raised_by`, and so are the five `get_node` geometry keys, which `get_node` raises on the flowline; their text speaks of `x` and the lines in it, which a `fix_flowdir` caller reads as the flowline.
+The four `fix_flowdir_` keys were drafted for these conditions (agent-drafted, for the M6 read; RULES P-4). `needs_topo` and `needs_one_toid` are reused with `fix_flowdir` added to `raised_by`, and so are the five `get_node` geometry keys, which `get_node` raises on the flowline; their text speaks of `x` and the lines in it, which a `fix_flowdir` caller reads as the flowline. `column_name_duplicate` is `align_names`'s, which `get_node` raises on the flowline, with `fix_flowdir` in `raised_by`.
 
 ## References
 
