@@ -376,9 +376,12 @@ Changes to behavior:
   column it reads, `divergence` only where there is no
   `divergence_fraction`, where it returned more values than input rows. Error
   text comes from the shared remedies catalog.
-- `accumulate_downstream(total = TRUE)` runs on a network where flow splits
-  and the table has no `divergence` column, edge list or node table, where
-  it stopped asking for a column total routing does not read.
+- `accumulate_downstream()` runs on a network where flow splits and the
+  table has no `divergence` column, edge list or node table, with
+  `total = TRUE`, or with `total = FALSE` where the table has
+  `divergence_fraction`, which it reads in place of `divergence`, where it
+  stopped asking for a column neither route reads. With neither column,
+  `total = FALSE` still stops.
 - `accumulate_downstream(total = TRUE)` lists by `id` the flowlines whose
   junction points cannot be placed, where it gave their positions in a
   sorted working table.

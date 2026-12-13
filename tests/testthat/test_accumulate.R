@@ -120,6 +120,19 @@ test_that("total = TRUE does not require a divergence column", {
 
   expect_error(accumulate_downstream(n, "a", quiet = TRUE),
     "requires id, toid, a, divergence hydroloom attributes")
+
+  # with divergence_fraction and still no divergence column, total = FALSE
+  # reads the fraction in place of divergence, so nothing stops (B-2)
+  f$divergence_fraction <- c(1, 1, 0.75, 0.25, 1)
+  expect_equal(accumulate_downstream(f, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  n$divergence_fraction <- c(1, 0.75, 0.25, 1)
+  expect_equal(accumulate_downstream(n, "a", quiet = TRUE), c(1, 1.75, 1.25, 4))
+
+  # a missing fraction is still read and stops
+  f$divergence_fraction[4] <- NA
+  expect_error(accumulate_downstream(f, "a", quiet = TRUE),
+    "Column divergence_fraction has no value on these flowlines: 3\\.")
 })
 
 test_that("divergences with total", {

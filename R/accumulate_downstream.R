@@ -9,7 +9,7 @@
 #' @param quiet logical if TRUE, no message or progress bar is shown.
 #' @details
 #'
-#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`; `divergence` where flow splits and `total` is `FALSE`.
+#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`; `divergence` where flow splits, `total` is `FALSE`, and there is no `divergence_fraction`.
 #'
 #' Conditionally: `divergence_fraction`
 #' (if divergence apportioned routing is desired).
@@ -142,14 +142,17 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
   dendritic <- length(unique(net$id)) == nrow(net)
 
   # divergence and divergence_fraction are read only where flow splits and
-  # is apportioned (total = FALSE); total routing needs neither (B-2, B-3)
+  # is apportioned (total = FALSE); total routing needs neither (B-2, B-3).
+  # divergence is read only where there is no divergence_fraction; with one,
+  # f(i) is the fraction, so the divergence column is not required (B-2)
   if (!dendritic && !total) {
 
-    required_atts <- c(required_atts, divergence)
     error_context <- "accumulate_downstream for a non-dendritic network"
 
     if (divergence_fraction %in% names(net)) {
       required_atts <- c(required_atts, divergence_fraction)
+    } else {
+      required_atts <- c(required_atts, divergence)
     }
 
   } else {
@@ -159,23 +162,19 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   check_names(net, required_atts, error_context)
 
-  # the columns whose values are read: divergence and divergence_fraction
-  # only where flow splits and is apportioned (total = FALSE), and divergence
-  # only where there is no divergence_fraction; with one, f(i) is the
-  # fraction and divergence passes through untouched (B-2)
+  # the columns whose values are read: var, and where flow splits and is
+  # apportioned (total = FALSE) divergence_fraction, or divergence where
+  # there is no divergence_fraction; divergence beside the fraction passes
+  # through untouched (B-2)
   read_atts <- if (dendritic || total) var else setdiff(required_atts, c(id, toid))
-
-  if (divergence_fraction %in% read_atts) read_atts <- setdiff(read_atts, divergence)
 
   divergence_read <- divergence %in% read_atts
 
   check_accumulate_values(x, read_atts, attr(x, "orig_names"), divergence_read)
 
-  net <- select(net, all_of(as.character(required_atts)))
-
-  # divergence beside divergence_fraction is not read: dropped, so rows of one
+  # divergence beside divergence_fraction is not selected, so rows of one
   # flowline that disagree in it keep one row per flowline below
-  if (divergence_fraction %in% read_atts) net[[divergence]] <- NULL
+  net <- select(net, all_of(as.character(required_atts)))
 
   # a text divergence that reads as a decimal number is that number (B-2,
   # B-4); text with no numeric reading stopped in check_accumulate_values()
