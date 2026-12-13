@@ -12,6 +12,8 @@ Kickoff: dev/milestones/kickoffs/M6h-run-3.md (units 1 to 7).
 Kickoff: dev/milestones/kickoffs/M6h-run-4.md (units 1 to 5).
 Kickoff: dev/milestones/kickoffs/M6h-run-5.md (units 1 to 3).
 Kickoff: dev/milestones/kickoffs/M6h-run-6.md (unit 1).
+Kickoff: dev/milestones/kickoffs/M6h-run-5.md (units 1 to 3).
+Kickoff: dev/milestones/kickoffs/M6h-run-6.md (unit 1).
 
 ## Log
 
