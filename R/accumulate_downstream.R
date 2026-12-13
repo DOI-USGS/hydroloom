@@ -160,16 +160,22 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
   check_names(net, required_atts, error_context)
 
   # the columns whose values are read: divergence and divergence_fraction
-  # only where flow splits and is apportioned (total = FALSE)
+  # only where flow splits and is apportioned (total = FALSE), and divergence
+  # only where there is no divergence_fraction; with one, f(i) is the
+  # fraction and divergence passes through untouched (B-2)
   read_atts <- if (dendritic || total) var else setdiff(required_atts, c(id, toid))
 
-  # divergence is read for its value only where there is no divergence_fraction;
-  # with one, f(i) is the fraction and divergence passes through (B-2)
-  divergence_read <- divergence %in% read_atts && !divergence_fraction %in% read_atts
+  if (divergence_fraction %in% read_atts) read_atts <- setdiff(read_atts, divergence)
+
+  divergence_read <- divergence %in% read_atts
 
   check_accumulate_values(x, read_atts, attr(x, "orig_names"), divergence_read)
 
   net <- select(net, all_of(as.character(required_atts)))
+
+  # divergence beside divergence_fraction is not read: dropped, so rows of one
+  # flowline that disagree in it keep one row per flowline below
+  if (divergence_fraction %in% read_atts) net[[divergence]] <- NULL
 
   # a text divergence that reads as a decimal number is that number (B-2,
   # B-4); text with no numeric reading stopped in check_accumulate_values()
@@ -182,8 +188,9 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   net[["toid"]] <- replace_na(net[["toid"]], get_outlet_value(net))
 
-  # without a divergence attribute here the network is dendritic or total
-  # routing is asked for, which reads none, so all are 0
+  # without a divergence attribute here the network is dendritic, total
+  # routing is asked for, or divergence_fraction is read in its place, none
+  # of which reads it, so all are 0
   if (!divergence %in% names(net)) net[[divergence]] <- 0
 
   # if no divergence fraction or total is true, we can set 1 for divergence = 1 and 0 for 2

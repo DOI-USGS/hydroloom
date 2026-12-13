@@ -369,9 +369,12 @@ Changes to behavior:
 - `accumulate_downstream()` stops on a missing value in `var`, listing the
   flowlines by `id`, where it warned and returned missing totals; on a
   network where flow splits, with `total = FALSE`, it stops the same way on
-  a missing `divergence` or `divergence_fraction`, which total routing does
-  not read. It stops when the rows of one flowline disagree in a
-  column it reads, where it returned more values than input rows. Error
+  a missing `divergence_fraction`, or on a missing `divergence` where the
+  table has no `divergence_fraction`; total routing reads neither, and
+  divergence-apportioned routing reads the fraction in place of
+  `divergence`. It stops when the rows of one flowline disagree in a
+  column it reads, `divergence` only where there is no
+  `divergence_fraction`, where it returned more values than input rows. Error
   text comes from the shared remedies catalog.
 - `accumulate_downstream(total = TRUE)` runs on a network where flow splits
   and the table has no `divergence` column, edge list or node table, where

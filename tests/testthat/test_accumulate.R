@@ -71,6 +71,23 @@ test_that("accumulate_downstream stops naming flowlines by id", {
   d$divergence <- c("None", "None", "Main", "Minor", "None")
   d$divergence_fraction <- c(1, 1, 0.75, 0.25, 1)
   expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  # with divergence_fraction, a missing divergence and rows of one flowline
+  # that disagree on it are not read, so the fraction routes (B-2)
+  d$divergence <- c(0, 0, 1, NA, 0)
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  d$divergence <- c(0, 1, 1, 2, 0)
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  # without it, divergence is read, so both stop
+  d$divergence_fraction <- NULL
+  expect_error(accumulate_downstream(d, "a", quiet = TRUE),
+    "more than one value of divergence across their rows: 1\\.")
+
+  d$divergence <- c(0, 0, 1, NA, 0)
+  expect_error(accumulate_downstream(d, "a", quiet = TRUE),
+    "Column divergence has no value on these flowlines: 3\\.")
 })
 
 test_that("accumulate_downstream returns double, also on zero rows", {
