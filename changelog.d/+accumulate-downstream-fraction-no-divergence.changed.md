@@ -1,0 +1,1 @@
+`accumulate_downstream()` no longer raises `KeyError("divergence")` on a network where flow splits, with `total=False`, when the table has `divergence_fraction` and no `divergence` column. The fraction decides how each split divides the value, so the call runs. A table with neither column still raises `KeyError("divergence")`.

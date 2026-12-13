@@ -382,9 +382,17 @@ def test_inconsistent_divergence_beside_a_fraction_is_not_read():
     assert accumulate_downstream(net, "da_sqkm").tolist() == FRACTION_VALUES
 
 
-def test_divergence_column_is_still_required_beside_a_fraction():
-    """The missing-column stop does not depend on divergence_fraction."""
+def test_divergence_column_is_not_required_beside_a_fraction():
+    """A fraction routes with no divergence column (RULES B-2)."""
     net = _split(divergence_fraction=FRACTION).drop(columns="divergence")
+
+    assert accumulate_downstream(net, "da_sqkm").tolist() == FRACTION_VALUES
+
+
+def test_neither_divergence_nor_fraction_raises_key_error():
+    """With neither column on a split, the stop is KeyError("divergence")."""
+    net = _split().drop(columns="divergence")
+    assert "divergence_fraction" not in net.columns
 
     with pytest.raises(KeyError) as info:
         accumulate_downstream(net, "da_sqkm")
