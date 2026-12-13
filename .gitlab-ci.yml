@@ -124,7 +124,7 @@ py-verify:
   needs: ["py-build"]
   script:
     - python -m venv /tmp/clean
-    - /tmp/clean/bin/python -m pip install --quiet dist/*.whl pytest hypothesis pyyaml numpydoc
+    - /tmp/clean/bin/python -m pip install --quiet dist/*.whl pytest hypothesis pyyaml numpydoc pint
     - /tmp/clean/bin/python -c "import hydroloom, pathlib; print(hydroloom.__version__, pathlib.Path(hydroloom.__file__).parent)"
     - /tmp/clean/bin/python -m pytest tests/python
 
