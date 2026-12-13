@@ -206,6 +206,24 @@
       ],
       "python_class": "HydroloomError"
     },
+    "accumulate_divergence_not_number": {
+      "kind": "error",
+      "message": "Column {column} holds a value that is not a number on these flowlines: {rows}. Where flow splits and total = FALSE, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included; to keep the source coding, give the listed flowlines their value from the source data instead.",
+      "message_python": "Column {column} holds a value that is not a number on these flowlines: {rows}. Where flow splits and total=False, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included; to keep the source coding, give the listed flowlines their value from the source data instead.",
+      "placeholders": {
+        "column": "divergence as the caller named it, such as Divergence",
+        "rows": "the ids of the flowlines whose divergence is present and not a number, each once, in the order of each one's first row in the input"
+      },
+      "condition": "On a network where flow splits (one id on more than one row after conversion) with total = FALSE, the divergence column holds a value that is present and has no numeric reading after SPEC I-16 on one or more flowlines, such as the title-case text \"Minor\". The labels hy_vocab.json gives the codes, \"none\", \"main\", and \"minor\", are read as 0, 1, and 2 on ingest and do not raise. accumulate_downstream reads divergence 2 as a minor path, so a text value read as not 2 would route the full total down a minor path with no warning (RULES B-1); a value with no numeric reading is refused (RULES B-2); a text that reads as a decimal number, such as \"2.0\", is that number (RULES B-2, B-4). With total = TRUE, or on a network with one row per flowline, divergence is not read and does not raise.",
+      "rows": "the flowlines whose divergence is not a number, by id",
+      "fix": "Recompute divergence with add_divergence(), or give the listed flowlines their number from the source data, then call again.",
+      "raised_by": ["accumulate_downstream"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "Column <column> holds a value that is not a number on these flowlines: <rows>. Where flow splits and total = FALSE, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included; to keep the source coding, give the listed flowlines their value from the source data instead."
+      ],
+      "python_class": "HydroloomError"
+    },
     "max_level_invalid": {
       "kind": "error",
       "message": "max_level must be one whole number of at least 1: add_pfafstetter() adds one column of Pfafstetter basin codes (nested numbers for each sub-basin) per level, from pf_level_1 to the level max_level gives. Pass max_level = 1 or more, then call again.",
