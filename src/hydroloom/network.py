@@ -2320,9 +2320,12 @@ def _accumulate_downstream_impl(
         raise KeyError("divergence")
     read = [var]
     if splits and not total:
-        read.append("divergence")
+        # Beside divergence_fraction, f(i) is the fraction and divergence is
+        # not read, so it passes through unchecked (RULES B-2).
         if "divergence_fraction" in net.columns:
             read.append("divergence_fraction")
+        else:
+            read.append("divergence")
     # A divergence that is present text is not missing: it is read below or
     # refused, and "None" is a value, not a missing one (SPEC I-16).
     values = {
@@ -2337,7 +2340,7 @@ def _accumulate_downstream_impl(
     }
 
     # A divergence with no numeric reading, read only where it decides f(i).
-    if "divergence" in read and "divergence_fraction" not in read:
+    if "divergence" in read:
         text = _not_number(net["divergence"])
         if text.any():
             raise HydroloomError(

@@ -259,10 +259,7 @@ def test_missing_column_is_named_in_var_divergence_fraction_order():
         accumulate_downstream(net, "da_sqkm")
     assert str(info.value) == _missing_text("da_sqkm", "2")
 
-    net = _split(
-        divergence=[0, 0, np.nan, 2, 0],
-        divergence_fraction=[np.nan, 1.0, 1.0, 1.0, 1.0],
-    )
+    net = _split(divergence=[0, 0, np.nan, 2, 0])
     with pytest.raises(HydroloomError) as info:
         accumulate_downstream(net, "da_sqkm")
     assert str(info.value) == _missing_text("divergence", "2")
@@ -352,16 +349,61 @@ def test_divergence_text_is_not_read_with_a_fraction_or_total():
 
 
 def test_missing_divergence_with_text_is_still_missing():
-    """A missing divergence stops as missing, even where a fraction is present."""
-    net = _split(
-        divergence=["0", "0", None, "Minor", "0"],
-        divergence_fraction=[1.0, 1.0, 1.0, 1.0, 1.0],
-    )
+    """Without a fraction, a missing divergence stops as missing, not as text."""
+    net = _split(divergence=["0", "0", None, "Minor", "0"])
 
     with pytest.raises(HydroloomError) as info:
         accumulate_downstream(net, "da_sqkm")
 
     assert str(info.value) == _missing_text("divergence", "2")
+
+
+FRACTION_VALUES = [1.0, 1.0, 2.75, 4.25, 15.0]
+FRACTION = [1.0, 1.0, 0.75, 0.25, 1.0]
+
+
+def test_missing_divergence_beside_a_fraction_is_not_read():
+    """With divergence_fraction, a missing divergence stops nothing (RULES B-2)."""
+    net = _split(
+        divergence=["0", "0", None, "Minor", "0"], divergence_fraction=FRACTION
+    )
+
+    assert accumulate_downstream(net, "da_sqkm").tolist() == FRACTION_VALUES
+
+    net = _split(divergence=[0, 0, 1, np.nan, 0], divergence_fraction=FRACTION)
+
+    assert accumulate_downstream(net, "da_sqkm").tolist() == FRACTION_VALUES
+
+
+def test_inconsistent_divergence_beside_a_fraction_is_not_read():
+    """With divergence_fraction, rows of a flowline may disagree in divergence."""
+    net = _split(divergence=[0, 1, 1, 2, 0], divergence_fraction=FRACTION)
+
+    assert accumulate_downstream(net, "da_sqkm").tolist() == FRACTION_VALUES
+
+
+def test_divergence_column_is_still_required_beside_a_fraction():
+    """The missing-column stop does not depend on divergence_fraction."""
+    net = _split(divergence_fraction=FRACTION).drop(columns="divergence")
+
+    with pytest.raises(KeyError) as info:
+        accumulate_downstream(net, "da_sqkm")
+
+    assert info.value.args == ("divergence",)
+
+
+def test_fraction_gap_and_disagreement_still_stop():
+    """The fraction is read, so its gap and disagreement stop the call."""
+    net = _split(divergence_fraction=[1.0, 1.0, np.nan, 0.25, 1.0])
+    with pytest.raises(HydroloomError) as info:
+        accumulate_downstream(net, "da_sqkm")
+    assert str(info.value) == _missing_text("divergence_fraction", "2")
+
+    net = _split(divergence_fraction=[1.0, 0.5, 0.75, 0.25, 1.0])
+    text = msg("accumulate_value_inconsistent", column="divergence_fraction", rows="1")
+    with pytest.raises(HydroloomError) as info:
+        accumulate_downstream(net, "da_sqkm")
+    assert str(info.value) == text
 
 
 def test_total_does_not_read_divergence_or_fraction():
