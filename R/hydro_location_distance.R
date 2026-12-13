@@ -98,6 +98,11 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
     }
   }
 
+  # a text length_km is read as its number; text with no numeric reading is
+  # read as missing, so on the axis it stops below and off the axis it is not
+  # read (RULES B-2)
+  x$length_km <- number_or_text(x$length_km)$value
+
   # the axis adds up length_km along each aggregate flowpath, so a flowline
   # on one with no length leaves the km above it unknown (RULES B-1;
   # remedies.json key aggregate_flowpath_length_missing). A flowline with no

@@ -49,6 +49,37 @@ test_that("a broken aggregate flowpath stops building the axis", {
   expect_error(get_confluences(hy(mid_outlet)), "do not link one to the next")
 })
 
+test_that("a text length_km reads as its number on the axis and is not read off it", {
+
+  base <- dplyr::tibble(
+    id   = c("a1", "a2", "a3", "b1", "b2", "u1"),
+    toid = c("",   "a1", "a2", "a2", "b1", "a3"),
+    aggregate_id = c("A", "A", "A", "B", "B", NA),
+    length_km = c(1, 2, 3, 2, 1, 1))
+
+  txt <- base
+  txt$length_km <- c("1", "2", "3", "2", "1", "unknown")
+
+  pos <- data.frame(id = c("a1", "a2"), id_measure = c(50, 50))
+  to <- data.frame(id = c("a3", "a2"), id_measure = c(50, 75))
+  conf <- get_confluences(base)
+  rec <- data.frame(aggregate_id = "A", hydro_location_id = "B",
+    distance_km = c(-0.5, 0.5))
+
+  expect_equal(get_confluences(txt), conf)
+  expect_equal(add_hydro_location_distance(pos, conf, txt),
+    add_hydro_location_distance(pos, conf, base))
+  expect_equal(index_hydro_location_distance(rec, conf, txt),
+    index_hydro_location_distance(rec, conf, base))
+  expect_equal(get_subpath(pos, to, txt), get_subpath(pos, to, base))
+
+  # text with no number on the axis is a missing length_km
+  bad <- txt
+  bad$length_km[bad$id == "a2"] <- "two"
+  expect_error(get_confluences(bad), "length_km has no value on these flowlines: a2")
+  expect_error(get_subpath(pos, to, bad), "length_km has no value on these flowlines: a2")
+})
+
 test_that("a bare hy gets a guided error, not a recursion", {
 
   bare <- data.frame(id = c("a1", "a2"), aggregate_id = c("A", "A"),

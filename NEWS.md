@@ -695,6 +695,12 @@ Changes to behavior:
   `get_subpath()` does, where the distances above an infinite length were
   infinite or `NaN`, those above a negative one decreased up the aggregate
   flowpath, and `get_confluences()` returned its rows.
+- `get_confluences()`, `add_hydro_location_distance()`,
+  `index_hydro_location_distance()`, and `get_subpath()` read a `length_km`
+  stored as text as its number, where they stopped with "non-numeric
+  argument to binary operator" on any text `length_km` column. Text with no
+  number on a flowline with an `aggregate_id` stops as a missing
+  `length_km` does; on a flowline with no `aggregate_id` it is not read.
 - `hy_capabilities()` reports `get_confluences()` available only on a
   network with `aggregate_id` and `length_km`, which it needs.
 - `add_hydro_location_distance()` stops where a position or hydro location
