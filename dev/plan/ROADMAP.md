@@ -81,11 +81,11 @@ A milestone closes when `Rscript dev/done_check.R M<n>` exits 0 (the conformance
 
 ### M7. Documentation with two tabs
 
-- Deliverable: the pipeline article "From a file to a model-ready network" as the first page and the end-to-end test (VERIFICATION §5); the generated representation map; one existing vignette converted to a Quarto article with `{.panel-tabset}`; tabs added to the rest as functions reach parity, the indexing article with the indexing group (its R chunks read hydrogeofetch's `sample_data.R`, so its Python tab needs the same GeoPackage by path or pooch key, VERIFICATION §6); quartodoc reference under `python/`; the README first screen and the three orientation paragraphs (DESIGN §8). Started once M5 ships, grown through M6.
-- Done when: every code tab runs at build time in the `docs` environment; the pipeline article passes as the end-to-end test in both languages; an article without a Python tab says so in one line.
+- Deliverable: the workflow article "From a file to a model-ready network" as the first page and the end-to-end test (VERIFICATION §5); the generated representation map; a Python tab beside each R chunk that calls hydroloom in every existing article, as `.Rmd` with pkgdown tabsets where that builds and as a Quarto article with `{.panel-tabset}` where it does not; the indexing article with the indexing group (its R chunks read hydrogeofetch's `sample_data.R`, so its Python tab needs the same GeoPackage by path or pooch key, VERIFICATION §6); quartodoc reference under `python/`; the README first screen, the three orientation paragraphs, and the API-shape article (DESIGN §8), each within the size limit DESIGN §8 sets and written in two passes, an outline the maintainer changes and then the prose. Not started during M5 or M6; all of it follows M6. Done in Claude Code sessions with the maintainer, not by Kiro runs (2026-12-07).
+- Done when: every code tab runs at build time in the `docs` environment, which is the site deploy job and no other (2026-12-13); the workflow article passes as the end-to-end test in both languages; an article without a Python tab says so in one line.
 - Load: DESIGN §8; SPEC A-13; VERIFICATION §6.
 - Do not touch: the R API reference build (pkgdown as today).
-- Record: `dev/milestones/M7.md`; the `milestone-docs` report dispositioned per page.
+- Record: `dev/milestones/M7.md`, one Log entry per step.
 - Blockers: M5.
 
 ## 2. Function inventory

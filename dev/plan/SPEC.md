@@ -62,7 +62,7 @@ Moved to VERIFICATION §1 (tree, `.Rbuildignore`, hatchling, environments, depen
 | `text` | free-text label | character; no domain (`feature_type`) |
 | `fraction` | float in [0, 1] | optional `sums_to_one_over` naming a grouping column, checked per group at the D-13 tolerance (`divergence_fraction` over `fromnode`) |
 
-`core` tier is the six the pipeline article uses: `id`, `toid`, `topo_sort`, `levelpath`, `stream_order`, `pathlength_km`; `derived` is the `up_`, `dn_`, `terminal_` family. `mainstem` gets a concept entry (`concept: true`), not a column. Absent by design: per-source type overrides beyond a `code`'s `values`; any grouping or hierarchy. `abbreviations.json` is a sibling file, versioned the same way, schema-validated the same way.
+`core` tier is the six the workflow article uses: `id`, `toid`, `topo_sort`, `levelpath`, `stream_order`, `pathlength_km`; `derived` is the `up_`, `dn_`, `terminal_` family. `mainstem` gets a concept entry (`concept: true`), not a column. Absent by design: per-source type overrides beyond a `code`'s `values`; any grouping or hierarchy. `abbreviations.json` is a sibling file, versioned the same way, schema-validated the same way.
 
 **S-3 Reading the vocabulary.** R: jsonlite on first use via `system.file("extdata", ..., package = "hydroloom")`, cached in a package environment; jsonlite in Imports. No `sysdata.rda`, no `data-raw/` step, no sync test. Python: `importlib.resources` from the wheel copy (VERIFICATION §1.3).
 

@@ -6,7 +6,7 @@ know pandas and geopandas. You do not know what a level path, a divergence code,
 arbolate sum is, and you should not need to in order to get from your file to a
 model-ready table.
 
-Read, in order: the README first screen; the pipeline article "From a file to a
+Read, in order: the README first screen; the workflow article "From a file to a
 model-ready network"; the representation map and its three-question key; the docstrings
 of the functions the article calls; the error messages the article says you might see.
 

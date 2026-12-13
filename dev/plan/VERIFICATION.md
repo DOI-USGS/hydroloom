@@ -194,7 +194,7 @@ Real subsets, which exercise the vocabulary's `aliases`, one per source that a s
 
 | Fixture | Source | Exercises |
 | --- | --- | --- |
-| New Hope | NHDPlusV2 | the default network; already shipped by hydroloom and hydrogeofetch; PR-scale runs of the scale harness and the pipeline test |
+| New Hope | NHDPlusV2 | the default network; already shipped by hydroloom and hydrogeofetch; PR-scale runs of the scale harness and the workflow test |
 | NHDPlus HR subset | NHDPlus HR | identifiers outside 32-bit range: `character` in R by I-2, `str` in Python like every identifier; the HU04 0204 scale fixture (ROADMAP §3, closed 2026-10-25) |
 | 3DHP subset | 3DHP | string identifiers; the `3dhp` alias set |
 
@@ -256,7 +256,7 @@ The conformance suite tests one function per case on fixtures small enough to co
 
 **Downstream.** The weekly `downstream` job in §3, meaningful once pynhd or gdptools depends on the package; written with the others, gated on adoption.
 
-**End to end.** One pipeline test per language on the chain raw subset → `align_names` → `add_toids` → `sort_network` → `add_levelpaths` → point indexing, comparing final outputs with the §2 primitives. It is the code of the pipeline article (ROADMAP M7), so the first page on the site and the end-to-end test are one thing. It lives in each language's own suite, not the manifest, so `args` stay literal, and it runs on the same switch as the scale harness.
+**End to end.** One workflow test per language on the chain raw subset → `align_names` → `add_toids` → `sort_network` → `add_levelpaths` → point indexing, comparing final outputs with the §2 primitives. It is the code of the workflow article (ROADMAP M7), so the first page on the site and the end-to-end test are one thing. It lives in each language's own suite, not the manifest, so `args` stay literal, and it runs on the same switch as the scale harness.
 
 **Cadence.** `pixi run scale` and `pixi run bench` run at three moments: before a release, when a compiled-kernel decision is being made, and after any change to a kernel. Neither runs in pull-request CI against the domain. The release pipeline refuses a tag whose `benchmarks/results/scale/` entry names neither that tag's commit nor its first parent; the first parent is accepted because the entry is committed after the commit it measures (§7).
 
@@ -268,7 +268,7 @@ The conformance suite tests one function per case on fixtures small enough to co
 
 Rules that keep the two-language documentation honest:
 
-- Every code tab runs at build time in the `docs` environment. No pasted output.
+- Every code tab runs at build time in the `docs` environment. No pasted output. That build is the site deploy job; pages with Python tabs and the Python reference are not built on every push (2026-12-13).
 - A demo reads its data from `inst/extdata/conformance/fixtures/` where a fixture serves, so demos and tests share inputs.
 - Prose refers to functions by the shared snake_case name; language-specific syntax appears only inside tabs.
 - An article without a Python tab says so in one line rather than showing an empty tab.
