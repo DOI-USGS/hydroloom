@@ -3672,18 +3672,35 @@
     },
     "dissolve_number_missing": {
       "kind": "error",
-      "message": "{argument} is missing (NA or NaN), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
-      "message_python": "{argument} is NaN, and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area=0 keeps every hole and gap_tolerance=0 skips the gap step, then call again.",
+      "message": "{argument} is missing (NULL, NA, or NaN), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
+      "message_python": "{argument} is missing (None, NaN, or pd.NA), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area=0 keeps every hole and gap_tolerance=0 skips the gap step, then call again.",
       "placeholders": {
         "argument": "max_hole_area or gap_tolerance, the first of the two that is missing"
       },
-      "condition": "max_hole_area or gap_tolerance is missing (R NA or NaN, Python NaN). A missing number has no reading as an area or a distance; a comparison with it would skip the gap step and remove every hole.",
+      "condition": "max_hole_area or gap_tolerance is missing (R NULL, NaN, or NA of any type, NA_character_ included; Python None, NaN, or pd.NA). A missing number has no reading as an area or a distance; a comparison with it would skip the gap step and remove every hole.",
       "rows": "none",
       "fix": "Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
       "raised_by": ["dissolve_polygons"],
       "languages": ["r", "python"],
       "r_text": [
-        "<argument> is missing (NA or NaN), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again."
+        "<argument> is missing (NULL, NA, or NaN), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "dissolve_number_invalid": {
+      "kind": "error",
+      "message": "{argument} is not one number, and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. A text, a logical, or more than one value is not read as a number. Pass one number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
+      "message_python": "{argument} is not a number, and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. A str, a bool, or a list is not read as a number. Pass an int or a float, as max_hole_area=0 keeps every hole and gap_tolerance=0 skips the gap step, then call again.",
+      "placeholders": {
+        "argument": "max_hole_area or gap_tolerance, the first of the two that is not one number"
+      },
+      "condition": "max_hole_area or gap_tolerance is present and not one number: R not numeric (a character string, a logical, a list) or numeric of a length other than one; Python not an int or a float, numpy's included (a str, a bool, a list). Neither is converted: a text that spells a number, such as \"400\", would be compared with each hole's area as text, and TRUE read as 1. A missing value stops with dissolve_number_missing instead.",
+      "rows": "none",
+      "fix": "Pass one number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
+      "raised_by": ["dissolve_polygons"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> is not one number, and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. A text, a logical, or more than one value is not read as a number. Pass one number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again."
       ],
       "python_class": "HydroloomError"
     },
