@@ -167,6 +167,11 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   net <- select(net, all_of(as.character(required_atts)))
 
+  # a text divergence that reads as a decimal number is that number (B-2,
+  # B-4); text with no numeric reading stopped in check_accumulate_values()
+  if (divergence %in% read_atts)
+    net[[divergence]] <- number_or_text(net[[divergence]])$value
+
   net[[var]] <- as.double(net[[var]])
 
   x <- select(st_drop_geometry(x), id)
@@ -373,6 +378,17 @@ check_accumulate_values <- function(x, cols, orig_names) {
     }
   }
 
+  # a divergence with no numeric reading after SPEC I-16, such as "Minor",
+  # would be read as not 2 and route the full total down a minor path (B-1,
+  # B-2; remedies.json key accumulate_divergence_not_number)
+  if (divergence %in% cols) {
+    text <- number_or_text(x[[divergence]])$text
+    if (any(text)) {
+      stop_accumulate_divergence_not_number(
+        accumulate_column_name(divergence, orig_names), unique(ids[text]))
+    }
+  }
+
   for (col in cols) {
     pairs <- unique(data.frame(id = ids, value = x[[col]]))
     bad <- unique(pairs$id[duplicated(pairs$id)])
@@ -396,6 +412,25 @@ stop_accumulate_value_missing <- function(column, ids) {
     "every flowline downstream of it without a total. ",
     "Give each listed flowline a value in the column, then call again.",
     call. = FALSE)
+}
+
+# Text of remedies.json key accumulate_divergence_not_number (A-10).
+stop_accumulate_divergence_not_number <- function(column, ids) {
+
+  stop("Column ", column, " holds a value that is not a number on these ",
+    "flowlines: ", paste(ids, collapse = ", "), ". Where flow splits and ",
+    "total = FALSE, accumulate_downstream() reads divergence to divide the ",
+    "value above the split: a flowline with divergence 2 is a minor path ",
+    "and, with no divergence_fraction, starts again from its own value, so ",
+    "a text value read as not 2 would carry the full total down a minor ",
+    "path. The labels none, main, and minor are read as 0, 1, and 2; ",
+    "another form, such as Minor, is not. Recompute divergence with ",
+    "add_divergence(), passing the ids of the network's outlet flowlines as ",
+    "coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines ",
+    "their number from the source data, then call again. add_divergence() ",
+    "recodes every divergence, NHDPlus Divergence included; to keep the ",
+    "source coding, give the listed flowlines their value from the source ",
+    "data instead.", call. = FALSE)
 }
 
 # Text of remedies.json key accumulate_value_inconsistent (A-10).

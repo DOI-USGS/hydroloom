@@ -52,6 +52,19 @@ test_that("accumulate_downstream stops naming flowlines by id", {
     divergence = c(0, 1, 2, 0, 0), a = 1)
   expect_error(accumulate_downstream(b, "a", total = TRUE),
     "without dropping a connection to them or adding one: 30\\.")
+
+  # a divergence with no numeric reading where it is read (total = FALSE)
+  d <- data.frame(id = c(1, 1, 2, 3, 4), toid = c(2, 3, 4, 4, 0), a = 1,
+    divergence = c("None", "None", "Main", "Minor", "None"))
+  expect_error(accumulate_downstream(d, "a", quiet = TRUE),
+    "Column divergence holds a value that is not a number on these flowlines: 1, 2, 3, 4\\.")
+
+  # not read with total = TRUE
+  expect_equal(accumulate_downstream(d, "a", total = TRUE), c(1, 1, 2, 2, 4))
+
+  # a text that reads as a number is that number: 3 is a minor path
+  d$divergence <- c("0", "0", "1", "2.0", "0")
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 2, 1, 4))
 })
 
 test_that("accumulate_downstream returns double, also on zero rows", {
