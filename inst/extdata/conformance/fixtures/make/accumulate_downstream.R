@@ -198,6 +198,28 @@ fixture(transform(acc_fn, da_sqkm = c(1, 5, 2, 4, 1, 8)),
   "accumulate_downstream_flownetwork with da_sqkm 1 and 5 on the two rows of 1",
   "the rows of one flowline disagree in the value column: raises naming flowline 1")
 
+# accumulate_downstream_divergence_fraction with no divergence on 3: beside
+# the fraction divergence is not read, so the fraction routes, 1, 2.75, 4.25,
+# 3.75, 16 (RULES B-2).
+fixture(transform(cbind(acc_div, divergence_fraction = c(1, 0.75, 0.25, 1, 1)),
+  divergence = c(0L, 1L, NA, 0L, 0L)),
+  "accumulate_downstream_fraction_missing_divergence",
+  "accumulate_downstream_divergence_fraction with no divergence on 3",
+  "a missing divergence beside divergence_fraction: divergence is not read, so the fraction routes and nothing stops",
+  "B-2")
+
+# accumulate_downstream_flownetwork with divergence 0 and 1 on the two rows
+# of 1 and the fractions of accumulate_downstream_divergence_fraction: beside
+# the fraction divergence is not read, so the fraction routes, 1, 1, 2.75,
+# 4.25, 3.75, 16 (RULES B-2). A flownetwork, since a node table has one row
+# per flowline and its rows cannot disagree.
+fixture(transform(acc_fn, divergence = c(0L, 1L, 1L, 2L, 0L, 0L),
+  divergence_fraction = c(1, 1, 0.75, 0.25, 1, 1)),
+  "accumulate_downstream_fraction_inconsistent_divergence",
+  "accumulate_downstream_flownetwork with divergence 0 and 1 on the two rows of 1 and divergence_fraction 0.75 on 2 and 0.25 on 3",
+  "rows of one flowline that disagree in divergence beside divergence_fraction: divergence is not read, so the fraction routes and nothing stops",
+  c("B-2", "I-6"))
+
 fixture(acc_fn[, c("id", "toid", "da_sqkm")],
   "accumulate_downstream_flownetwork_no_divergence",
   "accumulate_downstream_flownetwork without its divergence column",

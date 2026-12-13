@@ -137,6 +137,39 @@ fixtures:
   - D-7
   - D-14
   bytes: 73728
+- file: accumulate_downstream_fraction_inconsistent_divergence.gpkg
+  source: accumulate_downstream_flownetwork with divergence 0 and 1 on the two rows
+    of 1 and divergence_fraction 0.75 on 2 and 0.25 on 3
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - divergence
+  - da_sqkm
+  - divergence_fraction
+  exercises: 'rows of one flowline that disagree in divergence beside divergence_fraction:
+    divergence is not read, so the fraction routes and nothing stops'
+  rules:
+  - B-2
+  - I-6
+  bytes: 73728
+- file: accumulate_downstream_fraction_missing_divergence.gpkg
+  source: accumulate_downstream_divergence_fraction with no divergence on 3
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  - divergence_fraction
+  exercises: 'a missing divergence beside divergence_fraction: divergence is not read,
+    so the fraction routes and nothing stops'
+  rules:
+  - B-2
+  bytes: 73728
 - file: accumulate_downstream_inconsistent.gpkg
   source: accumulate_downstream_flownetwork with da_sqkm 1 and 5 on the two rows of
     1

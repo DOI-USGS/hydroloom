@@ -347,6 +347,29 @@ cases:
     raises: error
     raises_key: accumulate_value_inconsistent
 
+  # B-2: divergence missing on 3 beside divergence_fraction is not read, so
+  # the fraction routes: 1, 2.75, 4.25, 3.75, 16
+  - id: accumulate_downstream_fraction_missing_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_fraction_missing_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # B-2: the two rows of 1 disagree in divergence beside divergence_fraction,
+  # which is read in its place, so the fraction routes: 1, 1, 2.75, 4.25,
+  # 3.75, 16 (a flownetwork: a node table's rows cannot disagree)
+  - id: accumulate_downstream_fraction_inconsistent_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_fraction_inconsistent_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # B-2: total routing on a table no junction points hold; names 30 by id
   - id: accumulate_downstream_unrepresentable
     function: accumulate_downstream
