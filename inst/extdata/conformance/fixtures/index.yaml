@@ -170,6 +170,22 @@ fixtures:
   rules:
   - B-2
   bytes: 73728
+- file: accumulate_downstream_fraction_no_divergence.gpkg
+  source: accumulate_downstream_flownetwork without its divergence column and with
+    divergence_fraction 0.75 on 2 and 0.25 on 3
+  rows: 6
+  geometry: none
+  columns:
+  - id
+  - toid
+  - da_sqkm
+  - divergence_fraction
+  exercises: 'divergence_fraction and no divergence column where flow splits: divergence
+    is not read, so the column is not required and the fraction routes'
+  rules:
+  - B-2
+  - I-6
+  bytes: 73728
 - file: accumulate_downstream_inconsistent.gpkg
   source: accumulate_downstream_flownetwork with da_sqkm 1 and 5 on the two rows of
     1

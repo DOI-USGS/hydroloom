@@ -220,6 +220,17 @@ fixture(transform(acc_fn, divergence = c(0L, 1L, 1L, 2L, 0L, 0L),
   "rows of one flowline that disagree in divergence beside divergence_fraction: divergence is not read, so the fraction routes and nothing stops",
   c("B-2", "I-6"))
 
+# accumulate_downstream_flownetwork with the fractions of
+# accumulate_downstream_divergence_fraction and no divergence column: beside
+# the fraction divergence is not read, so the column is not required and the
+# fraction routes, 1, 1, 2.75, 4.25, 3.75, 16 (RULES B-2).
+fixture(transform(acc_fn[, c("id", "toid", "da_sqkm")],
+  divergence_fraction = c(1, 1, 0.75, 0.25, 1, 1)),
+  "accumulate_downstream_fraction_no_divergence",
+  "accumulate_downstream_flownetwork without its divergence column and with divergence_fraction 0.75 on 2 and 0.25 on 3",
+  "divergence_fraction and no divergence column where flow splits: divergence is not read, so the column is not required and the fraction routes",
+  c("B-2", "I-6"))
+
 fixture(acc_fn[, c("id", "toid", "da_sqkm")],
   "accumulate_downstream_flownetwork_no_divergence",
   "accumulate_downstream_flownetwork without its divergence column",

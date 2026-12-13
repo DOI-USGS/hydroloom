@@ -418,6 +418,18 @@ cases:
     generator: [r]
     raises: error
 
+  # B-2: divergence_fraction and no divergence column; divergence is not
+  # read beside the fraction, so the column is not required and the
+  # fraction routes: 1, 1, 2.75, 4.25, 3.75, 16
+  - id: accumulate_downstream_fraction_no_divergence
+    function: accumulate_downstream
+    fixture: accumulate_downstream_fraction_no_divergence.gpkg
+    args: {var: da_sqkm}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   # B-3 (hydro H-05): total routing needs no divergence column;
   # 1, 1, 3, 5, 4, 16
   - id: accumulate_downstream_flownetwork_no_divergence_total
