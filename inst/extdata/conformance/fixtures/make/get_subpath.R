@@ -153,6 +153,16 @@ fixture(transform(sf::st_drop_geometry(sf::read_sf(file.path(out_dir,
   "get_confluences_worked_example with length_km -2 on a2",
   "a negative length_km on a flowline with an aggregate_id stops", c("B-1"))
 
+# get_confluences' worked example with length_km as text: the numbers as text,
+# and "unknown" on u1 and u2, which have no aggregate_id and are not read
+fixture(transform(sf::st_drop_geometry(sf::read_sf(file.path(out_dir,
+  "get_confluences_worked_example.gpkg"))),
+  length_km = ifelse(id %in% c("u1", "u2"), "unknown", as.character(length_km))),
+  "get_subpath_length_text",
+  "get_confluences_worked_example with length_km as text, \"unknown\" on u1 and u2, which have no aggregate_id",
+  "a text length_km is its number on the axis and is not read off it: the worked example's rows",
+  c("B-2"))
+
 # zero-length flowlines -------------------------------------------------------------
 #
 # chain Z of index_hydro_location_distance_zero_length: z1 1 km, z2 0, z3 2, z4 0.

@@ -365,6 +365,18 @@ cases:
     supported_by: [r, python]
     generator: [r]
 
+  # B-2: the network with length_km as text, "unknown" on u1 and u2, which have
+  # no aggregate_id and are not read: the worked example's rows (R 1.3.0
+  # stopped with "non-numeric argument to binary operator"; accident, B-3)
+  - id: get_subpath_length_text
+    function: get_subpath
+    fixture: get_subpath_worked_example_from.gpkg
+    args: {to: get_subpath_worked_example_to.gpkg, x: get_subpath_length_text.gpkg}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
   - id: get_subpath_id_unknown
     function: get_subpath
     fixture: get_subpath_id_unknown_from.gpkg

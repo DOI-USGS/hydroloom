@@ -5822,6 +5822,21 @@ fixtures:
   rules:
   - B-1
   bytes: 73728
+- file: get_subpath_length_text.gpkg
+  source: get_confluences_worked_example with length_km as text, "unknown" on u1 and
+    u2, which have no aggregate_id
+  rows: 12
+  geometry: none
+  columns:
+  - id
+  - toid
+  - aggregate_id
+  - length_km
+  exercises: 'a text length_km is its number on the axis and is not read off it: the
+    worked example''s rows'
+  rules:
+  - B-2
+  bytes: 73728
 - file: get_subpath_measure_outside_from.gpkg
   source: synthetic; one from position at a1 id_measure -0.1
   rows: 1
