@@ -35,7 +35,7 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `add_divergence` | `add_divergence` | r, python | 27 | 0 | 0 |
 | `add_return_divergence` | `add_return_divergence` | r, python | 32 | 0 | 0 |
 | `add_pfafstetter` | `add_pfafstetter` | r, python | 23 | 0 | 0 |
-| `accumulate_downstream` | `accumulate_downstream` | r, python | 38 | 0 | 0 |
+| `accumulate_downstream` | `accumulate_downstream` | r, python | 41 | 0 | 0 |
 | `navigate_hydro_network` | `navigate_hydro_network` | r, python | 61 | 2 | 1 |
 | `make_attribute_topology` | `make_attribute_topology` | r, python | 35 | 19 | 2 |
 | `index_points_to_lines` | `index_points_to_lines` | r, python | 46 | 6 | 2 |

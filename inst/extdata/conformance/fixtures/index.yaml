@@ -48,6 +48,38 @@ fixtures:
   - I-6
   - D-13
   bytes: 73728
+- file: accumulate_downstream_divergence_not_number.gpkg
+  source: accumulate_downstream_divergence with divergence as None, Main, Minor
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  exercises: 'a divergence with no numeric reading where flow splits: raises accumulate_divergence_not_number
+    with total = FALSE naming 1 to 5; not read with total = TRUE'
+  rules:
+  - I-16
+  - B-2
+  bytes: 73728
+- file: accumulate_downstream_divergence_text_number.gpkg
+  source: accumulate_downstream_divergence with divergence as the text 0, 1, 2.0
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  exercises: 'a text divergence that reads as a decimal number is that number: 2.0
+    is a minor path'
+  rules:
+  - B-2
+  - B-4
+  bytes: 73728
 - file: accumulate_downstream_flownetwork.gpkg
   source: accumulate_downstream_divergence as id and toid, two rows for 1
   rows: 6

@@ -65,6 +65,24 @@ fixture(acc_div_labels_missing, "divergence_labels_missing",
   "a label column with a missing value: hy() returns the codes with the missing value kept, R integer with NA, Python float64 with NaN",
   c("I-16", "B-2"))
 
+# accumulate_downstream_divergence with divergence as the title-case labels a
+# spreadsheet or attribute table export gives: no numeric reading after SPEC
+# I-16, so total = FALSE stops naming every flowline; total = TRUE does not
+# read divergence (RULES B-1, B-2).
+fixture(transform(acc_div, divergence = c("None", "Main", "Minor", "None", "None")),
+  "accumulate_downstream_divergence_not_number",
+  "accumulate_downstream_divergence with divergence as None, Main, Minor",
+  "a divergence with no numeric reading where flow splits: raises accumulate_divergence_not_number with total = FALSE naming 1 to 5; not read with total = TRUE",
+  c("I-16", "B-2"))
+
+# accumulate_downstream_divergence with divergence as decimal text, the minor
+# path as "2.0": read as the numbers (RULES B-2, B-4), 1, 3, 4, 4, 16.
+fixture(transform(acc_div, divergence = c("0", "1", "2.0", "0", "0")),
+  "accumulate_downstream_divergence_text_number",
+  "accumulate_downstream_divergence with divergence as the text 0, 1, 2.0",
+  "a text divergence that reads as a decimal number is that number: 2.0 is a minor path",
+  c("B-2", "B-4"))
+
 fixture(cbind(acc_div, divergence_fraction = c(1, 0.75, 0.25, 1, 1)),
   "accumulate_downstream_divergence_fraction",
   "accumulate_downstream_divergence with divergence_fraction 0.75 on the main path 2 and 0.25 on the minor path 3",
