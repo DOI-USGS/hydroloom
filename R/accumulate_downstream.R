@@ -163,13 +163,17 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
   # only where flow splits and is apportioned (total = FALSE)
   read_atts <- if (dendritic || total) var else setdiff(required_atts, c(id, toid))
 
-  check_accumulate_values(x, read_atts, attr(x, "orig_names"))
+  # divergence is read for its value only where there is no divergence_fraction;
+  # with one, f(i) is the fraction and divergence passes through (B-2)
+  divergence_read <- divergence %in% read_atts && !divergence_fraction %in% read_atts
+
+  check_accumulate_values(x, read_atts, attr(x, "orig_names"), divergence_read)
 
   net <- select(net, all_of(as.character(required_atts)))
 
   # a text divergence that reads as a decimal number is that number (B-2,
   # B-4); text with no numeric reading stopped in check_accumulate_values()
-  if (divergence %in% read_atts)
+  if (divergence_read)
     net[[divergence]] <- number_or_text(net[[divergence]])$value
 
   net[[var]] <- as.double(net[[var]])
@@ -366,7 +370,7 @@ accumulate_column_name <- function(col, orig_names) {
 # missing value stops with accumulate_value_missing; then the first whose
 # rows disagree within one id stops with accumulate_value_inconsistent. Ids
 # are listed each once, in the order of each one's first row in the input.
-check_accumulate_values <- function(x, cols, orig_names) {
+check_accumulate_values <- function(x, cols, orig_names, divergence_read) {
 
   ids <- x$id
 
@@ -380,8 +384,9 @@ check_accumulate_values <- function(x, cols, orig_names) {
 
   # a divergence with no numeric reading after SPEC I-16, such as "Minor",
   # would be read as not 2 and route the full total down a minor path (B-1,
-  # B-2; remedies.json key accumulate_divergence_not_number)
-  if (divergence %in% cols) {
+  # B-2; remedies.json key accumulate_divergence_not_number); not checked
+  # where divergence_fraction is present, since divergence is not read there
+  if (divergence_read) {
     text <- number_or_text(x[[divergence]])$text
     if (any(text)) {
       stop_accumulate_divergence_not_number(

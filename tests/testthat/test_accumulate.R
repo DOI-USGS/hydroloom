@@ -65,6 +65,12 @@ test_that("accumulate_downstream stops naming flowlines by id", {
   # a text that reads as a number is that number: 3 is a minor path
   d$divergence <- c("0", "0", "1", "2.0", "0")
   expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 2, 1, 4))
+
+  # with divergence_fraction, divergence is not read, so "Minor" passes
+  # through and the fraction routes (B-2)
+  d$divergence <- c("None", "None", "Main", "Minor", "None")
+  d$divergence_fraction <- c(1, 1, 0.75, 0.25, 1)
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
 })
 
 test_that("accumulate_downstream returns double, also on zero rows", {
