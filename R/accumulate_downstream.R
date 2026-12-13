@@ -419,8 +419,8 @@ stop_accumulate_value_missing <- function(column, ids) {
   stop("Column ", column, " has no value on these flowlines: ",
     paste(ids, collapse = ", "), ". accumulate_downstream() carries each ",
     "flowline's value of var into the flowlines downstream of it; with ",
-    "total = FALSE, divergence and divergence_fraction decide how a split ",
-    "divides that value. A flowline with no value in the column leaves ",
+    "total = FALSE, divergence_fraction, or divergence where the table has ",
+    "no fraction, decides how a split divides that value. A flowline with no value in the column leaves ",
     "every flowline downstream of it without a total. ",
     "Give each listed flowline a value in the column, then call again.",
     call. = FALSE)

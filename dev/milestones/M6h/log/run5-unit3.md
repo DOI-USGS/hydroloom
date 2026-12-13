@@ -8,7 +8,7 @@ The BACKLOG M6 row of dissolve_polygons number arguments that are not numbers (M
 
 | id | severity | anchor | response | disposition |
 |----|----|----|----|----|
-| H-01 | should | prose Term, then gloss | Key text proposal for dissolve_number_invalid, carried into the BACKLOG M6 row of keys drafted in M6h run 5 for the maintainer's read. | backlog M6 |
+| H-01 | should | prose Term, then gloss | Key text proposal for dissolve_number_invalid, carried into the BACKLOG M6 row of keys drafted in M6h run 5 for the maintainer's read. Accepted and applied in the run 5 close-out (2026-12-12). | P-4 |
 | H-02 | should | description §Edge cases | Edge cases rows dated R 1.3.0 like their neighbours, a sentence outside the binding sections, in the run's housekeeping commit. | P-2 |
 | S-01 | should | description §Preconditions (a Python `int` is a number; "not otherwise checked"); SPEC A-10 | APPROVED; recorded. An int too large for a float (10**400) raises OverflowError from math.isnan; no later unit of this run edits dissolve_polygons. | record |
 

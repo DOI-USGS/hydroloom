@@ -315,8 +315,9 @@ check_dissolve_number <- function(x, argument) {
   if (!is.numeric(x) || length(x) != 1)
     stop(argument, " is not one number, and dissolve_polygons() reads ",
       "max_hole_area as an area in square meters and gap_tolerance as a ",
-      "distance in meters. A text, a logical, or more than one value is not ",
-      "read as a number. Pass one number, as max_hole_area = 0 keeps every ",
+      "distance in meters. A character string, a logical, or more than one ",
+      "value is not read as a number. Pass one number, as max_hole_area = 0 ",
+      "keeps every ",
       "hole and gap_tolerance = 0 skips the gap step, then call again.",
       call. = FALSE)
 

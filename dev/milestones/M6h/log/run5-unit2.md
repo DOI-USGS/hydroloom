@@ -10,6 +10,6 @@ The BACKLOG M6 row of accumulate_downstream reading divergence beside divergence
 |----|----|----|----|----|
 | H-01 | should | description §Preconditions | The divergence column is still required beside divergence_fraction, a stop this unit does not name; a BACKLOG M6 row (B-2, §4). | backlog M6 |
 | H-02 | should | SPEC B-2 (a raise site raises the key whose condition describes the input) | The condition field of accumulate_value_missing, made false by this unit, is corrected in the run's housekeeping commit (P-2); the message text stays the maintainer's. | P-2 |
-| H-03 | should | SPEC B-2 | Message text of accumulate_value_missing and accumulate_value_inconsistent, the maintainer's (P-4); a BACKLOG Any time row with the proposals. | backlog Any time |
+| H-03 | should | SPEC B-2 | Message text of accumulate_value_missing and accumulate_value_inconsistent, the maintainer's (P-4); a BACKLOG Any time row with the proposals. Accepted and applied in the run 5 close-out (2026-12-12). | P-4 |
 
 Second review: not required
