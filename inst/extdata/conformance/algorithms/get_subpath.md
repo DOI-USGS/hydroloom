@@ -389,6 +389,10 @@ subpaths, and O(n + P) to list P pieces; O(N + n + P) space. The cut is one call
   naming a1 once and a2; p9, whose `id` is missing, holds text too and is not named
   (`_number_invalid`). Every value of the worked example's `from` a decimal number as text,
   -0.05 and 100.1 among them, gives the worked example's rows (`_text_number`).
+- A text `length_km`: the worked example's network with `length_km` as text and "unknown" on
+  u1 and u2, off the axis, gives the worked example's rows (`_length_text`); a flowline with
+  no `aggregate_id` is not read. R before 1.3.x stopped inside dplyr, fixed as an accident
+  (B-3).
 - `new_hope` in NHDPlus names (`_new_hope`): the 75 flowlines of the New Hope River (mainstem
   2408056) each from 0 to 100 give themselves alone, and twelve subpaths on it and Morgan
   Creek (2408909), half given from above, give their pieces in walk order with their cut

@@ -50,3 +50,8 @@ port read the description, not this file.
   and its `id_measure` is not read. Postconditions, Edge cases, and Remedies name the key
   and the cases `get_subpath_number_invalid` and `_text_number`. R stopped on any text with
   "non-numeric argument to binary operator" (accident, B-3; NEWS, no ROADMAP §4 row).
+- 2026-12-12, suite 0.1.0, M6h run 4 housekeeping (unit 5 diff D-01): Edge cases cite the case
+  `get_subpath_length_text`, the worked example with `length_km` as text and "unknown" on u1 and
+  u2, off the axis, whose result equals `get_subpath_worked_example`: a flowline with no
+  `aggregate_id` is not read. R before 1.3.x stopped inside dplyr (accident, B-3). A citation
+  of a case unit 5 added; no behavior change.
