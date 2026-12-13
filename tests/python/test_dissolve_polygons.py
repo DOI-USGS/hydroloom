@@ -344,6 +344,35 @@ def test_fns_must_be_a_mapping_of_callables():
         )
 
 
+def test_fns_name_taken_by_group_id_or_geometry_stops():
+    """A ``fns`` name equal to ``group_id`` or the geometry column stops."""
+    for name in ("grp", "geometry"):
+        with pytest.raises(HydroloomError) as info:
+            dissolve_polygons(
+                _squares(), group_id="grp", fns={"v": len, name: len}, work_crs=None
+            )
+
+        assert remedy_pattern("dissolve_fns_name_taken").fullmatch(str(info.value))
+        assert f"fns names {name}," in str(info.value)
+
+    renamed = _squares().rename_geometry("geom")
+    _raises(
+        HydroloomError,
+        "dissolve_fns_name_taken",
+        lambda: dissolve_polygons(renamed, fns={"geom": len}, work_crs=None),
+    )
+
+
+def test_a_missing_number_stops():
+    """A NaN ``max_hole_area`` or ``gap_tolerance`` stops, naming the argument."""
+    for argument in ("max_hole_area", "gap_tolerance"):
+        with pytest.raises(HydroloomError) as info:
+            dissolve_polygons(_squares(), work_crs=None, **{argument: math.nan})
+
+        assert remedy_pattern("dissolve_number_missing").fullmatch(str(info.value))
+        assert str(info.value).startswith(f"{argument} is NaN")
+
+
 def test_features_that_are_not_polygons_stop_with_their_types():
     """A line or point among the polygons stops, naming each type once."""
     table = gpd.GeoDataFrame(

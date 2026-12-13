@@ -82,7 +82,7 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
         "point geometry column with one point per row of `indexes`",
     ),
     (r"sf sf data\.frame", "table with geometry"),
-    (r"sf data\.frame or sfc geometry", "table with geometry or geometry column"),
+    (r"\Asf data\.frame or sfc geometry\. ", ""),
     (r"sf data\.frame or sfc", "table with geometry or geometry column"),
     (r"sf data\.frame", "table with geometry"),
     (r"sf or sfc", "table with geometry or geometry column"),
@@ -118,6 +118,23 @@ SUBSTITUTIONS: tuple[tuple[str, str], ...] = (
     (r"(?<!= )\bFALSE\b", "`False`"),
     (r"an `NA`", "a missing"),
     (r"`NA`", "missing"),
+    # dissolve_polygons: the argument is `polygons` (A-9), `fns` takes a mapping,
+    # `work_crs` is read by GeoSeries.to_crs() and `None` is a value (the CRS of
+    # the input), not an absent argument. These run before the generic
+    # "When NULL" pairs.
+    (
+        r"\Anamed list of summary functions",
+        "mapping of column names to summary functions",
+    ),
+    (r"each element name must match", "each key must match"),
+    (r"`polys`", "`polygons`"),
+    (r"`list\(AreaSqKM = sum\)`", '`{"AreaSqKM": sum}`'),
+    (r"anything accepted by `st_crs`", "anything accepted by `GeoSeries.to_crs()`"),
+    (r"When non-NULL, input is transformed", "When not `None`, input is transformed"),
+    (
+        r"When NULL, the input CRS is used as-is",
+        "When `None`, the input CRS is used as-is",
+    ),
     (r"If missing or NULL", "If not given"),
     (r"When non-NULL", "When given"),
     (r"When NULL", "When not given"),

@@ -241,6 +241,19 @@ def dissolve_polygons(
     for key in fns or {}:
         if key not in columns:
             raise KeyError(key)
+    # The result holds the group column and the geometry under their input
+    # names, so a summary of either name has no column to take.
+    taken = {group_id, None if series else _active_geometry_name(polygons)}
+    clash = [key for key in fns or {} if key in taken]
+    if clash:
+        raise HydroloomError(msg("dissolve_fns_name_taken", names=", ".join(clash)))
+    # A missing number has no reading as an area or a distance.
+    for argument, value in (
+        ("max_hole_area", max_hole_area),
+        ("gap_tolerance", gap_tolerance),
+    ):
+        if math.isnan(value):
+            raise HydroloomError(msg("dissolve_number_missing", argument=argument))
 
     _check_polygons(polygons.geometry if not series else polygons)
 

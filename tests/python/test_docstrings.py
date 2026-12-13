@@ -44,7 +44,7 @@ EXPECTED_FIRES = {
     r", passed to `st_transform`(?=\.)": 3,
     r"sfc_POINT simple feature geometry list of length `nrow\(indexes\)`": 1,
     r"sf sf data\.frame": 1,
-    r"sf data\.frame or sfc geometry": 3,
+    r"\Asf data\.frame or sfc geometry\. ": 3,
     r"sf data\.frame or sfc": 3,
     r"sf data\.frame": 11,
     r"sf or sfc": 3,
@@ -78,8 +78,15 @@ EXPECTED_FIRES = {
     r"an `NA`": 12,
     r"`NA`": 36,
     r"If missing or NULL": 4,
-    r"When non-NULL": 9,
-    r"When NULL": 6,
+    r"\Anamed list of summary functions": 3,
+    r"each element name must match": 3,
+    r"`polys`": 6,
+    r"`list\(AreaSqKM = sum\)`": 3,
+    r"anything accepted by `st_crs`": 3,
+    r"When non-NULL, input is transformed": 3,
+    r"When NULL, the input CRS is used as-is": 3,
+    r"When non-NULL": 6,
+    r"When NULL": 3,
     r"is NULL": 3,
     r"Default NULL": 6,
     r"or NULL": 6,
@@ -599,6 +606,22 @@ def test_wholly_r_only_fields_add_nothing(monkeypatch):
     )
     assert "Shared details." in text
     assert "network\nmode : default 'to'\n    Shared mode." in text
+
+
+def test_dissolve_polygons_docstring_reads_in_python():
+    """No R argument name, call, or class text is left in the composed text (S-01)."""
+    text = hydroloom.dissolve_polygons.__doc__
+    flat = " ".join(text.split())
+
+    for phrase in ("`polys`", "list(AreaSqKM", "st_crs", "NULL", "named list"):
+        assert phrase not in text
+    assert "each key must match a column in `polygons`" in flat
+    assert '`{"AreaSqKM": sum}`' in flat
+    assert "Anything accepted by `GeoSeries.to_crs()`, or `None`." in flat
+    assert "When `None`, the input CRS is used as-is." in flat
+    params = get_doc_object(hydroloom.dissolve_polygons)["Parameters"]
+
+    assert params[0].desc[0].startswith("Input polygons with POLYGON")
 
 
 def test_required_attribute_continuation_dropped():
