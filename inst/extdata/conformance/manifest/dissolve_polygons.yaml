@@ -130,6 +130,55 @@ cases:
     raises: error
     raises_key: dissolve_number_missing
 
+  # B-1: a max_hole_area of YAML null, R NULL and Python None, is missing
+  - id: dissolve_polygons_hole_area_null
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {max_hole_area: null, work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_number_missing
+
+  # B-1, B-3: a text max_hole_area that spells a number stops; R compared
+  # it with each hole's area as text
+  - id: dissolve_polygons_hole_area_text
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {max_hole_area: "400", work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_number_invalid
+
+  # B-3: a text gap_tolerance stops; R stopped inside R
+  - id: dissolve_polygons_gap_text
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {gap_tolerance: "5", work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_number_invalid
+
+  # B-3: more than one gap_tolerance stops; R stopped inside R
+  - id: dissolve_polygons_gap_vector
+    function: dissolve_polygons
+    fixture: dissolve_polygons_squares.gpkg
+    args: {gap_tolerance: [1, 2], work_crs: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dissolve_number_invalid
+
   # max_hole_area Inf, the default: every hole removed, the hole the union
   # makes in r included, and the island of i absorbed into its filled lake
   - id: dissolve_polygons_holes_removed
