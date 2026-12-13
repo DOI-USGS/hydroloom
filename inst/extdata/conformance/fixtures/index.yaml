@@ -64,6 +64,23 @@ fixtures:
   - I-16
   - B-2
   bytes: 73728
+- file: accumulate_downstream_divergence_not_number_fraction.gpkg
+  source: accumulate_downstream_divergence_not_number with divergence_fraction 0.75
+    on the main path 2 and 0.25 on the minor path 3
+  rows: 5
+  geometry: none
+  columns:
+  - id
+  - fromnode
+  - tonode
+  - divergence
+  - da_sqkm
+  - divergence_fraction
+  exercises: 'a divergence with no numeric reading beside divergence_fraction: divergence
+    is not read, so the fraction routes and nothing stops'
+  rules:
+  - B-2
+  bytes: 73728
 - file: accumulate_downstream_divergence_text_number.gpkg
   source: accumulate_downstream_divergence with divergence as the text 0, 1, 2.0
   rows: 5

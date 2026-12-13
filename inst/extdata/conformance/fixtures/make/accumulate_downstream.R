@@ -75,6 +75,17 @@ fixture(transform(acc_div, divergence = c("None", "Main", "Minor", "None", "None
   "a divergence with no numeric reading where flow splits: raises accumulate_divergence_not_number with total = FALSE naming 1 to 5; not read with total = TRUE",
   c("I-16", "B-2"))
 
+# The same labels with the divergence_fraction of
+# accumulate_downstream_divergence_fraction: divergence is not read where the
+# fraction is present, so the fraction routes, 1, 2.75, 4.25, 3.75, 16 (RULES
+# B-2).
+fixture(cbind(transform(acc_div, divergence = c("None", "Main", "Minor", "None", "None")),
+  divergence_fraction = c(1, 0.75, 0.25, 1, 1)),
+  "accumulate_downstream_divergence_not_number_fraction",
+  "accumulate_downstream_divergence_not_number with divergence_fraction 0.75 on the main path 2 and 0.25 on the minor path 3",
+  "a divergence with no numeric reading beside divergence_fraction: divergence is not read, so the fraction routes and nothing stops",
+  "B-2")
+
 # accumulate_downstream_divergence with divergence as decimal text, the minor
 # path as "2.0": read as the numbers (RULES B-2, B-4), 1, 3, 4, 4, 16.
 fixture(transform(acc_div, divergence = c("0", "1", "2.0", "0", "0")),
