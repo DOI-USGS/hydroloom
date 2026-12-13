@@ -432,10 +432,10 @@ stop_accumulate_divergence_not_number <- function(column, ids) {
     "another form, such as Minor, is not. Recompute divergence with ",
     "add_divergence(), passing the ids of the network's outlet flowlines as ",
     "coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines ",
-    "their number from the source data, then call again. add_divergence() ",
-    "recodes every divergence, NHDPlus Divergence included; to keep the ",
-    "source coding, give the listed flowlines their value from the source ",
-    "data instead.", call. = FALSE)
+    "their number from the source data, or add divergence_fraction, which ",
+    "accumulate_downstream() reads in its place, then call again. ",
+    "add_divergence() recodes every divergence, NHDPlus Divergence ",
+    "included.", call. = FALSE)
 }
 
 # Text of remedies.json key accumulate_value_inconsistent (A-10).

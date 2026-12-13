@@ -322,7 +322,7 @@ test_that("a .fns name taken by the group or geometry column stops", {
   e <- expect_error(dissolve_polygons(x, group_id = "grp",
     .fns = list(grp = length), work_crs = NULL))
   expect_true(warning_matches_key(conditionMessage(e), "dissolve_fns_name_taken"))
-  expect_match(conditionMessage(e), "names grp,", fixed = TRUE)
+  expect_match(conditionMessage(e), "is called grp,", fixed = TRUE)
 
   e <- expect_error(dissolve_polygons(x, .fns = list(geometry = length), work_crs = NULL))
   expect_true(warning_matches_key(conditionMessage(e), "dissolve_fns_name_taken"))

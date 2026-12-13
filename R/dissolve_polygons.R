@@ -140,7 +140,8 @@ dissolve_polygons.sf <- function(polys,
     # column and the geometry under these names (RULES B-1)
     taken <- intersect(names(.fns), c(group_id, attr(polys, "sf_column")))
     if (length(taken))
-      stop(".fns names ", paste(taken, collapse = ", "), ", the group_id ",
+      stop("A .fns entry is called ", paste(taken, collapse = ", "),
+        ", the same as the group_id ",
         "column or the geometry column of polys, and the result holds those ",
         "columns under the same names, so the summary would replace one of ",
         "them. Summarise a copy of the column under another name, as ",
@@ -302,7 +303,7 @@ check_dissolve_geometry <- function(polys) {
 check_dissolve_number <- function(x, argument) {
 
   if (anyNA(x))
-    stop(argument, " is missing (NA), and dissolve_polygons() reads ",
+    stop(argument, " is missing (NA or NaN), and dissolve_polygons() reads ",
       "max_hole_area as an area in square meters and gap_tolerance as a ",
       "distance in meters. Pass a number, as max_hole_area = 0 keeps every ",
       "hole and gap_tolerance = 0 skips the gap step, then call again.",

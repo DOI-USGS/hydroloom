@@ -208,19 +208,19 @@
     },
     "accumulate_divergence_not_number": {
       "kind": "error",
-      "message": "Column {column} holds a value that is not a number on these flowlines: {rows}. Where flow splits and total = FALSE, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included; to keep the source coding, give the listed flowlines their value from the source data instead.",
-      "message_python": "Column {column} holds a value that is not a number on these flowlines: {rows}. Where flow splits and total=False, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included; to keep the source coding, give the listed flowlines their value from the source data instead.",
+      "message": "Column {column} holds a value that is not a number on these flowlines: {rows}. Where flow splits and total = FALSE, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, or add divergence_fraction, which accumulate_downstream() reads in its place, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included.",
+      "message_python": "Column {column} holds a value that is not a number on these flowlines: {rows}. Where flow splits and total=False, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, or add divergence_fraction, which accumulate_downstream() reads in its place, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included.",
       "placeholders": {
         "column": "divergence as the caller named it, such as Divergence",
         "rows": "the ids of the flowlines whose divergence is present and not a number, each once, in the order of each one's first row in the input"
       },
       "condition": "On a network where flow splits (one id on more than one row after conversion) with total = FALSE and no divergence_fraction column, the divergence column holds a value that is present and has no numeric reading after SPEC I-16 on one or more flowlines, such as the title-case text \"Minor\". The labels hy_vocab.json gives the codes, \"none\", \"main\", and \"minor\", are read as 0, 1, and 2 on ingest and do not raise. accumulate_downstream reads divergence 2 as a minor path, so a text value read as not 2 would route the full total down a minor path with no warning (RULES B-1); a value with no numeric reading is refused (RULES B-2); a text that reads as a decimal number, such as \"2.0\", is that number (RULES B-2, B-4). With total = TRUE, with a divergence_fraction column, or on a network with one row per flowline, divergence is not read and does not raise (RULES B-2).",
       "rows": "the flowlines whose divergence is not a number, by id",
-      "fix": "Recompute divergence with add_divergence(), or give the listed flowlines their number from the source data, then call again.",
+      "fix": "Recompute divergence with add_divergence(), or give the listed flowlines their number from the source data, or add divergence_fraction, which accumulate_downstream() reads in its place, then call again.",
       "raised_by": ["accumulate_downstream"],
       "languages": ["r", "python"],
       "r_text": [
-        "Column <column> holds a value that is not a number on these flowlines: <rows>. Where flow splits and total = FALSE, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included; to keep the source coding, give the listed flowlines their value from the source data instead."
+        "Column <column> holds a value that is not a number on these flowlines: <rows>. Where flow splits and total = FALSE, accumulate_downstream() reads divergence to divide the value above the split: a flowline with divergence 2 is a minor path and, with no divergence_fraction, starts again from its own value, so a text value read as not 2 would carry the full total down a minor path. The labels none, main, and minor are read as 0, 1, and 2; another form, such as Minor, is not. Recompute divergence with add_divergence(), passing the ids of the network's outlet flowlines as coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines their number from the source data, or add divergence_fraction, which accumulate_downstream() reads in its place, then call again. add_divergence() recodes every divergence, NHDPlus Divergence included."
       ],
       "python_class": "HydroloomError"
     },
@@ -3655,8 +3655,8 @@
     },
     "dissolve_fns_name_taken": {
       "kind": "error",
-      "message": ".fns names {names}, the group_id column or the geometry column of polys, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polys$n <- polys$grp with .fns = list(n = length) does, then call again.",
-      "message_python": "fns names {names}, the group_id column or the geometry column of polygons, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polygons.assign(n=polygons[\"grp\"]) with fns=dict(n=len) does, then call again.",
+      "message": "A .fns entry is called {names}, the same as the group_id column or the geometry column of polys, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polys$n <- polys$grp with .fns = list(n = length) does, then call again.",
+      "message_python": "A fns entry is called {names}, the same as the group_id column or the geometry column of polygons, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polygons.assign(n=polygons[\"grp\"]) with fns=dict(n=len) does, then call again.",
       "placeholders": {
         "names": "the .fns (Python fns) names equal to group_id or to the name of the active geometry column, comma separated, in .fns order"
       },
@@ -3666,13 +3666,13 @@
       "raised_by": ["dissolve_polygons"],
       "languages": ["r", "python"],
       "r_text": [
-        ".fns names <names>, the group_id column or the geometry column of polys, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polys$n <- polys$grp with .fns = list(n = length) does, then call again."
+        "A .fns entry is called <names>, the same as the group_id column or the geometry column of polys, and the result holds those columns under the same names, so the summary would replace one of them. Summarise a copy of the column under another name, as polys$n <- polys$grp with .fns = list(n = length) does, then call again."
       ],
       "python_class": "HydroloomError"
     },
     "dissolve_number_missing": {
       "kind": "error",
-      "message": "{argument} is missing (NA), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
+      "message": "{argument} is missing (NA or NaN), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again.",
       "message_python": "{argument} is NaN, and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area=0 keeps every hole and gap_tolerance=0 skips the gap step, then call again.",
       "placeholders": {
         "argument": "max_hole_area or gap_tolerance, the first of the two that is missing"
@@ -3683,7 +3683,7 @@
       "raised_by": ["dissolve_polygons"],
       "languages": ["r", "python"],
       "r_text": [
-        "<argument> is missing (NA), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again."
+        "<argument> is missing (NA or NaN), and dissolve_polygons() reads max_hole_area as an area in square meters and gap_tolerance as a distance in meters. Pass a number, as max_hole_area = 0 keeps every hole and gap_tolerance = 0 skips the gap step, then call again."
       ],
       "python_class": "HydroloomError"
     },

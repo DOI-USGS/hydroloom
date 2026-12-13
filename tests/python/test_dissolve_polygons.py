@@ -353,7 +353,7 @@ def test_fns_name_taken_by_group_id_or_geometry_stops():
             )
 
         assert remedy_pattern("dissolve_fns_name_taken").fullmatch(str(info.value))
-        assert f"fns names {name}," in str(info.value)
+        assert f"A fns entry is called {name}," in str(info.value)
 
     renamed = _squares().rename_geometry("geom")
     _raises(
