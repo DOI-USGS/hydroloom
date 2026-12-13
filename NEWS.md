@@ -385,9 +385,10 @@ Changes to behavior:
   node table with no `divergence` is converted with `add_toids()`, where it
   stopped asking for `toid`.
 - `accumulate_downstream()` with `total = FALSE`, on a network where flow
-  splits, stops on a `divergence` that is present and is not a number or
-  one of the labels "none", "main", "minor", such as "Minor", listing the
-  flowlines by `id`, where it read the value as not a minor path and carried
+  splits and the table has no `divergence_fraction`, stops on a
+  `divergence` that is present and is not a number or one of the labels
+  "none", "main", "minor", such as "Minor", listing the flowlines by `id`,
+  where it read the value as not a minor path and carried
   the full total down it. A `divergence` text that reads as a number, such
   as "2.0", is that number, where it was read as not a minor path.
 - `hy_capabilities()` reports `accumulate_downstream()` available on a
