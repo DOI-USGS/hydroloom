@@ -18,7 +18,6 @@ Columns: Item (what, with the fixed point it waits for); Source (the disposition
 
 | Item | Source | Rule | §4 | Owner |
 | --- | --- | --- | --- | --- |
-| `accumulate_downstream` still requires a `divergence` column on the split route with `total` false where the table has `divergence_fraction`, though it does not read the column there: R stops with its pre-catalog text and Python raises `KeyError`. With `total` true the column is waived because it is not read, so a table carrying diversion fractions and no divergence code stops on the one route for no reading reason. Drop the requirement beside the fraction, with the Preconditions bullet, a case on a flownetwork with fractions and no `divergence` column, R and Python, and NEWS; or give the RULES reason it is kept. Reverse: restore the requirement. | M6h run 5 unit 2 builder and hydro H-01 (`dev/milestones/M6h/log/run5-unit2.findings.md`) | B-2 | yes | M6 run |
 
 ## M6d
 
