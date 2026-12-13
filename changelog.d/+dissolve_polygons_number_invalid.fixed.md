@@ -1,0 +1,1 @@
+`dissolve_polygons()` stops with a message naming the argument when `max_hole_area` or `gap_tolerance` is `None` or `pd.NA`, as it already did for `NaN`, and when either is not one number: a `str`, a `bool`, a list, or a `Decimal` is no longer compared with areas or distances, and a text such as `"400"` is not read as the number it spells.

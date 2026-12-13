@@ -171,6 +171,21 @@ def _dissolve_impl(
     return gpd.GeoDataFrame(pd.DataFrame(columns), geometry=name)
 
 
+def _check_numbers(**numbers: Any) -> None:
+    # Preconditions: each argument is one number, an `int` or a `float`, numpy's
+    # included. `None`, NaN, and `pd.NA` are missing; a `str`, a `bool`, a list,
+    # or a `Decimal` is not converted. The first argument at fault is named,
+    # `max_hole_area` before `gap_tolerance`.
+    for argument, value in numbers.items():
+        if value is None or value is pd.NA:
+            raise HydroloomError(msg("dissolve_number_missing", argument=argument))
+        real = isinstance(value, int | float | np.integer | np.floating)
+        if not real or isinstance(value, bool):
+            raise HydroloomError(msg("dissolve_number_invalid", argument=argument))
+        if math.isnan(value):
+            raise HydroloomError(msg("dissolve_number_missing", argument=argument))
+
+
 def _check_polygons(geometry: gpd.GeoSeries) -> None:
     # Preconditions: each feature is a polygon, then none is empty or missing
     # (G-10, G-13).
@@ -247,13 +262,7 @@ def dissolve_polygons(
     clash = [key for key in fns or {} if key in taken]
     if clash:
         raise HydroloomError(msg("dissolve_fns_name_taken", names=", ".join(clash)))
-    # A missing number has no reading as an area or a distance.
-    for argument, value in (
-        ("max_hole_area", max_hole_area),
-        ("gap_tolerance", gap_tolerance),
-    ):
-        if math.isnan(value):
-            raise HydroloomError(msg("dissolve_number_missing", argument=argument))
+    _check_numbers(max_hole_area=max_hole_area, gap_tolerance=gap_tolerance)
 
     _check_polygons(polygons.geometry if not series else polygons)
 

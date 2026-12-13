@@ -10,6 +10,7 @@ form, the Postconditions over drawn boxes, and the KeyError stops.
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 
 import geopandas as gpd
 import numpy as np
@@ -363,14 +364,76 @@ def test_fns_name_taken_by_group_id_or_geometry_stops():
     )
 
 
-def test_a_missing_number_stops():
-    """A NaN ``max_hole_area`` or ``gap_tolerance`` stops, naming the argument."""
-    for argument in ("max_hole_area", "gap_tolerance"):
-        with pytest.raises(HydroloomError) as info:
-            dissolve_polygons(_squares(), work_crs=None, **{argument: math.nan})
+def test_fns_names_taken_are_listed_in_fns_order():
+    """Two clashing names appear in ``fns`` order, not in column order."""
+    # The columns run grp, then geometry; fns lists geometry first.
+    with pytest.raises(HydroloomError) as info:
+        dissolve_polygons(
+            _squares(),
+            group_id="grp",
+            fns={"geometry": len, "v": len, "grp": len},
+            work_crs=None,
+        )
 
-        assert remedy_pattern("dissolve_number_missing").fullmatch(str(info.value))
-        assert str(info.value).startswith(f"{argument} is NaN")
+    assert remedy_pattern("dissolve_fns_name_taken").fullmatch(str(info.value))
+    assert "A fns entry is called geometry, grp," in str(info.value)
+
+
+def test_a_missing_number_stops():
+    """A missing ``max_hole_area`` or ``gap_tolerance`` stops, naming the argument."""
+    for argument in ("max_hole_area", "gap_tolerance"):
+        for missing in (math.nan, None, pd.NA, np.float32("nan"), np.float64("nan")):
+            with pytest.raises(HydroloomError) as info:
+                dissolve_polygons(_squares(), work_crs=None, **{argument: missing})
+
+            assert remedy_pattern("dissolve_number_missing").fullmatch(str(info.value))
+            assert str(info.value).startswith(f"{argument} is missing")
+
+
+def test_both_numbers_missing_names_max_hole_area():
+    """Where both are missing, the stop names ``max_hole_area`` (Preconditions)."""
+    with pytest.raises(HydroloomError) as info:
+        dissolve_polygons(
+            _squares(), max_hole_area=math.nan, gap_tolerance=math.nan, work_crs=None
+        )
+
+    assert remedy_pattern("dissolve_number_missing").fullmatch(str(info.value))
+    assert str(info.value).startswith("max_hole_area is missing")
+
+
+def test_a_number_that_is_not_one_number_stops():
+    """A str, a bool, a list, or a Decimal is not converted and stops."""
+    bad = ["400", True, False, np.bool_(True), [1, 2], (1,), Decimal("1"), 1 + 0j]
+    for argument in ("max_hole_area", "gap_tolerance"):
+        for value in bad:
+            with pytest.raises(HydroloomError) as info:
+                dissolve_polygons(_squares(), work_crs=None, **{argument: value})
+
+            assert remedy_pattern("dissolve_number_invalid").fullmatch(str(info.value))
+            assert str(info.value).startswith(f"{argument} is not a number")
+
+
+def test_numpy_numbers_are_numbers():
+    """A numpy integer or float is read as the number it holds."""
+    out = dissolve_polygons(
+        _squares(),
+        max_hole_area=np.float32(400),
+        gap_tolerance=np.int64(0),
+        work_crs=None,
+    )
+
+    assert len(out) == 1
+
+
+def test_both_numbers_invalid_names_max_hole_area():
+    """Where both are not a number, the stop names ``max_hole_area``."""
+    with pytest.raises(HydroloomError) as info:
+        dissolve_polygons(
+            _squares(), max_hole_area="1", gap_tolerance="2", work_crs=None
+        )
+
+    assert remedy_pattern("dissolve_number_invalid").fullmatch(str(info.value))
+    assert str(info.value).startswith("max_hole_area is not a number")
 
 
 def test_features_that_are_not_polygons_stop_with_their_types():
