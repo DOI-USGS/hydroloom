@@ -290,6 +290,80 @@ def test_missing_divergence_is_named_as_the_caller_did():
     assert str(info.value) == _missing_text("Divergence", "3")
 
 
+def _not_number_text(column, rows):
+    return msg("accumulate_divergence_not_number", column=column, rows=rows)
+
+
+def test_divergence_text_is_refused_as_the_caller_named_it():
+    """A divergence with no numeric reading stops, each flowline once (B-2)."""
+    net = pd.DataFrame(
+        {
+            "COMID": [1, 1, 2, 3, 4],
+            "ToCOMID": [2, 3, 4, 4, 0],
+            "Divergence": ["None", "None", "Main", "Minor", "None"],
+            "AreaSqKM": [1.0, 1.0, 2.0, 4.0, 8.0],
+        }
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        accumulate_downstream(net, "AreaSqKM")
+
+    assert str(info.value) == _not_number_text("Divergence", "1, 2, 3, 4")
+
+
+def test_divergence_text_is_a_value_not_a_missing_one():
+    """The text "None" is present: it is refused as text, never as missing."""
+    net = _split(divergence=["0", "0", "1", "Minor", "None"])
+
+    with pytest.raises(HydroloomError) as info:
+        accumulate_downstream(net, "da_sqkm")
+
+    assert str(info.value) == _not_number_text("divergence", "3, 4")
+
+
+def test_divergence_text_that_reads_as_a_number_is_that_number():
+    """The text "2.0" is 2, a minor path (RULES B-2, B-4)."""
+    net = _split(divergence=["0", "0", "1", "2.0", "0"])
+
+    assert accumulate_downstream(net, "da_sqkm").tolist() == [1.0, 1.0, 3.0, 4.0, 15.0]
+
+
+def test_divergence_text_is_not_read_with_a_fraction_or_total():
+    """Text in divergence stops nothing with divergence_fraction or total."""
+    net = _split(
+        divergence=["0", "0", "Main", "Minor", "None"],
+        divergence_fraction=[1.0, 1.0, 0.75, 0.25, 1.0],
+    )
+
+    assert accumulate_downstream(net, "da_sqkm").tolist() == [
+        1.0,
+        1.0,
+        2.75,
+        4.25,
+        15.0,
+    ]
+    assert accumulate_downstream(net, "da_sqkm", total=True).tolist() == [
+        1.0,
+        1.0,
+        3.0,
+        5.0,
+        15.0,
+    ]
+
+
+def test_missing_divergence_with_text_is_still_missing():
+    """A missing divergence stops as missing, even where a fraction is present."""
+    net = _split(
+        divergence=["0", "0", None, "Minor", "0"],
+        divergence_fraction=[1.0, 1.0, 1.0, 1.0, 1.0],
+    )
+
+    with pytest.raises(HydroloomError) as info:
+        accumulate_downstream(net, "da_sqkm")
+
+    assert str(info.value) == _missing_text("divergence", "2")
+
+
 def test_total_does_not_read_divergence_or_fraction():
     """With total true a gap or a disagreement in them is not read."""
     net = _split(

@@ -27,7 +27,7 @@ from hydroloom._kernels.nearest import nearest_in_group
 from hydroloom._kernels.placement import place_on_axis
 from hydroloom.errors import HydroloomError, HydroloomWarning, _stack_level, msg
 from hydroloom.measures import _TOLERANCE
-from hydroloom.network import _first_rows, _numbers, _put_column
+from hydroloom.network import _first_rows, _not_number, _numbers, _put_column
 
 __all__ = [
     "add_hydro_location_distance",
@@ -73,18 +73,6 @@ def _floats(values: pd.Series) -> NDArray[np.float64]:
     )
 
     return out
-
-
-def _not_number(values: pd.Series) -> NDArray[np.bool_]:
-    # A value that is present and has no numeric reading, such as "minor". A
-    # text that reads as a decimal number, "2" or "50", is that number
-    # (`_numbers`); a missing value is not text.
-    present = values.notna().to_numpy(dtype=bool)
-    read = pd.to_numeric(values, errors="coerce").notna().to_numpy(dtype=bool)
-
-    text: NDArray[np.bool_] = present & ~read
-
-    return text
 
 
 def _stop_on_text(

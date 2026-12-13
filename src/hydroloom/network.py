@@ -1129,13 +1129,36 @@ def _first_rows(net: pd.DataFrame, rows: NDArray[np.bool_]) -> list[Any]:
     return list(dict.fromkeys(ids))
 
 
+def _not_number(values: pd.Series) -> NDArray[np.bool_]:
+    # A value that is present and has no numeric reading, such as "minor". A
+    # text that reads as a decimal number, "2" or "50", is that number
+    # (`_numbers`); a missing value is not text.
+    present = values.notna().to_numpy(dtype=bool)
+    read = pd.to_numeric(values, errors="coerce").notna().to_numpy(dtype=bool)
+
+    text: NDArray[np.bool_] = present & ~read
+
+    return text
+
+
 def _numbers_or_stop(
-    net: pd.DataFrame, column: str, *, key: str, label: str
+    net: pd.DataFrame,
+    column: str,
+    *,
+    key: str,
+    label: str,
+    text_is_value: bool = False,
 ) -> NDArray[np.float64]:
     # The values of ``column``; a missing one stops the call with the catalog
-    # message ``key``, listing each flowline once in input row order.
+    # message ``key``, listing each flowline once in input row order. A text
+    # with no numeric reading reads as NaN, and is missing only unless
+    # ``text_is_value``: a present text such as "None" is a value, left to the
+    # caller to read or refuse.
     values = _numbers(net[column])
-    missing = np.isnan(values)
+    if text_is_value:
+        missing = net[column].isna().to_numpy(dtype=bool)
+    else:
+        missing = np.isnan(values)
     if missing.any():
         rows = _join(_first_rows(net, missing))
         raise HydroloomError(msg(key, column=label, rows=rows))
@@ -2300,12 +2323,30 @@ def _accumulate_downstream_impl(
         read.append("divergence")
         if "divergence_fraction" in net.columns:
             read.append("divergence_fraction")
+    # A divergence that is present text is not missing: it is read below or
+    # refused, and "None" is a value, not a missing one (SPEC I-16).
     values = {
         column: _numbers_or_stop(
-            net, column, key="accumulate_value_missing", label=labels[column]
+            net,
+            column,
+            key="accumulate_value_missing",
+            label=labels[column],
+            text_is_value=column == "divergence",
         )
         for column in read
     }
+
+    # A divergence with no numeric reading, read only where it decides f(i).
+    if "divergence" in read and "divergence_fraction" not in read:
+        text = _not_number(net["divergence"])
+        if text.any():
+            raise HydroloomError(
+                msg(
+                    "accumulate_divergence_not_number",
+                    column=labels["divergence"],
+                    rows=_join(_first_rows(net, text)),
+                )
+            )
 
     codes, uniques = pd.factorize(net["id"])
     k = len(uniques)
