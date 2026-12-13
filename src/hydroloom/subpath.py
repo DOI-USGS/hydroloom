@@ -166,7 +166,8 @@ def _get_subpath_impl(
     ids = _padded(net["id"].to_numpy(dtype=object), None)[flowline]
     flag = reverse[row]
     if (flag < 0).any():
-        reversed_col = np.where(flag < 0, None, flag == 1).astype(object)
+        reversed_col = (flag == 1).astype(object)
+        reversed_col[flag < 0] = None
     else:
         reversed_col = flag == 1
     line = _line_id(start, len(start.id))
