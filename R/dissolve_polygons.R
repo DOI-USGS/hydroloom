@@ -297,15 +297,26 @@ check_dissolve_geometry <- function(polys) {
   invisible(NULL)
 }
 
-#' A missing max_hole_area or gap_tolerance (NA or NaN) has no reading as an
-#' area or a distance (remedies.json key dissolve_number_missing; RULES B-1).
+#' A missing max_hole_area or gap_tolerance (NULL, NA of any type, or NaN) has
+#' no reading as an area or a distance (remedies.json key
+#' dissolve_number_missing; RULES B-1); one that is not one number stops with
+#' dissolve_number_invalid, as a text would be compared with hole areas as
+#' text (RULES B-1, B-3).
 #' @noRd
 check_dissolve_number <- function(x, argument) {
 
-  if (anyNA(x))
-    stop(argument, " is missing (NA or NaN), and dissolve_polygons() reads ",
+  if (is.null(x) || anyNA(x))
+    stop(argument, " is missing (NULL, NA, or NaN), and dissolve_polygons() ",
+      "reads max_hole_area as an area in square meters and gap_tolerance as ",
+      "a distance in meters. Pass a number, as max_hole_area = 0 keeps every ",
+      "hole and gap_tolerance = 0 skips the gap step, then call again.",
+      call. = FALSE)
+
+  if (!is.numeric(x) || length(x) != 1)
+    stop(argument, " is not one number, and dissolve_polygons() reads ",
       "max_hole_area as an area in square meters and gap_tolerance as a ",
-      "distance in meters. Pass a number, as max_hole_area = 0 keeps every ",
+      "distance in meters. A text, a logical, or more than one value is not ",
+      "read as a number. Pass one number, as max_hole_area = 0 keeps every ",
       "hole and gap_tolerance = 0 skips the gap step, then call again.",
       call. = FALSE)
 

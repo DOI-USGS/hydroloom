@@ -887,7 +887,10 @@ Changes to behavior:
   geometry column's name, where it returned the group column twice with no
   summary, dropped the summary, or stopped inside `rename_geometry()`, and on
   a missing (`NA`) `max_hole_area` or `gap_tolerance`, where it stopped
-  inside R.
+  inside R. It also stops on a `NULL` one, and on one that is not one number,
+  such as a text or more than one value, where it compared a text
+  `max_hole_area` with each hole's area as text and removed holes it should
+  have kept, read `TRUE` as 1, and stopped inside R on the others.
 - `hy()` reads a text `divergence` of "none", "main", or "minor", the labels
   the vocabulary gives the codes 0, 1, and 2, as those codes, and so does
   `is_dendritic()` on a table that is not `hy()` output, so every function

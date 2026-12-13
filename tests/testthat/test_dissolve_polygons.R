@@ -336,7 +336,7 @@ test_that("a .fns name taken by the group or geometry column stops", {
 test_that("a missing max_hole_area or gap_tolerance stops", {
   x <- sf::st_sf(geometry = sf::st_sfc(dp_square(0, 0), crs = 5070))
 
-  for (v in list(NA, NA_real_, NaN)) {
+  for (v in list(NA, NA_real_, NA_character_, NA_integer_, NaN, NULL)) {
     e <- expect_error(dissolve_polygons(x, max_hole_area = v, work_crs = NULL))
     expect_true(warning_matches_key(conditionMessage(e), "dissolve_number_missing"))
     expect_match(conditionMessage(e), "^max_hole_area ")
@@ -350,6 +350,29 @@ test_that("a missing max_hole_area or gap_tolerance stops", {
   e <- expect_error(dissolve_polygons(x, max_hole_area = NA, gap_tolerance = NA,
     work_crs = NULL))
   expect_match(conditionMessage(e), "^max_hole_area ")
+})
+
+test_that("a max_hole_area or gap_tolerance that is not one number stops", {
+  x <- sf::st_sf(geometry = sf::st_sfc(dp_square(0, 0), crs = 5070))
+
+  for (v in list("400", TRUE, c(1, 2), numeric(0), list(1))) {
+    e <- expect_error(dissolve_polygons(x, max_hole_area = v, work_crs = NULL))
+    expect_true(warning_matches_key(conditionMessage(e), "dissolve_number_invalid"))
+    expect_match(conditionMessage(e), "^max_hole_area ")
+
+    e <- expect_error(dissolve_polygons(sf::st_geometry(x), gap_tolerance = v,
+      work_crs = NULL))
+    expect_true(warning_matches_key(conditionMessage(e), "dissolve_number_invalid"))
+    expect_match(conditionMessage(e), "^gap_tolerance ")
+  }
+
+  # a missing value in a vector is missing
+  e <- expect_error(dissolve_polygons(x, gap_tolerance = c(NA, 1),
+    work_crs = NULL))
+  expect_true(warning_matches_key(conditionMessage(e), "dissolve_number_missing"))
+
+  # an integer is a number
+  expect_s3_class(dissolve_polygons(x, max_hole_area = 0L, work_crs = NULL), "sf")
 })
 
 test_that("groups keep first-appearance order, type, missing values, and names", {
