@@ -1,1 +1,0 @@
-`accumulate_downstream()` stops with a message listing the flowlines when `divergence` holds text that is not a number, such as "Minor", on a network where flow splits. The call reads "2.0" as 2, treats the text "None" as a value rather than a missing one, and does not read `divergence` when `total=True` or the table has `divergence_fraction`.

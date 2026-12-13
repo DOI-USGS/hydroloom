@@ -1,2 +1,0 @@
-`dissolve_polygons()` now stops with the `dissolve_fns_name_taken` message when a `fns` name is the `group_id` column or the geometry column, and with the `dissolve_number_missing` message when `max_hole_area` or `gap_tolerance` is NaN. Before, the summary replaced the group column or was replaced by the geometry, and a NaN `max_hole_area` removed every hole. Its docstring now names the argument `polygons`, gives `fns` as a mapping, and refers to `GeoSeries.to_crs()` for `work_crs`.
-

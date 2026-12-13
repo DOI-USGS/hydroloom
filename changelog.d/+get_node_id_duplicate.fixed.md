@@ -1,1 +1,0 @@
-`get_node()` and `fix_flowdir()` now stop with the `column_name_duplicate` message, naming both columns, when a table has two columns named `id` and a feature stop would name the features by `id`. They raised a bare `AttributeError` before.

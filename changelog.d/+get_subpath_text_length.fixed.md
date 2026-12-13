@@ -1,1 +1,0 @@
-`get_subpath` no longer raises a pandas error for a text `length_km` on a flowline with no `aggregate_id`. It reads `length_km` only on flowlines with an `aggregate_id`, as it does for a missing or infinite one.
