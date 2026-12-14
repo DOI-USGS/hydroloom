@@ -25,6 +25,17 @@ knitr::opts_chunk$set(
 )
 
 oldoption <- options(scipen = 9999)
+
+# Python tabs run through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+```
+
+```{python py_setup, include = FALSE, eval = TRUE}
+import warnings
+
+warnings.simplefilter("ignore")
+new_hope = r.new_hope
 ```
 
 # Introduction
@@ -37,12 +48,33 @@ A common task in hydrologic network analysis is accumulating a catchment attribu
 
 We'll use the "New Hope" sample watershed included with `hydroloom`. First, we prepare a network with the required topology attributes.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 net <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
 
 # subset to a connected upstream basin
 x <- subset_network(net, 8893236)
+```
 
+###### Python
+
+```{python}
+import geopandas as gpd
+import hydroloom as hl
+
+net = gpd.read_file(new_hope)
+
+# subset to a connected upstream basin
+x = hl.subset_network(net, 8893236)
+```
+
+:::
+
+```{r}
 plot(sf::st_geometry(net))
 plot(sf::st_geometry(x), col = "red", add = TRUE)
 ```
@@ -55,10 +87,27 @@ plot(sf::st_geometry(x), col = "red", add = TRUE)
 
 When `total = FALSE` and no `divergence_fraction` attribute is present, diversions receive none of the upstream value -- they are treated as if they are headwaters. This is the simplest mode and is appropriate when working with a strictly dendritic representation of the network or an assumption of 0 contribution of the quantity to diversions is appropriate.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 # add_toids creates a dendritic edge list (id/toid)
 x$dend_totdasqkm <- accumulate_downstream(add_toids(x, return_dendritic = TRUE), "AreaSqKM")
+```
 
+###### Python
+
+```{python}
+# add_toids creates a dendritic edge list (id/toid)
+x["dend_totdasqkm"] = hl.accumulate_downstream(
+    hl.add_toids(x, return_dendritic=True), "AreaSqKM")
+```
+
+:::
+
+```{r}
 # diversions reset to their own local area
 plot(x["dend_totdasqkm"], lwd = x$dend_totdasqkm / 20,
   main = "Dendritic accumulation")
@@ -70,6 +119,11 @@ When `total = FALSE` and a `divergence_fraction` attribute is present, each down
 
 In the example below, we create a simple equal-split fraction: each path gets `1 / n` where `n` is the number of paths leaving a node. More realistic fractions could come from observed flow data or a model.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 y <- x |>
   group_by(FromNode) |>
@@ -78,7 +132,21 @@ y <- x |>
   ungroup()
 
 y$frac_totdasqkm <- accumulate_downstream(y, "AreaSqKM")
+```
 
+###### Python
+
+```{python}
+y = x.copy()
+# split evenly among downstream flowlines
+y["divergence_fraction"] = 1 / y.groupby("FromNode")["FromNode"].transform("size")
+
+y["frac_totdasqkm"] = hl.accumulate_downstream(y, "AreaSqKM")
+```
+
+:::
+
+```{r}
 # diversions now carry a fraction of upstream area
 plot(y["frac_totdasqkm"], lwd = y$frac_totdasqkm / 20,
   main = "Fractional accumulation")
@@ -95,12 +163,35 @@ When `total = TRUE`, every downstream path gets the full upstream value. Where d
 
 This mode reproduces the total drainage area values in NHDPlusV2.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 z <- x |>
   select(COMID, FromNode, ToNode, Divergence, AreaSqKM, TotDASqKM)
 
 z$tot_totdasqkm <- accumulate_downstream(z, "AreaSqKM", total = TRUE)
 
+# matches NHDPlusV2 total drainage area
+any(abs(z$tot_totdasqkm - z$TotDASqKM) > 0.001)
+```
+
+###### Python
+
+```{python}
+z = x[["COMID", "FromNode", "ToNode", "Divergence", "AreaSqKM", "TotDASqKM"]].copy()
+
+z["tot_totdasqkm"] = hl.accumulate_downstream(z, "AreaSqKM", total=True)
+
+# matches NHDPlusV2 total drainage area
+bool((abs(z["tot_totdasqkm"] - z["TotDASqKM"]) > 0.001).any())
+```
+
+:::
+
+```{r}
 plot(z["tot_totdasqkm"], lwd = z$tot_totdasqkm / 20,
   main = "Total upstream accumulation")
 
@@ -108,9 +199,6 @@ plot(z["tot_totdasqkm"], lwd = z$tot_totdasqkm / 20,
 plot(sf::st_geometry(y[y$COMID %in% c("8893210", "8893222"), ]), col = NA)
 plot(z["tot_totdasqkm"], lwd = z$tot_totdasqkm / 20,
   main = "Total upstream accumulation", add = TRUE)
-
-# matches NHDPlusV2 total drainage area
-any(abs(z$tot_totdasqkm - z$TotDASqKM) > 0.001)
 ```
 
 # Accumulating derived quantities
@@ -118,6 +206,8 @@ any(abs(z$tot_totdasqkm - z$TotDASqKM) > 0.001)
 Total upstream accumulation is not limited to area. Any catchment-level quantity can be accumulated. A common pattern is to compute a volume (e.g., precipitation depth times area) at each catchment, accumulate the volume downstream, then divide by total drainage area to get an area-weighted average.
 
 The example below demonstrates this with the mean annual precipitation attribute from .
+
+This example has no Python tab: the attribute is fetched with hydrogeofetch, an R package.
 
 ```{r}
 suppressWarnings(
