@@ -16,6 +16,7 @@ articles:
   - title: Vignettes
     contents:
     - articles/overview
+    - articles/workflow
     - articles/advanced_network
     - articles/non-dendritic
     - articles/network_navigation
