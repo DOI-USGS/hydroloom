@@ -99,8 +99,10 @@ Now that we have a network ready to go, we need to figure out a subset that we w
 point <- sf::st_sfc(sf::st_point(c(-147.911472, 64.796633)),
   crs = 4269)
 
-# now we get the line our point is along.
-i <- index_points_to_lines(fl, point)
+# now we get the line our point is along. The search is in meters,
+# so both are projected to Alaska Albers for it.
+i <- index_points_to_lines(sf::st_transform(fl, 3338),
+  sf::st_transform(point, 3338))
 
 # Let's see what we have.
 sub <- fl[fl$permanent_identifier == i$permanent_identifier, ]
@@ -114,8 +116,8 @@ from shapely.geometry import Point
 # this is a seed point near the outlet of a watershed to consider.
 point = gpd.GeoSeries([Point(-147.911472, 64.796633)], crs=4269)
 
-# now we get the line our point is along. Python does not search in
-# degrees, so both are projected to Alaska Albers (meters) for the search.
+# now we get the line our point is along. The search is in meters,
+# so both are projected to Alaska Albers for it.
 i = hl.index_points_to_lines(fl.to_crs(3338), point.to_crs(3338))
 
 # Let's see what we have.
