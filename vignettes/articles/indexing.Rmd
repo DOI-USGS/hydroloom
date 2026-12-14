@@ -532,22 +532,20 @@ along the flowline, so the flowlines need the reachcode from and to measures
 ###### R
 
 ```{r hydro-location}
-located <- get_hydro_location(constrained, flowlines)
+located <- get_hydro_location(constrained, flowlines_5070)
 ```
 
 ###### Python
 
 ```{python hydro_location_py}
-# Python does not measure along flowlines in degrees, so the projected
-# flowlines are passed here
 located = hl.get_hydro_location(constrained, flowlines_5070)
 ```
 
 :::
 
 ```{r hydro-location-plot, fig.height = 5}
-plot(sf::st_geometry(flowlines), col = "grey60")
-plot(sf::st_geometry(sites)[constrained$point_id], pch = 1, add = TRUE)
+plot(sf::st_geometry(flowlines_5070), col = "grey60")
+plot(sf::st_geometry(sites_5070)[constrained$point_id], pch = 1, add = TRUE)
 plot(located, pch = 16, cex = 0.6, col = "blue", add = TRUE)
 
 legend("topleft", bty = "n", cex = 0.8,
