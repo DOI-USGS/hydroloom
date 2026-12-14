@@ -8,10 +8,14 @@ navbar:
     python:
       text: Python reference
       href: python/reference/index.html
+    # Get started opens the tabbed overview, not the R-only CRAN vignette.
+    intro:
+      text: Get started
+      href: articles/overview.html
 articles:
   - title: Vignettes
     contents:
-    - hydroloom
+    - articles/overview
     - articles/advanced_network
     - articles/non-dendritic
     - articles/network_navigation
@@ -19,6 +23,11 @@ articles:
     - articles/mainstem_referencing
     - articles/accumulate_downstream
     - articles/flow-table
+  # vignettes/hydroloom.Rmd is the CRAN vignette; the site lists its tabbed
+  # copy, articles/overview, in its place.
+  - title: internal
+    contents:
+    - hydroloom
 reference:
   - title: hy S3 Object
     contents:
