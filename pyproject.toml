@@ -314,6 +314,15 @@ r-reticulate = "*"
 r-pkgdown = "*"
 quarto = "*"
 quartodoc = "*"
+# quartodoc 0.11.1 passes griffe a numpy-parser option that griffe 2 removed.
+griffe = "<2"
+
+# The Python API reference (ROADMAP M7): writes python/reference/*.qmd from the
+# imported package, then renders into docs/python/. Run after pkgdown has
+# built docs/, which pkgdown clears first.
+[tool.pixi.feature.docs.tasks.docs-python]
+cmd = "quartodoc build --config python/_quarto.yml && quarto render python"
+default-environment = "docs"
 
 # The scale harness (VERIFICATION 5): R and Python in one environment with the
 # one pinned GEOS, so both read the network through the same library.

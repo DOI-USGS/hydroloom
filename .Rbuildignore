@@ -48,3 +48,4 @@ CLAUDE.md
 ^\.hypothesis$
 ^dist$
 ^hatch_build\.py$
+^python$

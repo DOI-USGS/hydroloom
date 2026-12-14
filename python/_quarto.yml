@@ -1,0 +1,107 @@
+# The Python API reference (ROADMAP M7; VERIFICATION 6). quartodoc writes
+# reference/*.qmd from the imported package, so the docstrings are the ones
+# composed at import from docstrings.json (SPEC A-13). Rendered into the
+# pkgdown site under python/ after pkgdown has built docs/.
+#
+#   quartodoc build --config python/_quarto.yml
+#   quarto render python
+#
+# Sections follow the reference groups of _pkgdown.yml, with each function
+# under its Python name.
+
+project:
+  type: website
+  output-dir: ../docs/python
+
+metadata-files:
+  - reference/_sidebar.yml
+
+website:
+  title: "hydroloom for Python"
+  navbar:
+    left:
+      - text: Reference
+        href: reference/index.qmd
+      - text: Articles and R reference
+        href: https://doi-usgs.github.io/hydroloom/
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+
+quartodoc:
+  package: hydroloom
+  dir: reference
+  sidebar: reference/_sidebar.yml
+  title: Python reference
+  parser: numpy
+  dynamic: true
+  sections:
+    - title: Naming and representation
+      contents:
+        - as_hy
+        - is_hy
+        - representation
+        - capabilities
+        - is_dendritic
+        - hy_reverse
+        - register_names
+        - name_definitions
+        - align_names
+    - title: Utility Functions
+      contents:
+        - check_hy_graph
+        - check_valid
+        - dissolve_polygons
+        - fix_flowdir
+        - get_node
+        - st_compatibalize
+        - rename_geometry
+    - title: Network Graph and Topology Functions
+      contents:
+        - sort_network
+        - subset_network
+        - add_topo_sort
+        - add_toids
+        - make_attribute_topology
+        - make_node_topology
+        - to_flownetwork
+        - make_index_ids
+        - get_bridge_flowlines
+    - title: Network Attributes
+      contents:
+        - add_divergence
+        - add_return_divergence
+        - add_levelpaths
+        - add_pathlength
+        - add_pfafstetter
+        - add_streamlevel
+        - add_streamorder
+    - title: Network Navigation and Accumulation
+      contents:
+        - navigate_network_dfs
+        - navigate_connected_paths
+        - navigate_hydro_network
+        - accumulate_downstream
+    - title: Indexing and Linear Referencing
+      contents:
+        - index_points_to_lines
+        - index_points_to_waterbodies
+        - disambiguate_indexes
+        - get_hydro_location
+        - get_partial_length
+        - rescale_measures
+        - add_measures
+        - get_confluences
+        - add_hydro_location_distance
+        - index_hydro_location_distance
+        - get_subpath
+    - title: Classes, errors and warnings
+      contents:
+        - index_ids.IndexIds
+        - errors.HydroloomError
+        - errors.RepresentationError
+        - errors.CRSError
+        - errors.HydroloomWarning
+        - errors.UnitsAssumedWarning

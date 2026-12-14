@@ -1,0 +1,9 @@
+---
+title: hydroloom for Python
+format:
+  html:
+    include-in-header:
+      text: '<meta http-equiv="refresh" content="0; url=reference/index.html">'
+---
+
+[Python reference](reference/index.qmd)

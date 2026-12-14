@@ -29,7 +29,6 @@ Columns: Item (what, with the fixed point it waits for); Source (the disposition
 | Item | Source | Rule | §4 | Owner |
 | --- | --- | --- | --- | --- |
 | `vignettes/articles/flow-table.Rmd` around line 70 still describes `loop_check`, removed by D-8. | D3-88 | P-2 | no | David |
-| R names in single backticks in composed docstrings (the Notes provenance line `` `hydroloom::hy()` ``, and every R name the substitution table leaves in backticks) are cross-reference targets under a Sphinx `default_role` of `py:obj` and will not resolve. In the first docs-build unit, pick one: double backticks for R names in the composer, or a literal `default_role`. | M5 run 2 unit 7 style U7-04 | A-13 | no | M7 run |
 
 ## After parity
 
