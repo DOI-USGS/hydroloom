@@ -25,6 +25,20 @@ knitr::opts_chunk$set(
 )
 
 oldoption <- options(scipen = 9999)
+
+# Python tabs run through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+```
+
+```{python py_setup, include = FALSE, eval = TRUE}
+import warnings
+
+import pandas as pd
+
+warnings.simplefilter("ignore")
+pd.set_option("display.width", 120, "display.max_columns", 20)
+new_hope = r.new_hope
 ```
 
 ### Terminology
@@ -110,6 +124,11 @@ Creating levelpath and topo_sort identifiers requires a set of base attributes t
 
 To illustrate the above concepts and attributes, we'll start with the "New Hope" demo data included in the `hydroloom` package and add a toid attribute based on the edge-node topology included in the data.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r, echo=TRUE, eval=TRUE}
 # Import data
 x <- hy(sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom")))
@@ -125,13 +144,49 @@ head(fpath <- select(sf::st_cast(fpath, "LINESTRING"),
   -tonode, -fromnode, -divergence, -feature_type))
 ```
 
+###### Python
+
+```{python, eval=TRUE}
+import geopandas as gpd
+import hydroloom as hl
+
+# Import data
+x = hl.as_hy(gpd.read_file(new_hope))
+
+# Strip the data back to the required base attributes
+fpath = hl.add_toids(
+    x[["id", "fromnode", "tonode", "divergence", "feature_type",
+       "da_sqkm", "length_km", "GNIS_ID", "geometry"]]
+)
+
+# Print
+fpath = fpath.drop(columns=["tonode", "fromnode", "divergence", "feature_type"])
+fpath.head()
+```
+
+:::
+
 ### topo_sort and terminal ID
 
 After removing attributes used to generate the `toid` attribute, we have a `id` and `toid` relation representing the connectivity of the network as well as attributes required to generate a sorted network with `sort_network()`
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 head(fpath <- sort_network(fpath, split = TRUE))
 ```
+
+###### Python
+
+```{python}
+fpath = hl.sort_network(fpath, split=True)
+fpath.head()
+```
+
+:::
 
 The `sort_network()` function sorts the flowlines such that headwaters come first and the terminal flowline last. Additionally, it produces a `terminal_id` representing the outlet `id` of the network. If multiple terminal networks had been provided, the `terminal_id` would allow us to group the data by complete sub networks (a convenient parallelization scheme).
 
@@ -139,8 +194,24 @@ In contrast to NHDPlus, where the terminal path is identified by the `topo_sort`
 
 We can visualize this sorting by assigning a temporary "topo_sort" value to the sorted network, row wise. Here, we assign the first rows in the sorted set to large values and the last rows to small values in line with the topo_sort order convention in NHDPlus.
 
-```{r, echo = TRUE, fig.dim=c(3, 3)}
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
+```{r, echo = TRUE}
 fpath["topo_sort"] <- seq(nrow(fpath), 1)
+```
+
+###### Python
+
+```{python}
+fpath["topo_sort"] = range(len(fpath), 0, -1)
+```
+
+:::
+
+```{r, echo = TRUE, fig.dim=c(3, 3)}
 plot(fpath["topo_sort"], key.pos = NULL)
 ```
 
@@ -148,25 +219,62 @@ plot(fpath["topo_sort"], key.pos = NULL)
 
 To generate a levelpath attribute, a "physical" weight is needed to determine the upstream mainstem at confluences. For this example, we'll follow the NHD convention and calculate the arbolate sum explicitly. The `add_levelpaths()` function will add arbolate sum internally if no weight is explicitly defined.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 # Rename and compute weight
 fpath$arbolatesum <- accumulate_downstream(
   dplyr::select(fpath,
     id, toid, length_km), "length_km")
+```
 
+###### Python
+
+```{python}
+# Rename and compute weight
+fpath["arbolatesum"] = hl.accumulate_downstream(
+    fpath[["id", "toid", "length_km"]], "length_km")
+```
+
+:::
+
+```{r}
 plot(sf::st_geometry(fpath), lwd = fpath$arbolatesum / 10)
 ```
 
 A `name_attribute` identifier can also be provided to override the physical `weight_attribute` when a "smaller" river has the same name. There is an optional `override_factor` parameter that signifies if the physical weight is `override_factor` times (e.g. 5) larger on an unnamed or differently named upstream path, the physical weight will be used in favor of the named `id`.
 
-```{r levelpath, fig.show="hold", out.width="45%"}
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
+```{r levelpath}
 # Get levelpaths
 fpath <- add_levelpaths(fpath, name_attribute = "GNIS_ID", weight_attribute = "arbolatesum",
   status = FALSE, override_factor = 5)
 
 # Print
 head(fpath)
+```
 
+###### Python
+
+```{python levelpath_py}
+# Get levelpaths
+fpath = hl.add_levelpaths(fpath, name_attribute="GNIS_ID", weight_attribute="arbolatesum",
+                          override_factor=5)
+
+# Print
+fpath.head()
+```
+
+:::
+
+```{r levelpath_plot, fig.show="hold", out.width="45%"}
 plot(fpath["topo_sort"], key.pos = NULL, reset = FALSE)
 plot(fpath["levelpath"], key.pos = NULL)
 ```
