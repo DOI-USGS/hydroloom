@@ -88,6 +88,7 @@ fl = fl[fl["ftype"] != 566]
 :::
 
 Now that we have a network ready to go, we need to figure out a subset that we want to work with. Here, we'll use `index_points_to_lines()` to find a line near the outlet of the Chena River in Alaska.
+
 ::: {.tabset}
 <h6 hidden></h6>
 
