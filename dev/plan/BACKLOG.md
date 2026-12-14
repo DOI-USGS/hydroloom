@@ -28,7 +28,6 @@ Columns: Item (what, with the fixed point it waits for); Source (the disposition
 
 | Item | Source | Rule | §4 | Owner |
 | --- | --- | --- | --- | --- |
-| `vignettes/articles/flow-table.Rmd` around line 70 still describes `loop_check`, removed by D-8. | D3-88 | P-2 | no | David |
 
 ## After parity
 
