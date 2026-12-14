@@ -9,19 +9,47 @@
 
 ## hydroloom:
 
-**Install:** `install.packages("hydroloom")`
+**Install:** in R, `install.packages("hydroloom")`; in Python,
+`pip install hydroloom`
 
 Or for latest development:
 `remotes::install_github("doi-usgs/hydroloom")`
 
-`hydroloom` is a collection of functions to work with hydrologic
-geospatial fabrics. Hydroloom is designed to provide general hydrologic
-network functionality for any hydrographic or hydrologic data. The
-package is intended for developers of workflows and other packages that
-require low level network and network data manipulation utilities.
+A river network fits in a table: one row per flowline (the line of a
+river between two confluences), an `id` for the row, and a `toid`
+holding the `id` of the flowline it flows to. In the three rows below,
+flowlines 1 and 2 meet and flow to 3, the outlet.
+
+| id  | toid |
+|:----|:-----|
+| 1   | 3    |
+| 2   | 3    |
+| 3   | 0    |
+
+`hydroloom` works on that table, in R and in Python. Your file probably
+has other names for the columns: NHDPlusV2 calls the identifier `COMID`
+and gives the connections as a `FromNode` and a `ToNode` on each row.
+`hydroloom` reads those and other sources’ names under one set of its
+own.
+
+Preparing a network for a model means adding to the table what the model
+reads: the downstream flowline, an upstream-to-downstream order, the
+main channel each flowline belongs to, its stream order, and its
+distance to the outlet. [From a file to a model-ready
+network](https://doi-usgs.github.io/hydroloom/articles/workflow.html)
+does that one step at a time.
+
+`hydroloom` is for a network that came from somewhere else: a model’s
+own hydrofabric, a local survey, or a dataset with no package that
+fetches it. NHDPlusV2 and 3DHP can be fetched with these attributes
+already in place, by
+[hydrogeofetch](https://doi-usgs.github.io/hydrogeofetch/) in R, which
+calls `hydroloom` underneath, and by pynhd in Python. The package is
+intended for developers of workflows and other packages that require low
+level network and network data manipulation utilities.
 
 **To Learn More, visit the pkgdown site**:
-<https://doi-usgs.github.io/hydroloom/articles/hydroloom.html>
+<https://doi-usgs.github.io/hydroloom/articles/overview.html>
 
 ## Citation:
 
@@ -84,6 +112,11 @@ Click to See Definitions
 | offset | offset distance from point to line in units of linear reference analysis units |
 | upmain | indicates that a given network element is the primary upstream connection at a confluence |
 | downmain | indicates that a given network element is the primary downstream connection at a confluence |
+| hydro_location_id | identifier of the feature linked to the hydrolocation a distance is measured from (for a confluence, the tributary mainstem) |
+| distance_km | signed distance along the line from the hydro location, negative toward the outlet, positive toward the head |
+| past_end_km | distance by which a resolved position fell beyond the end of the flowlines present, before being placed at that end; 0 when it did not |
+| id_from_measure | interpolative measure bounding the downstream end of a piece of a single feature |
+| id_to_measure | interpolative measure bounding the upstream end of a piece of a single feature |
 
 </details>
 

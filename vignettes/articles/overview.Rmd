@@ -1,7 +1,10 @@
 ---
-# The tabbed copy of vignettes/hydroloom.Rmd for the website. The vignette is
-# built by R CMD check and cannot run Python, so it stays R only. The prose
-# here is the vignette's: a change to one is made to both.
+# The website's overview. It began as a tabbed copy of vignettes/hydroloom.Rmd,
+# the CRAN vignette, which is built by R CMD check, cannot run Python, and
+# stays R only. From "Network Representation" on the prose is the vignette's,
+# and a change there is made to both. The opening and the representation
+# figure are in this file only; the vignette's `hy` S3 class section is in
+# api_shape.Rmd.
 title: "Hydroloom Overview"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -51,39 +54,9 @@ new_hope = r.new_hope
 
 # hydroloom
 
-Hydroloom is designed to provide general hydrologic network functionality for any hydrographic or hydrologic data. This is accomplished with
-1) the `hy` S3 class,
-2) a collection of utility functions,
-3) functions to work with a hydrologic network topology as a graph,
-4) functions to create and add useful network attributes,
-5) and functions to index data to a network of flow network lines and waterbody polygons.
+A river network fits in a table: one row per flowline (the line of a river between two confluences), an `id` for the row, and a `toid` holding the `id` of the flowline it flows to. hydroloom works on that table. A file from NHDPlusV2 calls the first column `COMID` and gives the connections as a `FromNode` and a `ToNode` on each row, other sources use other names, and hydroloom reads each of them under one set of its own.
 
-This introduction covers the `hy` S3 class and the core flow network topology concepts necessary to use hydroloom effectively.
-
-Indexing also supports linear referencing against confluences of identified mainstems: a position stated as a signed distance along a mainstem from one of its confluences resolves on any representation carrying both mainstems. The [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html) walks `get_confluences()`, `add_hydro_location_distance()`, `index_hydro_location_distance()`, and `get_subpath()` on a point that moves between NHDPlusV2 and 3DHP.
-
-For the latest development and to open issues, please visit the [package github repository.](https://github.com/DOI-USGS/hydroloom)
-
-# `hy` S3 class
-
-R's S3 class system attaches a label to a plain object — here, a
-`data.frame` — so that generic functions like `print()`, `add_toids()`,
-or `sort_network()` dispatch to the right method based on that label.
-An S3 object carries its labels as the `class()` vector; calling
-`class(x)` shows each label in order from most specific to least
-specific. An S3 subclass is an object whose `class()` vector starts
-with a more specific label and falls back to a more general one, so
-methods written for the parent still apply. In hydroloom, an `hy`
-object is a `data.frame` with `"hy"` added to its class vector. The
-subclasses described below — `hy_topo`, `hy_node`, `hy_flownetwork`,
-`hy_leveled` — are `hy` objects with one additional label that tells
-hydroloom functions which representation pattern the table follows.
-
-The `hy` S3 class lets hydroloom work directly with existing data. `hy()` converts a data.frame to an `hy` data.frame with attributes compatible with `hydroloom` functions. `hy_reverse()` converts a `hy` data.frame back to its original attribute names. You can teach `hydroloom` how to map your attributes to `hydroloom_name_definitions()` with the `hydroloom_names()` function.
-
-Most `hydroloom` functions will work with either a `hy` object or a `data.frame` containing names registered with `hydroloom_names()`. Any attributes added to the `data.frame` will contain names from `hydroloom` and must be renamed in the calling environment.
-
-Internally, the `hy` S3 class has an attribute `orig_names` as shown below. The `orig_names` attribute is used to convert original attribute names back to their original values. Using the `hydroloom` names and the `hy` S3 object are not required but adopting `hydroloom_names_definitions()` may be helpful for people aiming for consistent, simple, and accurate attribute names.
+Preparing a network for a model means adding to that table what the model reads: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet. The first three rows of the New Hope River sample look like this under hydroloom names, and the article [From a file to a model-ready network](workflow.html) goes from the file to the finished table one step at a time.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -97,8 +70,6 @@ hy_net <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"
   dplyr::select(COMID, REACHCODE, FromNode, ToNode, Hydroseq, TerminalFl, Divergence)
 
 hy(hy_net[1:3, ])
-
-attr(hy(hy_net), "orig_names")
 ```
 
 ###### Python
@@ -113,13 +84,27 @@ hy_net = gpd.read_file(new_hope)[
      "Divergence", "geometry"]]
 
 hl.as_hy(hy_net.iloc[:3])
-
-# Python keeps no orig_names attribute on the table; the mapping is the
-# original and the renamed column names side by side
-dict(zip(hy_net.columns, hl.as_hy(hy_net).columns))
 ```
 
 :::
+
+hydroloom is for a network that came from somewhere else: a model's own hydrofabric, a local survey, or a dataset with no package that fetches it. NHDPlusV2 and 3DHP can be fetched with these attributes already in place, by hydrogeofetch in R, which calls hydroloom underneath, and by pynhd in Python. The package is intended for developers of workflows and other packages that require low level network and network data manipulation utilities.
+
+A row can stand for a flowline or for a catchment (the land area that drains to that flowline), and both carry the same `id`. The table does not say which it holds. The caller knows, by what the model reads: a routing model reads the length of the flowline, and a runoff model the area of the catchment.
+
+Hydroloom is designed to provide general hydrologic network functionality for any hydrographic or hydrologic data. This is accomplished with
+1) the `hy` S3 class,
+2) a collection of utility functions,
+3) functions to work with a hydrologic network topology as a graph,
+4) functions to create and add useful network attributes,
+5) and functions to index data to a network of flow network lines and waterbody polygons.
+
+This introduction covers the core flow network topology concepts necessary to use hydroloom effectively. How each language keeps track of what a table holds -- the `hy` S3 class in R, the columns themselves in Python -- is in the article [hydroloom in R and in Python](api_shape.html).
+
+Indexing also supports linear referencing against confluences of identified mainstems: a position stated as a signed distance along a mainstem from one of its confluences resolves on any representation carrying both mainstems. The [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html) walks `get_confluences()`, `add_hydro_location_distance()`, `index_hydro_location_distance()`, and `get_subpath()` on a point that moves between NHDPlusV2 and 3DHP.
+
+For the latest development and to open issues, please visit the [package github repository.](https://github.com/DOI-USGS/hydroloom)
+
 # Network Representation
 
 `hydroloom` represents a hydrologic network using three structural patterns,
@@ -147,6 +132,76 @@ at each pipeline stage in the [network navigation
 article](https://doi-usgs.github.io/hydroloom/articles/network_navigation.html).
 The non-dendritic divergence case study lives in the [non-dendritic
 networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html).
+
+```{r representation_map, echo=FALSE, eval=TRUE, fig.width=9, fig.height=6.2, out.width="100%", fig.cap="The four representations, the functions that convert one to another, and under each the functions that run on it. A function that also runs on a table with no topology, or on no network at all, is left out."}
+# Drawn from the `requires` front matter of the algorithm descriptions, which
+# the function tables of both languages are tested against. The descriptions
+# are not in the built package, so they are read from the source tree.
+alg_dir <- "../../inst/extdata/conformance/algorithms"
+if (!dir.exists(alg_dir))
+  alg_dir <- system.file("extdata/conformance/algorithms", package = "hydroloom")
+
+alg <- setdiff(list.files(alg_dir, pattern = "\\.md$"), "TEMPLATE.md")
+
+requires <- lapply(file.path(alg_dir, alg), function(f) {
+  l <- readLines(f, warn = FALSE)
+  end <- which(l == "---")[2]
+  yaml::yaml.load(paste(l[2:(end - 1)], collapse = "\n"))$requires
+})
+names(requires) <- sub("\\.md$", "", alg)
+
+# a function that reads levelpath columns is listed under hy_leveled only
+on <- function(pattern) {
+  leveled <- vapply(requires, function(r) "levelpath" %in% unlist(r$columns), TRUE)
+  any_id <- vapply(requires, function(r) "hy" %in% unlist(r$pattern), TRUE)
+  has <- vapply(requires, function(r) pattern %in% unlist(r$pattern), TRUE)
+  if (pattern == "hy_leveled")
+    return(sort(names(requires)[leveled]))
+  sort(names(requires)[has & !leveled & !any_id])
+}
+
+boxes <- list(
+  hy_node = c(0.00, 0.27), hy_topo = c(0.37, 0.64),
+  hy_leveled = c(0.77, 1.00), hy_flownetwork = c(0.37, 0.64))
+top <- c(hy_node = 1, hy_topo = 1, hy_leveled = 1, hy_flownetwork = 0.38)
+line <- 0.027
+
+oldpar <- par(mar = c(0, 0, 0, 0))
+plot(c(0, 1), c(0, 1), type = "n", axes = FALSE, xlab = "", ylab = "")
+
+bottom <- top
+for (b in names(boxes)) {
+  f <- on(b)
+  x <- boxes[[b]]
+  bottom[b] <- top[b] - line * (length(f) + 2.2)
+  rect(x[1], bottom[b], x[2], top[b], border = "darkblue")
+  text(mean(x), top[b] - line, b, font = 2, family = "mono", cex = 0.9)
+  segments(x[1], top[b] - 1.7 * line, x[2], top[b] - 1.7 * line, col = "darkblue")
+  text(x[1] + 0.01, top[b] - line * (seq_along(f) + 1.5), f, adj = 0,
+    family = "mono", cex = 0.66)
+}
+
+convert <- function(x0, y0, x1, y1, label, lx, ly, adj = 0.5) {
+  arrows(x0, y0, x1, y1, length = 0.09, col = "purple", lwd = 1.5)
+  text(lx, ly, label, family = "mono", cex = 0.66, col = "purple", adj = adj)
+}
+convert(0.27, 0.95, 0.37, 0.95, "add_toids", 0.32, 0.968)
+convert(0.37, 0.89, 0.27, 0.89, "make_node_\ntopology", 0.32, 0.855)
+convert(0.64, 0.95, 0.77, 0.95, "add_levelpaths", 0.705, 0.968)
+convert(0.885, bottom["hy_leveled"], 0.64, 0.33, "to_flownetwork",
+  0.79, (bottom["hy_leveled"] + 0.33) / 2 - 0.02, adj = 0)
+convert(0.10, bottom["hy_node"], 0.37, 0.25,
+  "add_toids,\nreturn_dendritic\nFALSE", 0.20, 0.36, adj = 1)
+convert(0.37, 0.31, 0.19, bottom["hy_node"], "make_node_topology",
+  0.32, 0.435, adj = 0)
+par(oldpar)
+```
+
+The representation a table holds follows from its columns, by three questions asked in order:
+
+1. Is there a `toid`? If there is not, go to question 3.
+2. Does `id` repeat? A table with `toid` and one row per `id` is `hy_topo`, and is `hy_leveled` when it also has `topo_sort`, `levelpath` and `levelpath_outlet_id`. A table where an `id` has more than one row, one per downstream flowline, is `hy_flownetwork`.
+3. Are there `fromnode` and `tonode`? A table with both and no `toid` is `hy_node`. A table with neither has an `id` and no topology, and the functions in the figure do not run on it.
 
 ## Representing Dendritic Network Topology
 

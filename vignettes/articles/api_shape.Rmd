@@ -1,0 +1,112 @@
+---
+title: "hydroloom in R and in Python"
+author: "dblodgett@usgs.gov"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{hydroloom in R and in Python}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+local <- (Sys.getenv("BUILD_VIGNETTES") == "TRUE")
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  warning = FALSE,
+  comment = "#>",
+  eval = local
+)
+
+library(sf)
+
+oldoption <- options(scipen = 9999)
+
+# The Python section runs through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+```
+
+```{python py_setup, include = FALSE, eval = TRUE}
+import warnings
+
+import pandas as pd
+
+warnings.simplefilter("ignore")
+pd.set_option("display.width", 120, "display.max_columns", 20)
+new_hope = r.new_hope
+```
+
+The two packages have the same functions under the same names, and a function returns the same values in both. They differ in how a table is known to hold a network and which of the [four representations](overview.html#network-representation) it holds. R labels the table with a class. Python reads the columns each time.
+
+# In R: the `hy` S3 class
+
+R's S3 class system attaches a label to a plain object — here, a
+`data.frame` — so that generic functions like `print()`, `add_toids()`,
+or `sort_network()` dispatch to the right method based on that label.
+An S3 object carries its labels as the `class()` vector; calling
+`class(x)` shows each label in order from most specific to least
+specific. An S3 subclass is an object whose `class()` vector starts
+with a more specific label and falls back to a more general one, so
+methods written for the parent still apply. In hydroloom, an `hy`
+object is a `data.frame` with `"hy"` added to its class vector. The
+subclasses described below — `hy_topo`, `hy_node`, `hy_flownetwork`,
+`hy_leveled` — are `hy` objects with one additional label that tells
+hydroloom functions which representation pattern the table follows.
+
+The `hy` S3 class lets hydroloom work directly with existing data. `hy()` converts a data.frame to an `hy` data.frame with attributes compatible with `hydroloom` functions. `hy_reverse()` converts a `hy` data.frame back to its original attribute names. You can teach `hydroloom` how to map your attributes to `hydroloom_name_definitions()` with the `hydroloom_names()` function.
+
+Most `hydroloom` functions will work with either a `hy` object or a `data.frame` containing names registered with `hydroloom_names()`. Any attributes added to the `data.frame` will contain names from `hydroloom` and must be renamed in the calling environment.
+
+Internally, the `hy` S3 class has an attribute `orig_names` as shown below. The `orig_names` attribute is used to convert original attribute names back to their original values. Using the `hydroloom` names and the `hy` S3 object are not required but adopting `hydroloom_names_definitions()` may be helpful for people aiming for consistent, simple, and accurate attribute names.
+
+```{r}
+library(hydroloom)
+
+hy_net <- sf::read_sf(new_hope) |>
+  dplyr::select(COMID, REACHCODE, FromNode, ToNode, Hydroseq, TerminalFl, Divergence)
+
+hy(hy_net[1:3, ])
+
+attr(hy(hy_net), "orig_names")
+```
+
+# In Python: the columns
+
+A network in Python is a pandas `DataFrame` or a geopandas `GeoDataFrame` and
+stays one. hydroloom adds no subclass and stores nothing on the table. What R
+keeps in the `class()` vector, Python works out from the columns when it is
+needed: `representation()` returns `hy_topo`, `hy_node`, `hy_flownetwork` or
+`hy_leveled` as text, by the column rules R's `hy()` uses to choose a subclass.
+Where R dispatches a generic to the method for the class, each Python function
+is registered with the representations it runs on. A call looks up the
+representation of the table it was given, runs if it is one of those, converts
+first where a conversion is registered (a `hy_node` table to `hy_topo` with
+`add_toids()`), and otherwise stops with an error that gives the call to make.
+`capabilities()` prints that registration for a table, as `hy_capabilities()`
+does in R.
+
+`as_hy()` is the counterpart of `hy()`: it returns the table with its columns renamed to hydroloom names and its identifiers as text. `hy_reverse()` renames them back. `register_names()` teaches hydroloom how a source's names map to its own, as `hydroloom_names()` does, and `name_definitions()` returns the definitions.
+
+Most functions work on either a table from `as_hy()` or one with names hydroloom has a mapping for. As in R, columns a function adds carry hydroloom names.
+
+With nothing stored on the table there is no `orig_names`. `hy_reverse()` takes the source to rename to (`source = "nhdplus"`) and gives every column that source has a name for that name in lowercase. The mapping a table went through is the two lists of column names side by side, as shown below.
+
+```{python}
+import geopandas as gpd
+import hydroloom as hl
+
+hy_net = gpd.read_file(new_hope)[
+    ["COMID", "REACHCODE", "FromNode", "ToNode", "Hydroseq", "TerminalFl",
+     "Divergence", "geometry"]]
+
+type(hl.as_hy(hy_net)).__name__
+
+hl.representation(hl.as_hy(hy_net))
+
+dict(zip(hy_net.columns, hl.as_hy(hy_net).columns))
+```
+
+```{r teardown, include = FALSE}
+options(oldoption)
+```
