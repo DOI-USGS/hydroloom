@@ -1,9 +1,9 @@
 ---
-# The website's overview. It began as a tabbed copy of vignettes/hydroloom.Rmd,
-# the CRAN vignette, which is built by R CMD check, cannot run Python, and
-# stays R only. From "Network Representation" on the prose is the vignette's,
-# and a change there is made to both. The opening and the representation
-# figure are in this file only; the vignette's `hy` S3 class section is in
+# This overview is in two places: here, the website's, with Python tabs, and
+# vignettes/hydroloom.Rmd, the CRAN vignette, R only. They share the opening
+# and everything from "Network Representation" on, and a change to shared
+# prose is made to both. Only here: the representation figure and its key.
+# Only there: the `hy` S3 class section, which the website has in
 # api_shape.Rmd.
 title: "Hydroloom Overview"
 author: "dblodgett@usgs.gov"
