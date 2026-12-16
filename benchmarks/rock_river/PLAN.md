@@ -156,7 +156,7 @@ What stands out:
 - **`check_valid` in R**: 19 seconds on 11,012 lines against 0.07 on 746, 274 times the time for 15 times the rows. Python takes 0.05 seconds and the two results are equal. Not looked into.
 - **`add_pfafstetter` in R** takes one second on both networks.
 - **Python is the slower one** for `is_dendritic` (0.19 s against 0.005), `fix_flowdir`, `as_hy`, `to_flownetwork`, `navigate_connected_paths` and `check_hy_graph`. The M6 bench record already had `is_dendritic` past its 1.5x line.
-- No function in either language but R's `check_valid` grows faster than the network.
+- Every other time grows by less than the network's 14.8 times, except Python's `check_valid` (28 times, from 2 milliseconds on New Hope, too short a call to read a ratio from).
 
 Equal results: 67 of the 81 cases compare equal on the Rock River and 69 on New Hope. The two that do not on the Rock River are the two of step 2. Twelve cases are timed and not compared, each with its reason in `extra_cases.json`: eight because the manifest marks the New Hope case of that function as one language only, by a recorded rule, and four for the reasons below.
 
