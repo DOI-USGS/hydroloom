@@ -64,7 +64,10 @@ check_valid.sfc <- function(x, out_prj = sf::st_crs(x), ...) {
 
   if (length(x)) {
 
-    bad <- !(sf::st_is_valid(x) %in% TRUE)
+    # validity read with the CRS set aside (s2 is off, so the test is planar
+    # either way): with a CRS that has no EPSG code, sf looks the code up once
+    # per geometry, about 1.5 ms each
+    bad <- !(sf::st_is_valid(sf::st_set_crs(x, NA)) %in% TRUE)
 
     geoms <- unclass(x)
 

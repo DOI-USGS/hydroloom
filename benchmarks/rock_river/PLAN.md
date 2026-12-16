@@ -192,3 +192,7 @@ Results before and after are `identical()`, attributes and geometry, in five run
 One visible change: with `work_crs = NULL` on longitude and latitude, sf no longer prints "although coordinates are longitude/latitude, st_union assumes that they are planar" once per group.
 
 Next in order of time lost on the Rock River: R `check_valid` (19 s), R `add_measures` (2.4 s), R `make_attribute_topology` (2.2 s), R `add_pfafstetter` (1 s on any network), Python `is_dendritic` (0.19 s against R's 0.005).
+
+### Bottlenecks: the three slowest R functions — plan, 2026-12-15
+
+In order: `check_valid` (19.0 s on the Rock River), `add_measures` (2.4 s), `make_attribute_topology` (2.2 s). For each: profile on the Rock River with the arguments of its timing case, change the cause where it is a matter of how the work is arranged and not of what is computed, keep the result `identical()` to the result before the change, run the function's tests and the conformance tests, add a NEWS line, commit on its own.

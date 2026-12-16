@@ -3,6 +3,9 @@ hydroloom (development version)
 
 Changes that do not alter output:
 
+- `check_valid()` is faster on geometry whose coordinate reference system
+  has no EPSG code, 40 times on 11,000 flowlines: the validity test runs
+  with the coordinate reference system set aside.
 - `dissolve_polygons()` with `group_id` is faster where groups are small:
   the union runs once per group and the validity checks, gap closing and
   hole filling once over all groups, where each ran once per group.
