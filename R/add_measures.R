@@ -205,19 +205,13 @@ measures_line_length <- function(geom) {
 
   if (length(geom) == 0) return(out)
 
-  co <- st_coordinates(st_cast(geom, "MULTILINESTRING"))
-
-  part <- co[, "L1"]
-  feature <- co[, "L2"]
-  k <- nrow(co)
-
-  seg <- c(0, sqrt((co[-1, "X"] - co[-k, "X"])^2 + (co[-1, "Y"] - co[-k, "Y"])^2))
-  seg[c(TRUE, part[-1] != part[-k] | feature[-1] != feature[-k])] <- 0
-
-  s <- tapply(seg, feature, sum)
-  out[as.integer(names(s))] <- s
-
-  out
+  # the segment lengths of a feature's parts, added in stored order, read
+  # from the feature's own coordinates: a LINESTRING is a matrix and a
+  # MULTILINESTRING a list of them
+  vapply(geom, function(g) {
+    if (!is.list(g)) g <- list(g)
+    sum(unlist(lapply(g, function(m) sqrt(diff(m[, 1])^2 + diff(m[, 2])^2))))
+  }, numeric(1), USE.NAMES = FALSE)
 }
 
 # Flowline geometry (SPEC G-10, G-13; remedies.json keys

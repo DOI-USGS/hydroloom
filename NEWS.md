@@ -3,7 +3,8 @@ hydroloom (development version)
 
 Changes that do not alter output:
 
-- `add_pfafstetter()` is about twice as fast.
+- `add_pfafstetter()` is about twice as fast, and `add_measures()` faster
+  again by about a sixth.
 - `add_divergence()` and `get_bridge_flowlines()` are about twice as fast on
   11,000 flowlines, and `accumulate_downstream()` with `total = TRUE` with
   them. hydroloom no longer imports fastmap.

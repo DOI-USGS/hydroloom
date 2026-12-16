@@ -246,3 +246,27 @@ Looked at and left alone:
 ### Bottlenecks: loop rewrites — plan, 2026-12-15
 
 Maintainer, 2026-12-15: rewriting loops is in scope where the refactor is low risk. Order: `add_divergence` (`winnow_upstream()`), `add_pfafstetter` (`get_pfaf_9()`), then the shared loops `sort_network_impl()`, `make_index_ids_impl()` and `find_bridges()`. Low risk here means the same values computed in the same order with base R indexing in place of a dplyr verb inside the loop; anything that needs a different algorithm is described and left. Checks as in the last pass: the 23 Rock River results `identical()` before and after, the whole R suite, one commit per function.
+
+### Bottlenecks: loop rewrites — done, 2026-12-16
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+The 23 Rock River results are `identical()` to those saved before the `get_node` pass, and the whole R suite passes (9,196, 13 warnings, 19 skips) with all of these in.
+
+| function | change | before | after |
+| --- | --- | --- | --- |
+| `add_divergence` | base indexing in place of five dplyr `filter` calls in `winnow_upstream()`, run once per split node | 0.64 s | 0.34 |
+| `get_bridge_flowlines` | `find_bridges()` keeps its stack in two integer vectors and a count, in place of two fastmap stack objects | 0.31 | 0.18 |
+| `add_pfafstetter` | in `get_pfaf_9()`, which calls itself once per basin: `order()` and `match()` in place of `arrange` and `left_join`, a direct table build in place of `tidyr::unnest()` | 3.1 | 1.18 |
+| `add_measures` | `measures_line_length()` adds up each feature's segments from its own coordinates | 2.5 | 2.1 |
+
+The first two rows were timed on the machine as it was for the earlier passes. The last two were timed later with the machine busier, old and new versions alternated twice, nine calls each; the medians are comparable within a row and not with the other tables (`add_pfafstetter` measured 1.39 s before the load rose).
+
+fastmap had no other use and is out of Imports, NAMESPACE and the roxygen import.
+
+Left alone:
+
+- `sort_network_impl()` and `make_index_ids_impl()`: 0.11 s and 0.06 s alone on the Rock River, which is Python's time for the whole call. The step before this one named them as the cost of `sort_network`, `add_topo_sort`, `add_streamorder`, `add_pathlength`, `accumulate_downstream` and `subset_network`; that was wrong. The time in those functions is in what surrounds the loop: converting `hy_node` to `hy_topo`, the cycle check, and joining geometry back.
+- `add_return_divergence`: one walk toward the outlet per split, inside `navigate_network_dfs_internal()`, whose loop carries several documented special cases. Python takes 0.2 s for the same work.
+
+The timing record in `results/` was not rerun: the machine is under other load and the record's numbers would not compare with the earlier ones.
