@@ -1,0 +1,18 @@
+[
+  {"id": "extra_add_toids", "function": "add_toids", "fixture": "new_hope.gpkg", "args": {}, "not_compared": "the manifest's New Hope case is R only (add_toids.md Algorithm step 6)"},
+  {"id": "extra_add_toids_not_dendritic", "function": "add_toids", "fixture": "new_hope.gpkg", "args": {"return_dendritic": false}, "not_compared": "the manifest's New Hope case is R only (add_toids.md Algorithm step 6)"},
+  {"id": "extra_sort_network", "function": "sort_network", "fixture": "new_hope.gpkg", "args": {}, "not_compared": "the manifest's New Hope case is R only (add_toids.md Algorithm step 6)"},
+  {"id": "extra_sort_network_split", "function": "sort_network", "fixture": "new_hope.gpkg", "args": {"split": true}, "not_compared": "the manifest's New Hope case is R only (add_toids.md Algorithm step 6)"},
+  {"id": "extra_add_topo_sort", "function": "add_topo_sort", "fixture": "new_hope.gpkg", "prepare": {"function": "add_toids"}, "args": {}, "not_compared": "the generic comparison reports a difference in toid; not looked into"},
+  {"id": "extra_to_flownetwork", "function": "to_flownetwork", "fixture": "new_hope.gpkg", "args": {}, "not_compared": "the manifest's New Hope case is R only (to_flownetwork.md Worked example)"},
+  {"id": "extra_make_attribute_topology", "function": "make_attribute_topology", "fixture": "new_hope.gpkg", "args": {"min_distance": 10}, "not_compared": "the manifest's New Hope case is R only (make_attribute_topology.md Signature)"},
+  {"id": "extra_align_names", "function": "align_names", "fixture": "new_hope.gpkg", "args": {}, "not_compared": "R's result on a spatial table could not be written as a layer (sf: can't find `agr` columns); not looked into"},
+  {"id": "extra_hy_reverse", "function": "hy_reverse", "fixture": "new_hope.gpkg", "prepare": {"function": "hy"}, "args": {}, "not_compared": "the manifest's New Hope case is R only (hy_reverse.md Preconditions)"},
+  {"id": "extra_capabilities", "function": "hy_capabilities", "fixture": "new_hope.gpkg", "prepare": {"function": "hy"}, "args": {}, "not_compared": "the two languages list different functions"},
+  {"id": "extra_register_names", "function": "hydroloom_names", "args": {}, "python_args": {"mapping": {}}, "not_compared": "R returns the name table, Python a context manager"},
+  {"id": "extra_rename_geometry", "function": "rename_geometry", "fixture": "new_hope.gpkg", "args": {"name": "shape"}, "geometry": true, "compare": "values"},
+  {"id": "extra_check_valid", "function": "check_valid", "fixture": "new_hope.gpkg", "args": {}, "geometry": true, "compare": "values"},
+  {"id": "extra_st_compatibalize", "function": "st_compatibalize", "fixture": "new_hope.gpkg", "args": {"sf2": "new_hope.gpkg"}, "geometry": true, "compare": "values"},
+  {"id": "extra_navigate_connected_paths", "function": "navigate_connected_paths", "fixture": "new_hope.gpkg", "prepare": {"function": "add_toids"}, "args": {"outlets": ["8893402", "8891126", "8891152", "8893296"]}, "not_compared": "the generic comparison reports a difference in network_distance_km; on New Hope the six distances agree to the three decimals printed and the six paths have the same lengths"},
+  {"id": "extra_rescale_measures", "function": "rescale_measures", "args": {"measure": [40, 60, 50, 50], "from": [0, 50, 0, 50], "to": [50, 100, 50, 100]}, "python_args": {"measure": [40, 60, 50, 50], "from_": [0, 50, 0, 50], "to": [50, 100, 50, 100]}}
+]

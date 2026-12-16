@@ -84,18 +84,29 @@ run_case <- function(case) {
   if (!is.null(case$fixture)) call_args <- c(list(case_input(case, dir)), call_args)
 
   # Sys.time(), not proc.time(): elapsed proc.time() counts in 10 ms steps on
-  # Windows, which rounds a New Hope call to zero.
-  start <- Sys.time()
-  result <- suppressMessages(suppressWarnings(do.call(fun, call_args)))
-  elapsed <- as.numeric(difftime(Sys.time(), start, units = "secs"))
+  # Windows, which rounds a New Hope call to zero. The call is timed
+  # plan$repeats times (once when the plan gives none; the timing study,
+  # benchmarks/rock_river/timing.py, gives five); the first result is the
+  # layer.
+  repeats <- if (is.null(plan$repeats)) 1L else as.integer(plan$repeats)
+  elapsed <- numeric(repeats)
+  for (i in seq_len(repeats)) {
+    start <- Sys.time()
+    out <- suppressMessages(suppressWarnings(do.call(fun, call_args)))
+    elapsed[i] <- as.numeric(difftime(Sys.time(), start, units = "secs"))
+    if (i == 1) result <- out
+  }
 
-  layer <- to_layer(result, case$returns, case_args(case$args, dir))
-  if (!isTRUE(case$geometry) && inherits(layer, "sf")) layer <- sf::st_drop_geometry(layer)
-  if (!is.null(case$columns)) layer <- layer[, unlist(case$columns), drop = FALSE]
+  # a case the plan marks not_compared is timed and no layer is written
+  if (is.null(case$not_compared)) {
+    layer <- to_layer(result, case$returns, case_args(case$args, dir))
+    if (!isTRUE(case$geometry) && inherits(layer, "sf")) layer <- sf::st_drop_geometry(layer)
+    if (!is.null(case$columns)) layer <- layer[, unlist(case$columns), drop = FALSE]
 
-  write_layer(layer, plan$r_out, case$id)
+    write_layer(layer, plan$r_out, case$id)
+  }
 
-  list(wall_time_s = elapsed)
+  list(wall_time_s = elapsed[1], wall_times_s = as.list(elapsed))
 }
 
 for (case in plan$cases) {

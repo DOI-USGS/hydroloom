@@ -98,7 +98,15 @@ LOCAL = {
 }
 
 # Arguments that name flowlines of the network, remapped off New Hope.
-ID_ARGS = ("starts", "start", "outlet", "id", "coastal_outlet_ids", "inland_outlet_ids")
+ID_ARGS = (
+    "starts",
+    "start",
+    "outlet",
+    "outlets",
+    "id",
+    "coastal_outlet_ids",
+    "inland_outlet_ids",
+)
 
 
 def resolve() -> Fixture:

@@ -27,9 +27,34 @@ NHDPlusV2 columns and run on it unchanged. NHDPlus HR for the same basin
    its New Hope cases, results compared with the conformance comparison. Needs
    a registry entry for a local file and a map from the New Hope `starts` and
    `outlet` identifiers to Rock River flowlines.
-3. **Timing.** Each function several times in each language on the Rock River
-   and on New Hope: median wall time, peak memory in Python, and the ratio
-   between the two networks.
+3. **Timing, every public function** (maintainer, 2026-12-15: "I want
+   everything benchmarked"). 47 functions. `timing.py` runs a list of cases
+   through the scale harness's own runners: each case's inputs are read and
+   prepared once, then the call is timed five times in R and five times in
+   Python, in one process per language. Python also records peak memory of one
+   more call (`tracemalloc`). The first result of each language is compared
+   where the two are meant to be equal. Run on New Hope and on the Rock River;
+   one JSON record per network under `results/`.
+
+   The cases are the 65 the scale harness already runs, and `extra_cases.json`
+   for the 24 functions it does not. In two parts:
+
+   - **3a, no new data.** `add_toids`, `sort_network`, `add_topo_sort`,
+     `to_flownetwork`, `make_attribute_topology`, `align_names`, `hy_reverse`,
+     `capabilities`, `name_definitions`, `register_names`, `rename_geometry`,
+     `check_valid`, `st_compatibalize`, `navigate_connected_paths`,
+     `rescale_measures`. Each runs on the network file alone. Where the
+     manifest marks the New Hope case of a function as one language only,
+     because the two return different columns or row order by a recorded
+     rule, the case is timed in both and not compared.
+   - **3b, with fetched data.** `index_points_to_lines`,
+     `disambiguate_indexes`, `get_hydro_location`, `get_partial_length`,
+     `index_points_to_waterbodies`, `add_hydro_location_distance`,
+     `index_hydro_location_distance`, `get_subpath`, `dissolve_polygons`.
+     Needs, for each network, the streamgages in the basin (NLDI), the
+     waterbodies and the catchment polygons (hydrogeofetch), and the tables
+     one function hands the next (an index of the gages, the confluences).
+
 4. **Write-up.** One page: the dataset, the equality result, the timing table
    and a figure, and what the numbers do and do not show.
 
@@ -77,3 +102,69 @@ The dataset was rebuilt from its saved pieces with New Hope's column types: the 
 Not compared, as on New Hope: the 17 functions with no New Hope case in the manifest, which include all of the indexing and linear referencing functions.
 
 Wall time summed over the 64 cases that ran, one call each, in the committed record: R 14.7 s, Python 4.2 s. An earlier run of the same cases gave 12.2 s and 3.6 s; these are single calls, and step 3 measures this properly.
+
+### Step 3a, timing of the functions that need no new data — 2026-12-15
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+`timing.py` and `extra_cases.json`; records in `results/timing_new_hope.json` and `results/timing_rock_river.json`. 81 cases over 37 of the 47 public functions: the 65 scale cases and 16 extra. Each call timed five times per language after its inputs were read and prepared; the figures below are medians, summed over a function's cases, in seconds, on one Windows laptop with nothing else controlled. Over the five repeats the slowest call is typically 1.2 times the fastest in both languages, and at worst 2.5 times in R and 1.8 in Python, so a ratio near 1 is not a difference.
+
+`benchmarks/scale.R` takes `repeats` from its plan (once when absent, as the scale harness calls it) and writes no layer for a case marked `not_compared`. `outlets` joins the remapped identifier arguments.
+
+Rock River, 11,012 flowlines. "x" is the Rock River time over the New Hope time; the network is 14.8 times New Hope.
+
+| function | cases | R | Python | R / Python | R x | Python x |
+| --- | --- | --- | --- | --- | --- | --- |
+| check_valid | 1 | 18.977 | 0.053 | 360 | 274 | 28 |
+| add_measures | 1 | 2.426 | 0.085 | 29 | 6.9 | 9.9 |
+| make_attribute_topology | 1 | 2.188 | 0.057 | 38 | 11.8 | 7.8 |
+| navigate_network_dfs | 17 | 1.337 | 1.065 | 1.3 | 5.4 | 9.4 |
+| add_pfafstetter | 1 | 1.042 | 0.081 | 13 | 1.0 | 5.3 |
+| get_bridge_flowlines | 3 | 0.952 | 0.444 | 2.1 | 10.3 | 11.2 |
+| accumulate_downstream | 2 | 0.844 | 0.276 | 3.1 | 6.4 | 7.8 |
+| sort_network | 2 | 0.783 | 0.176 | 4.5 | 6.4 | 7.0 |
+| add_return_divergence | 1 | 0.634 | 0.191 | 3.3 | 4.6 | 9.1 |
+| add_divergence | 1 | 0.526 | 0.084 | 6.3 | 2.8 | 7.8 |
+| navigate_hydro_network | 8 | 0.508 | 0.408 | 1.2 | 2.0 | 8.3 |
+| subset_network | 3 | 0.506 | 0.121 | 4.2 | 6.5 | 5.7 |
+| add_levelpaths | 1 | 0.502 | 0.069 | 7.2 | 6.8 | 5.7 |
+| add_streamorder | 1 | 0.451 | 0.088 | 5.1 | 5.2 | 6.7 |
+| make_index_ids | 6 | 0.450 | 0.391 | 1.2 | 5.2 | 9.6 |
+| make_node_topology | 4 | 0.427 | 0.274 | 1.6 | 5.2 | 9.0 |
+| get_confluences | 2 | 0.370 | 0.070 | 5.3 | 5.7 | 3.1 |
+| add_topo_sort | 1 | 0.332 | 0.129 | 2.6 | 7.4 | 11.5 |
+| add_pathlength | 1 | 0.232 | 0.085 | 2.7 | 4.6 | 6.6 |
+| get_node | 1 | 0.200 | 0.012 | 16 | 2.7 | 6.3 |
+| add_streamlevel | 1 | 0.179 | 0.055 | 3.3 | 6.5 | 7.3 |
+| check_hy_graph | 2 | 0.125 | 0.176 | 0.7 | 6.9 | 9.1 |
+| add_toids | 2 | 0.116 | 0.109 | 1.1 | 4.2 | 5.0 |
+| st_compatibalize | 1 | 0.097 | 0.004 | 24 | 6.5 | 14.2 |
+| fix_flowdir | 3 | 0.089 | 0.294 | 0.3 | 2.4 | 9.4 |
+| navigate_connected_paths | 1 | 0.071 | 0.106 | 0.7 | 3.8 | 10.5 |
+| to_flownetwork | 1 | 0.034 | 0.063 | 0.5 | 2.4 | 6.2 |
+| as_hy | 1 | 0.006 | 0.039 | 0.2 | 2.2 | 7.3 |
+| is_dendritic | 3 | 0.005 | 0.194 | 0.03 | 2.2 | 11.2 |
+
+Under 20 milliseconds in both languages on the Rock River and left out of the table: `align_names`, `capabilities`, `hy_reverse`, `is_hy`, `register_names`, `rename_geometry`, `representation`, `rescale_measures`.
+
+Summed over all 81 cases: New Hope R 3.6 s, Python 0.6 s; Rock River R 34.4 s, Python 5.2 s. `check_valid` is 19 of R's 34 seconds; without it the Rock River sums are R 15.4 s and Python 5.2 s.
+
+Python's peak traced memory in one call is at most 15 MB on the Rock River (`accumulate_downstream`).
+
+What stands out:
+
+- **`check_valid` in R**: 19 seconds on 11,012 lines against 0.07 on 746, 274 times the time for 15 times the rows. Python takes 0.05 seconds and the two results are equal. Not looked into.
+- **`add_pfafstetter` in R** takes one second on both networks.
+- **Python is the slower one** for `is_dendritic` (0.19 s against 0.005), `fix_flowdir`, `as_hy`, `to_flownetwork`, `navigate_connected_paths` and `check_hy_graph`. The M6 bench record already had `is_dendritic` past its 1.5x line.
+- No function in either language but R's `check_valid` grows faster than the network.
+
+Equal results: 67 of the 81 cases compare equal on the Rock River and 69 on New Hope. The two that do not on the Rock River are the two of step 2. Twelve cases are timed and not compared, each with its reason in `extra_cases.json`: eight because the manifest marks the New Hope case of that function as one language only, by a recorded rule, and four for the reasons below.
+
+Found and not resolved:
+
+- **`align_names()` in R stops on New Hope** read as a spatial table: "internal error: can't find `agr` columns". It runs on the Rock River file. The manifest's `align_names` cases are on tables without geometry.
+- `add_topo_sort` after `add_toids`: the generic comparison reports a difference in `toid`.
+- `navigate_connected_paths`: the generic comparison reports a difference in `network_distance_km`; on New Hope the six distances agree to the three decimals printed and the six paths have the same lengths.
+- `capabilities` lists different functions in the two languages, so it is timed only.
+
+Not timed: `name_definitions`, which is a constant in R and not a call. The nine functions of step 3b.
