@@ -187,7 +187,7 @@ Changed in `R/dissolve_polygons.R`, the grouped branch only: one union per group
 
 On the 420 small groups `sf::st_union()` alone, called per group with the CRS attached, takes 1.9 ms per group, more than the whole function now does. Large groups gain little because the union itself is the cost (22 ms per HUC10 group).
 
-Results before and after are `identical()` for the five runs timed with the first three rows and the last two of the table, attributes and geometry. `pixi run r-test dissolve` passes (151) and `pixi run r-test conformance` passes (6,825). NEWS has a line under "Changes that do not alter output".
+Results before and after are `identical()`, attributes and geometry, in five runs: the Walker row, the three WBD rows, and the Walker catchments dissolved to one polygon with no `group_id`. `pixi run r-test dissolve` passes (151) and `pixi run r-test conformance` passes (6,825). NEWS has a line under "Changes that do not alter output".
 
 One visible change: with `work_crs = NULL` on longitude and latitude, sf no longer prints "although coordinates are longitude/latitude, st_union assumes that they are planar" once per group.
 
