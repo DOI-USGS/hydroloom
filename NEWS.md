@@ -66,6 +66,12 @@ Changes that do not alter output:
 
 Changes to behavior:
 
+- `index_points_to_lines()` with `max_matches` above 1 orders a point at the
+  vertex where one candidate flowline ends and another starts with the lower
+  flowline first, as documented, on every such point. The position along the
+  upper flowline could come out a rounding step past its end, and the two
+  rows were then left in identifier order: 2 of 663 points on an
+  11,012-flowline network.
 - A flag column (`terminal_flag`, `start_flag`, `upmain`, `downmain`) must hold
   0/1 or `TRUE`/`FALSE` on every row. `hy()` stops on a missing value or any
   other value, naming the column and the rows by `id`, where it warned and

@@ -64,6 +64,11 @@ project_point_to_line <- function(point_xy, line_xy, line_start) {
   win <- seg[, list(i = .SD$i[which.min(.SD$d2)]), by = "pair"]
   win <- win$i[order(win$pair)]
 
+  # where the projection is the end of the winning segment, the running
+  # length through it: before plus the segment's length can differ from that
+  # sum in the last place, which gave a fraction just above 1 at a last vertex
+  through <- ifelse(t[win] == 1, seg_end[win], before[win] + t[win] * seg_len[win])
+
   list(distance = sqrt(d2[win]),
-    fraction = (before[win] + t[win] * seg_len[win]) / total)
+    fraction = pmin(through / total, 1))
 }
