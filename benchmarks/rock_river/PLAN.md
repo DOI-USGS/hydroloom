@@ -76,4 +76,4 @@ The dataset was rebuilt from its saved pieces with New Hope's column types: the 
 
 Not compared, as on New Hope: the 17 functions with no New Hope case in the manifest, which include all of the indexing and linear referencing functions.
 
-Wall time summed over the 64 cases that ran, one call each: R 12.2 s, Python 3.6 s. Single calls, so step 3 measures this properly.
+Wall time summed over the 64 cases that ran, one call each, in the committed record: R 14.7 s, Python 4.2 s. An earlier run of the same cases gave 12.2 s and 3.6 s; these are single calls, and step 3 measures this properly.
