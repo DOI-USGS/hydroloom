@@ -324,3 +324,19 @@ Two findings on the Rock River from `index_points_to_lines` with `max_matches = 
 The other two non-equal cases are those of step 2.
 
 On the Rock River the aggregate flowpath is the reach code, which the file has in place of New Hope's mainstem; `get_confluences` warns that it places no confluence for some tributaries whose receiving reach cannot be told, and 9,033 confluences come back.
+
+### Step 4 — the article, 2026-12-16
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+Maintainer, 2026-12-16: "make an article". `vignettes/articles/scale_benchmark.Rmd`, "R and Python on a river basin: results and timing", listed in `_pkgdown.yml` after `api_shape`. A draft for maintainer review, written in one pass with no outline pass.
+
+Every number in its tables, its figure and its three computed sentences is read at build time from `results/timing_new_hope.json`, `results/timing_rock_river.json`, `dataset.json`, `extras_new_hope.json` and `extras_rock_river.json`, so a rerun of `timing.py` and a rebuild update the page. The numbers typed into the prose are the before and after times in "What the study changed in R", from this log, the 14.8 ratio of flowline counts, and the reach measure of the rounding case.
+
+The figure is one row per function, R and Python medians on a log axis, drawn with base graphics; the two colors pass the palette check for color-vision deficiency and the two series also differ in marker shape. The table under it holds the same values.
+
+Both records were run again for the article at commit `be0b38a` with all the R changes in: Rock River 78 equal, 2 differ, 1 error, 12 not compared; R 25.3 s and Python 9.6 s over the 92 cases timed in both, the machine still under other load.
+
+Checked: `pkgdown::build_article("articles/scale_benchmark")` with chunks run, and `pkgdown::check_pkgdown()` passes. Not checked: the GitHub deploy job, which has not run since M7 began; the article reads `benchmarks/rock_river/` by a relative path from `vignettes/articles/`, as the overview's map reads `inst/extdata/`.
+
+New from the growth column: `get_subpath` in R takes 39 times as long on the Rock River as on New Hope for 14.8 times the flowlines (3.19 s against 0.08 s); Python's ratio is 18. Not profiled.

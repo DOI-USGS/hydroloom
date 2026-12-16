@@ -25,6 +25,7 @@ articles:
     - articles/accumulate_downstream
     - articles/flow-table
     - articles/api_shape
+    - articles/scale_benchmark
   # vignettes/hydroloom.Rmd is the CRAN vignette; the site lists its tabbed
   # copy, articles/overview, in its place.
   - title: internal

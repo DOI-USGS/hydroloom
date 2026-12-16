@@ -1,0 +1,381 @@
+---
+title: "R and Python on a river basin: results and timing"
+author: "dblodgett@usgs.gov"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{R and Python on a river basin: results and timing}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+# Every number in a table or figure of this article is read from the records
+# benchmarks/rock_river/ commits: results/timing_<network>.json (timing.py),
+# dataset.json (build_dataset.R) and extras_<network>.json (build_extras.R).
+# The prose gives no number those files do not hold, except the before and
+# after times of "What the study changed in R", which are from the log in
+# benchmarks/rock_river/PLAN.md.
+local <- (Sys.getenv("BUILD_VIGNETTES") == "TRUE")
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  warning = FALSE,
+  comment = "#>",
+  echo = FALSE,
+  eval = local
+)
+
+oldoption <- options(scipen = 9999)
+```
+
+```{r read}
+study <- file.path("..", "..", "benchmarks", "rock_river")
+
+read_record <- function(network) {
+  jsonlite::read_json(file.path(study, "results", paste0("timing_", network, ".json")))
+}
+
+records <- list(new_hope = read_record("new_hope"), rock_river = read_record("rock_river"))
+
+extras <- lapply(c(new_hope = "new_hope", rock_river = "rock_river"), function(n) {
+  jsonlite::read_json(file.path(study, paste0("extras_", n, ".json")))
+})
+
+dataset <- jsonlite::read_json(file.path(study, "dataset.json"))
+
+# one row per case
+cases <- function(record) {
+  do.call(rbind, lapply(names(record$cases), function(id) {
+    c <- record$cases[[id]]
+    data.frame(id = id, fn = c[["function"]], status = c$status,
+      r = if (is.null(c$r_median_s)) NA_real_ else c$r_median_s,
+      python = if (is.null(c$python_median_s)) NA_real_ else c$python_median_s,
+      rows = if (is.null(c$rows)) NA_integer_ else c$rows,
+      why = if (is.null(c$why)) NA_character_ else c$why)
+  }))
+}
+
+case_table <- lapply(records, cases)
+
+# one row per function: the median over its cases of each case's median
+by_function <- function(x) {
+  x <- x[!is.na(x$r) & !is.na(x$python), ]
+  out <- data.frame(fn = sort(unique(x$fn)))
+  out$cases <- as.integer(table(x$fn)[out$fn])
+  out$r <- as.numeric(tapply(x$r, x$fn, stats::median)[out$fn])
+  out$python <- as.numeric(tapply(x$python, x$fn, stats::median)[out$fn])
+  out
+}
+
+function_table <- lapply(case_table, by_function)
+
+seconds <- function(s) {
+  ifelse(s < 0.0005, "under 0.001", formatC(s, format = "f", digits = 3))
+}
+```
+
+hydroloom is one package in two languages, and the two are meant to return the same
+answer. The conformance suite checks that on New Hope, a sample network of 746
+flowlines (the line segments of a river network). This article reports the same
+check, and the time each language takes, on a network fifteen times that size: every
+flowline of the Rock River basin of Wisconsin and Illinois, a tributary of the
+Mississippi.
+
+Each public function is called in R and in Python on the same input file with the
+same arguments. The two results are compared with the comparison the conformance
+suite uses, and each call is timed five times in each language.
+
+```{r headline, results = "asis"}
+rr <- case_table$rock_river
+counts <- table(factor(rr$status, levels = c("equal", "differs", "error", "not compared")))
+cat("On the Rock River, ", nrow(rr), " cases cover ", length(unique(rr$fn)),
+  " functions: ", counts[["equal"]], " return equal results, ", counts[["differs"]],
+  " differ, ", counts[["error"]], " stops with the same error in both languages, and ",
+  counts[["not compared"]], " are timed and not compared. ",
+  "The sections below give the networks, the cases that are not equal, and the times.\n",
+  sep = "")
+```
+
+## The two networks
+
+Both networks are NHDPlusV2, the national hydrography dataset whose column names the
+cases are written for. New Hope ships with the package. The Rock River network was
+fetched with hydrogeofetch: the flowline at a streamgage on the Rock River near its
+mouth, then the most downstream flowline of that river that no Mississippi side
+channel drains to, then every flowline upstream of it.
+
+The functions that place points on a network or dissolve polygons need more than
+flowlines. For both networks the study fetched the streamgage and other monitoring
+sites upstream of the outlet from the Network Linked Data Index, and the waterbodies
+and catchments (the land area that drains to each flowline) with hydrogeofetch.
+
+```{r networks}
+nh <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
+
+network_rows <- function(flowlines, km, area, order, e) {
+  c(format(flowlines, big.mark = ","), format(round(km), big.mark = ","),
+    format(round(area), big.mark = ","), order,
+    format(e$rows$x_points, big.mark = ","), format(e$rows$x_indexes, big.mark = ","),
+    format(e$rows$x_waterbodies, big.mark = ","), format(e$rows$x_catchments, big.mark = ","),
+    format(e$rows$x_confluences, big.mark = ","),
+    format(e$catchment_groups$levelpath, big.mark = ","))
+}
+
+knitr::kable(data.frame(
+  ` ` = c("flowlines", "total flowline length, km", "drainage area at the outlet, km²",
+    "highest stream order", "monitoring sites upstream of the outlet",
+    "sites within the default search radius of a flowline", "waterbodies in the bounding box",
+    "catchments", "confluences", "level paths with a catchment"),
+  `New Hope` = network_rows(nrow(nh), sum(nh$LENGTHKM), max(nh$TotDASqKM),
+    max(nh$StreamOrde), extras$new_hope),
+  `Rock River` = network_rows(dataset$flowlines_written, dataset$total_length_km,
+    dataset$mouth_totdasqkm, dataset$mouth_streamorder, extras$rock_river),
+  check.names = FALSE), align = "lrr")
+```
+
+A level path is one river followed from its outlet to its headwater. A confluence is
+a point where two rivers meet; on New Hope a river is a mainstem identifier, and on
+the Rock River, whose file has no mainstem identifiers, it is a reach code.
+
+## Do the two languages agree?
+
+```{r agreement}
+status_levels <- c("equal", "differs", "error", "not compared")
+agreement <- sapply(case_table, function(x) table(factor(x$status, levels = status_levels)))
+
+knitr::kable(data.frame(
+  result = c("equal", "differ", "the same error in both languages", "timed, not compared"),
+  `New Hope` = agreement[, "new_hope"], `Rock River` = agreement[, "rock_river"],
+  check.names = FALSE), row.names = FALSE, align = "lrr")
+```
+
+Equal means equal under the rule the conformance suite applies to that function:
+identifiers and counts exactly, lengths and areas within a stated tolerance, row
+order where the function fixes it.
+
+The cases that are not equal on the Rock River are these.
+
+```{r exceptions}
+bad <- rr[rr$status %in% c("differs", "error"), c("fn", "id", "status")]
+names(bad) <- c("function", "case", "result")
+knitr::kable(bad, row.names = FALSE)
+```
+
+`check_hy_graph` returns the same four rows with the same values in every column in
+both languages. The verdict is a difference of column type in `topo_sort`, a column
+the function passes through, between the two files the harness compares; called
+directly, the function returns the type it was given.
+
+`get_confluences` stops in both languages with the same message. The case reads
+reach codes as rivers, and two reach codes of the Rock River are not one unbroken run
+of flowlines.
+
+`index_points_to_lines` with five candidate flowlines per point differs in one row.
+A site sits at a reach measure of 41.46995, which the function rounds to four
+decimals. R returns 41.4699 and Python 41.47: the stored number is a hair under the
+half, R rounds the stored number, and numpy multiplies it by 10,000 first, which
+gives 414699.5, and rounds that. The function's description already says the two can differ in the last
+kept digit for such a value. No case had one until this network.
+
+The same case found a defect in R, since fixed. Two sites lie where one candidate
+flowline ends and the next begins, and the documented rule lists the lower flowline
+first. R listed the two in identifier order, because it computed the position on the
+upper flowline as one rounding step past its end and so did not see a point at the
+end. R now computes that position as Python does.
+
+The cases that are timed and not compared, with the reason for each:
+
+```{r not_compared}
+nc <- rr[rr$status == "not compared", c("fn", "why")]
+nc <- nc[!duplicated(nc), ]
+names(nc) <- c("function", "why its results are not compared")
+knitr::kable(nc, row.names = FALSE)
+```
+
+Two comparisons are narrower than the word equal suggests. `dissolve_polygons` is
+compared on its attribute table and row order, not on the dissolved shapes, which
+the conformance suite compares by area on its own cases. `name_definitions` has no
+case, because in R it is a table and not a function.
+
+## How long does each take?
+
+```{r figure_data}
+ft <- function_table$rock_river
+ft <- ft[order(ft$r), ]
+```
+
+```{r timing_figure, fig.width = 7.5, fig.height = 10.5, dpi = 120, fig.alt = "For each of 46 functions, the median time of a call on the Rock River network in R and in Python, on a logarithmic axis from a tenth of a millisecond to ten seconds. The table that follows the figure holds the same values."}
+r_col <- "#257de0"
+py_col <- "#f47230"
+ink <- "#191919"
+quiet <- "#666666"
+
+floor_s <- 1e-4
+x_r <- pmax(ft$r, floor_s)
+x_py <- pmax(ft$python, floor_s)
+y <- seq_len(nrow(ft))
+
+op <- par(bg = "white", mar = c(4, 12.5, 2.5, 1), las = 1, family = "sans", col.axis = quiet,
+  col.lab = ink, fg = "#d9d9d9", mgp = c(2.4, 0.6, 0), tcl = -0.25)
+
+plot(NA, xlim = c(floor_s, 12), ylim = c(0.5, nrow(ft) + 0.5), log = "x", yaxs = "i",
+  xaxt = "n", yaxt = "n", xlab = "median time of one call, seconds", ylab = "", bty = "n")
+
+ticks <- 10^(-4:1)
+abline(v = ticks, col = "#ececec", lwd = 1)
+axis(1, at = ticks, labels = c("0.0001 or less", "0.001", "0.01", "0.1", "1", "10"),
+  cex.axis = 0.85)
+axis(2, at = y, labels = ft$fn, tick = FALSE, cex.axis = 0.8, col.axis = ink, line = -0.6)
+
+segments(x_r, y, x_py, y, col = "#bdbdbd", lwd = 2)
+points(x_py, y, pch = 17, col = py_col, cex = 1.15)
+points(x_r, y, pch = 19, col = r_col, cex = 1.15)
+
+legend("top", inset = c(0, -0.035), xpd = NA, horiz = TRUE, bty = "n",
+  legend = c("R", "Python"), pch = c(19, 17), col = c(r_col, py_col),
+  text.col = ink, pt.cex = 1.15, cex = 0.95)
+
+par(op)
+```
+
+```{r totals, results = "asis"}
+slower_r <- sum(ft$r > 2 * ft$python & ft$r >= 0.05)
+slower_py <- sum(ft$python > 2 * ft$r & ft$python >= 0.05)
+both <- rr[!is.na(rr$r) & !is.na(rr$python), ]
+cat("Each mark is the median over a function's cases of the median of five calls. ",
+  "Added over all ", nrow(both), " cases with a time in both languages, R takes ",
+  formatC(sum(both$r), format = "f", digits = 1), " seconds and Python ",
+  formatC(sum(both$python), format = "f", digits = 1), ". Of the functions that take ",
+  "at least 0.05 seconds in one language, ", slower_r, " take more than twice as long ",
+  "in R and ", slower_py, " more than twice as long in Python.\n", sep = "")
+```
+
+The functions at the top of the figure do geometry on every feature or walk the
+whole network. `dissolve_polygons` merges about eleven thousand catchments; its time
+is the time of the polygon unions, which both languages hand to the same version of
+the GEOS library, so the two are close when the groups are large and apart when there are
+thousands of small groups and the cost of each call matters. `get_subpath` cuts a
+piece of line for every flowline. Below a tenth of a second the differences are
+between two fast calls. The widest are `is_dendritic`, `representation` and
+`capabilities`, which return in well under a millisecond in R and in hundredths of a
+second in Python; the cause was not looked into.
+
+The table gives the same values for both networks, with the ratio of the Rock River
+time to the New Hope time in each language. The Rock River has 14.8 times as many
+flowlines.
+
+```{r timing_table}
+tt <- merge(function_table$new_hope, function_table$rock_river, by = "fn",
+  suffixes = c("_nh", "_rr"))
+tt <- tt[order(-tt$r_rr), ]
+
+growth <- function(big, small) {
+  ifelse(small < 0.005, "", formatC(big / small, format = "f", digits = 1))
+}
+
+knitr::kable(data.frame(
+  `function` = tt$fn, cases = tt$cases_rr,
+  `New Hope R` = seconds(tt$r_nh), `New Hope Python` = seconds(tt$python_nh),
+  `Rock River R` = seconds(tt$r_rr), `Rock River Python` = seconds(tt$python_rr),
+  `R growth` = growth(tt$r_rr, tt$r_nh), `Python growth` = growth(tt$python_rr, tt$python_nh),
+  check.names = FALSE), row.names = FALSE, align = "lrrrrrrr")
+```
+
+Times are in seconds. Growth is left blank where the New Hope time is under 0.005
+seconds, too short for a ratio to mean much. A growth near 15 is time in proportion
+to the network; well under 15 means a fixed cost that does not depend on the
+network's size is a large part of the call. Well above 15 means the time grows faster than
+the network, as `get_subpath` does in R; that has not been profiled.
+
+`dissolve_polygons` has two cases whose times differ by more than the median shows:
+
+```{r dissolve}
+dp <- rr[rr$fn == "dissolve_polygons", c("id", "rows", "r", "python")]
+dp$id <- c(extra_dissolve_polygons_huc8 = "catchments to eight-digit hydrologic units",
+  extra_dissolve_polygons_levelpath = "catchments to level paths")[dp$id]
+dp$r <- seconds(dp$r)
+dp$python <- seconds(dp$python)
+names(dp) <- c("case", "groups", "R", "Python")
+knitr::kable(dp, row.names = FALSE, align = "lrrr")
+```
+
+Python's peak memory was traced for one more call of each case. R's memory was not
+measured.
+
+```{r memory, results = "asis"}
+peak <- vapply(records$rock_river$cases, function(c) {
+  if (is.null(c$python_peak_bytes)) NA_real_ else c$python_peak_bytes
+}, numeric(1))
+top <- names(peak)[which.max(peak)]
+cat("On the Rock River the largest peak is ", round(max(peak, na.rm = TRUE) / 1e6),
+  " MB, in `", records$rock_river$cases[[top]][["function"]], "`.\n", sep = "")
+```
+
+## What the study changed in R
+
+The first run on the Rock River took R 34 seconds for the cases it then had.
+Profiling the slowest functions found causes that had nothing to do with the
+algorithms, and each was changed with the result held identical to the result
+before:
+
+1. `check_valid` took 19 seconds, nearly all of it in one sf call that looks up the
+   coordinate reference system once per geometry when the system has no EPSG code. It
+   now makes that call with the reference system set aside, and takes under a second.
+2. `make_attribute_topology` and `add_measures` compared the end of every flowline
+   with the start of every other. Each end is now compared with the starts near it.
+3. `dissolve_polygons` with groups ran its validity checks, gap closing and hole
+   filling once per group. It now runs them once over all groups, which took a set of
+   small groups from about 30 milliseconds each to under 10.
+4. `get_node`, `get_confluences`, `add_divergence`, `add_pfafstetter` and
+   `get_bridge_flowlines` each had a data frame operation or a stack object inside a
+   loop, replaced with indexing on vectors.
+
+Python was changed nowhere. The package's NEWS lists each change.
+
+## Reading these numbers
+
+The times come from one laptop running other work at the same time, so a difference
+under about two times between two rows is not a finding. The record of each run
+holds what it ran on:
+
+```{r versions}
+v <- records$rock_river$versions
+knitr::kable(data.frame(
+  ` ` = c("run", "platform", "calls timed per case", "R", "hydroloom (R)", "sf",
+    "Python", "hydroloom (Python)", "geopandas", "shapely", "GEOS, R and Python"),
+  value = c(substr(records$rock_river$date, 1, 10), records$rock_river$platform,
+    records$rock_river$repeats, sub("^R version ", "", v$r$r), v$r$hydroloom, v$r$sf,
+    v$python$python, v$python$hydroloom, v$python$geopandas, v$python$shapely,
+    paste(v$r$geos, "and", v$python$geos)),
+  check.names = FALSE), align = "ll")
+```
+
+Each case reads and prepares its input once, outside the timed call, so reading a
+file is not in any time. R and Python each run all their cases in one process, and
+the first call of a case is one of its five.
+
+The Rock River is a medium basin. NHDPlus HR for the same basin, and a network the
+size of a two-digit hydrologic region, are the next sizes up and are not measured
+here.
+
+## Running it again
+
+The study is in `benchmarks/rock_river/` of the repository. From the repository
+root:
+
+```
+Rscript benchmarks/rock_river/build_dataset.R
+Rscript benchmarks/rock_river/fetch_extras.R rock_river
+Rscript benchmarks/rock_river/build_extras.R rock_river
+HYDROLOOM_SCALE_FIXTURE=rock_river pixi run -e scale python benchmarks/rock_river/timing.py
+```
+
+The first three fetch the network and what sits beside it, and build the input file
+of each case; they need hydrogeofetch and the services it reads. The last runs every
+case in both languages and writes the record this article reads. With `new_hope` in
+place of `rock_river` in the second and third, and no variable set on the fourth, the
+same runs on New Hope. `PLAN.md` in that folder is the log of the study.
+
+```{r teardown, include = FALSE}
+options(oldoption)
+```
