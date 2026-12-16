@@ -58,3 +58,22 @@ First look, Python only: the workflow chain of `tests/python/test_workflow.py` r
 - Level paths: 4,340 in each, but 4,353 distinct pairs, so 13 pairings are not one to one. Not looked into yet. On New Hope the pairing was one to one.
 
 The last two are differences from NHDPlusV2, not between R and Python; step 2 says whether the two languages agree with each other on them.
+
+### Step 2, equal results — 2026-12-15
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+`HYDROLOOM_SCALE_FIXTURE=rock_river pixi run scale`, evidence in `benchmarks/results/scale/rock_river_9595176.json`: 65 cases across 23 functions, each called in R and in Python on the Rock River. 63 are equal under the conformance comparison. The other two are not differences between the languages:
+
+- `get_confluences_new_hope_topo`: both languages stop with the same message. After `add_toids()` drops the minor paths, the flowlines of reach codes 07090001000257 and 07090007001290 do not link one to the next. New Hope has no such reach.
+- `check_hy_graph_new_hope_divergence_check`: both languages return the same four flowlines (937090082, 10609208, 937090070, 937090092; `divergence` 1 where flow does not split), equal in all 37 columns with a largest difference of 0. The verdict "differs" is the comparison's: it reports a different type for the pass-through column `topo_sort`. On New Hope this call returns `TRUE`, so the harness had not compared a table from it before. Not fixed here; it is in the test tree.
+
+Changes to the harness, in `benchmarks/scale_fixture.py`: a `LOCAL` table of networks built on this machine, with the Rock River in it; nine New Hope identifiers mapped to Rock River flowlines that play the same parts (outlet, three headwaters, a tributary mouth, a flowline part way up a tributary, two main-path flowlines); and `start`, `id`, `coastal_outlet_ids` and `inland_outlet_ids` remapped as `starts` and `outlet` were. On New Hope arguments pass through unchanged, as before. The first run had 13 cases stop on a New Hope identifier passed through one of those arguments.
+
+The dataset was rebuilt from its saved pieces with New Hope's column types: the service returns whole-number attributes as decimals.
+
+`tests/python/test_scale_invariants.py` on the Rock River (row order reversed and shuffled, Python only): 49 pass, 2 fail, the same two cases. The `get_confluences` one is the stop above. The `check_hy_graph` one is the test's own replacement of `topo_sort` with a 32-bit count before comparing; called directly on the file as read and reversed, the function returns the same four rows with the same types.
+
+Not compared, as on New Hope: the 17 functions with no New Hope case in the manifest, which include all of the indexing and linear referencing functions.
+
+Wall time summed over the 64 cases that ran, one call each: R 12.2 s, Python 3.6 s. Single calls, so step 3 measures this properly.
