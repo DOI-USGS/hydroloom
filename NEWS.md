@@ -3,6 +3,9 @@ hydroloom (development version)
 
 Changes that do not alter output:
 
+- `add_divergence()` and `get_bridge_flowlines()` are about twice as fast on
+  11,000 flowlines, and `accumulate_downstream()` with `total = TRUE` with
+  them. hydroloom no longer imports fastmap.
 - `get_node()` and `get_confluences()` are about four times as fast on
   11,000 flowlines; `sort_network()`, `add_topo_sort()` and
   `add_levelpaths()` are about a fifth faster.

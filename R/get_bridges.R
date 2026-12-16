@@ -149,8 +149,6 @@ stop_bridge_junctions_unrepresentable <- function(ids, fn_name) {
 #' Time complexity is O(V + E) where V is the number of vertices and E is the
 #' number of edges.
 #'
-#' @seealso [fastmap::faststack()] for the stack implementation used internally.
-#'
 #' @noRd
 find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALSE) {
   n <- ncol(adj_matrix)
@@ -170,19 +168,25 @@ find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALS
 
   time <- 0L
 
-  stack <- faststack()
-  state_stack <- faststack()
+  # the stack of nodes and of their states as two vectors and a count: a
+  # push or pop is then an assignment, where a stack object's method call
+  # was a third of the run. Each node is pushed once per neighbor that
+  # reaches it and once for its second visit.
+  stack <- state_stack <- integer(sum(lens) + 2L * n)
+  k <- 0L
 
   for (root in seq_len(n)) {
     if (visited[root]) next
 
-    stack$push(root)
-    state_stack$push(1L)
+    k <- k + 1L
+    stack[k] <- root
+    state_stack[k] <- 1L
     parent_edge[root] <- 0L
 
-    while (stack$size() > 0) {
-      node <- stack$pop()
-      state <- state_stack$pop()
+    while (k > 0L) {
+      node <- stack[k]
+      state <- state_stack[k]
+      k <- k - 1L
 
       if (state == 1L) {
         # guard: node may have been pushed by multiple parents before being visited
@@ -199,8 +203,9 @@ find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALS
         low[node] <- time
 
         # push back to process after children
-        stack$push(node)
-        state_stack$push(2L)
+        k <- k + 1L
+        stack[k] <- node
+        state_stack[k] <- 2L
 
         # push unvisited neighbors
         if (lens[node] > 0) {
@@ -210,8 +215,9 @@ find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALS
             if (neighbor > 0) {
               if (!visited[neighbor]) {
                 parent_edge[neighbor] <- eid
-                stack$push(neighbor)
-                state_stack$push(1L)
+                k <- k + 1L
+                stack[k] <- neighbor
+                state_stack[k] <- 1L
               } else if (eid != parent_edge[node]) {
                 # back edge: update low via discovery time of visited neighbor
                 low[node] <- min(low[node], disc[neighbor])
