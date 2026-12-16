@@ -3,6 +3,9 @@ hydroloom (development version)
 
 Changes that do not alter output:
 
+- `make_attribute_topology()` and `add_measures()` are about twice as fast on
+  11,000 flowlines: each flowline end is compared with the flowline starts
+  near it, where it was compared with every start.
 - `check_valid()` is faster on geometry whose coordinate reference system
   has no EPSG code, 40 times on 11,000 flowlines: the validity test runs
   with the coordinate reference system set aside.

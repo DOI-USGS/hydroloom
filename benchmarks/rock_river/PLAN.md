@@ -196,3 +196,23 @@ Next in order of time lost on the Rock River: R `check_valid` (19 s), R `add_mea
 ### Bottlenecks: the three slowest R functions — plan, 2026-12-15
 
 In order: `check_valid` (19.0 s on the Rock River), `add_measures` (2.4 s), `make_attribute_topology` (2.2 s). For each: profile on the Rock River with the arguments of its timing case, change the cause where it is a matter of how the work is arranged and not of what is computed, keep the result `identical()` to the result before the change, run the function's tests and the conformance tests, add a NEWS line, commit on its own.
+
+### Bottlenecks: the three slowest R functions — done, 2026-12-15
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+Times are one call on the 11,012 Rock River flowlines, the function called as its timing case calls it. Each result after the change is `identical()` to the result before it.
+
+| function | before | after | cause |
+| --- | --- | --- | --- |
+| `check_valid` | 20.8 s | 0.4 to 0.6 | `sf::st_is_valid()` on a CRS with no EPSG code |
+| `make_attribute_topology` | 2.45 s | 1.18 | every end compared with every start |
+| `add_measures` | 2.97 s | 1.59 | the same helper |
+
+`check_valid`: 97% of the time was inside `sf::st_is_valid()`. On 2,000 of the flowlines it takes 3.25 s with the file's CRS, which has no EPSG code, 0.14 s after a transform to EPSG:5070, and 0.03 s with no CRS, and returns the same values each time (sf 1.1.3). `check_valid.sfc()` now tests validity with the CRS set aside; it has s2 off at that point, so the test is planar either way. The step 3a remark that R's time grew 274 times from New Hope to the Rock River was this: the time is linear in the number of geometries, about 1.5 ms each. The cost is sf's and could be reported there.
+
+`make_attribute_topology` and `add_measures`: both call `attribute_topology()` in `R/make_attribute_topology.R`, which computed, for each flowline end, the distance to every flowline start. It now sorts the starts by x and compares each end with the starts whose x is within `min_distance` of the end's, widened by a rounding allowance; the distance test and the tie rule are unchanged.
+
+What remains in both is `get_node()`, which reads every coordinate of every line with `sf::st_coordinates()` to keep the first or last of each: 0.4 s of the 0.7 s profiled in `make_attribute_topology`. Not changed.
+
+Tests: `pixi run r-test` with `check_valid` (39 pass), `dissolve` (151), `make_attribute_topology` (5, with one deprecation warning the test had before), `add_measures` (3, 1 skip), `index` (73, 8 skips), `conformance` (6,825). NEWS has a line for each change under "Changes that do not alter output". The Rock River timing record in `results/` was not run again.

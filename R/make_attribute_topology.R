@@ -93,12 +93,31 @@ attribute_topology <- function(x, min_distance, meters = 1) {
   start <- st_coordinates(get_node(x, "start"))
   end <- st_coordinates(get_node(x, "end"))
 
-  closest <- pblapply(seq_len(nrow(x)), function(i, start, end, min_distance, meters) {
+  # a start within min_distance of an end has its x within min_distance of the
+  # end's x, so each end is compared with those starts only, found in the
+  # starts sorted by x, where comparing it with every start took time that
+  # grew with the square of the network. The window is a little wider than
+  # min_distance so that rounding in its bounds leaves no start out; the
+  # distance test below decides.
+  ord <- order(start[, 1], na.last = NA)
+  sx <- start[ord, 1]
+  pad <- min_distance +
+    8 * .Machine$double.eps * max(abs(sx), abs(end[, 1]), na.rm = TRUE)
+  lo <- findInterval(end[, 1] - pad, sx, left.open = TRUE) + 1L
+  hi <- findInterval(end[, 1] + pad, sx)
 
-    d <- sqrt((end[i, 1] - start[, 1])^2 + (end[i, 2] - start[, 2])^2)
+  closest <- pblapply(seq_len(nrow(x)), function(i, start, end, min_distance, meters,
+                                                 ord, lo, hi) {
+
+    if (is.na(lo[i]) || lo[i] > hi[i]) return(integer())
+
+    # in row order, as a comparison with every start gave them
+    near <- sort(ord[lo[i]:hi[i]])
+
+    d <- sqrt((end[i, 1] - start[near, 1])^2 + (end[i, 2] - start[near, 2])^2)
 
     # a flowline's own start is never its downstream end
-    d[i] <- NA
+    d[near == i] <- NA
 
     candidate <- which(d <= min_distance)
 
@@ -110,10 +129,10 @@ attribute_topology <- function(x, min_distance, meters = 1) {
       round(d[candidate] * meters / endpoint_tie_tol)
     }
 
-    candidate[rank == min(rank)]
+    near[candidate[rank == min(rank)]]
 
   }, start = start, end = end, min_distance = min_distance, meters = meters,
-  cl = future_available())
+  ord = ord, lo = lo, hi = hi, cl = future_available())
 
   row <- rep(seq_len(nrow(x)), pmax(lengths(closest), 1L))
 
