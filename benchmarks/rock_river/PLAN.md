@@ -281,3 +281,46 @@ The nine functions that read points, waterbodies or catchments: `index_points_to
 2. Derived with hydroloom in R, by the recipes of the New Hope conformance fixtures (`inst/extdata/conformance/fixtures/make/`), as the input files of the cases: the network as lines with reach measures in EPSG:5070, the sites as points, their indexes with one and with five matches, the flowline and site names and drainage areas, the confluences, a position at the middle of every flowline, the two ends of a set of subpaths, and the catchments with a HUC8 and a level path column.
 
 `extra_cases.json` gains a case per function reading those files, and `timing.py` copies a network's extras beside its fixtures. Checked by the record: each of the nine has a case on both networks, compared between the languages where the manifest compares it.
+
+### Step 3b — done, 2026-12-16
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+`fetch_extras.R` downloads and `build_extras.R` builds the case inputs (the plan above named one script; the download is its own so a build does not need the services). What was fetched and built is in `extras_new_hope.json` and `extras_rock_river.json`:
+
+| | New Hope | Rock River |
+| --- | --- | --- |
+| NWIS sites upstream of the outlet (NLDI) | 33 | 663 |
+| sites indexed within the default search radius | 33 | 583 |
+| waterbodies in the bounding box | 94 | 901 |
+| catchments | 695 | 10,907 |
+| confluences | 172 | 9,033 |
+| catchment groups by HUC8, by level path | 1, 209 | 7, 4,326 |
+
+`extra_cases.json` has twelve more cases, so `timing.py` now runs 93 cases over 46 functions on each network. The one public function with no case is `name_definitions`, a constant in R. New Hope: 81 equal, 12 not compared. Rock River: 78 equal, 2 differ, 1 error, 12 not compared.
+
+Rock River medians of five calls for the nine functions, seconds, the machine under other load:
+
+| function | R | Python | rows |
+| --- | --- | --- | --- |
+| `index_points_to_lines` | 0.22 | 0.12 | 583 |
+| `disambiguate_indexes` | 0.05 | 0.09 | 583 |
+| `get_hydro_location` | 0.10 | 0.06 | 583 |
+| `get_partial_length` | 0.11 | 0.03 | 583 |
+| `index_points_to_waterbodies` | 0.25 | 0.02 | 663 |
+| `add_hydro_location_distance` | 0.12 | 0.10 | 583 and 11,012 |
+| `index_hydro_location_distance` | 0.17 | 0.11 | 11,012 |
+| `get_subpath` | 3.78 | 0.75 | 11,012 |
+| `dissolve_polygons` by HUC8 | 3.04 | 2.87 | 7 |
+| `dissolve_polygons` by level path | 6.63 | 1.94 | 4,326 |
+
+What the comparison covers: `dissolve_polygons` is compared on its attribute table and row order only, since the plan the harness builds does not carry the manifest's area comparison of geometry; `disambiguate_indexes` and `add_hydro_location_distance` are compared by stored value, since identifiers pass through them as the file holds them.
+
+Two findings on the Rock River from `index_points_to_lines` with `max_matches = 5`:
+
+1. **An R defect, fixed.** Points 413 and 466 sit where one candidate flowline ends and another starts. The boundary rule (step 6, G-9) puts the lower flowline first; R left the pair in identifier order. The kernel's fraction for the projection onto the upper flowline's last vertex was 1.0000000000000002, so the rule's test for a fraction of exactly 1 missed it. `R/kernel-geom.R` now takes the running length through the winning segment where the projection is its end, as the Python kernel does, and caps the fraction at 1. NEWS under "Changes to behavior", ROADMAP §4 row (D-16). R tests `index` (73 pass, 8 skips) and `conformance` (6,825) pass.
+2. **A documented difference, seen for the first time.** The case still differs in one of 887 rows: point 521 on COMID 19286769, `REACHCODE_measure` 41.4699 in R and 41.47 in Python. The value is `ToMeas` 41.46995, stored as 41.469949999999997. The description (step 7) says R `round(x, 4)` and numpy `np.round(x, 4)` can differ in the last kept digit there "and no case has such a value". This one does. Not changed.
+
+The other two non-equal cases are those of step 2.
+
+On the Rock River the aggregate flowpath is the reach code, which the file has in place of New Hope's mainstem; `get_confluences` warns that it places no confluence for some tributaries whose receiving reach cannot be told, and 9,033 confluences come back.
