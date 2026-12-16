@@ -168,3 +168,27 @@ Found and not resolved:
 - `capabilities` lists different functions in the two languages, so it is timed only.
 
 Not timed: `name_definitions`, which is a constant in R and not a call. The nine functions of step 3b.
+
+### Bottlenecks: `dissolve_polygons()` in R — 2026-12-15
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+Maintainer's report, 2026-12-15: about 13 ms per group against 0.7 ms for a plain GEOS union. The cost was in R. `dissolve_polygons.sfc()` ran `dissolve_impl()` once per group, so each group paid for two or three `check_valid()` calls, the buffers and a simplify, and each of those sf calls has a fixed cost; in a profile a fifth of the run was sf looking up CRS parameters. Python already did this work once over all groups, and on WBD region 01 it is faster than a plain `union_all` of the same groups (11 ms per group against 18).
+
+Changed in `R/dissolve_polygons.R`, the grouped branch only: one union per group, with the CRS set aside for those calls and put back once, then `dissolve_impl()` once over every group's union. Each step of `dissolve_impl()` treats a geometry on its own, so the result is the same.
+
+| input | groups | before | after |
+| --- | --- | --- | --- |
+| Walker catchments, three to a group | 21 | 29.5 ms per group | 8.6 |
+| Walker catchments copied 20 times | 420 | not measured | 1.1 |
+| WBD region 01, HUC12 to HUC10 | 414 | 56.1 | 32.3 |
+| the same with `gap_tolerance` 50 and `max_hole_area` 1e6 | 414 | 119.3 | 80.4 |
+| WBD region 01, HUC12 to HUC8, `single_polygon` | 59 | 281.4 | 267.8 |
+
+On the 420 small groups `sf::st_union()` alone, called per group with the CRS attached, takes 1.9 ms per group, more than the whole function now does. Large groups gain little because the union itself is the cost (22 ms per HUC10 group).
+
+Results before and after are `identical()` for the five runs timed with the first three rows and the last two of the table, attributes and geometry. `pixi run r-test dissolve` passes (151) and `pixi run r-test conformance` passes (6,825). NEWS has a line under "Changes that do not alter output".
+
+One visible change: with `work_crs = NULL` on longitude and latitude, sf no longer prints "although coordinates are longitude/latitude, st_union assumes that they are planar" once per group.
+
+Next in order of time lost on the Rock River: R `check_valid` (19 s), R `add_measures` (2.4 s), R `make_attribute_topology` (2.2 s), R `add_pfafstetter` (1 s on any network), Python `is_dendritic` (0.19 s against R's 0.005).

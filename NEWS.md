@@ -3,6 +3,9 @@ hydroloom (development version)
 
 Changes that do not alter output:
 
+- `dissolve_polygons()` with `group_id` is faster where groups are small:
+  the union runs once per group and the validity checks, gap closing and
+  hole filling once over all groups, where each ran once per group.
 - The attribute vocabulary is read from `inst/extdata/hy_vocab.json`
   instead of R code; jsonlite moves to Imports.
 - Errors raised when a network is not the representation a function needs

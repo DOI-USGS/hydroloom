@@ -243,12 +243,20 @@ dissolve_polygons.sfc <- function(polys,
     ugroups <- unique(groups)
     members <- split(seq_along(polys),
       factor(match(groups, ugroups), levels = seq_along(ugroups)))
-    parts <- lapply(unname(members), function(i) {
-      dissolve_impl(
-        union_geom(polys[i], use_geos),
-        gap_tolerance, max_hole_area, single_polygon, out_prj)
-    })
-    polys <- do.call(c, parts)
+    # one union per group, then the rest of the work once over every group's
+    # union: each step of dissolve_impl() treats a geometry on its own, and a
+    # call per group paid sf's fixed cost per call, a multiple of the union
+    # itself for a small group
+    #
+    # the unions run on coordinates with the CRS set aside and put back once:
+    # sf::st_union() looks up the CRS's parameters on every call, which took
+    # longer than the union of a small group
+    crs <- sf::st_crs(polys)
+    bare <- sf::st_set_crs(polys, NA)
+    unions <- lapply(unname(members), function(i) union_geom(bare[i], use_geos))
+    polys <- dissolve_impl(
+      sf::st_set_crs(do.call(c, unions), crs),
+      gap_tolerance, max_hole_area, single_polygon, out_prj)
     names(polys) <- ugroups
 
   }
