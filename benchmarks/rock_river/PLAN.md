@@ -270,3 +270,14 @@ Left alone:
 - `add_return_divergence`: one walk toward the outlet per split, inside `navigate_network_dfs_internal()`, whose loop carries several documented special cases. Python takes 0.2 s for the same work.
 
 The timing record in `results/` was not rerun: the machine is under other load and the record's numbers would not compare with the earlier ones.
+
+### Step 3b — plan, 2026-12-16
+
+The nine functions that read points, waterbodies or catchments: `index_points_to_lines`, `disambiguate_indexes`, `get_hydro_location`, `get_partial_length`, `index_points_to_waterbodies`, `add_hydro_location_distance`, `index_hydro_location_distance`, `get_subpath`, `dissolve_polygons`.
+
+`build_extras.R <network>` runs for `new_hope` and `rock_river` and writes `data/extras/<network>/`, not committed:
+
+1. Fetched, each kept as it came so a rerun does not download again: the NWIS sites upstream of the outlet from the NLDI, the NHDPlusV2 waterbodies in the network's bounding box, and the catchment of every flowline in pieces of 100.
+2. Derived with hydroloom in R, by the recipes of the New Hope conformance fixtures (`inst/extdata/conformance/fixtures/make/`), as the input files of the cases: the network as lines with reach measures in EPSG:5070, the sites as points, their indexes with one and with five matches, the flowline and site names and drainage areas, the confluences, a position at the middle of every flowline, the two ends of a set of subpaths, and the catchments with a HUC8 and a level path column.
+
+`extra_cases.json` gains a case per function reading those files, and `timing.py` copies a network's extras beside its fixtures. Checked by the record: each of the nine has a case on both networks, compared between the languages where the manifest compares it.

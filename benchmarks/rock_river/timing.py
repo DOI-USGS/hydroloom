@@ -61,11 +61,11 @@ def extra_cases(
                 "prepare": case.get("prepare"),
                 "args": args,
                 "python_args": case.get("python_args"),
-                "columns": None,
+                "columns": case.get("columns"),
                 "geometry": case.get("geometry", False),
                 "compare": case.get("compare", "exact"),
                 "order": case.get("order", "exact"),
-                "atol": None,
+                "atol": case.get("atol"),
                 "rtol": None,
                 "not_compared": case.get("not_compared"),
             }
@@ -134,8 +134,19 @@ def main() -> int:
         fixtures = root / "fixtures"
         fixtures.mkdir()
         shutil.copyfile(fixture.path, fixtures / scale.BASE)
+        # the step 3b inputs build_extras.R wrote for this network, beside
+        # the fixtures scale.R derives
+        extras = {
+            f.name for f in (HERE / "data" / "extras" / fixture.name).glob("x_*.gpkg")
+        }
+        for name in extras:
+            shutil.copyfile(
+                HERE / "data" / "extras" / fixture.name / name, fixtures / name
+            )
         derived = sorted(
-            {f for c in cases if c["fixture"] for f in scale._reads(c)} - {scale.BASE}
+            {f for c in cases if c["fixture"] for f in scale._reads(c)}
+            - {scale.BASE}
+            - extras
         )
         plan = {
             "repo": str(scale_fixture.REPO),
