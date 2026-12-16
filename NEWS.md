@@ -3,6 +3,9 @@ hydroloom (development version)
 
 Changes that do not alter output:
 
+- `get_node()` and `get_confluences()` are about four times as fast on
+  11,000 flowlines; `sort_network()`, `add_topo_sort()` and
+  `add_levelpaths()` are about a fifth faster.
 - `make_attribute_topology()` and `add_measures()` are about twice as fast on
   11,000 flowlines: each flowline end is compared with the flowline starts
   near it, where it was compared with every start.

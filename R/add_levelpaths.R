@@ -345,12 +345,14 @@ check_weight_missing <- function(x, weight_attribute, column = weight_attribute)
 }
 
 add_levelpath_outlet_ids <- function(x) {
-  left_join(x, st_drop_geometry(x) |>
-    group_by(.data$levelpath) |>
-    filter(.data$topo_sort == min(.data$topo_sort)) |>
-    ungroup() |>
-    select(levelpath_outlet_id = "id", "levelpath"),
-  by = "levelpath")
+  # the row of least topo_sort on each level path; a missing levelpath is a
+  # group of its own, as match() reads it
+  d <- st_drop_geometry(x)
+  least <- stats::ave(d$topo_sort, match(d$levelpath, unique(d$levelpath)), FUN = min)
+  d <- d[which(d$topo_sort == least), ]
+
+  left_join(x, select(d, levelpath_outlet_id = "id", "levelpath"),
+    by = "levelpath")
 }
 
 #' Trace upstream path following maximum weight

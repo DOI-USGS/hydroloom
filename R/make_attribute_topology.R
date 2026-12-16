@@ -111,8 +111,7 @@ attribute_topology <- function(x, min_distance, meters = 1) {
 
     if (is.na(lo[i]) || lo[i] > hi[i]) return(integer())
 
-    # in row order, as a comparison with every start gave them
-    near <- sort(ord[lo[i]:hi[i]])
+    near <- ord[lo[i]:hi[i]]
 
     d <- sqrt((end[i, 1] - start[near, 1])^2 + (end[i, 2] - start[near, 2])^2)
 
@@ -129,7 +128,8 @@ attribute_topology <- function(x, min_distance, meters = 1) {
       round(d[candidate] * meters / endpoint_tie_tol)
     }
 
-    near[candidate[rank == min(rank)]]
+    # in row order, as a comparison with every start gave them
+    sort(near[candidate[rank == min(rank)]])
 
   }, start = start, end = end, min_distance = min_distance, meters = meters,
   ord = ord, lo = lo, hi = hi, cl = future_available())

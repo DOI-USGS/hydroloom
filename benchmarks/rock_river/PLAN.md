@@ -216,3 +216,29 @@ Times are one call on the 11,012 Rock River flowlines, the function called as it
 What remains in both is `get_node()`, which reads every coordinate of every line with `sf::st_coordinates()` to keep the first or last of each: 0.4 s of the 0.7 s profiled in `make_attribute_topology`. Not changed.
 
 Tests: `pixi run r-test` with `check_valid` (39 pass), `dissolve` (151), `make_attribute_topology` (5, with one deprecation warning the test had before), `add_measures` (3, 1 skip), `index` (73, 8 skips), `conformance` (6,825). NEWS has a line for each change under "Changes that do not alter output". The Rock River timing record in `results/` was not run again.
+
+### Bottlenecks: `get_node` and four small changes — 2026-12-15
+
+Assisted-by `Claude (claude-fable-5-2)`.
+
+Rule for this pass: change a function only where its profile shows one cause and the fix is a few lines. Every timing case of the 17 R functions that were more than twice as slow as Python was run before and after on the Rock River, 23 cases that return a result; each result after is `identical()` to the one before. The whole R suite passes (9,196, with 13 warnings and 19 skips).
+
+| change | where | case | before | after |
+| --- | --- | --- | --- | --- |
+| end points read from each feature's own coordinates, not from a table of every coordinate | `get_node()` | `get_node` | 0.238 s | 0.064 |
+| the running sum per aggregate flowpath with `stats::ave()`, not a grouped `mutate` | `aggregate_flowpath_axis()` | `get_confluences` | 0.431 | 0.111 |
+| the first row per id with `duplicated()`, not a grouped `filter` | `get_hyg()` | `sort_network` | 0.400 | 0.316 |
+| | | `add_topo_sort` | 0.379 | 0.314 |
+| the least `topo_sort` per level path with `stats::ave()`, not a grouped `filter` | `add_levelpath_outlet_ids()` | `add_levelpaths` | 0.627 | 0.499 |
+| the row-order `sort()` moved from every window to the rows kept | `attribute_topology()` | `make_attribute_topology` | 0.618 | 0.512 |
+
+Times are the median of three calls, with other work on the machine; cases this pass did not touch moved by up to 0.13 s between the two runs (`accumulate_downstream` 0.262 to 0.391), so the last three rows are within that spread and the profile, not the timing, is the evidence for them.
+
+Looked at and left alone:
+
+- `add_pfafstetter` (1.3 s): `get_pfaf_9()` calls itself once per basin and runs several dplyr verbs in each call. No single line to change.
+- `add_return_divergence` (0.9 s): 63% in `navigate_network_dfs_internal()`, called per divergence.
+- `add_divergence` (0.6 s): a dplyr `filter` inside a loop in `winnow_upstream()`; a rewrite of the loop, not a line.
+- `add_streamorder`, `add_pathlength`, `accumulate_downstream`, `get_bridge_flowlines`, `subset_network`: time is spread over `sort_network_impl()`, `make_index_ids_impl()` and `find_bridges()`, the R loops that do the work.
+- `add_measures` (0.9 s): half is `measures_line_length()`, which reads every coordinate through `sf::st_coordinates()`.
+- `st_compatibalize` (0.1 s): 89% is sf reading CRS parameters.

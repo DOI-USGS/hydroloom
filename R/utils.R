@@ -29,10 +29,9 @@ is_outlet <- function(x) {
 
 get_hyg <- function(x, add, id = "id") {
   if (add && inherits(x, "sf")) {
-    select(x, all_of(id)) |>
-      group_by(.data$id) |>
-      filter(row_number() == 1) |>
-      ungroup()
+    # the first row of each id
+    x <- select(x, all_of(id))
+    x[!duplicated(x$id), ]
   } else {
     NULL
   }
@@ -230,21 +229,17 @@ get_node <- function(x, position = "end") {
     return(st_sf(geometry = st_sfc(st_point(), crs = in_crs)[0]))
   }
 
-  # every feature as a MULTILINESTRING, so L2 numbers the features whatever
-  # their mix of LINESTRING and MULTILINESTRING (algorithms/get_node.md)
-  x <- st_cast(geom, "MULTILINESTRING") |>
-    st_coordinates() |>
-    as.data.table()
+  # the first point of a feature's first part or the last point of its last
+  # part, read from the feature's own coordinates: a LINESTRING is a matrix
+  # and a MULTILINESTRING a list of them (algorithms/get_node.md)
+  end <- position == "end"
 
-  by <- "L2"
+  xy <- vapply(geom, function(g) {
+    if (is.list(g)) g <- g[[if (end) length(g) else 1L]]
+    g[if (end) nrow(g) else 1L, 1:2]
+  }, numeric(2), USE.NAMES = FALSE)
 
-  if (position == "end") {
-    x <- x[, .SD[.N], by = by]
-  } else if (position == "start") {
-    x <- x[, .SD[1], by = by]
-  }
-
-  x <- x[, c("X", "Y")]
+  x <- data.table(X = xy[1, ], Y = xy[2, ])
 
   st_as_sf(x, coords = c("X", "Y"), crs = in_crs)
 }

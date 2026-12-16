@@ -165,11 +165,9 @@ aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
   # one float64 addition at a time from 0 at the bottom. cumsum adds in long
   # double where the platform has it, so its last place differs by platform
   # (get_confluences.md Definition, "The aggregate flowpath axis").
-  axis <- mutate(group_by(axis, .data$aggregate_id),
-    from_km = Reduce(`+`, .data$length_km[-n()], accumulate = TRUE, 0),
-    to_km = .data$from_km + .data$length_km)
-
-  axis <- ungroup(axis)
+  axis$from_km <- stats::ave(axis$length_km, axis$aggregate_id,
+    FUN = function(l) Reduce(`+`, l[-length(l)], accumulate = TRUE, 0))
+  axis$to_km <- axis$from_km + axis$length_km
 
   broken <- check_axis_continuity(axis)
 
