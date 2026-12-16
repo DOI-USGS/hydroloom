@@ -74,7 +74,7 @@ stopifnot(nrow(fl) == length(comids), !anyDuplicated(fl$comid))
 
 # The download has 138 lowercase columns in NAD83 longitude and latitude. The
 # scale harness's cases are written for New Hope, so the file is given New
-# Hope's shape: its 35 columns under its names, its projection (an Albers
+# Hope's shape: its 35 columns under its names and types, its projection (an Albers
 # equal-area in meters), and multi-part lines.
 new_hope <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
 keep <- setdiff(names(new_hope), attr(new_hope, "sf_column"))
@@ -82,6 +82,11 @@ stopifnot(all(tolower(keep) %in% names(fl)))
 
 fl <- fl[, tolower(keep)]
 names(fl)[match(tolower(keep), names(fl))] <- keep
+
+# The service returns whole-number attributes as decimals; New Hope stores
+# them as integers.
+for (n in keep) storage.mode(fl[[n]]) <- storage.mode(new_hope[[n]])
+
 fl <- sf::st_cast(sf::st_transform(fl, sf::st_crs(new_hope)), "MULTILINESTRING")
 
 sf::write_sf(fl, out_file, layer = "NHDFlowline_Network", delete_dsn = TRUE)

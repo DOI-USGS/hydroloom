@@ -21,5 +21,5 @@
   "columns": ["COMID", "GNIS_ID", "GNIS_NAME", "LENGTHKM", "REACHCODE", "WBAREACOMI", "FTYPE", "FCODE", "StreamLeve", "StreamOrde", "StreamCalc", "FromNode", "ToNode", "Hydroseq", "LevelPathI", "Pathlength", "TerminalPa", "ArbolateSu", "Divergence", "StartFlag", "TerminalFl", "DnLevel", "UpLevelPat", "UpHydroseq", "DnLevelPat", "DnMinorHyd", "DnDrainCou", "DnHydroseq", "FromMeas", "ToMeas", "RtnDiv", "VPUIn", "VPUOut", "AreaSqKM", "TotDASqKM", "geometry"],
   "file_bytes": 8245248,
   "hydrogeofetch": "2.0.5",
-  "built": "2026-12-15T15:13:11Z"
+  "built": "2026-12-16T01:26:08Z"
 }
