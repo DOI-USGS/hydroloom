@@ -242,3 +242,7 @@ Looked at and left alone:
 - `add_streamorder`, `add_pathlength`, `accumulate_downstream`, `get_bridge_flowlines`, `subset_network`: time is spread over `sort_network_impl()`, `make_index_ids_impl()` and `find_bridges()`, the R loops that do the work.
 - `add_measures` (0.9 s): half is `measures_line_length()`, which reads every coordinate through `sf::st_coordinates()`.
 - `st_compatibalize` (0.1 s): 89% is sf reading CRS parameters.
+
+### Bottlenecks: loop rewrites — plan, 2026-12-15
+
+Maintainer, 2026-12-15: rewriting loops is in scope where the refactor is low risk. Order: `add_divergence` (`winnow_upstream()`), `add_pfafstetter` (`get_pfaf_9()`), then the shared loops `sort_network_impl()`, `make_index_ids_impl()` and `find_bridges()`. Low risk here means the same values computed in the same order with base R indexing in place of a dplyr verb inside the loop; anything that needs a different algorithm is described and left. Checks as in the last pass: the 23 Rock River results `identical()` before and after, the whole R suite, one commit per function.

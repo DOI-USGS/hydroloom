@@ -339,26 +339,28 @@ check_divergence_flowline_rows <- function(flowlines, columns, given) {
 # as the primary for downstream divergence checks.
 winnow_upstream <- function(n, x_orig, major_types, name_count) {
 
-  ups <- filter(x_orig, tonode == n)
-  dns <- filter(x_orig, fromnode == n)
+  # base indexing: a dplyr verb here ran once per split node and was most of
+  # the function's time
+  ups <- x_orig[which(x_orig$tonode == n), ]
+  dns <- x_orig[which(x_orig$fromnode == n), ]
 
   if (nrow(ups) > 1 &&
     any(sum(!is.na(ups$name_att)) == 1)) {
     # use the one that is named.
-    ups <- filter(ups, !is.na(.data$name_att))
+    ups <- ups[!is.na(ups$name_att), ]
   }
 
   # if that didn't get us there,
   if (nrow(ups) > 1 &&
     # if one name matches; a missing name matches nothing
     sum(!is.na(ups$name_att) & ups$name_att %in% dns$name_att) == 1) {
-    ups <- filter(ups, !is.na(.data$name_att) & .data$name_att %in% dns$name_att)
+    ups <- ups[!is.na(ups$name_att) & ups$name_att %in% dns$name_att, ]
   }
 
   # if one major type and one not
   if (nrow(ups) > 1 &&
     sum(ups$type_att %in% major_types) == 1) {
-    ups <- filter(ups, .data$type_att %in% major_types)
+    ups <- ups[ups$type_att %in% major_types, ]
   }
 
   # pick the name the most flowlines carry, then identifier byte order
@@ -370,7 +372,7 @@ winnow_upstream <- function(n, x_orig, major_types, name_count) {
       pick <- names(counts)[which(counts == max(counts))]
 
       if (length(pick) == 1) {
-        ups <- filter(ups, .data$name_att == pick)
+        ups <- ups[which(ups$name_att == pick), ]
       }
 
     }
