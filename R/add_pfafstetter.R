@@ -297,13 +297,14 @@ get_pfaf_9 <- function(x, mainstem, max_level, pre_pfaf = 0, excluded = NULL, st
   # identifier byte order (D-1, RULES B-3), then arranged along the mainstem
   # downstream first; tributaries entering one flowline in ascending
   # topo_sort, then identifier byte order (D-7).
-  t4_tribs <- arrange(trib_outlets, desc(.data$total_da_sqkm),
-    as.character(.data$id))
+  # base order() and match() here: this function calls itself once per
+  # basin, and a dplyr verb in each call was most of add_pfafstetter()'s time
+  t4_tribs <- trib_outlets[order(-trib_outlets$total_da_sqkm,
+    as.character(trib_outlets$id), method = "radix"), ]
   t4_tribs <- t4_tribs[seq_len(min(4, nrow(t4_tribs))), ]
-  t4_tribs <- left_join(t4_tribs, select(x, "id", ms_ts = "topo_sort"),
-    by = c("toid" = "id"))
-  t4_tribs <- arrange(t4_tribs, .data$ms_ts, .data$topo_sort,
-    as.character(.data$id))
+  t4_tribs$ms_ts <- x$topo_sort[match(t4_tribs$toid, x$id)]
+  t4_tribs <- t4_tribs[order(t4_tribs$ms_ts, t4_tribs$topo_sort,
+    as.character(t4_tribs$id), method = "radix"), ]
 
   ms_inter <- lapply(seq_len(5), function(x, ms, ts) {
     if (x > (length(ts) + 1)) return(data.frame(id = ms$id[NA_integer_]))
@@ -327,7 +328,10 @@ get_pfaf_9 <- function(x, mainstem, max_level, pre_pfaf = 0, excluded = NULL, st
   out[["pfaf"]] <- out$p_id + pre_pfaf * 10
 
   if (all(sapply(out$members, function(x) all(is.na(x))))) out$members[[1]] <- mainstem$id
-  out <- unnest(out, "members")
+  # one row per member, as tidyr::unnest() gives
+  n_members <- lengths(out$members)
+  out <- data.frame(p_id = rep(out$p_id, n_members), members = unlist(out$members),
+    pfaf = rep(out$pfaf, n_members))
   out <- list(out[!is.na(out$members), ])
 
   if (nrow(out[[1]]) == 0 || all(out[[1]]$members %in% mainstem$id)) {
