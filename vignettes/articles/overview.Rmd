@@ -54,7 +54,7 @@ new_hope = r.new_hope
 
 # hydroloom
 
-A river network fits in a table: one row per flowline (the line of a river between two confluences), an `id` for the row, and a `toid` holding the `id` of the flowline it flows to. hydroloom works on that table. A file from NHDPlusV2 calls the first column `COMID` and gives the connections as a `FromNode` and a `ToNode` on each row, other sources use other names, and hydroloom reads each of them under one set of its own.
+At its most basic, a river network can be described in a table with one row per flowline (a line representing a segment of river), an `id` for the row, and a `toid` holding the `id` of the flowline it flows to. hydroloom operates on tables like this in R and in Python. Your file probably has other names for the columns. NHDPlusV2 calls the identifier `COMID` and uses `FromNode` and `ToNode` for connectivity. hydroloom renames these to its own names, `id`, `fromnode` and `tonode`, and can rename them back.
 
 Preparing a network for a model means adding to that table what the model reads: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet. The first three rows of the New Hope River sample look like this under hydroloom names, and the article [From a file to a model-ready network](workflow.html) goes from the file to the finished table one step at a time.
 
