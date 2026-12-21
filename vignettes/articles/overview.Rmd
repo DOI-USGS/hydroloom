@@ -99,7 +99,7 @@ Hydroloom is designed to provide general hydrologic network functionality for an
 4) functions to create and add useful network attributes,
 5) and functions to index data to a network of flow network lines and waterbody polygons.
 
-This introduction covers the core flow network topology concepts necessary to use hydroloom effectively. How each language keeps track of what a table holds -- the `hy` S3 class in R, the columns themselves in Python -- is in the article [hydroloom in R and in Python](api_shape.html).
+This introduction covers the core flow network topology concepts necessary to use hydroloom effectively. R records which representation a table holds as an S3 class on the table, and Python checks the columns at each call; the article [hydroloom in R and in Python](api_shape.html) describes both.
 
 Indexing also supports linear referencing against confluences of identified mainstems: a position stated as a signed distance along a mainstem from one of its confluences resolves on any representation carrying both mainstems. The [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html) walks `get_confluences()`, `add_hydro_location_distance()`, `index_hydro_location_distance()`, and `get_subpath()` on a point that moves between NHDPlusV2 and 3DHP.
 
