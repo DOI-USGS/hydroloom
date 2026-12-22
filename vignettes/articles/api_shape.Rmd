@@ -1,4 +1,8 @@
 ---
+# TODO: once the site deploys with data/ (the copy step in
+# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
+# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
+# https://doi-usgs.github.io/hydroloom/data/
 title: "hydroloom in R and in Python"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -34,7 +38,6 @@ import pandas as pd
 
 warnings.simplefilter("ignore")
 pd.set_option("display.width", 120, "display.max_columns", 20)
-new_hope = r.new_hope
 ```
 
 Hydroloom R and Python perform the same operations on the same table types. `add_toids()`, `sort_network()`, `add_levelpaths()` and the rest take the same arguments and add the same columns in R and in Python, so most of what you know from one carries to the other. This article covers the two differ.
@@ -84,6 +87,9 @@ names(hy_reverse(x))
 ```{python}
 import geopandas as gpd
 import hydroloom as hl
+
+new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
+            "inst/extdata/new_hope.gpkg")
 
 hy_net = gpd.read_file(new_hope)[
     ["COMID", "FromNode", "ToNode", "Divergence", "geometry"]]

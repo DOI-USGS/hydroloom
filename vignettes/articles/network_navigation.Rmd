@@ -1,4 +1,8 @@
 ---
+# TODO: once the site deploys with data/ (the copy step in
+# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
+# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
+# https://doi-usgs.github.io/hydroloom/data/
 title: "Network Navigation"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -46,7 +50,6 @@ import pandas as pd
 warnings.simplefilter("ignore")
 pd.set_option("display.width", 120, "display.max_columns", 20,
               "display.max_rows", 100, "display.max_colwidth", None)
-new_hope = r.new_hope
 ```
 
 # Navigation Modes
@@ -92,6 +95,9 @@ names(hy(hy_net, clean = TRUE))
 ```{python}
 import geopandas as gpd
 import hydroloom as hl
+
+new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
+            "inst/extdata/new_hope.gpkg")
 
 hy_net = gpd.read_file(new_hope)
 

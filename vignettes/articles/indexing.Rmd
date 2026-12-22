@@ -39,7 +39,6 @@ import pandas as pd
 
 warnings.simplefilter("ignore")
 pd.set_option("display.width", 120, "display.max_columns", 20)
-sample_data = r.sample_data
 ```
 
 An index ties a point (a streamgage, a sample site, an intake) to a network.
@@ -139,8 +138,10 @@ import numpy as np
 import pandas as pd
 import hydroloom as hl
 
-# sample_data is the path of the GeoPackage that hydrogeofetch's
-# sample_data.R downloads
+# the GeoPackage that hydrogeofetch's sample_data.R downloads in the R tab
+sample_data = ("https://doi-usgs.github.io/hydrogeofetch/data/"
+               "sample_natseamless.gpkg")
+
 flowlines = gpd.read_file(sample_data, layer="NHDFlowline_Network")
 flowlines = flowlines.set_geometry(flowlines.geometry.force_2d())
 

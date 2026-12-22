@@ -60,6 +60,12 @@ jobs:
           quartodoc build --config python/_quarto.yml
           quarto render python
 
+      # The sample files the articles' Python tabs read by URL.
+      - name: Copy the sample data into the site
+        run: |
+          mkdir -p docs/data
+          cp inst/extdata/new_hope.gpkg inst/extdata/new_hope_mainstems.csv docs/data/
+
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
