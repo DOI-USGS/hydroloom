@@ -1,0 +1,218 @@
+---
+title: "NHD Flow Table with Hydroloom"
+author: "dblodgett@usgs.gov"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{NHD Flow Table with Hydroloom}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+# flow-table.Rmd is generated from flow-table.Rmd.orig by
+# dev/prerender_flow_table.R, because the article downloads a 360 MB
+# geodatabase, too much for the site build. Edit the .orig and rerun the script.
+---
+
+```{r setup, include = FALSE}
+hydrogeofetch::hydrogeofetch_data_dir(file.path(tempdir(), "nhd_cache"))
+
+oldoption <- options(scipen = 9999)
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  warning = FALSE,
+  comment = "#>",
+  fig.width = 4,
+  fig.height = 4,
+  fig.align = "center",
+  fig.path = "flow-table-"
+)
+
+# Python tabs run through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+```
+
+```{python py_setup, include = FALSE}
+import warnings
+
+warnings.simplefilter("ignore")
+```
+
+This article demonstrates how to work with the NHD flow table using hydrogeofetch and hydroloom.
+
+In this first block, we will download, open, and filter the data to prepare to work with it as a network.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
+```{r, message=FALSE}
+library(hydroloom)
+library(dplyr)
+
+dir <- hydrogeofetch::download_nhd(hydrogeofetch::hydrogeofetch_data_dir(),
+  "1908", TRUE)
+fs <- list.files(dir, pattern = ".*1908.*.gdb", full.names = TRUE)
+
+# Dropping Z and M and making sure everything is LINESTRING helps later.
+fl <- sf::st_cast(sf::st_zm(sf::read_sf(fs, "NHDFlowline"), "LINESTRING"))
+
+# remove any coastal (ftype 566) features
+fl <- filter(fl, ftype != 566)
+```
+
+###### Python
+
+```{python}
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+import geopandas as gpd
+import hydroloom as hl
+
+# the NHD geodatabase for subregion 1908 from The National Map, a 360 MB
+# download
+url = ("https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/"
+       "HU4/GDB/NHD_H_1908_HU4_GDB.zip")
+nhd_dir = Path(tempfile.mkdtemp())
+zip_path, _ = urllib.request.urlretrieve(url, nhd_dir / "nhd_1908.zip")
+with zipfile.ZipFile(zip_path) as z:
+    z.extractall(nhd_dir)
+fs = next(nhd_dir.glob("*.gdb"))
+
+# Dropping Z and M and making sure everything is LINESTRING helps later.
+fl = gpd.read_file(fs, layer="NHDFlowline")
+fl = fl.set_geometry(fl.geometry.force_2d()).explode(index_parts=False)
+
+# remove any coastal (ftype 566) features
+fl = fl[fl["ftype"] != 566]
+```
+
+:::
+
+Now that we have a network ready to go, we need to figure out a subset that we want to work with. Here, we'll use `index_points_to_lines()` to find a line near the outlet of the Chena River in Alaska.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
+```{r, message=FALSE}
+# this is a seed point near the outlet of a watershed to consider.
+point <- sf::st_sfc(sf::st_point(c(-147.911472, 64.796633)),
+  crs = 4269)
+
+# now we get the line our point is along. The search is in meters,
+# so both are projected to Alaska Albers for it.
+i <- index_points_to_lines(sf::st_transform(fl, 3338),
+  sf::st_transform(point, 3338))
+
+# Let's see what we have.
+sub <- fl[fl$permanent_identifier == i$permanent_identifier, ]
+```
+
+###### Python
+
+```{python}
+from shapely.geometry import Point
+
+# this is a seed point near the outlet of a watershed to consider.
+point = gpd.GeoSeries([Point(-147.911472, 64.796633)], crs=4269)
+
+# now we get the line our point is along. The search is in meters,
+# so both are projected to Alaska Albers for it.
+i = hl.index_points_to_lines(fl.to_crs(3338), point.to_crs(3338))
+
+# Let's see what we have.
+sub = fl[fl["permanent_identifier"] == i["permanent_identifier"].iloc[0]]
+```
+
+:::
+
+```{r seed-flowline, message=FALSE, fig.cap="The flowline nearest the seed point (black)."}
+plot(sf::st_geometry(sub), col = "blue", lwd = 2)
+plot(sf::st_geometry(point), col = "black", pch = 16, cex = 1.5, add = TRUE)
+```
+
+Now we load up the NHD "flow table" which contains a list of connections between flowlines. Where there are diversions, the same "from" will have multiple "to" connections so this table doesn't join cleanly to the flowline table. The following code prepares the flow table and runs a network navigation over it to find all the features we need.
+
+Note that `check_hy_graph()` returns every connection that lies on a loop, whether two flowlines flow directly into each other or the loop has three or more features. `navigate_network_dfs()` stops on a network that has a loop, so those connections are removed first.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
+```{r, message=FALSE}
+# remove coastal and make terminals go to an empty id.
+flow_table <- sf::read_sf(fs, "NHDFlow") |>
+  filter(from_permanent_identifier %in% fl$permanent_identifier) |>
+  mutate(to_permanent_identifier =
+    ifelse(!to_permanent_identifier %in% from_permanent_identifier,
+      "",
+      to_permanent_identifier))
+
+# Find the connections that lie on a loop
+remove <- hydroloom::check_hy_graph(flow_table)
+
+# this is naive and these removals would normally be reviewed.
+flow_table <- flow_table |>
+  filter(!paste(from_permanent_identifier, to_permanent_identifier) %in%
+    paste(remove$id, remove$toid))
+
+down <- navigate_network_dfs(flow_table, sub$permanent_identifier, direction = "down")
+up <- navigate_network_dfs(flow_table, sub$permanent_identifier, direction = "up")
+
+subdown <- fl[fl$permanent_identifier %in% unique(unlist(down)), ]
+subup <- fl[fl$permanent_identifier %in% unique(unlist(up)), ]
+```
+
+###### Python
+
+```{python}
+# remove coastal and make terminals go to an empty id.
+flow_table = gpd.read_file(fs, layer="NHDFlow")
+flow_table = flow_table[
+    flow_table["from_permanent_identifier"].isin(fl["permanent_identifier"])].copy()
+flow_table["to_permanent_identifier"] = flow_table["to_permanent_identifier"].where(
+    flow_table["to_permanent_identifier"].isin(flow_table["from_permanent_identifier"]),
+    "")
+
+# Find the connections that lie on a loop
+remove = hl.check_hy_graph(flow_table)
+
+# this is naive and these removals would normally be reviewed.
+on_loop = (
+    flow_table["from_permanent_identifier"] + " " + flow_table["to_permanent_identifier"]
+).isin(remove["id"] + " " + remove["toid"])
+flow_table = flow_table[~on_loop]
+
+start = sub["permanent_identifier"].iloc[0]
+down = hl.navigate_network_dfs(flow_table, start, direction="down")
+up = hl.navigate_network_dfs(flow_table, start, direction="up")
+
+subdown = fl[fl["permanent_identifier"].isin(
+    [i for start_paths in down for p in start_paths for i in p])]
+subup = fl[fl["permanent_identifier"].isin(
+    [i for start_paths in up for p in start_paths for i in p])]
+```
+
+:::
+
+```{r upstream-downstream, message=FALSE, fig.cap="Flowlines upstream (blue) and downstream (red) of the seed point (black)."}
+plot(c(sf::st_geometry(subup), sf::st_geometry(subdown)), col = NA)
+plot(sf::st_geometry(subup), col = "blue", lwd = 1, add = TRUE)
+plot(sf::st_geometry(subdown), col = "red", lwd = 1, add = TRUE)
+plot(sf::st_geometry(point), col = "black", pch = 16, cex = 1.5, add = TRUE)
+```
+
+There's plenty more we could do from here, but this vignette shows the core of what's needed to get the NHD flow table working with hydroloom.
+
+Looking for help or want more in this vignette? Submit an issue at: https://github.com/DOI-USGS/hydroloom/issues
+
+```{r teardown, include=FALSE}
+options(oldoption)
+
+unlink(hydrogeofetch::hydrogeofetch_data_dir(), recursive = TRUE)
+```

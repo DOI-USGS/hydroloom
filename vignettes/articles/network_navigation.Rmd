@@ -1,4 +1,8 @@
 ---
+# TODO: once the site deploys with data/ (the copy step in
+# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
+# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
+# https://doi-usgs.github.io/hydroloom/data/
 title: "Network Navigation"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -32,6 +36,20 @@ knitr::opts_chunk$set(
 library(sf)
 
 oldoption <- options(scipen = 9999)
+
+# Python tabs run through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+```
+
+```{python py_setup, include = FALSE, eval = TRUE}
+import warnings
+
+import pandas as pd
+
+warnings.simplefilter("ignore")
+pd.set_option("display.width", 120, "display.max_columns", 20,
+              "display.max_rows", 100, "display.max_colwidth", None)
 ```
 
 # Navigation Modes
@@ -49,6 +67,11 @@ The two functions use different implementations. `navigate_network_dfs()` runs a
 
 The rest of this vignette uses the `new_hope` sample dataset included with hydroloom. A map and basic summary information are shown below.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 library(hydroloom)
 library(sf)
@@ -65,7 +88,33 @@ names(hy_net)
 class(hy(hy_net, clean = TRUE))
 
 names(hy(hy_net, clean = TRUE))
+```
 
+###### Python
+
+```{python}
+import geopandas as gpd
+import hydroloom as hl
+
+new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
+            "inst/extdata/new_hope.gpkg")
+
+hy_net = gpd.read_file(new_hope)
+
+len(hy_net)
+
+type(hy_net)
+
+list(hy_net.columns)
+
+hl.representation(hl.as_hy(hy_net))
+
+list(hl.as_hy(hy_net).columns)
+```
+
+:::
+
+```{r}
 # map utilities
 map_prep <- \(x, tol = 100) {
   sf::st_geometry(x) |> # no attributes
@@ -91,6 +140,11 @@ When working with data that uses the nhdplus data model, `navigate_hydro_network
 
 First, we can extract some key features that will help illustrate the network navigation functionality. In line comments illustrate what is being done.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 # work in hydroloom attribute names for demo sake
 hy_net <- hy(hy_net)
@@ -104,7 +158,28 @@ main_path <- hy_net[hy_net$levelpath == outlet$levelpath, ]
 
 # the largest topo sort along the main path is its headwater flowline
 headwater <- main_path[main_path$topo_sort == max(main_path$topo_sort), ]
+```
 
+###### Python
+
+```{python}
+# work in hydroloom attribute names for demo sake
+hy_net = hl.as_hy(hy_net)
+
+# the smallest topo_sort is the most downstream
+outlet = hy_net[hy_net["topo_sort"] == hy_net["topo_sort"].min()]
+
+# features with the levelpath of the outlet are the mainpath,
+# or mainstem of the network
+main_path = hy_net[hy_net["levelpath"] == outlet["levelpath"].iloc[0]]
+
+# the largest topo sort along the main path is its headwater flowline
+headwater = main_path[main_path["topo_sort"] == main_path["topo_sort"].max()]
+```
+
+:::
+
+```{r}
 # basemap
 par(mar = c(0, 0, 0, 0))
 hydrogeofetch::plot_nhdplus(bbox = sf::st_bbox(hy_net), plot_config = pc)
@@ -116,6 +191,11 @@ plot(map_prep(headwater), col = "magenta", add = TRUE, lwd = 4)
 plot(map_prep(main_path), col = "darkblue", add = TRUE, lwd = 1.5)
 ```
 The path extracted above can be reproduced with a network navigation, which is the more direct path for most applications. Below, `navigate_hydro_network()` runs from a starting location, with the `distance` parameter limiting how far the navigation extends from the start point.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r}
 # this is just the ids
@@ -136,7 +216,34 @@ half_path <- navigate_hydro_network(hy_net,
   distance = pathlength / 2)
 
 half_path <- hy_net[hy_net$id %in% half_path, ]
+```
 
+###### Python
+
+```{python}
+# this is just the ids
+path = hl.navigate_hydro_network(hy_net,
+                                 start=outlet["id"].iloc[0],
+                                 mode="UM")
+
+# filter the source data to get the id's representation
+path = hy_net[hy_net["id"].isin(path)]
+
+# pathlength_km is the distance from the furthest downstream network outlet
+# it is used within navigate_hydro_network to filter to a given distance.
+pathlength = path["pathlength_km"].max() - path["pathlength_km"].min()
+
+half_path = hl.navigate_hydro_network(hy_net,
+                                      start=outlet["id"].iloc[0],
+                                      mode="UM",
+                                      distance=pathlength / 2)
+
+half_path = hy_net[hy_net["id"].isin(half_path)]
+```
+
+:::
+
+```{r}
 par(mar = c(0, 0, 0, 0))
 hydrogeofetch::plot_nhdplus(bbox = sf::st_bbox(hy_net), plot_config = pc)
 plot(map_prep(hy_net), col = "dodgerblue2", add = TRUE, lwd = 0.5)
@@ -144,6 +251,11 @@ plot(map_prep(half_path), col = "magenta", add = TRUE, lwd = 3)
 plot(map_prep(path), col = "darkblue", add = TRUE, lwd = 2)
 ```
 Next, look at `up` and `down` navigation — "upstream with tributaries" and "downstream with diversions", or "UT" and "DD" in NHDPlus. For this demonstration, the start point is the top of the half path found above. In practice, the start would be a known location like a gage site.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r}
 start <- half_path[half_path$topo_sort == max(half_path$topo_sort), ]
@@ -157,7 +269,27 @@ down <- navigate_hydro_network(hy_net,
   start = start$id,
   mode = "down")
 down <- hy_net[hy_net$id %in% down, ]
+```
 
+###### Python
+
+```{python}
+start = half_path[half_path["topo_sort"] == half_path["topo_sort"].max()]
+
+up = hl.navigate_hydro_network(hy_net,
+                               start=start["id"].iloc[0],
+                               mode="up")
+up = hy_net[hy_net["id"].isin(up)]
+
+down = hl.navigate_hydro_network(hy_net,
+                                 start=start["id"].iloc[0],
+                                 mode="down")
+down = hy_net[hy_net["id"].isin(down)]
+```
+
+:::
+
+```{r}
 par(mar = c(0, 0, 0, 0))
 hydrogeofetch::plot_nhdplus(bbox = sf::st_bbox(hy_net), plot_config = pc)
 plot(map_prep(hy_net), col = "dodgerblue2", add = TRUE, lwd = 0.5)
@@ -173,10 +305,25 @@ The four navigations above cover most common use cases when the nhdplus attribut
 
 The definitions of `upmain` and `downmain` in the flow network context are worth a look:
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r}
 hydroloom_name_definitions[names(hydroloom_name_definitions) == "upmain"]
 hydroloom_name_definitions[names(hydroloom_name_definitions) == "downmain"]
 ```
+
+###### Python
+
+```{python}
+definitions = hl.name_definitions()
+definitions[definitions["name"] == "upmain"]
+definitions[definitions["name"] == "downmain"]
+```
+
+:::
 Building on the non-dendritic network example from `vignette("hydroloom")`, the same five-edge network can carry `upmain` and `downmain` attributes. The network has one divergence and one confluence. Where `id` 1 appears twice it has exactly one `downmain == TRUE` (the row connecting to 4), and where `toid` 5 appears twice it has exactly one `upmain == TRUE` (the row from 4). This is the same divergence case study used in the [non-dendritic networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html), where it is shown in `hy_node`, `hy_topo`, and `hy_flownetwork` form.
 
 ::: {.row}
@@ -220,6 +367,11 @@ par(oldpar)
 :::
 
 `hydroloom` provides utilities to build this lightweight flownetwork format from a geometric network via `make_attribute_topology()`. `upmain` and `downmain` attributes can be constructed using `add_divergence()`, `add_levelpaths()`, and `to_flownetwork()`. The sample data already carries `divergence` and `levelpath` attributes, but reconstructing them is shown below.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r}
 # select only id, name, feature_type.
@@ -278,10 +430,78 @@ nrow(flow_net)
 names(flow_net)
 ```
 
+###### Python
+
+```{python}
+# select only id, name, feature_type.
+# Note that the geometry is kept by name here
+base_net = hy_net[["id", "GNIS_NAME", "feature_type", "geometry"]]
+
+# create a geometric network -- this includes divergences
+base_net = gpd.GeoDataFrame(
+    hl.make_attribute_topology(base_net, min_distance=10)
+    .merge(base_net, on="id", how="left"),
+    crs=base_net.crs,
+)
+
+list(base_net.columns)
+len(base_net)
+
+# now switch from a flownetwork topology to a node topology.
+base_net = hl.make_node_topology(base_net, add_div=True, add=True)
+
+list(base_net.columns)
+len(base_net)
+
+# divergence determination needs a dominant feature type input
+list(base_net["feature_type"].unique())
+
+base_net = hl.add_divergence(base_net,
+                             coastal_outlet_ids=list(outlet["id"]),
+                             inland_outlet_ids=[],
+                             name_attr="GNIS_NAME",
+                             type_attr="feature_type",
+                             major_types=["StreamRiver"])
+
+list(base_net.columns)
+len(base_net)
+
+# now we can add a dendritic toid attribute because we have "divergence"
+base_net = hl.add_toids(base_net, return_dendritic=True)
+
+# note that no rows were added -- these are only downmain!
+len(base_net)
+
+# now add a length attribute as the accumulated flowline length.
+base_net["length_km"] = base_net.length / 1000
+base_net["weight"] = hl.accumulate_downstream(base_net, "length_km")
+
+base_net = hl.add_levelpaths(base_net,
+                             name_attribute="GNIS_NAME",
+                             weight_attribute="weight")
+
+list(base_net.columns)
+
+# remove dendritic toid used above
+base_net = base_net.drop(columns="toid")
+
+flow_net = hl.to_flownetwork(base_net)
+
+len(flow_net)
+list(flow_net.columns)
+```
+
+:::
+
 The pipeline above transforms the data through several `hy` subclasses.
 At each stage, `hy_capabilities()` reports which hydroloom functions are
 directly callable on the object's current class and columns. Re-running
 the pipeline with intermediate objects makes the progression visible:
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r capabilities_walkthrough}
 # 1. Raw load -- base hy with geometry only.
@@ -334,6 +554,63 @@ class(step6)
 hy_capabilities(step6)
 ```
 
+###### Python
+
+```{python capabilities_walkthrough_py}
+# 1. Raw load -- base hy with geometry only.
+step1 = hl.as_hy(hy_net[["id", "GNIS_NAME", "feature_type", "geometry"]])
+hl.representation(step1)
+hl.capabilities(step1)
+
+# 2. After make_attribute_topology + make_node_topology -- now hy_node.
+step2 = hl.make_node_topology(
+    gpd.GeoDataFrame(
+        hl.make_attribute_topology(step1, min_distance=10)
+        .merge(step1, on="id", how="left"),
+        crs=step1.crs,
+    ),
+    add_div=True, add=True,
+)
+hl.representation(step2)
+hl.capabilities(step2)
+
+# 3. After add_divergence -- still hy_node, now with divergence so
+#    add_return_divergence becomes available.
+step3 = hl.add_divergence(step2,
+                          coastal_outlet_ids=list(outlet["id"]),
+                          inland_outlet_ids=[],
+                          name_attr="GNIS_NAME",
+                          type_attr="feature_type",
+                          major_types=["StreamRiver"])
+hl.representation(step3)
+hl.capabilities(step3)
+
+# 4. After add_toids(return_dendritic=True) -- promotes to hy_topo,
+#    unlocking edge-list operations (sort_network, add_levelpaths,
+#    add_streamorder, accumulate_downstream, ...).
+step4 = hl.add_toids(step3, return_dendritic=True)
+hl.representation(step4)
+hl.capabilities(step4)
+
+# 5. After add_levelpaths -- promotes to hy_leveled, unlocking
+#    add_pfafstetter, add_streamlevel, and to_flownetwork.
+step4["length_km"] = step4.length / 1000
+step4["weight"] = hl.accumulate_downstream(step4, "length_km")
+step5 = hl.add_levelpaths(step4,
+                          name_attribute="GNIS_NAME",
+                          weight_attribute="weight")
+hl.representation(step5)
+hl.capabilities(step5)
+
+# 6. After to_flownetwork -- becomes hy_flownetwork; navigate_network_dfs
+#    on upmain/downmain is now supported on this lightweight form.
+step6 = hl.to_flownetwork(step5.drop(columns="toid"))
+hl.representation(step6)
+hl.capabilities(step6)
+```
+
+:::
+
 Each transformation either changes the subclass or adds a column that
 unlocks additional operations. The progression
 `hy` -> `hy_node` -> `hy_topo` -> `hy_leveled` -> `hy_flownetwork`
@@ -343,6 +620,11 @@ in `hydroloom`.
 The result is a flow network. The reconstruction wasn't strictly necessary — the demo NHDPlus data already carries every attribute needed to build one — but it shows how the NHDPlus attributes map onto the lighter flownetwork attributes. The hydroloom methods are nearly identical to those of NHDPlus, with minor differences shown below: nearly all `upmain` and `downmain` connections agree, with a single junction differing.
 
 The difference traces to how the divergence weight is computed. hydroloom uses dendritic accumulation of flowline length (diversions get 0% of the upstream value) while NHDPlus uses unapportioned accumulation (diversions get 100% of the upstream value). The resulting `upmain` choice at one junction differs by a single feature.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r}
 flow_net_nhdplus <- to_flownetwork(hy_net) |>
@@ -358,7 +640,31 @@ different_downmain
 different_upmain <- flow_net_nhdplus[flow_net_nhdplus$upmain != flow_net_hydroloom$upmain, ]
 
 different_upmain
+```
 
+###### Python
+
+```{python}
+flow_net_nhdplus = (hl.to_flownetwork(hy_net)
+                    .sort_values(["id", "toid"]).reset_index(drop=True))
+
+flow_net_hydroloom = (hl.to_flownetwork(base_net)
+                      .sort_values(["id", "toid"]).reset_index(drop=True))
+
+different_downmain = flow_net_nhdplus[
+    flow_net_nhdplus["downmain"] != flow_net_hydroloom["downmain"]]
+
+different_downmain
+
+different_upmain = flow_net_nhdplus[
+    flow_net_nhdplus["upmain"] != flow_net_hydroloom["upmain"]]
+
+different_upmain
+```
+
+:::
+
+```{r}
 different_upmain <- hy_net[hy_net$id %in% c(different_upmain$id, different_upmain$toid), ]
 
 par(mar = c(0, 0, 0, 0))
@@ -368,6 +674,11 @@ plot(map_prep(different_upmain, 10), col = "blue", add = TRUE, lwd = 2)
 ```
 
 With a flownetwork in hand, the same navigations from earlier can be reproduced — this time using only the basic network, without any NHDPlus attributes.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r}
 # this is just the ids
@@ -384,7 +695,32 @@ half_path <- navigate_network_dfs(flow_net,
   direction = "downmain")
 
 half_path <- hy_net[hy_net$id %in% unlist(half_path), ]
+```
 
+###### Python
+
+```{python}
+# this is just the ids
+path = hl.navigate_network_dfs(flow_net,
+                               starts=outlet["id"].iloc[0],
+                               direction="upmain")
+
+# filter the source data to get the id's representation
+path = hy_net[hy_net["id"].isin(
+    [i for start in path for p in start for i in p])]
+
+# distance not yet supported
+half_path = hl.navigate_network_dfs(flow_net,
+                                    starts="8893396",  # chosen from a map
+                                    direction="downmain")
+
+half_path = hy_net[hy_net["id"].isin(
+    [i for start in half_path for p in start for i in p])]
+```
+
+:::
+
+```{r}
 par(mar = c(0, 0, 0, 0))
 hydrogeofetch::plot_nhdplus(bbox = sf::st_bbox(hy_net), plot_config = pc)
 plot(map_prep(hy_net), col = "dodgerblue2", add = TRUE, lwd = 0.5)
@@ -392,6 +728,11 @@ plot(map_prep(half_path), col = "magenta", add = TRUE, lwd = 3)
 plot(map_prep(path), col = "darkblue", add = TRUE, lwd = 2)
 ```
 Now look at `up` and `down` navigation on the flownetwork. The start point is the same feature picked from the map above; in practice it would be a known location like a gage site.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r}
 # chosen from map
@@ -406,7 +747,30 @@ down <- navigate_network_dfs(flow_net,
   starts = start$id,
   direction = "down")
 down <- hy_net[hy_net$id %in% unlist(down), ]
+```
 
+###### Python
+
+```{python}
+# chosen from map
+start = hy_net[hy_net["id"] == "8893396"]
+
+up = hl.navigate_network_dfs(flow_net,
+                             starts=start["id"].iloc[0],
+                             direction="up")
+up = hy_net[hy_net["id"].isin(
+    [i for start_paths in up for p in start_paths for i in p])]
+
+down = hl.navigate_network_dfs(flow_net,
+                               starts=start["id"].iloc[0],
+                               direction="down")
+down = hy_net[hy_net["id"].isin(
+    [i for start_paths in down for p in start_paths for i in p])]
+```
+
+:::
+
+```{r}
 par(mar = c(0, 0, 0, 0))
 hydrogeofetch::plot_nhdplus(bbox = sf::st_bbox(hy_net), plot_config = pc)
 plot(map_prep(hy_net), col = "dodgerblue2", add = TRUE, lwd = 0.5)

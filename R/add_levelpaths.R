@@ -1,4 +1,5 @@
-utils::globalVariables(c("priority", "lp_name_attribute", "ds_nameid", "lp_weight_attribute"))
+utils::globalVariables(c("priority", "lp_name_attribute", "ds_nameid", "lp_weight_attribute",
+  "lp_id_key"))
 
 required_atts_add_levelpaths <- c("id", "toid")
 
@@ -11,9 +12,11 @@ required_atts_add_levelpaths <- c("id", "toid")
 #'
 #' x must include id, toid, and conditionally divergence attributes.
 #' If a "topo_sort" (hydrosequence in nhdplus terms) attribute is included,
-#' it will be used instead of recreation.
+#' it will be used instead of recreation. A missing name, `""`, `" "`, and
+#' `-1` are read as no name. Where flowlines tie on name and weight, the one
+#' whose identifier comes first compared as text is followed.
 #'
-#' @param x data.frame network compatible with \link{hydroloom_names}.
+#' @inheritParams hy
 #' @param name_attribute character attribute to be used as name identifiers.
 #' @param weight_attribute character attribute to be used as weight.
 #' @param override_factor numeric multiplier to use to override `name_attribute`.
@@ -70,6 +73,9 @@ add_levelpaths.data.frame <- function(x, name_attribute, weight_attribute,
 
   orig_names <- attr(x, "orig_names")
 
+  # name the weight column as the caller gave it (B-2)
+  check_weight_missing(x, align_name_char(weight_attribute), weight_attribute)
+
   name_attribute <- align_name_char(name_attribute)
   weight_attribute <- align_name_char(weight_attribute)
 
@@ -115,7 +121,8 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
                                    override_factor = NULL, status = FALSE) {
 
   if (nrow(x) == 0) {
-    x[[levelpath_outlet_id]] <- NA_character_
+    # zero-length column of the identifier type (I-11)
+    x[[levelpath_outlet_id]] <- x[[id]]
     x[[topo_sort]] <- NA_integer_
     x[[levelpath]] <- NA_integer_
     return(x)
@@ -125,11 +132,18 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
   check_names(x, req_atts, "add_levelpaths")
 
   if (length(unique(x$id)) != nrow(x)) {
+    # remedies.json key divergence_required (A-10)
     if (!divergence %in% names(x))
-      stop(paste("Non unique ids found. A divergence attribute must be included",
-        "if id is non-unique"))
+      stop("add_levelpaths() keeps only the main channel where a flowline ",
+        "splits into two or more downstream flowlines (a divergence), which ",
+        "needs the divergence column, and the network has none. All rows are ",
+        "affected. Compute divergence with add_divergence(), passing the ids ",
+        "of the network's outlet flowlines as coastal_outlet_ids or ",
+        "inland_outlet_ids, and call again.", call. = FALSE)
     req_atts <- c(required_atts_add_levelpaths, divergence)
   }
+
+  check_weight_missing(x, weight_attribute)
 
   hy_g <- get_hyg(x, add = TRUE, id = id)
 
@@ -153,14 +167,12 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
   x$toid <- replace_na(x$toid, out_val)
 
   x[["lp_name_attribute"]] <- replace_na(x[["lp_name_attribute"]], " ") # NHDPlusHR uses NA for empty names.
-  x[["lp_name_attribute"]][x[["lp_name_attribute"]] == "-1"] <- " "
+  x[["lp_name_attribute"]][x[["lp_name_attribute"]] %in% c("-1", "")] <- " "
 
   if (!topo_sort %in% names(x)) x <- add_topo_sort(x)
 
   if (divergence %in% names(x)) {
-    divs <- x[[id]][x[[divergence]] > 1]
-
-    x <- filter(x, !.data$toid %in% divs)
+    x <- keep_main_connections(x)
   }
 
   x$levelpath <- rep(0, nrow(x))
@@ -175,6 +187,11 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
   # single data.table grouped operation. For each toid group, rows are ranked
   # by name-match priority then weight, and assigned sequential integer weights.
   dt <- as.data.table(x)
+
+  # ties on name and weight fall through to identifier byte order (D-11);
+  # data.table orders character in C-locale, and an integer id is compared
+  # as its decimal string (D-1)
+  dt[, lp_id_key := as.character(id)]
 
   # priority determines junction routing order:
   #   1 = name matches downstream (highest priority, continues named path)
@@ -191,16 +208,18 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
     # inflate weight for name-matched rows, then sort purely by weight
     dt[priority == 1L,
       lp_weight_attribute := lp_weight_attribute * override_factor]
-    setorderv(dt, c("toid", "lp_weight_attribute"), c(1L, -1L))
+    setorderv(dt, c("toid", "lp_weight_attribute", "lp_id_key"), c(1L, -1L, 1L))
   } else {
     # standard: sort by name-match priority first, then by weight within bucket
-    setorderv(dt, c("toid", "priority", "lp_weight_attribute"), c(1L, 1L, -1L))
+    setorderv(dt, c("toid", "priority", "lp_weight_attribute", "lp_id_key"),
+      c(1L, 1L, -1L, 1L))
   }
 
   # assign sequential weights within each junction group:
   # highest-priority row gets group size N, lowest gets 1
   dt[, lp_weight_attribute := as.numeric(rev(seq_len(.N))), by = toid]
   dt[, priority := NULL]
+  dt[, lp_id_key := NULL]
 
   x <- as_tibble(dt)
   x <- x[, c("id", "toid", "topo_sort", "levelpath",
@@ -261,7 +280,8 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
     if (status) setTxtProgressBar(pb, total_done)
   }
 
-  x$levelpath <- levelpath_result
+  # levelpath is an identifier: integer, or character beyond 32 bits (I-1)
+  x$levelpath <- ingest_id(levelpath_result)
   x$done <- done_vec
 
   x <- add_levelpath_outlet_ids(x)
@@ -278,13 +298,61 @@ add_levelpaths.hy_topo <- function(x, name_attribute, weight_attribute,
 
 }
 
+# On a flownetwork, keep each flowline's main downstream connection and drop
+# its connections into minor paths (divergence 2). A flowline whose only
+# connection leads to a minor path keeps it, with a warning, so the network is
+# not cut (RULES B-1, B-2); a split with no main path or more than one stops.
+# Text of remedies.json keys divergence_coding_invalid and
+# divergence_minor_only_path (A-10).
+keep_main_connections <- function(x) {
+
+  minor <- x$toid %in% x$id[!is.na(x$divergence) & x$divergence > 1]
+
+  key <- as.character(x$id)
+  n_rows <- as.vector(table(key)[key])
+  n_main <- as.vector(tapply(!minor, key, sum)[key])
+
+  split <- n_rows > 1
+
+  bad <- split & n_main != 1
+  if (any(bad))
+    stop_divergence_coding_invalid(unique(x$toid[bad]))
+
+  lone <- !split & minor
+  if (any(lone))
+    warn_divergence_minor_only_path(unique(x$toid[lone]))
+
+  x[!(split & minor), ]
+}
+
+# Text of remedies.json key weight_missing (A-10): every flowline needs a
+# weight, named by id in the order of each one's first row (S-6, B-2).
+check_weight_missing <- function(x, weight_attribute, column = weight_attribute) {
+
+  if (!weight_attribute %in% names(x)) return(invisible(NULL))
+
+  missing <- is.na(x[[weight_attribute]])
+  if (!any(missing)) return(invisible(NULL))
+
+  stop("Column ", column, " has no value on these flowlines: ",
+    paste(unique(x$id[missing]), collapse = ", "), ". Where flowlines join and ",
+    "their names do not decide, add_levelpaths() follows the one with the ",
+    "larger weight, so every flowline needs a weight. Give each listed ",
+    "flowline a value in ", column, ", such as its arbolate sum (NHDPlus ",
+    "ArbolateSu, the total length of river upstream) or its total drainage ",
+    "area, then call again.",
+    call. = FALSE)
+}
+
 add_levelpath_outlet_ids <- function(x) {
-  left_join(x, st_drop_geometry(x) |>
-    group_by(.data$levelpath) |>
-    filter(.data$topo_sort == min(.data$topo_sort)) |>
-    ungroup() |>
-    select(levelpath_outlet_id = "id", "levelpath"),
-  by = "levelpath")
+  # the row of least topo_sort on each level path; a missing levelpath is a
+  # group of its own, as match() reads it
+  d <- st_drop_geometry(x)
+  least <- stats::ave(d$topo_sort, match(d$levelpath, unique(d$levelpath)), FUN = min)
+  d <- d[which(d$topo_sort == least), ]
+
+  left_join(x, select(d, levelpath_outlet_id = "id", "levelpath"),
+    by = "levelpath")
 }
 
 #' Trace upstream path following maximum weight

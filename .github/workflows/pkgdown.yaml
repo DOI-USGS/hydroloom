@@ -40,9 +40,31 @@ jobs:
           extra-packages: any::pkgdown, local::., github::DOI-USGS/hydrogeofetch
           needs: website
 
+      # The articles' Python tabs run through reticulate on this interpreter
+      # (each article's setup chunk points RETICULATE_PYTHON at `python`).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      # quartodoc 0.11 needs griffe below 2; quarto-cli is the Quarto binary from PyPI.
+      - name: Install the Python package and the reference tools
+        run: python -m pip install . quartodoc "griffe<2" quarto-cli
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
+
+      # After pkgdown, which clears docs/ first.
+      - name: Build the Python reference
+        run: |
+          quartodoc build --config python/_quarto.yml
+          quarto render python
+
+      # The sample files the articles' Python tabs read by URL.
+      - name: Copy the sample data into the site
+        run: |
+          mkdir -p docs/data
+          cp inst/extdata/new_hope.gpkg inst/extdata/new_hope_mainstems.csv docs/data/
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'

@@ -1,0 +1,133 @@
+---
+# TODO: once the site deploys with data/ (the copy step in
+# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
+# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
+# https://doi-usgs.github.io/hydroloom/data/
+title: "hydroloom in R and in Python"
+author: "dblodgett@usgs.gov"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{hydroloom in R and in Python}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+local <- (Sys.getenv("BUILD_VIGNETTES") == "TRUE")
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  warning = FALSE,
+  comment = "#>",
+  eval = local
+)
+
+library(sf)
+
+oldoption <- options(scipen = 9999)
+
+# The Python section runs through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+```
+
+```{python py_setup, include = FALSE, eval = TRUE}
+import warnings
+
+import pandas as pd
+
+warnings.simplefilter("ignore")
+pd.set_option("display.width", 120, "display.max_columns", 20)
+```
+
+Hydroloom R and Python perform the same operations on the same table types. `add_toids()`, `sort_network()`, `add_levelpaths()` and the rest take the same arguments and add the same columns in R and in Python, so most of what you know from one carries to the other. This article covers the two differ.
+
+# Function Names
+
+In R, the functions that prepare a table for hydroloom and report on it are named for the `hy` class. Python doesn't use "classes" in the same way, so the equivalent functions are named for what they do.
+
+| R | Python | What it does |
+|:---|:---|:---|
+| `hy()` | `as_hy()` | renames a table's columns to hydroloom names |
+| `is.hy()` | `is_hy()` | tests whether a table has been through that renaming |
+| `hy_network_type()` | `representation()` | reports which of the [four representations](overview.html#network-representation) a table holds |
+| `hy_capabilities()` | `capabilities()` | lists the functions that can run on a table as it stands |
+| `hydroloom_names()` | `register_names()` | maps a source's column names to hydroloom names |
+| `hydroloom_name_definitions` | `name_definitions()` | gives the hydroloom names and their definitions |
+
+Every other function in the Python package has the same name in R.
+
+# Identifiers are text in Python
+
+In R, an identifier keeps the type it had in the file, so a numeric `COMID` stays numeric. In Python, hydroloom returns identifier columns as text. This is because pandas turns an integer column with one missing `toid` into a floating point, and a `toid` of `3.0` no longer joins to an `id` of `3`. Most code is unaffected: an identifier passed as an argument, such as a start for `navigate_network_dfs()`, is accepted as a number or as text.
+
+A join is where this has greatest impact. Pandas will not merge a text column with an integer one, so a table of your own that is keyed on a numeric `COMID` needs that column coerced to text before it can be joined to a hydroloom table.
+
+# Renaming back takes a source in Python
+
+`hy_reverse()` gives a table its source's column names back. In R it needs nothing but the table, because `hy()` adds the names to the table's attributes. In Python those names are not kept, so `hy_reverse()` is told which "source" to rename to. Every column that "source" has a name for gets it in lowercase (`comid`, not `COMID`), the columns hydroloom added included. Without the `source` parameter, columns keep their hydroloom names unless you have registered names of your own with `register_names()`.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
+```{r}
+library(hydroloom)
+
+hy_net <- sf::read_sf(new_hope)[, c("COMID", "FromNode", "ToNode", "Divergence")]
+
+x <- add_toids(hy(hy_net))
+
+names(hy_reverse(x))
+```
+
+###### Python
+
+```{python}
+import geopandas as gpd
+import hydroloom as hl
+
+new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
+            "inst/extdata/new_hope.gpkg")
+
+hy_net = gpd.read_file(new_hope)[
+    ["COMID", "FromNode", "ToNode", "Divergence", "geometry"]]
+
+x = hl.add_toids(hl.as_hy(hy_net))
+
+list(hl.hy_reverse(x, source="nhdplus").columns)
+```
+
+:::
+
+# The graph from `make_index_ids()` has another form
+
+This one matters only if you write your own network traversal. `make_index_ids()` returns a list holding a matrix in R and an `IndexIds` object in compressed sparse row form in Python. The [overview](overview.html#network-graph-representation) shows how to read each.
+
+# `S3` classes in R, a check at each call in Python
+
+In both:
+
+- The formal representation type of a table is decided from the columns it contains, see the [overview of network representation](overview.html#network-representation) for details.
+- A function given a table it can convert to its required representation will call the conversion where one exists (`hy_node` to `hy_topo` by `add_toids()`), and otherwise stops with an error.
+
+In R:
+
+- `hy()` decides once and sets an S3 class: `hy_topo`, `hy_node`, `hy_flownetwork` or `hy_leveled`, each inheriting from `hy`.
+- `hy()` stores the input column names in the `orig_names` attribute. `hy_reverse()` reads it.
+- Functions are S3 generics with a method for each class they run on.
+- A `data.frame` with names registered through `hydroloom_names()` is accepted without a call to `hy()`.
+- `hy_capabilities()` lists the functions that run on a table.
+
+In Python:
+
+- A network is a pandas `DataFrame` or a geopandas `GeoDataFrame`. There is no subclass, and `DataFrame.attrs` is not used, because pandas drops it through `concat` and some merges.
+- Each function declares the representations it runs on, and each call classifies the table from its columns.
+- Input column names are not stored, so `hy_reverse()` takes `source=`.
+- The error for a table in the wrong representation is `RepresentationError`.
+- `capabilities()` lists the functions that run on a table.
+
+```{r teardown, include = FALSE}
+options(oldoption)
+```

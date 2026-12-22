@@ -20,29 +20,50 @@
 
 #' @title Make Index ids
 #' @description makes index ids for the provided hy object. These can be used
-#' for graph traversal algorithms such that the row number and id are equal.
-#' @param x data.frame network compatible with \link{hydroloom_names}.
+#' for graph traversal algorithms such that each flowline, one distinct
+#' \code{id}, has an integer position. In R, positions run from 1 to n in the
+#' order of \code{unique(x$id)}. In Python, positions run from 0 to n - 1,
+#' where n is the number of distinct \code{id} values, in order of first
+#' appearance.
+#' @inheritParams hy
 #' @param long_form logical DEPRECATED
 #' @param mode character indicating the mode of the graph. Choose from "to",
-#' "from", or "both". Default is "to". Se Details for more information.
+#' "from", or "both". Default is "to". See Details for more information.
 #' @details
 #'
 #' Required attributes: `id`, `toid`
 #'
 #' mode determines the direction of the graph. If "to", the graph will
 #' be directed from the `id` to the `toid`. If "from", the graph will be
-#' directed from the `toid` to the `id`. If "both", the list will contain both
-#' a "from" and a "to" element containing each version of the graph.
-#' @returns list containing named elements:
+#' directed from the `toid` to the `id`. If "both", the result holds the "to"
+#' and then the "from" version of the graph. In R, "both" returns a list with
+#' elements `to` and `from`.
+#' @returns index ids for mode "to" or "from": each flowline's neighbors as
+#' positions, the downstream flowlines for "to" and the upstream flowlines for
+#' "from", sorted by `id` as text, character by character (so "100" comes
+#' before "30"). In R, a "to" entry of 0 marks a `toid` outside the table and
+#' is not a position. When the table has `downmain` ("to") or `upmain` ("from"),
+#' each connection also says whether it is on the main path, the one that
+#' carries the same river on through a confluence or divergence. For mode
+#' "both", the "to" and then the "from" index ids.
+#'
+#' In Python, the result's `uniques`, a pandas Index, gives the `id` at each
+#' position, as text, and its `indptr` and `indices` hold the neighbors: those
+#' of the flowline at position i are `indices[indptr[i]:indptr[i + 1]]`. Its
+#' `main` holds the main-path flag of each connection, aligned with `indices`,
+#' taken from `downmain` ("to") or `upmain` ("from"), and is `None` when the
+#' table has no such column.
+#'
+#' In R, the value is a list containing named elements:
 #' \describe{
 #'   \item{to}{adjacency matrix with columns that correspond to `unqiue(x$id)`}
 #'   \item{lengths}{vector indicating the number of connections from each node}
 #'   \item{to_list}{a data.frame with an `id`, `indid` and a `toindid` list column.}
 #' }
 #'
-#' List will have names `froms`, `lengths`, and `froms_list` for mode "from".
+#' In R, the list has names `froms`, `lengths`, and `froms_list` for mode "from".
 #'
-#' NOTE: the long_form output is deprecated and will be removed in a future release.
+#' In R, the long_form output is deprecated and will be removed in a future release.
 #'
 #' @name make_index_ids
 #' @export
@@ -99,13 +120,19 @@ make_index_ids_impl <- function(x, mode = "to") {
 
   out <- make_to_dt(x)
 
+  # D-5: rank each dense position by identifier byte order
+  ids <- unique(out[, c("indid", "id")])
+  rank <- id_byte_rank(ids$id[order(ids$indid)])
+
+  out <- order_by_neighbor_rank(out, "toindid", rank)
+
   if (mode == "both") {
     list(
       to = call_format_index_ids(out, return_list = TRUE, mode = "to"),
-      from = make_from(x, out)
+      from = make_from(out, rank)
     )
   } else if (mode == "from") {
-    make_from(x, out)
+    make_from(out, rank)
   } else {
     call_format_index_ids(out, return_list = TRUE, mode = "to")
   }
@@ -119,8 +146,17 @@ make_index_ids.hy_flownetwork <- function(x, mode = "to", long_form = NULL) {
   if (!mode %in% c("to", "from", "both"))
     stop("mode must be one of 'to', 'from', or 'both'.")
 
+  cycle <- check_cycles_internal(x)
+
+  if (!isTRUE(cycle)) {
+    stop_network_cycle(cycle)
+  }
+
   if (!is.null(long_form))
-    warning("long_form is deprecated and will be removed in a future release.")
+    warning("long_form is deprecated and will be removed in a future release. ",
+      "Drop long_form; the default output's to_list table holds the same ids.")
+
+  x <- sf::st_drop_geometry(x)
 
   if (!is.null(long_form) && long_form) return(make_to_dt(x))
 
@@ -138,13 +174,15 @@ make_index_ids.hy_topo <- function(x, mode = "to", long_form = NULL) {
 
   x <- check_hy_outlets(x, fix = FALSE)
 
-  if (!isTRUE(check_hy_graph(x))) {
-    stop("found one or more pairs of features that reference eachother.
-          Run check_hy_graph to identify issues.")
+  cycle <- check_cycles_internal(x)
+
+  if (!isTRUE(cycle)) {
+    stop_network_cycle(cycle)
   }
 
   if (!is.null(long_form)) {
-    warning("long_form is deprecated and will be removed in a future release.")
+    warning("long_form is deprecated and will be removed in a future release. ",
+      "Drop long_form; the default output's to_list table holds the same ids.")
   }
 
   x <- sf::st_drop_geometry(x)
@@ -159,20 +197,39 @@ make_index_ids.hy_topo <- function(x, mode = "to", long_form = NULL) {
 #' @description Internal helper to generate upstream adjacency matrix from
 #' the to direction table
 #' Used as a wrapper for call_format_index_ids with mode = "from"
-#' @param x hy object with optional upmain attribute
-#' @param out data.table from make_to_dt with id, indid, toindid columns
+#' @param out data.table from make_to_dt with id, indid, toindid columns and
+#' upmain per edge when present
+#' @param rank integer identifier byte-order rank of each dense position
 #' @returns list with froms matrix, lengths vector, and froms_list data.frame
 #' @noRd
-make_from <- function(x, out) {
-  upmain_atts <- NULL
+make_from <- function(out, rank) {
 
-  if ("upmain" %in% names(x)) {
-    upmain_atts <- distinct(select(x, all_of(c(id, upmain))))
-  }
-
-  out <- make_from_dt(out, upmain = upmain_atts, convert_list = TRUE)
+  # upmain is carried per edge in out (D3-43), not joined by id
+  out <- make_from_dt(out, upmain = NULL, convert_list = TRUE, rank = rank)
 
   call_format_index_ids(out, return_list = TRUE, mode = "from")
+}
+
+#' Order index rows by neighbor identifier
+#' @description orders a long-form index table by dense position, then by the
+#' identifier byte-order rank of the neighbor (SPEC D-5). Outside connections
+#' (0) and missing neighbors go last; ties keep row order (stable).
+#' @param g data.table with indid and the neighbor column
+#' @param col name of the neighbor column
+#' @param rank integer rank of each dense position
+#' @returns g reordered
+#' @noRd
+order_by_neighbor_rank <- function(g, col, rank) {
+
+  nb <- g[[col]]
+  nb_rank <- rep(NA_integer_, length(nb))
+
+  inside <- !is.na(nb) & nb != 0
+  nb_rank[inside] <- rank[nb[inside]]
+
+  o <- order(g$indid, nb_rank, na.last = TRUE, method = "radix")
+
+  g[o, ]
 }
 
 #' @title Format index table to adjacency matrix
@@ -219,6 +276,10 @@ format_index_ids_internal <- function(g, return_list = FALSE) {
   }
 
   to_l <- lengths(g$toindid)
+
+  # I-11: zero rows give a zero-column matrix and no lengths
+  if (!length(to_l)) return(empty_index_ids(g, return_list))
+
   max_to <- max(to_l)
 
   # Convert list to matrix with NA fill
@@ -264,6 +325,28 @@ format_index_ids_internal <- function(g, return_list = FALSE) {
   out
 }
 
+#' Zero-row index ids
+#' @description the format_index_ids_internal result for a graph with no
+#' nodes (SPEC I-11): zero-column matrices, no lengths, and the zero-row list
+#' table as given.
+#' @param g zero-row data.frame with id, indid, toindid and optionally main
+#' and edge_id list columns
+#' @param return_list logical if TRUE, include the list table
+#' @returns list as format_index_ids_internal returns
+#' @noRd
+empty_index_ids <- function(g, return_list) {
+
+  out <- list(to = matrix(integer(), nrow = 0, ncol = 0), lengths = numeric())
+
+  if ("main" %in% names(g)) out$main <- matrix(logical(), nrow = 0, ncol = 0)
+
+  if ("edge_id" %in% names(g)) out$edge_id <- matrix(integer(), nrow = 0, ncol = 0)
+
+  if (return_list) out$to_list <- g
+
+  out
+}
+
 #' @title Create "from" direction index table
 #' @description Internal helper function that inverts a "to" direction index
 #' table to create a "from" direction index table with upstream connections.
@@ -275,14 +358,18 @@ format_index_ids_internal <- function(g, return_list = FALSE) {
 #' @param upmain optional data.frame containing id and upmain columns, where
 #' upmain is a logical value indicating if the id is the upmain connection
 #' from its downstream neighbors. If provided, the output will include a main
-#' list column indicating which upstream connections are main paths.
+#' list column indicating which upstream connections are main paths. If NULL,
+#' an upmain column of index_ids, one value per edge, is used when present.
+#' @param rank optional integer identifier byte-order rank of each dense
+#' position; when given, each upstream list is in that order (SPEC D-5).
 #' @returns data.frame with columns: id, indid, and fromindid (list column
 #' containing upstream index ids). If upmain is provided, also includes a main
 #' list column.
 #' @importFrom data.table setcolorder
 #' @noRd
-make_from_dt <- function(index_ids, upmain, convert_list = FALSE) {
-  index_ids <- select(index_ids, -any_of(c("upmain", "main")))
+make_from_dt <- function(index_ids, upmain, convert_list = FALSE, rank = NULL) {
+  drop <- if (is.null(upmain)) "main" else c("upmain", "main")
+  index_ids <- select(index_ids, -any_of(drop))
 
   # slightly faster but requires data.table
   index_ids <- as.data.table(index_ids)
@@ -299,8 +386,10 @@ make_from_dt <- function(index_ids, upmain, convert_list = FALSE) {
     by = "indid", all.x = TRUE
   ))
 
+  if (!is.null(rank)) froms <- order_by_neighbor_rank(froms, "fromindid", rank)
+
   if (convert_list) {
-    if (!is.null(upmain)) {
+    if ("upmain" %in% names(froms)) {
       froms <- froms[, list(
         fromindid = list(c(fromindid)),
         main = list(c(upmain))
@@ -407,7 +496,7 @@ make_to_dt <- function(x) {
 
   } else {
     # we have a dendritic network, so we can just use the id and toid
-    out <- data.table(id = x$id, indid = seq(1, nrow(x)))
+    out <- data.table(id = x$id, indid = seq_len(nrow(x)))
 
     out$toindid <- match(x$toid, x$id, nomatch = 0)
 

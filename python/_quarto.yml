@@ -1,0 +1,129 @@
+# The Python API reference (ROADMAP M7; VERIFICATION 6). quartodoc writes
+# reference/*.qmd from the imported package, so the docstrings are the ones
+# composed at import from docstrings.json (SPEC A-13). Rendered into the
+# pkgdown site under python/ after pkgdown has built docs/.
+#
+#   quartodoc build --config python/_quarto.yml
+#   quarto render python
+#
+# Sections follow the reference groups of _pkgdown.yml, with each function
+# under its Python name.
+
+project:
+  type: website
+  output-dir: ../docs/python
+
+metadata-files:
+  - reference/_sidebar.yml
+
+website:
+  title: "hydroloom for Python"
+  favicon: ../favicon-32x32.png
+  navbar:
+    title: hydroloom
+    background: "#f8f9fa"
+    foreground: "#212529"
+    left:
+      - text: Get started
+        href: https://doi-usgs.github.io/hydroloom/articles/workflow.html
+      - text: R reference
+        href: https://doi-usgs.github.io/hydroloom/reference/index.html
+      - text: API reference
+        href: reference/index.qmd
+      - text: Articles
+        href: https://doi-usgs.github.io/hydroloom/articles/index.html
+      - text: Changelog
+        href: https://doi-usgs.github.io/hydroloom/CHANGELOG.html
+    right:
+      - icon: github
+        href: https://github.com/DOI-USGS/hydroloom/
+        aria-label: GitHub
+  search:
+    type: textbox
+
+format:
+  html:
+    theme: [default, pkgdown.scss]
+    toc: true
+
+quartodoc:
+  package: hydroloom
+  dir: reference
+  sidebar: reference/_sidebar.yml
+  title: API reference
+  parser: numpy
+  dynamic: true
+  sections:
+    - title: Naming and representation
+      desc: "Turn a table into a hydroloom network, get its type and functions that work with it, and manage column names. See [hydroloom in R and in Python](https://doi-usgs.github.io/hydroloom/articles/api_shape.html) and the [overview](https://doi-usgs.github.io/hydroloom/articles/overview.html#network-representation)."
+      contents:
+        - as_hy
+        - is_hy
+        - representation
+        - capabilities
+        - is_dendritic
+        - hy_reverse
+        - register_names
+        - name_definitions
+        - align_names
+    - title: Utility Functions
+      desc: "Check a network for loops, check and repair geometry."
+      contents:
+        - check_hy_graph
+        - check_valid
+        - dissolve_polygons
+        - fix_flowdir
+        - get_node
+        - st_compatibalize
+        - rename_geometry
+    - title: Network Graph and Topology Functions
+      desc: "Sort a network from upstream to downstream and convert between a downstream id (`toid`), nodes (`fromnode` and `tonode`) and a flow table. See the [overview](https://doi-usgs.github.io/hydroloom/articles/overview.html) and the [non-dendritic networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html)."
+      contents:
+        - sort_network
+        - subset_network
+        - add_topo_sort
+        - add_toids
+        - make_attribute_topology
+        - make_node_topology
+        - to_flownetwork
+        - make_index_ids
+        - get_bridge_flowlines
+    - title: Network Attributes
+      desc: "Add stream order, stream level, level paths, path length, Pfafstetter codes and divergence attributes. See [From a file to a model-ready network](https://doi-usgs.github.io/hydroloom/articles/workflow.html) and the [network attributes article](https://doi-usgs.github.io/hydroloom/articles/advanced_network.html)."
+      contents:
+        - add_divergence
+        - add_return_divergence
+        - add_levelpaths
+        - add_pathlength
+        - add_pfafstetter
+        - add_streamlevel
+        - add_streamorder
+    - title: Network Navigation and Accumulation
+      desc: "Find the flowlines upstream or downstream of a flowline, and total a value such as drainage area down the network. See the [network navigation article](https://doi-usgs.github.io/hydroloom/articles/network_navigation.html) and the [accumulation article](https://doi-usgs.github.io/hydroloom/articles/accumulate_downstream.html)."
+      contents:
+        - navigate_network_dfs
+        - navigate_connected_paths
+        - navigate_hydro_network
+        - accumulate_downstream
+    - title: Indexing and Linear Referencing
+      desc: "Snap points such as streamgages to flowlines or waterbodies, add measures to flowlines, and get distances along a mainstem. See the [indexing article](https://doi-usgs.github.io/hydroloom/articles/indexing.html) and the [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html)."
+      contents:
+        - index_points_to_lines
+        - index_points_to_waterbodies
+        - disambiguate_indexes
+        - get_hydro_location
+        - get_partial_length
+        - rescale_measures
+        - add_measures
+        - get_confluences
+        - add_hydro_location_distance
+        - index_hydro_location_distance
+        - get_subpath
+    - title: Classes, errors and warnings
+      contents:
+        - index_ids.IndexIds
+        - errors.HydroloomError
+        - errors.RepresentationError
+        - errors.CRSError
+        - errors.HydroloomWarning
+        - errors.UnitsAssumedWarning

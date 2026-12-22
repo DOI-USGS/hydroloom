@@ -7,8 +7,8 @@
 #' correctly identifies the sole-path flowlines that separate parts of the
 #' network -- including flowlines within diversion systems that do not rejoin.
 #'
-#' @param x data.frame network compatible with \link{hydroloom_names}.
-#' @param quiet logical quiet messages?
+#' @inheritParams hy
+#' @param quiet logical if TRUE, no progress bar is shown.
 #' @details
 #'
 #' Required attributes: `id`, `toid`
@@ -64,7 +64,15 @@ get_bridge_flowlines.hy_flownetwork <- function(x, quiet = FALSE) {
 #' @export
 get_bridge_flowlines.hy_topo <- function(x, quiet = FALSE) {
 
-  node_topo <- make_nondendritic_topology(x)
+  bridge_flowlines(x, quiet, "get_bridge_flowlines")
+}
+
+# The body of get_bridge_flowlines(); fn_name is the function the caller
+# called, for remedies.json key bridge_junctions_unrepresentable.
+bridge_flowlines <- function(x, quiet, fn_name) {
+
+  node_topo <- make_nondendritic_topology(x,
+    unrepresentable = function(ids) stop_bridge_junctions_unrepresentable(ids, fn_name))
 
   n_flowlines <- nrow(node_topo)
 
@@ -91,6 +99,25 @@ get_bridge_flowlines.hy_topo <- function(x, quiet = FALSE) {
 
   # Map back to original flowline ids
   node_topo$id[bridge_indices]
+}
+
+# Text of remedies.json key bridge_junctions_unrepresentable (A-10).
+stop_bridge_junctions_unrepresentable <- function(ids, fn_name) {
+
+  stop(fn_name, "() reads the network as junction points (nodes) joined by ",
+    "flowlines, through get_bridge_flowlines(), which finds the flowlines that ",
+    "are the only connection between two parts of the network. No junction ",
+    "point can start these flowlines without dropping a connection to them or ",
+    "adding one: ", paste(ids, collapse = ", "), ". The flowlines draining to ",
+    "each listed flowline also drain to different other flowlines, as where a ",
+    "canal leaves a river just above a confluence, so toid does not say ",
+    "where they meet. Where the canal leaves above the confluence, split the ",
+    "river flowline at the point the canal leaves it, so the canal and the ",
+    "lower piece both start where the upper piece ends. Where they ",
+    "meet at one point, give every flowline ending there a toid row to every ",
+    "flowline starting there, as to_flownetwork() builds them from fromnode ",
+    "and tonode. Then call again.",
+    call. = FALSE)
 }
 
 #' Find Bridge Edges in an Undirected Graph
@@ -122,8 +149,6 @@ get_bridge_flowlines.hy_topo <- function(x, quiet = FALSE) {
 #' Time complexity is O(V + E) where V is the number of vertices and E is the
 #' number of edges.
 #'
-#' @seealso [fastmap::faststack()] for the stack implementation used internally.
-#'
 #' @noRd
 find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALSE) {
   n <- ncol(adj_matrix)
@@ -143,19 +168,25 @@ find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALS
 
   time <- 0L
 
-  stack <- faststack()
-  state_stack <- faststack()
+  # the stack of nodes and of their states as two vectors and a count: a
+  # push or pop is then an assignment, where a stack object's method call
+  # was a third of the run. Each node is pushed once per neighbor that
+  # reaches it and once for its second visit.
+  stack <- state_stack <- integer(sum(lens) + 2L * n)
+  k <- 0L
 
   for (root in seq_len(n)) {
     if (visited[root]) next
 
-    stack$push(root)
-    state_stack$push(1L)
+    k <- k + 1L
+    stack[k] <- root
+    state_stack[k] <- 1L
     parent_edge[root] <- 0L
 
-    while (stack$size() > 0) {
-      node <- stack$pop()
-      state <- state_stack$pop()
+    while (k > 0L) {
+      node <- stack[k]
+      state <- state_stack[k]
+      k <- k - 1L
 
       if (state == 1L) {
         # guard: node may have been pushed by multiple parents before being visited
@@ -172,8 +203,9 @@ find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALS
         low[node] <- time
 
         # push back to process after children
-        stack$push(node)
-        state_stack$push(2L)
+        k <- k + 1L
+        stack[k] <- node
+        state_stack[k] <- 2L
 
         # push unvisited neighbors
         if (lens[node] > 0) {
@@ -183,8 +215,9 @@ find_bridges <- function(adj_matrix, lens, edge_id_matrix, n_edges, quiet = FALS
             if (neighbor > 0) {
               if (!visited[neighbor]) {
                 parent_edge[neighbor] <- eid
-                stack$push(neighbor)
-                state_stack$push(1L)
+                k <- k + 1L
+                stack[k] <- neighbor
+                state_stack[k] <- 1L
               } else if (eid != parent_edge[node]) {
                 # back edge: update low via discovery time of visited neighbor
                 low[node] <- min(low[node], disc[neighbor])

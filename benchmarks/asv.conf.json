@@ -1,0 +1,13 @@
+{
+    "version": 1,
+    "project": "hydroloom",
+    "project_url": "https://github.com/DOI-USGS/hydroloom",
+    "repo": "..",
+    "dvcs": "git",
+    "branches": ["python-port"],
+    "environment_type": "existing",
+    "benchmark_dir": "suite",
+    "results_dir": "results",
+    "env_dir": ".asv/env",
+    "html_dir": ".asv/html"
+}

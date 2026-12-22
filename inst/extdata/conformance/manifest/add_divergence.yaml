@@ -1,0 +1,476 @@
+# hydroloom conformance cases for add_divergence (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # add_divergence -------------------------------------------------------------
+  # Synthetic cases name the columns name and type, with major type river. Each
+  # terminal is listed coastal or inland; identifiers are passed as text.
+
+  # worked example: at node 2, 1 (Main) is the upstream name and 3 (Main, a
+  # river reaching the coast) the main path, rule 1; at node 5, 7 reaches the
+  # coast and 6 does not, rule 7: 0, 0, 1, 2, 0, 2, 1
+  - id: add_divergence_worked_example
+    function: add_divergence
+    fixture: add_divergence_worked_example.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same values, in
+  # the reversed row order
+  - id: add_divergence_worked_example_shuffled
+    function: add_divergence
+    fixture: add_divergence_worked_example_shuffled.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-9, Algorithm step 5: one split per rule; the main paths are 12 (rule 1),
+  # 22 (2), 33 (4, a named coastal river over the same-name inland canal 32:
+  # rule 3, the diverted fraction, is not run), 42 (4), 52 (5), 63 (5, the
+  # unnamed coastal river over the named coastal canal 62), 72 (7), 83 (9,
+  # the unnamed river over the named canal 82, which rule 8 does not read as
+  # major), 92 (9, 93 has no type), 102 (10), 1100 (identifier byte order,
+  # before 199), 124 (8, the named river), 133 (6, the named coastal canal),
+  # and 142 (4, first in byte order of the two flowlines that match, where
+  # 1410 matches no rule)
+  - id: add_divergence_main_rules
+    function: add_divergence
+    fixture: add_divergence_main_rules.gpkg
+    args:
+      coastal_outlet_ids: ["12", "23", "33", "42", "52", "53", "62", "63", "72", "132", "133", "142", "143"]
+      inland_outlet_ids: ["13", "22", "32", "43", "73", "82", "83", "92", "93", "102", "103", "199", "1100", "122", "123", "124", "1410"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-9, Algorithm step 4: the upstream name read where two or more flowlines
+  # end at a split; the main paths are 13 (the one named), 23 (the one whose
+  # name a downstream flowline carries), 33 (the one major type), 43 (the more
+  # common name), 54 (identifier byte order, 510 before 52), and 64 (a missing
+  # name matches nothing; RULES B-3, R 1.3.0 matched it and gave 65)
+  - id: add_divergence_upstream_rules
+    function: add_divergence
+    fixture: add_divergence_upstream_rules.gpkg
+    args:
+      coastal_outlet_ids: ["14", "24", "65"]
+      inland_outlet_ids: ["13", "23", "33", "34", "43", "44", "53", "54", "64"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-1, D-9: TEXT identifiers B and b tie on every rule; B is first in byte
+  # order and is the main path. R 1.3.0 took the locale minimum, b
+  - id: add_divergence_tie_text
+    function: add_divergence
+    fixture: add_divergence_tie_text.gpkg
+    args:
+      coastal_outlet_ids: ["z"]
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # 1 and 2 leave node 1, which no flowline reaches: a split with no upstream
+  # name; identifier byte order makes 1 the main path. R 1.3.0 stopped with an
+  # internal error
+  - id: add_divergence_headwater_split
+    function: add_divergence
+    fixture: add_divergence_headwater_split.gpkg
+    args:
+      coastal_outlet_ids: ["3"]
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a missing fromnode is no node: 1 and 2 share none, so no split
+  - id: add_divergence_fromnode_missing
+    function: add_divergence
+    fixture: add_divergence_fromnode_missing.gpkg
+    args:
+      coastal_outlet_ids: ["3"]
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a missing tonode makes a terminal (2), listed inland. R 1.3.0 stopped with
+  # an internal error
+  - id: add_divergence_tonode_missing
+    function: add_divergence
+    fixture: add_divergence_tonode_missing.gpkg
+    args:
+      coastal_outlet_ids: ["3"]
+      inland_outlet_ids: ["2"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-2: names of white space only are no name, so 3, the coastal river,
+  # is the main path (rule 5), and the name column comes back unchanged. R
+  # 1.3.0 returned those names as missing values
+  - id: add_divergence_name_blank
+    function: add_divergence
+    fixture: add_divergence_name_blank.gpkg
+    args:
+      coastal_outlet_ids: ["3"]
+      inland_outlet_ids: ["2"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, name, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: one flowline, a terminal; divergence 0
+  - id: add_divergence_single_flowline
+    function: add_divergence
+    fixture: add_divergence_single_flowline.gpkg
+    args:
+      coastal_outlet_ids: ["1"]
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: five flowlines, no connections; divergence 0 on each
+  - id: add_divergence_all_terminals
+    function: add_divergence
+    fixture: add_divergence_all_terminals.gpkg
+    args:
+      coastal_outlet_ids: ["1", "2", "3"]
+      inland_outlet_ids: ["4", "5"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, divergence typed. R 1.3.0 stopped with an internal error
+  - id: add_divergence_zero_rows
+    function: add_divergence
+    fixture: add_divergence_zero_rows.gpkg
+    args:
+      coastal_outlet_ids: []
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-1: a flownetwork carrying fromnode and tonode is read through its
+  # nodes; every row takes its flowline's divergence, the values of the worked
+  # example. R 1.3.0 recursed until "evaluation nested too deeply"
+  - id: add_divergence_flownetwork
+    function: add_divergence
+    fixture: add_divergence_flownetwork.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, toid, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a toid table carrying fromnode and tonode is read through its nodes, the
+  # values of the worked example, and its toid is dropped
+  - id: add_divergence_topo_nodes
+    function: add_divergence
+    fixture: add_divergence_topo_nodes.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-3, D-7: 69 terminals, inland 500 listed first; 30 reaches coastal
+  # 400 and is the main path at node 2. R 1.3.0 walked the terminals in chunks
+  # and read 30 as inland, making 20 the main path
+  - id: add_divergence_many_terminals
+    function: add_divergence
+    fixture: add_divergence_many_terminals.gpkg
+    args:
+      coastal_outlet_ids: ["400"]
+      inland_outlet_ids: ["500", "600", "1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008", "1009", "1010", "1011", "1012", "1013", "1014", "1015", "1016", "1017", "1018", "1019", "1020", "1021", "1022", "1023", "1024", "1025", "1026", "1027", "1028", "1029", "1030", "1031", "1032", "1033", "1034", "1035", "1036", "1037", "1038", "1039", "1040", "1041", "1042", "1043", "1044", "1045", "1046", "1047", "1048", "1049", "1050", "1051", "1052", "1053", "1054", "1055", "1056", "1057", "1058", "1059", "1060", "1061", "1062", "1063", "1064", "1065", "1066"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    columns: [id, divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table carrying NHDPlus Divergence, which is replaced;
+  # the outlet listed coastal. Every one of the 746 values equals NHDPlus
+  # Divergence
+  - id: add_divergence_new_hope
+    function: add_divergence
+    fixture: new_hope.gpkg
+    args:
+      coastal_outlet_ids: ["8897784"]
+      inland_outlet_ids: []
+      name_attr: GNIS_ID
+      type_attr: FTYPE
+      major_types: [StreamRiver, ArtificialPath, Connector]
+    columns: [COMID, Divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network draining to the coast through 29 terminals, all listed
+  # coastal (tests/testthat/test_add_divergence.R "add down main"); Divergence
+  # replaced, every one of the 535 values equal to NHDPlus Divergence
+  - id: add_divergence_coastal_example
+    function: add_divergence
+    fixture: add_divergence_coastal_example.gpkg
+    args:
+      coastal_outlet_ids: ["2544457", "2544515", "2544549", "2544629", "2544671", "2544721", "2544737", "2544763", "2544789", "2544803", "2544815", "2544831", "2544847", "2544859", "2544863", "2544869", "2544871", "2545513", "2545515", "2545547", "2547737", "2661909", "2661913", "2661923", "2661951", "2661973", "2661975", "2661985", "2661999"]
+      inland_outlet_ids: []
+      name_attr: gnis_id
+      type_attr: FTYPE
+      major_types: [StreamRiver, ArtificialPath, Connector]
+    columns: [COMID, Divergence]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a flownetwork with no node columns
+  - id: add_divergence_flownetwork_no_nodes
+    function: add_divergence
+    fixture: add_divergence_flownetwork_no_nodes.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # a toid table with no node columns
+  - id: add_divergence_topo_no_nodes
+    function: add_divergence
+    fixture: add_divergence_topo_no_nodes.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # an identifier and no topology
+  - id: add_divergence_no_topology
+    function: add_divergence
+    fixture: add_divergence_no_topology.gpkg
+    args:
+      coastal_outlet_ids: ["3"]
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_node_topology
+
+  # RULES B-2: the rows of 1 give it two pairs of nodes
+  - id: add_divergence_flownetwork_nodes_differ
+    function: add_divergence
+    fixture: add_divergence_flownetwork_nodes_differ.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: node_id_repeated
+
+  # RULES B-2: the rows of 1 disagree in type
+  - id: add_divergence_flownetwork_type_differs
+    function: add_divergence
+    fixture: add_divergence_flownetwork_type_differs.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_attribute_inconsistent
+
+  # RULES B-2: name_attr names no column; R stops with its own text, Python
+  # raises KeyError; no catalog key. R 1.3.0 stopped with an internal error
+  - id: add_divergence_name_attr_absent
+    function: add_divergence
+    fixture: add_divergence_worked_example.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: nope
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # RULES B-2: type_attr names no column; as name_attr
+  - id: add_divergence_type_attr_absent
+    function: add_divergence
+    fixture: add_divergence_worked_example.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["6"]
+      name_attr: name
+      type_attr: nope
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # RULES B-2: terminal 6 is in neither outlet list
+  - id: add_divergence_outlets_unlisted
+    function: add_divergence
+    fixture: add_divergence_worked_example.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_outlets_unlisted
+
+  # RULES B-2: terminal 5 is in both outlet lists. R 1.3.0 read it as coastal
+  - id: add_divergence_outlets_overlap
+    function: add_divergence
+    fixture: add_divergence_worked_example.gpkg
+    args:
+      coastal_outlet_ids: ["5"]
+      inland_outlet_ids: ["5", "6"]
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_outlets_overlap
+
+  # D-8: 3 returns to node 1, above 1
+  - id: add_divergence_cycle
+    function: add_divergence
+    fixture: add_divergence_cycle.gpkg
+    args:
+      coastal_outlet_ids: ["4"]
+      inland_outlet_ids: []
+      name_attr: name
+      type_attr: type
+      major_types: [river]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle

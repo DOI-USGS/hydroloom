@@ -1,0 +1,342 @@
+[build-system]
+requires = ["hatchling>=1.27", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hydroloom"
+dynamic = ["version"]
+description = "Utilities to weave hydrologic fabrics."
+readme = "README.md"
+license = "CC0-1.0"
+license-files = ["LICENSE"]
+authors = [{ name = "David Blodgett", email = "dblodgett@usgs.gov" }]
+requires-python = ">=3.10"
+dependencies = [
+  "pandas>=2.2.2",
+  "numpy",
+  "scipy",
+  "shapely>=2.1",
+  "geopandas>=1.0",
+  "pyogrio",
+]
+
+[project.urls]
+Homepage = "https://github.com/DOI-USGS/hydroloom"
+Documentation = "https://doi-usgs.github.io/hydroloom/python/"
+Changelog = "https://doi-usgs.github.io/hydroloom/CHANGELOG.html"
+Issues = "https://github.com/DOI-USGS/hydroloom/issues"
+
+# hatchling (VERIFICATION 1.3) ---------------------------------------------
+
+# The version comes from the py-v* tag (VERIFICATION 1.7). --match keeps git
+# describe off the R v* and suite-v* tags; with no py-v* tag the version is
+# 0.1.devN. An sdist carries its version in PKG-INFO, so no fallback_version.
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+tag_regex = "^py-v(?P<version>.+)$"
+git_describe_command = 'git describe --dirty --tags --long --match "py-v*"'
+# PyPI and TestPyPI refuse a version with a +local part; untagged builds
+# are 0.1.devN for the rc/py-* rehearsal (VERIFICATION §7).
+local_scheme = "no-local-version"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hydroloom"]
+# src/hydroloom/data/ holds the editable-install copies made by hatch_build.py;
+# a regular wheel takes the same files from force-include below.
+exclude = ["src/hydroloom/data", "src/hydroloom/CLAUDE.md"]
+
+# A missing force-include source fails the build.
+[tool.hatch.build.targets.wheel.force-include]
+"inst/extdata/hy_vocab.json" = "hydroloom/data/hy_vocab.json"
+"inst/extdata/abbreviations.json" = "hydroloom/data/abbreviations.json"
+"inst/extdata/remedies.json" = "hydroloom/data/remedies.json"
+"inst/extdata/docstrings.json" = "hydroloom/data/docstrings.json"
+
+# Editable installs import from src/hydroloom/, so hatch_build.py copies the
+# force-include targets under hydroloom/data/ into src/hydroloom/data/.
+[tool.hatch.build.targets.wheel.hooks.custom]
+
+# src/ also holds the no-op src/Makefile and src/install.libs.R that let R
+# install the package; only the Python package goes in the sdist.
+[tool.hatch.build.targets.sdist]
+exclude = ["src/hydroloom/data", "src/hydroloom/CLAUDE.md", "tests/python/CLAUDE.md"]
+only-include = [
+  "src/hydroloom/",
+  "hatch_build.py",
+  "tests/python/",
+  "inst/extdata/",
+  "pyproject.toml",
+  "README.md",
+  "LICENSE",
+  "CHANGELOG.md",
+  "CITATION.cff",
+]
+
+# ruff (VERIFICATION 6) -----------------------------------------------------
+
+[tool.ruff]
+src = ["src", "tests/python"]
+target-version = "py310"
+# Python files only; keeps ruff off the markdown in .kiro/, dev/, and the root.
+include = ["*.py", "*.pyi", "**/pyproject.toml"]
+
+[tool.ruff.lint]
+select = ["PD", "NPY", "B", "UP", "I", "D", "D417"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+# mypy (SPEC A-14) ----------------------------------------------------------
+
+# Standard checking everywhere; strict on _kernels and index_ids. No pandas-stubs.
+[tool.mypy]
+python_version = "3.10"
+
+[[tool.mypy.overrides]]
+module = ["hydroloom._kernels.*", "hydroloom.index_ids"]
+strict = true
+
+# import-linter (SPEC K-9) --------------------------------------------------
+
+[tool.importlinter]
+root_package = "hydroloom"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "_kernels imports neither pandas, geopandas, shapely, nor hydroloom._hy"
+type = "forbidden"
+source_modules = ["hydroloom._kernels"]
+forbidden_modules = ["pandas", "geopandas", "shapely", "hydroloom._hy"]
+
+# towncrier (VERIFICATION 1.7) ----------------------------------------------
+
+# Fragments in changelog.d/ build CHANGELOG.md, the Python changelog; R keeps
+# NEWS.md. A fragment with no issue number is named +<slug>.<type>.md.
+[tool.towncrier]
+name = "hydroloom"
+directory = "changelog.d"
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## {version} ({project_date})"
+issue_format = "[#{issue}](https://github.com/DOI-USGS/hydroloom/issues/{issue})"
+
+# keep-a-changelog types (VERIFICATION 1.7, DESIGN tooling defaults).
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "deprecated"
+name = "Deprecated"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "removed"
+name = "Removed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
+
+# pytest --------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+
+# pixi workspace (VERIFICATION 1.5) -----------------------------------------
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-64", "osx-arm64", "win-64"]
+
+[tool.pixi.dependencies]
+python = ">=3.10,<3.15"
+python-gil = "*"
+pandas = ">=2.2.2"
+numpy = "*"
+scipy = "*"
+shapely = ">=2.1"
+geopandas-base = ">=1.0"
+pyogrio = "*"
+# conda-forge geopandas-base, unlike pip geopandas, does not pull in pyproj.
+pyproj = "*"
+
+[tool.pixi.pypi-dependencies]
+hydroloom = { path = ".", editable = true }
+
+# A __pycache__/*.cpython-*.pyc under src/ matches pkgbuild's compiled-source
+# pattern, so devtools::load_all() would try to compile the R package.
+[tool.pixi.activation.env]
+PYTHONDONTWRITEBYTECODE = "1"
+
+[tool.pixi.tasks]
+install = "pixi reinstall hydroloom"
+lint = "ruff check . && ruff format --check . && lint-imports --no-cache && mypy src/hydroloom"
+format = "ruff format ."
+test = { cmd = "pytest", depends-on = ["install"] }
+# pytest with the output an agent reads: counts and one line per failure.
+test-summary = { cmd = "pytest -q --tb=line -rf --no-header --disable-warnings", depends-on = ["install"] }
+# One function's tests while iterating: `pixi run test-fn <function>` appends the name to
+# `-k`, selecting its test file and its rows of the conformance, harness, and permutation
+# tests; the `fn` hypothesis profile (conftest.py) runs 20 examples. `test` before done.
+test-fn = { cmd = "pytest -q --tb=line -rf --no-header --disable-warnings --hypothesis-profile=fn -k", depends-on = ["install"] }
+# Mechanical workflow steps and targeted reads (dev/hl.py explains each).
+gate = "python dev/hl.py gate"
+merge-findings = "python dev/hl.py merge"
+record = "python dev/hl.py record"
+spec = "python dev/hl.py spec"
+remedy = "python dev/hl.py remedy"
+exemplar = "python dev/hl.py exemplar"
+# Regenerates the Python-generated expectation layers (SPEC S-7); narrow it
+# with pytest arguments, e.g. `pixi run write-expected -k add_divergence`.
+write-expected = { cmd = "pytest tests/python/test_conformance.py", env = { HYDROLOOM_WRITE_EXPECTED = "1" }, depends-on = ["install"] }
+build = "python -m build --outdir dist ."
+# Renders the unreleased fragments without writing CHANGELOG.md; a release
+# runs `towncrier build --version <version>`.
+changelog = "towncrier build --draft --version unreleased"
+# asv timing and peakmem against the current commit in this environment
+# (VERIFICATION 5); benchmarks/run_bench.py explains the asv options.
+bench = { cmd = "python benchmarks/run_bench.py", depends-on = ["install"] }
+
+[tool.pixi.feature.dev.dependencies]
+pytest = "*"
+hypothesis = "*"
+pint = "*"
+import-linter = "*"
+ruff = "*"
+mypy = "*"
+python-build = "*"
+pyyaml = "*"
+numpydoc = "*"
+pre-commit = "*"
+towncrier = "*"
+# The basin-scale fixture and the benchmarks (VERIFICATION 1.6, 5).
+pooch = "*"
+asv = "*"
+
+[tool.pixi.feature.py310.dependencies]
+python = "3.10.*"
+
+[tool.pixi.feature.py313.dependencies]
+python = "3.13.*"
+
+[tool.pixi.feature.r.dependencies]
+r-base = "*"
+pandoc = "*"
+r-devtools = "*"
+r-callr = "*"
+# Imports
+r-dplyr = ">=1.1.1"
+"r-data.table" = "*"
+r-sf = ">=1.0_11"
+r-units = "*"
+r-pbapply = "*"
+r-tidyr = "*"
+r-rann = "*"
+r-rlang = "*"
+r-fastmap = "*"
+r-jsonlite = ">=1.8.0"
+# Suggests (hydrogeofetch is not on conda-forge)
+r-testthat = "*"
+r-future = "*"
+r-lwgeom = "*"
+"r-future.apply" = "*"
+r-knitr = "*"
+r-rmarkdown = "*"
+r-jsonvalidate = ">=1.3.0"
+r-yaml = "*"
+# r-geos (Suggests) is omitted: the conda-forge solver finds no candidates on
+# any of the four platforms.
+
+# conda-forge r-sf 1.1_2 and 1.1_3 built for r-base 4.5 crash at load on
+# win-64 (Mingw-w64 "32 bit pseudo relocation ... out of range"); the r-base
+# 4.4 builds load.
+[tool.pixi.feature.r.target.win-64.dependencies]
+r-base = "4.4.*"
+
+[tool.pixi.feature.r.tasks.validate]
+# dev/validate.R explains why the tests run in a callr child.
+cmd = "Rscript dev/validate.R"
+default-environment = "r"
+
+[tool.pixi.feature.r.tasks.r-test]
+# devtools::test() printing counts and failures only; an argument is the filter.
+cmd = "Rscript dev/r_test.R"
+default-environment = "r"
+
+[tool.pixi.feature.r.tasks.docstrings]
+# Regenerates inst/extdata/docstrings.json from man/*.Rd (SPEC A-13).
+cmd = "Rscript dev/docstrings.R"
+default-environment = "r"
+
+[tool.pixi.feature.r.tasks.docstrings-check]
+# The docstrings-diff CI job: regenerates to a temp file, fails on a diff.
+cmd = "Rscript dev/docstrings.R --check"
+default-environment = "r"
+
+[tool.pixi.feature.r.tasks.document-check]
+# The docstrings-diff CI job: devtools::document(), then fails if man/ or
+# NAMESPACE differ from the commit.
+cmd = "Rscript dev/document_check.R"
+default-environment = "r"
+
+[tool.pixi.feature.r.tasks.r-check]
+# dev/r_check.R runs the tarball check, then devtools::test() regardless of the
+# check's status, and exits nonzero if either failed.
+cmd = "Rscript dev/r_check.R"
+env = { _R_CHECK_FORCE_SUGGESTS_ = "false", PKG_BUILD_COPY_METHOD = "copy" }
+default-environment = "r"
+
+# The one pinned GEOS shared by r and docs; 3.14.1 is the build the
+# conda-forge R spatial packages link on every platform.
+[tool.pixi.feature.geos.dependencies]
+geos = "==3.14.1"
+
+[tool.pixi.feature.r-floors]
+platforms = ["linux-64"]
+
+[tool.pixi.feature.r-floors.dependencies]
+r-base = "4.1.*"
+r-dplyr = "1.1.1.*"
+r-sf = "1.0_11.*"
+r-jsonlite = "1.8.0.*"
+
+[tool.pixi.feature.docs.dependencies]
+r-reticulate = "*"
+r-pkgdown = "*"
+quarto = "*"
+quartodoc = "*"
+# quartodoc 0.11.1 passes griffe a numpy-parser option that griffe 2 removed.
+griffe = "<2"
+
+# The Python API reference (ROADMAP M7): writes python/reference/*.qmd from the
+# imported package, then renders into docs/python/. Run after pkgdown has
+# built docs/, which pkgdown clears first.
+[tool.pixi.feature.docs.tasks.docs-python]
+cmd = "quartodoc build --config python/_quarto.yml && quarto render python"
+default-environment = "docs"
+
+# The scale harness (VERIFICATION 5): R and Python in one environment with the
+# one pinned GEOS, so both read the network through the same library.
+[tool.pixi.feature.scale.tasks.scale]
+cmd = "python benchmarks/scale.py"
+default-environment = "scale"
+
+[tool.pixi.environments]
+default = ["dev"]
+py310 = ["py310", "dev"]
+py313 = ["py313", "dev"]
+r = { features = ["r", "geos"], no-default-feature = true }
+r-floors = { features = ["r", "r-floors"], no-default-feature = true }
+docs = ["r", "geos", "docs"]
+scale = ["dev", "r", "geos", "scale"]

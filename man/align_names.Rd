@@ -7,14 +7,16 @@
 align_names(x)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{a table of flowlines or catchments; columns hydroloom knows by
+another name (such as NHDPlus \code{COMID}, \code{ToCOMID}) are renamed to hydroloom
+names.}
 }
 \value{
 data.frame renamed to match hydroloom as possible.
 }
 \description{
-this function aligns the attribute names in x
-with those used in hydroloom. See \link{hydroloom_names} for how
+this function aligns the attribute names in the table
+with those used in hydroloom. In R, see \link{hydroloom_names} for how
 to add more attribute name mappings if the attributes in your data
 are not supported.
 

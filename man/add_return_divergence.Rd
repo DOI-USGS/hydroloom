@@ -19,7 +19,10 @@ add_return_divergence(x, status = TRUE)
 \method{add_return_divergence}{hy_node}(x, status = TRUE)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
 \item{status}{boolean if status updates should be printed.}
 }
@@ -28,8 +31,7 @@ data.frame containing \code{return_divergence} attribute
 }
 \description{
 Adds a return divergence attribute to the provided network.
-The method implemented matches that of the NHDPlus except
-in the rare case that a diversion includes more than one secondary path.
+The method implemented matches that of the NHDPlus.
 
 See \link{add_divergence} and \link{make_node_topology}.
 }
@@ -50,12 +52,9 @@ with the primary outlet.
 secondary diversion paths terminate where they combine with a previously
 visited feature.
 
-If the diverted paths result in only one outlet, the feature it flows to
-is marked as a return divergence.
-
-If the diverted paths result in more than one outlet, the one that flows to
-the most upstream feature in the set of features downstream of the primary
-outlet of the diversion is marked as the return divergence.
+A feature is marked as a return divergence where two or more features of
+these paths end at its upstream node and at least one of them is on a
+secondary path.
 }
 \examples{
 x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
@@ -65,7 +64,5 @@ x <- hy(x)
 x <- add_return_divergence(x)
 
 sum(x$return_divergence == x$RtnDiv)
-
-# see description for documentation of one that does not match
 
 }

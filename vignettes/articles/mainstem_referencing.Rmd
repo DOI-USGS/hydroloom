@@ -1,4 +1,8 @@
 ---
+# TODO: once the site deploys with data/ (the copy step in
+# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
+# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
+# https://doi-usgs.github.io/hydroloom/data/
 title: "Distances from confluences along mainstems"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -34,6 +38,22 @@ knitr::opts_chunk$set(
 library(sf)
 
 oldoption <- options(scipen = 9999)
+
+# Python tabs run through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+mainstems_csv <- system.file("extdata/new_hope_mainstems.csv", package = "hydroloom")
+if (eval) source(system.file("extdata", "new_hope_3dhp.R", package = "hydrogeofetch"))
+```
+
+```{python py_setup, include = FALSE}
+import warnings
+
+import pandas as pd
+
+warnings.simplefilter("ignore")
+pd.set_option("display.width", 200, "display.max_columns", 20,
+              "display.max_colwidth", None)
 ```
 
 This article crosswalks a point from one network to another. The point is
@@ -83,6 +103,11 @@ confluence, so the same distance will land at different points on the ground.
 What transfers intact is whether the position is upstream or downstream of the
 confluence.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r mainstems}
 library(hydroloom)
 library(sf)
@@ -92,11 +117,30 @@ mc <- "https://geoconnex.us/ref/mainstems/2408909"  # Morgan Creek
 nh <- "https://geoconnex.us/ref/mainstems/2408056"  # New Hope River
 ```
 
+###### Python
+
+```{python mainstems_py}
+import geopandas as gpd
+import pandas as pd
+import hydroloom as hl
+
+ne = "https://geoconnex.us/ref/mainstems/2408627"  # Northeast Creek
+mc = "https://geoconnex.us/ref/mainstems/2408909"  # Morgan Creek
+nh = "https://geoconnex.us/ref/mainstems/2408056"  # New Hope River
+```
+
+:::
+
 # The two networks
 
 The first network, `v2`, is a set of flowlines joined to a lookup of mainstem
 URIs, with the URI as `aggregate_id`. A recipe shipped with hydroloom does the
 join and casts the flowlines to `LINESTRING` so `get_subpath()` can cut them.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r v2}
 source(system.file("extdata", "new_hope_mainstems.R", package = "hydroloom"))
@@ -104,9 +148,37 @@ source(system.file("extdata", "new_hope_mainstems.R", package = "hydroloom"))
 v2 <- add_toids(hy(new_hope_mainstems))
 ```
 
+###### Python
+
+```{python v2_py}
+# the recipe the R tab sources, written out, on the two files it reads
+new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
+            "inst/extdata/new_hope.gpkg")
+mainstems_csv = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
+                 "inst/extdata/new_hope_mainstems.csv")
+
+new_hope_mainstems = gpd.read_file(new_hope)
+lookup = pd.read_csv(mainstems_csv)
+
+new_hope_mainstems["mainstemid"] = new_hope_mainstems["COMID"].map(
+    lookup.set_index("comid")["mainstem_uri"])
+
+new_hope_mainstems = (new_hope_mainstems.drop(columns="REACHCODE")
+                      .explode(index_parts=False).reset_index(drop=True))
+
+v2 = hl.add_toids(hl.as_hy(new_hope_mainstems))
+```
+
+:::
+
 The second network, `net_3dhp`, carries mainstem URIs natively. `toid` comes from
 matching `dnhydrosequence` to `hydrosequence`, which also serves as
 `topo_sort`.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r threedhp}
 source(system.file("extdata", "new_hope_3dhp.R", package = "hydrogeofetch"))
@@ -125,10 +197,39 @@ raw_3dhp <- dplyr::transmute(raw_3dhp,
 net_3dhp <- hy(raw_3dhp)
 ```
 
+###### Python
+
+```{python threedhp_py}
+# the GeoPackage that hydrogeofetch's new_hope_3dhp.R downloads in the R tab
+sample_new_hope_3dhp = ("https://doi-usgs.github.io/hydrogeofetch/data/"
+                        "new_hope_3dhp.gpkg")
+
+raw_3dhp = gpd.read_file(sample_new_hope_3dhp)
+
+raw_3dhp["toid"] = raw_3dhp["dnhydrosequence"].map(
+    raw_3dhp.set_index("hydrosequence")["id3dhp"]).fillna("")
+
+raw_3dhp = raw_3dhp.set_geometry(raw_3dhp.geometry.force_2d())
+raw_3dhp = raw_3dhp.rename(columns={
+    "id3dhp": "id", "mainstemid": "aggregate_id",
+    "hydrosequence": "topo_sort", "lengthkm": "length_km",
+})[["id", "toid", "aggregate_id", "topo_sort", "length_km", "divergence",
+    "geometry"]]
+
+net_3dhp = hl.as_hy(raw_3dhp)
+```
+
+:::
+
 `get_confluences()` finds every place one identified mainstem enters another.
 Each confluence is a hydro location on the receiving mainstem, identified by
 the tributary's `aggregate_id` and placed at the upstream end of the first
 receiving flowline below the tributary.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r confluences}
 v2conf <- get_confluences(v2)
@@ -140,6 +241,21 @@ ne_3dhp <- conf_3dhp[conf_3dhp$hydro_location_id == ne, ]
 ne_v2
 ne_3dhp
 ```
+
+###### Python
+
+```{python confluences_py}
+v2conf = hl.get_confluences(v2)
+conf_3dhp = hl.get_confluences(net_3dhp)
+
+ne_v2 = v2conf[v2conf["hydro_location_id"] == ne]
+ne_3dhp = conf_3dhp[conf_3dhp["hydro_location_id"] == ne]
+
+ne_v2
+ne_3dhp
+```
+
+:::
 
 Both networks place the tributary's confluence (`ne`) on the receiving mainstem
 (`nh`). The flowline that holds it differs, as the two `id` columns show. The
@@ -153,6 +269,11 @@ measure with `precision` (see [resolving
 ambiguity](https://doi-usgs.github.io/hydroloom/articles/indexing.html#resolving-ambiguity)
 in the indexing article).
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r index}
 point <- sf::st_centroid(sf::st_geometry(v2[v2$id == ne_v2$id, ]))
 point_sf <- sf::st_sf(geometry = point)
@@ -161,16 +282,41 @@ idx <- index_points_to_lines(v2, point_sf, aggregate_ids = nh, precision = 10)
 idx
 ```
 
+###### Python
+
+```{python index_py}
+point = v2[v2["id"] == ne_v2["id"].iloc[0]].geometry.centroid
+
+idx = hl.index_points_to_lines(v2, point, aggregate_ids=[nh], precision=10)
+idx
+```
+
+:::
+
 `add_hydro_location_distance()` records that position as a signed distance
 from the nearest hydro location. Passing the one confluence as the only hydro
 location measures from it in particular. The sign is negative
 because the point sits downstream of the confluence.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r distance}
 rec <- add_hydro_location_distance(
   data.frame(id = idx$id, id_measure = idx$id_measure), ne_v2, v2)
 rec
 ```
+
+###### Python
+
+```{python distance_py}
+rec = hl.add_hydro_location_distance(idx[["id", "id_measure"]], ne_v2, v2)
+rec
+```
+
+:::
 
 # Placing the record on the second network
 
@@ -180,6 +326,11 @@ reference to the flowline it was recorded on: it finds the confluence on the
 second network's aggregate flowpath axis, adds the distance, and maps the
 result to a flowline and measure there.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r resolve}
 record <- data.frame(aggregate_id = rec$aggregate_id,
   hydro_location_id = rec$hydro_location_id, distance_km = rec$distance_km)
@@ -187,6 +338,17 @@ record <- data.frame(aggregate_id = rec$aggregate_id,
 onto3 <- index_hydro_location_distance(record, ne_3dhp, net_3dhp)
 onto3
 ```
+
+###### Python
+
+```{python resolve_py}
+record = rec[["aggregate_id", "hydro_location_id", "distance_km"]]
+
+onto3 = hl.index_hydro_location_distance(record, ne_3dhp, net_3dhp)
+onto3
+```
+
+:::
 
 `status` is `placed`: the distance fell within the mainstem's flowlines in
 `net_3dhp`. `past_end` would mean it ran past the downstream or upstream end of
@@ -256,24 +418,56 @@ shows the full response. The address below is written in that shape for the
 point used above, with `m` set to the value hydroloom gets indexing the same
 point to the second network.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r address}
 address <- data.frame(source_id = "1", mainstemid = nh, m = 29.53)
 ```
+
+###### Python
+
+```{python address_py}
+address = pd.DataFrame({"source_id": ["1"], "mainstemid": [nh], "m": [29.53]})
+```
+
+:::
 
 `m` is an `aggregate_id_measure` in hydroloom terms. The flowlines of `net_3dhp`
 do not carry from and to measures along the mainstem, so `add_measures()`
 computes them from geometry, projected first so lengths are in meters. It
 needs the whole mainstem, which the sample carries.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r address-measures}
 nh_3dhp_m <- net_3dhp[!is.na(net_3dhp$aggregate_id) & net_3dhp$aggregate_id == nh, ]
 nh_3dhp_m <- add_measures(sf::st_transform(nh_3dhp_m, 5070))
 ```
 
+###### Python
+
+```{python address_measures_py}
+nh_3dhp_m = net_3dhp[net_3dhp["aggregate_id"] == nh]
+nh_3dhp_m = hl.add_measures(nh_3dhp_m.to_crs(5070))
+```
+
+:::
+
 The flowline whose measure interval holds `m` carries the address, and
 `rescale_measures()` converts the mainstem measure to a measure along that
 flowline. From there the position is like any other, and
 `add_hydro_location_distance()` records it as kilometers from the confluence.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r address-distance}
 fl <- nh_3dhp_m[nh_3dhp_m$aggregate_id_from_measure <= address$m &
@@ -286,6 +480,25 @@ pos <- data.frame(id = fl$id,
 from_address <- add_hydro_location_distance(pos, ne_3dhp, net_3dhp)
 from_address
 ```
+
+###### Python
+
+```{python address_distance_py}
+m = address["m"].iloc[0]
+fl = nh_3dhp_m[(nh_3dhp_m["aggregate_id_from_measure"] <= m)
+               & (nh_3dhp_m["aggregate_id_to_measure"] > m)]
+
+pos = pd.DataFrame({
+    "id": fl["id"].to_numpy(),
+    "id_measure": hl.rescale_measures(m, fl["aggregate_id_from_measure"],
+                                      fl["aggregate_id_to_measure"]),
+})
+
+from_address = hl.add_hydro_location_distance(pos, ne_3dhp, net_3dhp)
+from_address
+```
+
+:::
 
 The map shows both positions as points on the second network, along with the
 input point and its snap onto that network's line. `st_line_sample()` takes a
@@ -368,15 +581,22 @@ raised to 500 m; `aggregate_ids` keeps the wider radius from pulling an end
 onto a tributary (see [resolving
 ambiguity](https://doi-usgs.github.io/hydroloom/articles/indexing.html#resolving-ambiguity)).
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r subpath}
 src <- v2[v2$id == idx$id, ]
 
-e_from <- sf::st_transform(get_node(src, "end"), sf::st_crs(net_3dhp))
-e_to <- sf::st_transform(get_node(src, "start"), sf::st_crs(net_3dhp))
+# the search is in meters, so the ends and the second network are projected
+e_from <- sf::st_transform(get_node(src, "end"), 5070)
+e_to <- sf::st_transform(get_node(src, "start"), 5070)
+net_3dhp_5070 <- sf::st_transform(net_3dhp, 5070)
 
 rad <- units::set_units(500, "m")
-i_from <- index_points_to_lines(net_3dhp, e_from, aggregate_ids = nh, search_radius = rad)
-i_to <- index_points_to_lines(net_3dhp, e_to, aggregate_ids = nh, search_radius = rad)
+i_from <- index_points_to_lines(net_3dhp_5070, e_from, aggregate_ids = nh, search_radius = rad)
+i_to <- index_points_to_lines(net_3dhp_5070, e_to, aggregate_ids = nh, search_radius = rad)
 
 piece <- get_subpath(
   data.frame(id = i_from$id, id_measure = i_from$id_measure),
@@ -384,6 +604,29 @@ piece <- get_subpath(
 
 sf::st_drop_geometry(piece)
 ```
+
+###### Python
+
+```{python subpath_py}
+src = v2[v2["id"] == idx["id"].iloc[0]]
+
+# the search is in meters, so the ends and the second network are projected
+e_from = hl.get_node(src, position="end").to_crs(5070)
+e_to = hl.get_node(src, position="start").to_crs(5070)
+net_3dhp_5070 = net_3dhp.to_crs(5070)
+
+i_from = hl.index_points_to_lines(net_3dhp_5070, e_from, aggregate_ids=[nh],
+                                  search_radius=500)
+i_to = hl.index_points_to_lines(net_3dhp_5070, e_to, aggregate_ids=[nh],
+                                search_radius=500)
+
+piece = hl.get_subpath(i_from[["id", "id_measure"]],
+                       i_to[["id", "id_measure"]], net_3dhp)
+
+piece.drop(columns="geometry")
+```
+
+:::
 
 `segment_order` runs from 1 at the downstream end upward; `id_from_measure` and
 `id_to_measure` cut the end pieces; `length_km` is the piece length. Because
@@ -437,6 +680,11 @@ two mainstems. `get_subpath()` takes two positions on one aggregate flowpath,
 so the stretch is two calls split at that tributary's confluence, which lies on
 both mainstems.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r stretch}
 mc_v2 <- v2conf[v2conf$hydro_location_id == mc, ]
 
@@ -456,6 +704,33 @@ seg_nh <- get_subpath(conf_nh, down_nh, v2)
 head(sf::st_drop_geometry(seg_mc))
 head(sf::st_drop_geometry(seg_nh))
 ```
+
+###### Python
+
+```{python stretch_py}
+mc_v2 = v2conf[v2conf["hydro_location_id"] == mc]
+
+on_mc = v2[v2["aggregate_id"] == mc]
+on_nh = v2[v2["aggregate_id"] == nh]
+
+def position(flowline_id, measure):
+    return pd.DataFrame({"id": [flowline_id], "id_measure": [measure]})
+
+# Morgan Creek, from an upstream point down to its mouth
+up_mc = position(on_mc.loc[on_mc["topo_sort"].idxmax(), "id"], 100)
+mouth_mc = position(on_mc.loc[on_mc["topo_sort"].idxmin(), "id"], 0)
+seg_mc = hl.get_subpath(up_mc, mouth_mc, v2)
+
+# New Hope River, from the confluence downstream
+conf_nh = position(mc_v2["id"].iloc[0], 100)
+down_nh = position(on_nh.loc[on_nh["topo_sort"].idxmin(), "id"], 0)
+seg_nh = hl.get_subpath(conf_nh, down_nh, v2)
+
+seg_mc.drop(columns="geometry").head()
+seg_nh.drop(columns="geometry").head()
+```
+
+:::
 
 `reversed` is `TRUE` because each `from` was given upstream of its `to`; the
 pieces still come back downstream to upstream. The two sets meet at the

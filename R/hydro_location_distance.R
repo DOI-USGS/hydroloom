@@ -43,7 +43,11 @@ aggregate_flowpath_link_node <- function(x) {
   key_down <- paste(x$aggregate_id, x$tonode)
   key_up   <- paste(x$aggregate_id, x$fromnode)
 
-  m <- match(key_down, key_up)
+  # a missing node links nothing (RULES B-1)
+  key_up[is.na(x$fromnode)] <- NA
+
+  m <- match(key_down, key_up, incomparables = NA)
+  m[is.na(x$tonode)] <- NA
 
   link <- x$id[m]
   link[is.na(x$aggregate_id)] <- NA
@@ -58,28 +62,80 @@ aggregate_flowpath_link_node <- function(x) {
 #' @param x hy_topo (id, toid, aggregate_id, length_km) or hy_node
 #' (fromnode, tonode in place of toid). Rows with NA aggregate_id are
 #' dropped. If length_km is absent and x is sf, st_length() supplies it.
+#' @param fun name of the calling function, for the stop text
+#' (remedies.json keys aggregate_flowpath_aggregate_id_required,
+#' aggregate_flowpath_length_required, aggregate_flowpath_length_missing and
+#' aggregate_flowpath_length_invalid).
 #' @returns tibble with id, aggregate_id, topo_sort, length_km, link,
 #' from_km, to_km, one row per identified flowline, ordered bottom first
 #' within each mainstem.
 #' @noRd
-aggregate_flowpath_axis <- function(x) {
+aggregate_flowpath_axis <- function(x, fun = "aggregate_flowpath_axis") {
 
   if (inherits(x, "hy_flownetwork"))
     stop("aggregate_flowpath_axis() needs a unique link per flowline; a hy_flownetwork ",
       "has a duplicated id where one flowline has two downstream rows. ",
       "Drop divergence == 2 rows first.", call. = FALSE)
 
-  check_names(x, aggregate_id, "aggregate_flowpath_axis")
+  if (!aggregate_id %in% names(x))
+    stop(fun, "() reads aggregate_id, the mainstem or other aggregate flowpath ",
+      "each flowline is on, and no column was recognized as aggregate_id. Add the ",
+      "column, or register its name as an alias of aggregate_id with ",
+      "hydroloom_names(), then call again.", call. = FALSE)
 
   if (!length_km %in% names(x)) {
     if (inherits(x, "sf")) {
       x[[length_km]] <- as.numeric(units::set_units(sf::st_length(x),
         "km", mode = "standard"))
     } else {
-      stop("aggregate_flowpath_axis() requires length_km, or an sf x to measure it from.",
-        call. = FALSE)
+      stop(fun, "() builds each aggregate flowpath (the mainstem or other run ",
+        "of linked flowlines that share an aggregate_id; an aggregate feature ",
+        "is that grouping read by its from- and to-measures) from its bottom ",
+        "flowline up by length_km, the length of each flowline in km, and the ",
+        "network has no length_km and no geometry to measure it from. Add the ",
+        "length of each flowline in km from the source data (NHDPlus ",
+        "LENGTHKM, 3DHP lengthkm), then call again.", call. = FALSE)
     }
   }
+
+  # a text length_km is read as its number; text with no numeric reading is
+  # read as missing, so on the axis it stops below and off the axis it is not
+  # read (RULES B-2)
+  x$length_km <- number_or_text(x$length_km)$value
+
+  # the axis adds up length_km along each aggregate flowpath, so a flowline
+  # on one with no length leaves the km above it unknown (RULES B-1;
+  # remedies.json key aggregate_flowpath_length_missing). A flowline with no
+  # aggregate_id is not on the axis and is not read.
+  no_length <- !is.na(x$aggregate_id) & is.na(x$length_km)
+  if (any(no_length))
+    stop("length_km has no value on these flowlines: ",
+      paste(x$id[no_length], collapse = ", "), ". ", fun, "() adds up ",
+      "length_km along each aggregate flowpath (the mainstem or other run of ",
+      "linked flowlines that share an aggregate_id; an aggregate feature is ",
+      "that grouping read by its from- and to-measures) from its bottom ",
+      "flowline, so a flowline with no length leaves every flowline above it ",
+      "on its aggregate flowpath without a distance. Take each listed ",
+      "flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP ",
+      "lengthkm), then call again.", call. = FALSE)
+
+  # an infinite length makes from_km infinite or NaN on every flowline above
+  # it and a negative one makes the km decrease up the chain, so a position
+  # above it has no km (RULES B-1; remedies.json key
+  # aggregate_flowpath_length_invalid; get_confluences.md Definition). A
+  # flowline with no aggregate_id is not on the axis and is not read.
+  bad_length <- !is.na(x$aggregate_id) &
+    (is.infinite(x$length_km) | x$length_km < 0)
+  if (any(bad_length))
+    stop("length_km is infinite or negative on these flowlines: ",
+      paste(x$id[bad_length], collapse = ", "), ". ", fun, "() reads ",
+      "length_km as the length in km of each flowline along its aggregate ",
+      "flowpath (the mainstem or other run of linked flowlines that share an ",
+      "aggregate_id; an aggregate feature is that grouping read by its from- ",
+      "and to-measures), so a length that is not a finite number of km at or ",
+      "above 0 gives no length to the pieces cut from it. Take each listed ",
+      "flowline's length in km from the source data (NHDPlus LENGTHKM, 3DHP ",
+      "lengthkm), then call again.", call. = FALSE)
 
   if (inherits(x, "hy_node")) {
     link <- aggregate_flowpath_link_node(x)
@@ -105,21 +161,40 @@ aggregate_flowpath_axis <- function(x) {
 
   axis <- arrange(axis, .data$aggregate_id, .data$topo_sort)
 
-  axis <- mutate(group_by(axis, .data$aggregate_id),
-    from_km = cumsum(lag(.data$length_km, default = 0)),
-    to_km = .data$from_km + .data$length_km)
-
-  axis <- ungroup(axis)
+  # from_km of each flowline is from_km of the one below plus its length_km,
+  # one float64 addition at a time from 0 at the bottom. cumsum adds in long
+  # double where the platform has it, so its last place differs by platform
+  # (get_confluences.md Definition, "The aggregate flowpath axis").
+  axis$from_km <- stats::ave(axis$length_km, axis$aggregate_id,
+    FUN = function(l) Reduce(`+`, l[-length(l)], accumulate = TRUE, 0))
+  axis$to_km <- axis$from_km + axis$length_km
 
   broken <- check_axis_continuity(axis)
 
+  # a topo_sort tied within an aggregate flowpath gives no one order, so
+  # whether the walk passes would depend on row order (SPEC D-7)
+  tied <- duplicated(axis[, c("aggregate_id", "topo_sort")])
+  broken <- unique(c(broken, axis$aggregate_id[tied]))
+
+  # named in the order of each one's first row in x (remedies.json key
+  # aggregate_flowpath_not_continuous)
+  broken <- broken[order(match(broken, x$aggregate_id))]
+
   if (length(broken) > 0)
-    stop("the aggregate flowpath axis is not continuous on aggregate_id(s): ",
-      paste(broken, collapse = ", "),
-      ".\n  Each flowline must link to the one below it on its aggregate ",
-      "flowpath. A missing flowline, a toid down a minor path, one ",
-      "mainstem id on both branches of a divergence, or two runs given ",
-      "one id breaks this. Fix how x was assembled.", call. = FALSE)
+    stop("The flowlines of these aggregate flowpaths (the mainstem or other ",
+      "run of linked flowlines that share an aggregate_id; an aggregate ",
+      "feature is that grouping read by its from- and to-measures) do not ",
+      "link one to the next from bottom to top: ",
+      paste(broken, collapse = ", "), ". Each aggregate_id must be one ",
+      "unbroken run of flowlines, each draining to the one below it. A ",
+      "missing flowline, a toid down a minor path (the smaller channel where ",
+      "a river splits), one aggregate_id on both paths below a divergence, ",
+      "two runs given one aggregate_id, or a topo_sort (the ",
+      "upstream-to-downstream order) that does not increase up the run breaks ",
+      "this. No hydroloom call finds which of these applies. Correct the ",
+      "aggregate_id, toid or fromnode and tonode, or topo_sort of their ",
+      "flowlines, or give each run its own aggregate_id, then call again.",
+      call. = FALSE)
 
   axis
 }
@@ -233,7 +308,7 @@ get_confluences.hy_topo <- function(x) {
 
   # the axis's continuity check makes the bottom flowline unique per
   # mainstem, so each tributary yields at most one confluence
-  aggregate_flowpath_axis(x)
+  aggregate_flowpath_axis(x, "get_confluences")
 
   agg <- x$aggregate_id
   m <- match(x$toid, x$id)
@@ -241,15 +316,51 @@ get_confluences.hy_topo <- function(x) {
   rows <- !is.na(m) & !is.na(agg) & !is.na(agg[m]) & agg != agg[m]
 
   if (divergence %in% names(x)) {
-    minor <- !is.na(x$divergence[m]) & x$divergence[m] == 2
+    div <- number_or_text(x$divergence)
+
+    # read as missing, a text divergence is not 2, and a tributary draining to
+    # a minor path would get a confluence (RULES B-1, B-2; remedies.json key
+    # confluences_divergence_not_number)
+    if (any(div$text))
+      stop("Column divergence holds a value that is not a number on these ",
+        "flowlines: ", paste(x$id[div$text], collapse = ", "), ". A flowline ",
+        "with divergence 2 is a minor path, and a tributary that drains to ",
+        "one gets no confluence, so a text value could place a confluence ",
+        "that should be dropped. Recompute divergence with add_divergence(), ",
+        "passing the ids of the network's outlet flowlines as ",
+        "coastal_outlet_ids or inland_outlet_ids, or give the listed ",
+        "flowlines their number from the source data, then call again. ",
+        "add_divergence() recodes every divergence, NHDPlus Divergence ",
+        "included; to keep the source coding, give the listed flowlines their ",
+        "value from the source data instead.", call. = FALSE)
+
+    minor <- !is.na(div$value[m]) & div$value[m] == 2
     if (any(rows & minor))
-      warning("tributary flowline(s) ", paste(x$id[rows & minor], collapse = ", "),
-        " connect down a divergence (divergence == 2); dropped.",
-        call. = FALSE)
+      warning("These tributary flowlines end at a divergence (where flow ",
+        "splits) and drain to its minor path, a flowline with divergence 2, ",
+        "so no confluence is placed for their aggregate flowpaths (the ",
+        "mainstem or other run of linked flowlines that share an ",
+        "aggregate_id; an aggregate feature is that grouping read by its ",
+        "from- and to-measures): ", paste(x$id[rows & minor], collapse = ", "),
+        ". Set each one's toid to the main path flowline below the ",
+        "divergence, or pass the network with fromnode and tonode in place of ",
+        "toid, then call again.", call. = FALSE)
     rows <- rows & !minor
   }
 
   get_confluences_rows(agg[m[rows]], agg[rows], x$id[m[rows]])
+}
+
+#' @name get_confluences
+#' @export
+get_confluences.hy_flownetwork <- function(x) {
+
+  hy_representation_error("get_confluences() needs one downstream flowline per ",
+    "flowline, and this network gives these flowlines more than one toid, one ",
+    "per path below a divergence (a place where a river splits): ",
+    paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+    ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+    "call again.", call. = FALSE)
 }
 
 #' @name get_confluences
@@ -260,7 +371,7 @@ get_confluences.hy_node <- function(x) {
   # mainstem; the axis already carries the link to the next flowline down
   # the aggregate flowpath, so map it
   # back to x by id rather than recomputing it
-  axis <- aggregate_flowpath_axis(x)
+  axis <- aggregate_flowpath_axis(x, "get_confluences")
 
   # downstream end of each aggregate flowpath (link NA). The axis
   # dropped NA-aggregate_id rows and reordered, so index into it by id.
@@ -277,8 +388,10 @@ get_confluences.hy_node <- function(x) {
     r_idx = which(bottoms))
 
   # candidates: identified flowlines starting at a node; c_agg is a character
-  # join key, c_idx indexes back into x for the output
-  ident <- !is.na(x$aggregate_id)
+  # join key, c_idx indexes back into x for the output. A missing node joins
+  # nothing: a bottom with no tonode is a terminal, and a flowline with no
+  # fromnode receives no tributary (RULES B-1)
+  ident <- !is.na(x$aggregate_id) & !is.na(x$fromnode)
   cand <- data.table::data.table(
     c_agg = as.character(x$aggregate_id[ident]),
     c_node = x$fromnode[ident],
@@ -286,15 +399,17 @@ get_confluences.hy_node <- function(x) {
 
   # a candidate's mainstem enters the node when its (aggregate_id, node)
   # appears as a (aggregate_id, tonode) among the identified rows
+  ident <- !is.na(x$aggregate_id) & !is.na(x$tonode)
   enters_key <- paste(x$aggregate_id[ident], x$tonode[ident])
 
   # one join of bottoms to candidates on node = fromnode, dropping a
   # candidate on the tributary's own mainstem
+  trib <- trib[!is.na(trib$r_node), ]
   j <- cand[trib, on = c(c_node = "r_node"), allow.cartesian = TRUE,
     nomatch = NULL]
   j <- j[j$c_agg != j$r_agg, ]
 
-  conf <- get_confluences_rows(character(0), character(0), x$id[0])
+  conf <- get_confluences_rows(x$aggregate_id[0], x$aggregate_id[0], x$id[0])
 
   if (nrow(j) > 0) {
 
@@ -311,11 +426,20 @@ get_confluences.hy_node <- function(x) {
 
     drop <- j$n_enters != 1 & j$n_cand > 1
 
-    ambiguous <- unique(x$aggregate_id[j$r_idx[drop]][order(j$.ord[drop])])
+    # named by the tributary's bottom flowline, in x row order (remedies.json
+    # key confluences_receiver_ambiguous)
+    ambiguous <- unique(x$id[j$r_idx[drop]][order(j$.ord[drop])])
     if (length(ambiguous) > 0)
-      warning(paste0("tributary ", ambiguous, " enters a node with more ",
-        "than one candidate receiver; dropped.", collapse = "\n"),
-        call. = FALSE)
+      warning("These tributary flowlines end where flowlines of more than one ",
+        "other aggregate flowpath (the mainstem or other run of linked ",
+        "flowlines that share an aggregate_id; an aggregate feature is that ",
+        "grouping read by its from- and to-measures) begin (a node, the point ",
+        "where flowlines meet), and none of those aggregate flowpaths, or ",
+        "more than one, also has a flowline ending at that point, so the ",
+        "receiving one cannot be told and no confluence is placed for their ",
+        "aggregate flowpaths: ", paste(ambiguous, collapse = ", "), ". Add ",
+        "the flowline of the receiving aggregate flowpath that ends at that ",
+        "point, or pass a network with toid, then call again.", call. = FALSE)
 
     sel <- j[pick, ]
     data.table::setorder(sel, .ord)
@@ -489,9 +613,12 @@ km_to_position <- function(aggregate_id, km, axis) {
 #' the aggregate flowpath axis cheap; without it a full topological sort is
 #' run.
 #' @returns `indexes` with `aggregate_id`, `hydro_location_id` and
-#' `distance_km` added. `aggregate_id` is `NA` for a position on a flowline
-#' without one. A position on an aggregate flowpath with no hydro location
-#' gets `NA` `hydro_location_id` and `distance_km`, with a message.
+#' `distance_km` added. `aggregate_id` is written into the column of
+#' `indexes` that [align_names()] reads as `aggregate_id`, such as
+#' `mainstemid`, where there is one. `aggregate_id` is `NA` for a position
+#' on a flowline without one. A position on an aggregate flowpath with no
+#' hydro location gets `NA` `hydro_location_id` and `distance_km`, with a
+#' message.
 #' @inheritSection index_points_to_lines Measures
 #' @name add_hydro_location_distance
 #' @export
@@ -536,24 +663,231 @@ add_hydro_location_distance.hy <- function(indexes, hydro_locations, x) {
 #' @name add_hydro_location_distance
 #' @export
 add_hydro_location_distance.hy_topo <- function(indexes, hydro_locations, x) {
-  add_hydro_location_dist_impl(indexes, hydro_locations, aggregate_flowpath_axis(x))
+  add_hydro_location_dist_impl(indexes, hydro_locations, x,
+    aggregate_flowpath_axis(x, "add_hydro_location_distance"))
+}
+
+#' @name add_hydro_location_distance
+#' @export
+add_hydro_location_distance.hy_flownetwork <- function(indexes, hydro_locations, x) {
+
+  hy_representation_error("add_hydro_location_distance() needs one downstream ",
+    "flowline per flowline, and this network gives these flowlines more than one ",
+    "toid, one per path below a divergence (a place where a river splits): ",
+    paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+    ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+    "call again.", call. = FALSE)
 }
 
 #' @name add_hydro_location_distance
 #' @export
 add_hydro_location_distance.hy_node <- function(indexes, hydro_locations, x) {
-  add_hydro_location_dist_impl(indexes, hydro_locations, aggregate_flowpath_axis(x))
+  add_hydro_location_dist_impl(indexes, hydro_locations, x,
+    aggregate_flowpath_axis(x, "add_hydro_location_distance"))
+}
+
+#' Read indexes or hydro_locations for add_hydro_location_distance
+#' @description Names aligned (RULES B-4), geometry dropped, and the columns
+#' read checked (remedies.json key hydro_location_distance_columns_missing).
+#' @param tbl data.frame
+#' @param argument name of the argument, for the stop text
+#' @param needed hydroloom names read
+#' @returns data.frame with names aligned
+#' @noRd
+hydro_location_distance_table <- function(tbl, argument, needed) {
+
+  if (inherits(tbl, "sf")) tbl <- sf::st_drop_geometry(tbl)
+
+  tbl <- align_names(as.data.frame(tbl))
+
+  missing <- setdiff(needed, names(tbl))
+  if (length(missing))
+    stop(argument, " lacks ", paste(missing, collapse = ", "), ", which ",
+      "add_hydro_location_distance() reads. indexes carries id and ",
+      "id_measure, a position on each flowline, as index_points_to_lines() ",
+      "returns; hydro_locations carries hydro_location_id, id, and id_measure ",
+      "for each hydro location (a named point on a flowline, such as a ",
+      "confluence get_confluences() returns). Pass a table with these ",
+      "columns, then call again.", call. = FALSE)
+
+  tbl
+}
+
+#' Check the rows of indexes or hydro_locations against x
+#' @description An id that is not an id of x, compared as text (SPEC I-1),
+#' stops (RULES B-1; remedies.json key hydro_location_distance_id_unknown);
+#' then an id_measure 0.1 or more outside 0 to 100 (SPEC G-9; key
+#' hydro_location_distance_measure_outside), rows by position from 1.
+#' @param tbl aligned table
+#' @param argument name of the argument, for the stop text
+#' @param x_id ids of the network
+#' @param placing TRUE for index_hydro_location_distance, whose hydro
+#' locations are on x and whose positions are not (remedies.json key
+#' distance_placement_id_unknown)
+#' @noRd
+hydro_location_distance_check <- function(tbl, argument, x_id, placing = FALSE) {
+
+  ids <- tbl[[id]]
+
+  known <- if (is.numeric(ids) && is.numeric(x_id)) {
+    ids %in% x_id
+  } else {
+    as.character(ids) %in% as.character(x_id)
+  }
+
+  unknown <- !is.na(ids) & !known
+  if (any(unknown) && placing)
+    stop("These ids of hydro_locations are not flowline ids in x: ",
+      paste(unique(ids[unknown]), collapse = ", "), ". ",
+      "index_hydro_location_distance() finds each hydro location (a named ",
+      "point on a flowline, such as a confluence get_confluences() returns) ",
+      "on x by the flowline it is on, so hydro_locations must be on x, the ",
+      "network the positions are placed on. Pass hydro locations made on x, ",
+      "such as get_confluences(x), then call again.", call. = FALSE)
+
+  if (any(unknown))
+    stop("These ids of ", argument, " are not flowline ids in x: ",
+      paste(unique(ids[unknown]), collapse = ", "), ". Each row of ", argument,
+      " identifies the flowline it is on. Pass the network the positions and ",
+      "hydro locations (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) were made on as x, then call again.",
+      call. = FALSE)
+
+  m <- tbl[[id_measure]]
+
+  # within 0.1 of 0 to 100 reads as the nearer end, the rescale_measures
+  # tolerance get_hydro_location reads id_measure with (RULES B-4)
+  outside <- !is.na(m) & (0 - m >= 0.1 | m - 100 >= 0.1)
+  if (any(outside))
+    stop("id_measure is 0.1 or more outside 0 to 100 on these rows of ", argument,
+      ": ", paste(which(outside), collapse = ", "), ". id_measure is a percent ",
+      "along the flowline, 0 at its downstream end and 100 at its upstream end, ",
+      "so these positions are not on their flowlines; a value less than 0.1 ",
+      "outside is read as the nearer end. Correct the id_measure of the listed ",
+      "rows, then call again.", call. = FALSE)
+
+  invisible(NULL)
+}
+
+#' Read a column as numbers
+#' @description A number is itself and text that reads as a decimal number is
+#' that number (RULES B-2, B-4); a present value with no numeric reading is
+#' flagged for the caller to stop on (RULES B-1, B-2).
+#' @param v vector
+#' @returns list of value, a double vector, and text, TRUE where v is present
+#' and has no numeric reading
+#' @noRd
+number_or_text <- function(v) {
+
+  if (is.numeric(v) || is.logical(v))
+    return(list(value = as.numeric(v), text = rep(FALSE, length(v))))
+
+  value <- suppressWarnings(as.numeric(as.character(v)))
+
+  list(value = value, text = !is.na(v) & is.na(value))
+}
+
+#' Read the numeric column of indexes or positions
+#' @description id_measure of indexes or distance_km of positions as numbers;
+#' a value with no numeric reading stops, naming the rows by the identifier
+#' the table carries (RULES B-1, B-2; remedies.json key
+#' hydro_location_distance_number_invalid).
+#' @param tbl aligned table
+#' @param argument name of the argument, for the stop text
+#' @param column hydroloom name of the column read as numbers
+#' @param identifier hydroloom name of the column the rows are named by
+#' @returns tbl with column as double
+#' @noRd
+hydro_location_distance_number <- function(tbl, argument, column, identifier) {
+
+  num <- number_or_text(tbl[[column]])
+
+  if (any(num$text))
+    stop(argument, " holds text in ", column, " where a number belongs, on the ",
+      "rows with these ", identifier, " values: ",
+      paste(unique(tbl[[identifier]][num$text]), collapse = ", "), ". A position ",
+      "with no number cannot be measured, and reading the text as missing would ",
+      "give a missing result where a value was given. Give each listed row a ",
+      "number, or leave it empty, then call again.", call. = FALSE)
+
+  tbl[[column]] <- num$value
+
+  tbl
+}
+
+#' Read the id_measure of hydro_locations
+#' @description id_measure as numbers; a value with no numeric reading on a
+#' row with a hydro_location_id stops, naming those rows by
+#' hydro_location_id (RULES B-1, B-2; remedies.json key
+#' hydro_location_measure_number_invalid). A row with no hydro_location_id is
+#' left to the missing-value stop.
+#' @param tbl aligned hydro_locations
+#' @returns tbl with id_measure as double
+#' @noRd
+hydro_location_measure_number <- function(tbl) {
+
+  num <- number_or_text(tbl[[id_measure]])
+  text <- num$text & !is.na(tbl[[hydro_location_id]])
+
+  if (any(text))
+    stop("hydro_locations holds text in id_measure where a number belongs, on ",
+      "the rows with these hydro_location_id values: ",
+      paste(unique(tbl[[hydro_location_id]][text]), collapse = ", "), ". A ",
+      "hydro location (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) whose id_measure is not a number cannot be ",
+      "placed on its flowline. Give each listed row a measure from 0 to 100, ",
+      "percent along the flowline from its downstream end, then call again.",
+      call. = FALSE)
+
+  tbl[[id_measure]] <- num$value
+
+  tbl
+}
+
+#' Elementwise a <= b with strings compared in byte order
+#' @description SPEC D-1: sort(method = "radix") orders character vectors in
+#' the C locale, so the comparison does not follow the session's collation.
+#' @noRd
+string_le_bytes <- function(a, b) {
+
+  u <- sort(unique(c(a, b)), method = "radix")
+
+  match(a, u) <= match(b, u)
 }
 
 #' Shared body for add_hydro_location_distance
 #' @noRd
-add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
+add_hydro_location_dist_impl <- function(indexes, hydro_locations, x, axis) {
 
-  pos <- position_to_km(indexes$id, indexes$id_measure, axis)
-  ref <- position_to_km(hydro_locations$id, hydro_locations$id_measure, axis)
+  pos_in <- hydro_location_distance_table(indexes, "indexes", c(id, id_measure))
+  ref_in <- hydro_location_distance_table(hydro_locations, "hydro_locations",
+    c(hydro_location_id, id, id_measure))
+
+  pos_in <- hydro_location_distance_number(pos_in, "indexes", id_measure, id)
+  ref_in <- hydro_location_measure_number(ref_in)
+
+  hydro_location_distance_check(pos_in, "indexes", x$id)
+  hydro_location_distance_check(ref_in, "hydro_locations", x$id)
+
+  # a hydro location with no id or id_measure cannot be placed and one with no
+  # hydro_location_id cannot be named, and either could be the nearest one to
+  # a position (RULES B-1; remedies.json key
+  # hydro_location_distance_value_missing)
+  no_value <- is.na(ref_in[[hydro_location_id]]) | is.na(ref_in[[id]]) |
+    is.na(ref_in[[id_measure]])
+  if (any(no_value))
+    stop("These rows of hydro_locations have no id, id_measure, or ",
+      "hydro_location_id: ", paste(which(no_value), collapse = ", "), ". A ",
+      "hydro location (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) that cannot be placed or named could be the ",
+      "nearest one to a position, so no distance could be trusted. Drop the ",
+      "listed rows or fill their values, then call again.", call. = FALSE)
+
+  pos <- position_to_km(pos_in[[id]], pmin(pmax(pos_in[[id_measure]], 0), 100), axis)
+  ref <- position_to_km(ref_in[[id]], pmin(pmax(ref_in[[id_measure]], 0), 100), axis)
 
   ref_tbl <- tibble(aggregate_id = ref$aggregate_id,
-    hydro_location_id = hydro_locations$hydro_location_id,
+    hydro_location_id = ref_in[[hydro_location_id]],
     ref_km = ref$km)
 
   ref_tbl <- ref_tbl[!is.na(ref_tbl$aggregate_id) & !is.na(ref_tbl$ref_km), ]
@@ -579,10 +913,12 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
   if (nrow(ref_dt) > 0 && nrow(pos_dt) > 0) {
 
     # hydro locations sorted so coincident ones put the smaller
-    # hydro_location_id string first; the rolling joins below keep the first
-    # match, so a tie resolves to the smaller string. See the mainstem
-    # referencing article.
+    # hydro_location_id string first (setorderv sorts in the C locale, SPEC
+    # D-1), and of each coincident set only that first one kept: it is the
+    # nearest whichever side the position is on, and the rolling joins below
+    # then meet one row per km. See the mainstem referencing article.
     data.table::setorderv(ref_dt, c("aggregate_id", "ref_km", "hl_str"))
+    ref_dt <- unique(ref_dt, by = c("aggregate_id", "ref_km"))
     data.table::setkey(ref_dt, aggregate_id, ref_km)
 
     q <- data.table::data.table(.row = pos_dt$.row,
@@ -605,28 +941,38 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
     d_above <- pos_km - above$ref_km_val
 
     # smaller absolute difference wins; an exact tie between a hydro location
-    # below and one above takes the smaller hydro_location_id string
+    # below and one above takes the smaller hydro_location_id string, in byte
+    # order (SPEC D-1, D-17)
     tie <- !is.na(d_below) & !is.na(d_above) & abs(d_below) == abs(d_above)
-    tie_below <- tie & below$hl_str <= above$hl_str
+    tie_below <- tie & string_le_bytes(below$hl_str, above$hl_str)
 
     take_below <- !is.na(d_below) &
       (is.na(d_above) | (abs(d_below) < abs(d_above)) | tie_below)
 
-    best_hl <- ifelse(take_below, below$hydro_location_id,
-      above$hydro_location_id)
+    best_hl <- ifelse(take_below, below$hl_str, above$hl_str)
     best_d <- ifelse(take_below, d_below, d_above)
 
     hl[pos_dt$.row] <- best_hl
     dist[pos_dt$.row] <- best_d
   }
 
-  if (any(is.na(hl) & !is.na(pos$aggregate_id)))
-    message("some positions are on a mainstem with no hydro location; ",
+  # a position with a km on an aggregate flowpath that has no hydro location
+  if (any(is.na(hl) & !is.na(pos$aggregate_id) & !is.na(pos$km)))
+    message("some positions are on an aggregate flowpath with no hydro location; ",
       "distance_km is NA there.")
 
-  indexes[[aggregate_id]] <- pos$aggregate_id
-  indexes[[hydro_location_id]] <- hl
-  indexes[[distance_km]] <- dist
+  # each column goes where align_names reads its term, under the caller's
+  # name (mainstemid, REACHCODE), else appended under the hydroloom name, so
+  # a second call on the result runs (RULES B-4, B-1)
+  aligned <- names(suppressWarnings(align_names(as.data.frame(indexes)[0, , drop = FALSE])))
+  column <- function(term) {
+    j <- match(term, aligned)
+    if (is.na(j)) term else names(indexes)[j]
+  }
+
+  indexes[[column(aggregate_id)]] <- pos$aggregate_id
+  indexes[[column(hydro_location_id)]] <- hl
+  indexes[[column(distance_km)]] <- dist
 
   indexes
 }
@@ -670,7 +1016,9 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
 #' `status` reports what happened to each record. `placed` is a normal
 #' result. `hydro_location_not_in_x` means the `aggregate_id` and
 #' `hydro_location_id` pair is not in `hydro_locations`, or that hydro
-#' location is not on `x`, and `id` and `id_measure` are `NA`. `past_end`
+#' location is on a flowline of `x` with no `aggregate_id`, and `id`,
+#' `id_measure`, and `past_end_km` are `NA`. A hydro location's
+#' `aggregate_id` is that of its flowline in `x`. `past_end`
 #' means the distance runs past the downstream or upstream end of the
 #' aggregate flowpath's flowlines in `x` (a truncated network, for example).
 #' The record is placed at that end, at `id_measure` 0 or 100, and
@@ -679,15 +1027,18 @@ add_hydro_location_dist_impl <- function(indexes, hydro_locations, axis) {
 #' @param positions data.frame. Records with `aggregate_id`,
 #' `hydro_location_id` and `distance_km`.
 #' @param hydro_locations data.frame. Hydro locations to measure from, with
-#' `aggregate_id`, `hydro_location_id`, `id` and `id_measure`, on `x` (for
-#' example the output of `get_confluences(x)`).
+#' `hydro_location_id`, `id` and `id_measure`, on `x` (for example the output
+#' of `get_confluences(x)`).
 #' @param x `hy_topo` or `hy_node`, or a data.frame coercible with [hy()].
 #' Carries `aggregate_id` and `length_km`. A `topo_sort` column keeps building
 #' the aggregate flowpath axis cheap; without it a full topological sort is
 #' run.
 #' @returns `positions` with `id`, `id_measure`, `past_end_km` and `status`
 #' added. `status` is `placed`, `hydro_location_not_in_x` or `past_end`, as
-#' described in Details.
+#' described in Details, and `NA` for a record with no `distance_km`. `id` and
+#' `id_measure` are written into the columns of `positions` that
+#' [align_names()] reads as `id` and `id_measure`, such as `COMID`, where
+#' `positions` has them.
 #' @inheritSection index_points_to_lines Measures
 #' @name index_hydro_location_distance
 #' @export
@@ -731,47 +1082,157 @@ index_hydro_location_distance.hy <- function(positions, hydro_locations, x) {
 #' @name index_hydro_location_distance
 #' @export
 index_hydro_location_distance.hy_topo <- function(positions, hydro_locations, x) {
-  index_hydro_location_dist_impl(positions, hydro_locations, aggregate_flowpath_axis(x))
+  index_hydro_location_dist_impl(positions, hydro_locations, x,
+    aggregate_flowpath_axis(x, "index_hydro_location_distance"))
+}
+
+#' @name index_hydro_location_distance
+#' @export
+index_hydro_location_distance.hy_flownetwork <- function(positions, hydro_locations, x) {
+
+  hy_representation_error("index_hydro_location_distance() needs one downstream ",
+    "flowline per flowline, and this network gives these flowlines more than one ",
+    "toid, one per path below a divergence (a place where a river splits): ",
+    paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+    ". Keep each listed flowline's main path, its row with downmain TRUE, and ",
+    "call again.", call. = FALSE)
 }
 
 #' @name index_hydro_location_distance
 #' @export
 index_hydro_location_distance.hy_node <- function(positions, hydro_locations, x) {
-  index_hydro_location_dist_impl(positions, hydro_locations, aggregate_flowpath_axis(x))
+  index_hydro_location_dist_impl(positions, hydro_locations, x,
+    aggregate_flowpath_axis(x, "index_hydro_location_distance"))
+}
+
+#' Read positions or hydro_locations for index_hydro_location_distance
+#' @description Names aligned (RULES B-4), geometry dropped, and the columns
+#' read checked (remedies.json key distance_placement_columns_missing).
+#' @param tbl data.frame
+#' @param argument name of the argument, for the stop text
+#' @param needed hydroloom names read
+#' @returns data.frame with names aligned
+#' @noRd
+distance_placement_table <- function(tbl, argument, needed) {
+
+  if (inherits(tbl, "sf")) tbl <- sf::st_drop_geometry(tbl)
+
+  tbl <- align_names(as.data.frame(tbl))
+
+  missing <- setdiff(needed, names(tbl))
+  if (length(missing))
+    stop(argument, " lacks ", paste(missing, collapse = ", "), ", which ",
+      "index_hydro_location_distance() reads. positions carries aggregate_id, ",
+      "hydro_location_id, and distance_km, a distance from a hydro location ",
+      "(a named point on a flowline, such as a confluence get_confluences() ",
+      "returns), as add_hydro_location_distance() returns; hydro_locations ",
+      "carries hydro_location_id, id, and id_measure, as get_confluences() ",
+      "returns. Pass a table with these columns, then call again.",
+      call. = FALSE)
+
+  tbl
 }
 
 #' Shared body for index_hydro_location_distance
 #' @noRd
-index_hydro_location_dist_impl <- function(positions, hydro_locations, axis) {
+index_hydro_location_dist_impl <- function(positions, hydro_locations, x, axis) {
 
-  ref <- position_to_km(hydro_locations$id, hydro_locations$id_measure, axis)
+  rec_in <- distance_placement_table(positions, "positions",
+    c(aggregate_id, hydro_location_id, distance_km))
+  ref_in <- distance_placement_table(hydro_locations, "hydro_locations",
+    c(hydro_location_id, id, id_measure))
 
-  ref_tbl <- tibble(aggregate_id = hydro_locations$aggregate_id,
-    hydro_location_id = hydro_locations$hydro_location_id,
-    ref_km = ref$km)
+  rec_in <- hydro_location_distance_number(rec_in, "positions", distance_km,
+    hydro_location_id)
+  ref_in <- hydro_location_measure_number(ref_in)
 
-  key_in  <- paste(positions$aggregate_id, positions$hydro_location_id)
-  key_ref <- paste(ref_tbl$aggregate_id, ref_tbl$hydro_location_id)
+  # the hydro locations are on x; the positions are not read against x's ids
+  # (remedies.json keys distance_placement_id_unknown and
+  # hydro_location_distance_measure_outside)
+  hydro_location_distance_check(ref_in, "hydro_locations", x$id, placing = TRUE)
 
-  m <- match(key_in, key_ref)
-  ref_km <- ref_tbl$ref_km[m]
+  # a record that names a hydro location with no id or id_measure could not
+  # be placed, and one with no hydro_location_id could not be named (RULES
+  # B-1, B-4: the table add_hydro_location_distance reads, read the same way;
+  # remedies.json key distance_placement_value_missing)
+  no_value <- is.na(ref_in[[hydro_location_id]]) | is.na(ref_in[[id]]) |
+    is.na(ref_in[[id_measure]])
+  if (any(no_value))
+    stop("These rows of hydro_locations have no id, id_measure, or ",
+      "hydro_location_id: ", paste(which(no_value), collapse = ", "), ". A ",
+      "record names its hydro location (a named point on a flowline, such as ",
+      "a confluence get_confluences() returns) by aggregate_id and ",
+      "hydro_location_id, and one that cannot be named or placed on x leaves ",
+      "the records that name it with no position. Drop the listed rows or ",
+      "fill their values, then call again.", call. = FALSE)
 
-  target_km <- ref_km + positions$distance_km
+  ref <- position_to_km(ref_in[[id]], pmin(pmax(ref_in[[id_measure]], 0), 100), axis)
 
-  placed <- km_to_position(positions$aggregate_id, target_km, axis)
+  # a hydro location's aggregate flowpath is its flowline's on the axis, as
+  # add_hydro_location_distance reads it; an aggregate_id column of
+  # hydro_locations is not read. Pairs compared as text (SPEC I-1)
+  ref_agg <- as.character(ref$aggregate_id)
+  key_ref <- paste(ref_agg, as.character(ref_in[[hydro_location_id]]), sep = "\r")
+  key_ref[is.na(ref_agg)] <- NA
 
-  # a hydro location that is not in x gives hydro_location_not_in_x,
-  # overriding the km mapping's own status
+  # one pair on two rows gives no one km, and which row a record took would
+  # follow row order (RULES B-1, SPEC D-7; remedies.json key
+  # distance_placement_pair_repeated)
+  repeated <- !is.na(key_ref) &
+    (duplicated(key_ref) | duplicated(key_ref, fromLast = TRUE))
+  if (any(repeated))
+    stop("These rows of hydro_locations share a hydro_location_id on one ",
+      "aggregate flowpath (the mainstem or other run of linked flowlines that ",
+      "share an aggregate_id; an aggregate feature is that grouping read by ",
+      "its from- and to-measures) of x, the aggregate_id of their flowlines: ",
+      paste(which(repeated), collapse = ", "), ". A record names its hydro ",
+      "location (a named point on a flowline, such as a confluence ",
+      "get_confluences() returns) by its aggregate_id and hydro_location_id, ",
+      "so each pair must be on one row. Keep one row of each pair, or give ",
+      "the hydro locations distinct hydro_location_id values, then call again.",
+      call. = FALSE)
+
+  rec_agg <- as.character(rec_in[[aggregate_id]])
+  key_in <- paste(rec_agg, as.character(rec_in[[hydro_location_id]]), sep = "\r")
+  key_in[is.na(rec_agg) | is.na(rec_in[[hydro_location_id]])] <- NA
+
+  m <- match(key_in, key_ref, incomparables = NA)
+  ref_km <- ref$km[m]
+
+  dist <- rec_in[[distance_km]]
+
+  target_km <- ref_km + dist
+
+  placed <- km_to_position(rec_agg, target_km, axis)
+
+  # a record whose pair names no hydro location on x gives
+  # hydro_location_not_in_x, overriding the km mapping's own status
   missing_ref <- is.na(ref_km)
   placed$status[missing_ref] <- "hydro_location_not_in_x"
   placed$id[missing_ref] <- NA
   placed$id_measure[missing_ref] <- NA
-  placed$past_end_km[missing_ref] <- 0
+  placed$past_end_km[missing_ref] <- NA
 
-  positions[[id]] <- placed$id
-  positions[[id_measure]] <- placed$id_measure
-  positions[[past_end_km]] <- placed$past_end_km
-  positions[["status"]] <- placed$status
+  # a record with no distance_km has no position and no status, and neither
+  # it nor a record naming no hydro location has an end to be past (RULES B-1)
+  no_distance <- !missing_ref & is.na(dist)
+  placed$status[no_distance] <- NA
+  placed$id[no_distance] <- NA
+  placed$id_measure[no_distance] <- NA
+  placed$past_end_km[no_distance] <- NA
+
+  # each column goes where align_names reads its term, under the caller's
+  # name (COMID), else appended under the hydroloom name (RULES B-4, B-1)
+  aligned <- names(suppressWarnings(align_names(as.data.frame(positions)[0, , drop = FALSE])))
+  column <- function(term) {
+    j <- match(term, aligned)
+    if (is.na(j)) term else names(positions)[j]
+  }
+
+  positions[[column(id)]] <- placed$id
+  positions[[column(id_measure)]] <- placed$id_measure
+  positions[[column(past_end_km)]] <- placed$past_end_km
+  positions[[column("status")]] <- placed$status
 
   positions
 }

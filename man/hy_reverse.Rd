@@ -2,19 +2,23 @@
 % Please edit documentation in R/hy.R
 \name{hy_reverse}
 \alias{hy_reverse}
-\title{Reverse \code{hy} to Original Names}
+\title{Restore source column names}
 \usage{
 hy_reverse(x)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{a table of flowlines or catchments whose columns use hydroloom
+names, as \code{hy()} returns.}
 }
 \value{
-returns x with attribute names converted to original names provided to \link{hy}
+the input table with its columns renamed from hydroloom names to
+source names.
 }
 \description{
-renames hy object to original names and removes hy object
-attributes.
+renames columns from their hydroloom names back to source
+names. A column with no source name keeps its name. In R, the source names
+are the names the table had when it was passed to \code{hy()}, and the hy
+classes and attributes are removed.
 }
 \examples{
 x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))

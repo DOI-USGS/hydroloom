@@ -1,0 +1,460 @@
+# hydroloom conformance cases for add_topo_sort (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # add_topo_sort -------------------------------------------------------------
+  # Annotations from the proposed cases (D3-14) are kept as comments:
+  # changes_with names the change that set the layer (ROADMAP §4, M3; all
+  # have landed): D-4 = sibling and outlet order by identifier byte order,
+  # so row order and topo_sort values changed; D-8 = SCC cycle check on the
+  # hy_topo and hy_flownetwork routes (D3-41); i2 = identifier ingest,
+  # values compared as text are unchanged; A-10 = the stop takes class
+  # hydroloom_representation_error. "R 1.3.0" in a note gives the outcome
+  # before the change. "R-only after port" marks R behavior
+  # Python will not reproduce. A warning case still compares its layer.
+
+  # changes_with: D-4; (10,6), (9,5), (2,4), (5,3), (3,2), (7,1); "10" before
+  # "9"; R 1.3.0 gave (7,6), (10,5), (9,4), (2,3), (5,2), (3,1)
+  - id: add_topo_sort_worked_example
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; D-7 un-sorted variant; equal to
+  # add_topo_sort_worked_example; R 1.3.0 gave (5,6), (9,5), (10,4), (2,3),
+  # (3,2), (7,1)
+  - id: add_topo_sort_worked_example_permuted
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example_reversed.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; hy route; R class hy_topo, hy names kept
+  - id: add_topo_sort_worked_example_hy
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # outlet 7 dropped; (10,5), (9,4), (2,3), (5,2), (3,1) before and after D-4
+  - id: add_topo_sort_outlets
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example.gpkg
+    args: {outlets: ["3"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a start upstream of another and a repeated outlet add nothing; equals
+  # add_topo_sort_outlets
+  - id: add_topo_sort_outlets_nested
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example.gpkg
+    args: {outlets: ["2", "3", "3"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # add_topo_sort H-02, D3-211: "5" drains to "3" and sorts after it, so its
+  # walk comes first; 3's walk visits 5 again and the later visit is kept;
+  # equals add_topo_sort_outlets
+  - id: add_topo_sort_outlets_upstream_start
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example.gpkg
+    args: {outlets: ["3", "5"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # add_topo_sort H-01, D3-211: 2 diverges to 3 (the outlet) and 9 (outside
+  # the table), so 2 is a start; 1, 4, 2, 2, 3 with topo_sort 4, 3, 2, 2, 1
+  - id: add_topo_sort_divergence_leaves
+    function: add_topo_sort
+    fixture: sort_divergence_leaves.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # add_topo_sort H-01, D3-211: sort_divergence_leaves with 2 relabelled 5;
+  # "5" sorts after the outlet "3", so 3, 1, 4, 5, 5 with topo_sort 4, 3, 2,
+  # 1, 1: 5 gets a smaller topo_sort than 3, the stated exception to
+  # Postcondition 4 (Edge cases)
+  - id: add_topo_sort_divergence_relabelled
+    function: add_topo_sort
+    fixture: sort_divergence_leaves_relabelled.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D3-51: an outlet that is not an id raises outlet_not_in_network in both
+  # languages; R 1.3.0 stopped with internal error "wrong sign in 'by' argument"
+  - id: add_topo_sort_outlets_absent
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example.gpkg
+    args: {outlets: ["99"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: outlet_not_in_network
+
+  # D3-51: one outlet absent among present ones still raises; R 1.3.0 ignored
+  # 99 and returned the network of outlet 3
+  - id: add_topo_sort_outlets_partly_absent
+    function: add_topo_sort
+    fixture: add_topo_sort_worked_example.gpkg
+    args: {outlets: ["3", "99"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: outlet_not_in_network
+
+  # changes_with: D-4; D-1 byte order on character siblings; B, _c, a, d;
+  # R 1.3.0 gave a, B, _c, d
+  - id: add_topo_sort_collation
+    function: add_topo_sort
+    fixture: add_topo_sort_collation.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 n = 1; topo_sort 1 (integer); sf input, geometry kept
+  - id: add_topo_sort_single_flowline
+    function: add_topo_sort
+    fixture: single_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; S-6 all terminals; 100, 2, 30, 4, 7; R 1.3.0 gave 7,
+  # 2, 100, 4, 30 (reverse input)
+  - id: add_topo_sort_all_terminals
+    function: add_topo_sort
+    fixture: all_terminals.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 boundary fixture; one row, sorting does not read geometry
+  - id: add_topo_sort_zero_length
+    function: add_topo_sort
+    fixture: zero_length.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 boundary fixture; no weight is read, the missing da_sqkm passes through
+  - id: add_topo_sort_missing_weight
+    function: add_topo_sort
+    fixture: missing_weight.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11; shared: zero rows with id, toid, and topo_sort typed as in a
+  # non-empty layer (D3-46; R 1.3.0 stopped with "subscript out of bounds")
+  - id: add_topo_sort_empty_network
+    function: add_topo_sort
+    fixture: empty_network.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4, i2; outlet 12 with no edges beside outlet 11; toid REAL
+  # in the fixture
+  - id: add_topo_sort_isolated_flowline
+    function: add_topo_sort
+    fixture: isolated_flowline.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: the repeated (id, toid) pair raises at ingest in both languages (M6
+  # §4 row, D3-57)
+  - id: add_topo_sort_duplicated_edge
+    function: add_topo_sort
+    fixture: duplicated_edge.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # note: a reciprocal pair stops (D-8)
+  - id: add_topo_sort_reciprocal_pair
+    function: add_topo_sort
+    fixture: reciprocal_pair.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: toid == id stops (D-8)
+  - id: add_topo_sort_self_loop
+    function: add_topo_sort
+    fixture: self_loop.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: hy_topo route; the three-flowline cycle stops (D-8)
+  - id: add_topo_sort_three_cycle
+    function: add_topo_sort
+    fixture: three_cycle.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # note: hy_topo route; no outlet means a cycle, which stops first (D-8,
+  # D3-106); fixture is sort_no_outlet (1 -> 2 -> 3 -> 1)
+  - id: add_topo_sort_no_outlet
+    function: add_topo_sort
+    fixture: sort_no_outlet.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+  # changes_with: i2; node route (message); siblings already in byte order, so
+  # D-4 leaves it unchanged
+  - id: add_topo_sort_return_divergence
+    function: add_topo_sort
+    fixture: return_divergence.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; flownetwork route; ids 1 and 6 two rows each sharing
+  # topo_sort; output 1, 1, 2, 3, 6, 6, 7, 4, 8, 9, 5, 10, unchanged by D-4
+  - id: add_topo_sort_return_divergence_flownetwork
+    function: add_topo_sort
+    fixture: return_divergence.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # changes_with: i2; roxygen NOTE; returns ids 2, 3 only; id 1's main path
+  # reaches 3 but its minor path (6) does not, so 1 is left out
+  - id: add_topo_sort_flownetwork_partial
+    function: add_topo_sort
+    fixture: return_divergence.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {outlets: ["3"]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4, i2; node route; outlets 12 and 13; 12's network first;
+  # R 1.3.0 put 13's first
+  - id: add_topo_sort_divergence_attribute
+    function: add_topo_sort
+    fixture: divergence_attribute.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+
+  # node conversion needs divergence
+  - id: add_topo_sort_divergence_no_attribute
+    function: add_topo_sort
+    fixture: divergence_no_attribute.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: divergence_required
+
+  # changes_with: A-10; plain hy, representation guidance
+  - id: add_topo_sort_no_topology
+    function: add_topo_sort
+    fixture: empty_name.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # computed topo_sort replaces Hydroseq, integer, no .x/.y (D3-51); R-only
+  # on the 0 outlet toid add_toids fills (add_toids.md §Algorithm step 6)
+  # changes_with: D-4, i2; node route, 746 rows; R 1.3.0 gave Hydroseq as
+  # topo_sort.x, computed topo_sort.y
+  - id: add_topo_sort_new_hope
+    function: add_topo_sort
+    fixture: new_hope.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid, Hydroseq]
+
+  # computed topo_sort replaces Hydroseq, integer, no .x/.y (D3-51); R-only
+  # on the 0 outlet toid add_toids fills (add_toids.md §Algorithm step 6)
+  # changes_with: D-4, i2; flownetwork route, 832 rows, 746 topo_sort values;
+  # R 1.3.0 gave topo_sort.x/.y
+  - id: add_topo_sort_new_hope_flownetwork
+    function: add_topo_sort
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6
+    columns: [COMID, toid, Hydroseq]
+
+  # changes_with: D-4; string identifiers, topo route; computed topo_sort
+  # replaces 3DHP hydrosequence, the topo_sort alias (add_topo_sort H-04);
+  # 2710 rows
+  - id: add_topo_sort_new_hope_3dhp
+    function: add_topo_sort
+    fixture: new_hope_3dhp.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [id3dhp, toid, hydrosequence]
+
+  # computed topo_sort replaces NHDPlusHR Hydroseq, integer, no .x/.y (D3-51);
+  # shared
+  # changes_with: D-4, i2; identifiers beyond 32 bits (character after I-2, so
+  # byte order differs from numeric); R 1.3.0 gave topo_sort.x/.y
+  - id: add_topo_sort_nhdplushr
+    function: add_topo_sort
+    fixture: nhdplushr.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    columns: [NHDPlusID, toid, Hydroseq]
+
+  # computed topo_sort replaces hydroseq, integer, no .x/.y (D3-51); R-only
+  # on the 0 toid hy() fills (hy.md §Algorithm, I-5)
+  # changes_with: D-4; many terminals with I-5 filled toid; R 1.3.0 gave
+  # hydroseq as topo_sort.x
+  - id: add_topo_sort_coastal
+    function: add_topo_sort
+    fixture: coastal.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Algorithm
+
+  # changes_with: D-4; wb-/nex- strings, distinct (id, toid) rows (D3-210),
+  # unique id, so the hy_topo route; 80 rows, 80 topo_sort values
+  - id: add_topo_sort_sort_network_dups
+    function: add_topo_sort
+    fixture: sort_network_dups_distinct.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # changes_with: D-4; flownetwork route, 1425 rows, 1327 values, no warning;
+  # the D-8 check runs on this route (D3-41) and finds no cycle
+  # (check_hy_graph TRUE), so the case returns
+  - id: add_topo_sort_loop
+    function: add_topo_sort
+    fixture: loop.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # note: flownetwork route stops on two three-flowline cycles (D3-41)
+  # changes_with: D-8; flownetwork route; check_hy_graph finds 6 cycle rows;
+  # R 1.3.0 warned and returned 50 of 839 rows
+  - id: add_topo_sort_loop2
+    function: add_topo_sort
+    fixture: loop2.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: network_cycle
+
+  # changes_with: D-4, i2; flownetwork route after add_toids (return_dendritic
+  # = FALSE); 8317403's rows share one topo_sort, above 8317409's
+  - id: add_topo_sort_diversions
+    function: add_topo_sort
+    fixture: add_topo_sort_diversions.gpkg
+    prepare: {function: add_toids, args: {return_dendritic: false}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: add_toids.md §Algorithm step 6

@@ -1,0 +1,218 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "hydroloom conformance manifest",
+  "description": "Functions under conformance and the cases that exercise them (SPEC S-4). Cross-references the schema cannot express (a case naming an unlisted function, duplicated case ids, a generator not in supported_by) are checked by the testthat harness.",
+  "type": "object",
+  "required": ["suite_version", "functions", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "suite_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "functions": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/function_name" },
+      "additionalProperties": { "$ref": "#/definitions/function" }
+    },
+    "cases": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/case" }
+    }
+  },
+  "definitions": {
+    "function_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["r", "python"]
+    },
+    "languages": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/language" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "column_list": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "function": {
+      "type": "object",
+      "required": ["requires", "returns"],
+      "additionalProperties": false,
+      "properties": {
+        "requires": {
+          "description": "Reference to the requires block in the description's YAML front matter (S-8), never a restatement of it.",
+          "type": "string",
+          "pattern": "^algorithms/[a-z][a-z0-9_.]*\\.md#requires$"
+        },
+        "returns": {
+          "description": "Layer convention for the expectation (S-7).",
+          "type": "string",
+          "enum": ["frame", "graph", "traversal", "scalar"]
+        },
+        "key": {
+          "description": "Natural-key columns the harness sorts on before comparing a long table.",
+          "$ref": "#/definitions/column_list"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "returns": { "enum": ["graph", "traversal"] } } },
+          "then": { "required": ["key"] }
+        }
+      ]
+    },
+    "literal": {
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "quantity": {
+      "description": "A value with units (SPEC S-4, G-3): each harness builds it with its own unit library.",
+      "type": "object",
+      "required": ["value", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "args": {
+      "description": "Keyword map of literal values; a fixture path where a second table is needed; a value with units as {value, unit}; never code.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_.]*$" },
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "#/definitions/literal" },
+          { "$ref": "#/definitions/quantity" },
+          { "type": "array", "items": { "$ref": "#/definitions/literal" } },
+          {
+            "description": "A sequence of sequences of literals, as navigate_connected_paths' froms and tos; R reads it as a list of atomic vectors.",
+            "type": "array",
+            "items": { "type": "array", "items": { "$ref": "#/definitions/literal" } }
+          },
+          {
+            "description": "A map of literals and fixture paths, as fix_flowdir's fn_list; R reads it as a named list and Python as a dict, each fixture path read as its table.",
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+            "additionalProperties": { "$ref": "#/definitions/literal" }
+          }
+        ]
+      }
+    },
+    "case": {
+      "type": "object",
+      "required": ["id", "function", "compare", "order", "supported_by", "generator"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Unique slug; the stem of the expected layer.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_]*$"
+        },
+        "function": { "$ref": "#/definitions/function_name" },
+        "fixture": {
+          "description": "Path under fixtures/. Absent when the function takes no input table; the harness then calls it with args only, or reads a non-function export by value.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*\\.gpkg$"
+        },
+        "prepare": {
+          "description": "One call applied to the fixture before the function under test (D3-11); one level only.",
+          "type": "object",
+          "required": ["function"],
+          "additionalProperties": false,
+          "properties": {
+            "function": { "$ref": "#/definitions/function_name" },
+            "args": { "$ref": "#/definitions/args" }
+          }
+        },
+        "args": { "$ref": "#/definitions/args" },
+        "expected": {
+          "description": "Path under expected/; defaults to <function>.gpkg, layer <id>.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*\\.gpkg$"
+        },
+        "compare": {
+          "description": "exact, or tolerance for the D-13 tolerances; values for a function that types nothing: the Python harness brings the actual frame to the layer's stored form before an exact comparison, and the R harness compares it as exact (M5 run 2 unit 6).",
+          "type": "string",
+          "enum": ["exact", "tolerance", "values"]
+        },
+        "atol": { "type": "number", "minimum": 0 },
+        "rtol": { "type": "number", "minimum": 0 },
+        "order": {
+          "type": "string",
+          "enum": ["exact", "ignore"]
+        },
+        "supported_by": { "$ref": "#/definitions/languages" },
+        "generator": {
+          "description": "Which of supported_by writes the expectation; both once Python is co-generator (S-7).",
+          "$ref": "#/definitions/languages"
+        },
+        "r_only": {
+          "description": "On a case whose supported_by is [r], the anchor that makes it R-only by design: a description section (hy.md §Signature) or a SPEC anchor. The parity generator counts such cases apart; a [r] case without it counts against parity (SPEC S-4, RULES P-5).",
+          "type": "string",
+          "minLength": 1
+        },
+        "raises": {
+          "description": "A condition the call must signal (S-6 boundary cases). The case asserts the condition and writes and compares no layer (D3-182); a warning case with raises_key must warn with that key's r_text.",
+          "type": "string",
+          "enum": ["error", "warning"]
+        },
+        "raises_key": {
+          "description": "The remedies.json key of the condition (A-10). Accepted now; checked once remedies.json exists.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]*$"
+        },
+        "geometry": {
+          "description": "Keep the geometry column in the expectation layer to check pass-through (G-14). Absent or false: the layer stores attributes only and the fixture holds the geometry (S-5). Under compare tolerance each feature's geometry type and coordinate count compare exactly and its coordinates within atol, in the units of the CRS (S-4).",
+          "type": "boolean"
+        },
+        "geometry_name": {
+          "description": "The name the result's active geometry column must have (G-14): R attr(result, \"sf_column\"), Python result.geometry.name. Checked on the result; neither harness stores the column's name in the expectation layer.",
+          "type": "string",
+          "minLength": 1
+        },
+        "geometry_compare": {
+          "description": "area: each feature's geometry type, number of parts, and number of holes compare exactly, and the planar area of the symmetric difference of the actual and expected feature compares within atol, in the square units of the result's CRS, in place of the coordinates; for a function whose result's point set binds and whose vertex order does not (algorithms/dissolve_polygons.md; S-4, M6h run 3 unit 2).",
+          "type": "string",
+          "enum": ["area"]
+        },
+        "columns": {
+          "description": "The columns, by result name, the expectation layer keeps (D3-163): a real-network case keeps id, toid, and the columns the function writes. Absent: every column.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "dependencies": {
+        "raises_key": ["raises"],
+        "prepare": ["fixture"],
+        "geometry_compare": ["geometry", "atol"]
+      },
+      "allOf": [
+        {
+          "if": { "required": ["raises"] },
+          "then": { "not": { "anyOf": [{ "required": ["columns"] }, { "required": ["geometry"] }, { "required": ["geometry_name"] }] } }
+        },
+        {
+          "if": { "required": ["r_only"] },
+          "then": { "properties": { "supported_by": { "const": ["r"] } } }
+        },
+        {
+          "if": {
+            "anyOf": [
+              { "required": ["atol"] },
+              { "required": ["rtol"] }
+            ]
+          },
+          "then": { "properties": { "compare": { "const": "tolerance" } } }
+        }
+      ]
+    }
+  }
+}

@@ -7,7 +7,10 @@
 navigate_connected_paths(x, outlets, status = FALSE)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
 \item{outlets}{vector or list of length 2 of ids from data.frame}
 
@@ -16,7 +19,8 @@ navigate_connected_paths(x, outlets, status = FALSE)
 \value{
 data.frame containing the distance between pairs of network outlets
 and a list column containing flowpath identifiers along path that connect outlets.
-For a network with one terminal outlet, the data.frame will have \code{nrow(x)^2} rows.
+A pair of outlets that no path connects, on a network with more than one
+terminal, has no row.
 }
 \description{
 Given a dendritic network and set of ids, finds paths or

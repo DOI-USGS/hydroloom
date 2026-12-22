@@ -1,0 +1,29 @@
+# Findings — get_node names id values (follow-up) — merged — 2026-12-09
+
+## 1. Implementation
+
+| id | severity | anchor | location | claim | fix | response |
+|----|----|----|----|----|----|----|
+| S-01 | should | description §Preconditions (get_node) | src/hydroloom/utils.py:155-179 | Two aliases of one term do not make names "not align": `align_names.md` step 5 warns and renames the later alias, and only three or more aliases, an alias beside its name, a case-insensitive duplicate, or an empty name refuse. `_feature_ids` therefore reads the winning alias as `id` on a table with two id aliases and gives the `_ids` form, where the description's example says the stop is the geometry stop (count form). The code follows `align_names`; the description's example is wrong. | Correct the example in get_node.md Preconditions to a name that `align_names` refuses (three aliases of `id`, or `COMID` beside `toid`'s alias `tocomid` and a `toid` column). No code change. |  |
+| S-02 | should | description §Preconditions (fix_flowdir) | tests/python/test_fix_flowdir.py; manifest/fix_flowdir.yaml | The binding sentence that an `fn_list` flowline with no `id` gets the count keys, and one with an `id` the `_ids` keys, has no manifest case and no Python test; every case and test of the geometry stops uses the `network` form. | Add a Python test with an `fn_list` flowline of empty geometry and of a point, once with an `id` column and once without, asserting `get_node_geometry_empty_ids` / `_type_invalid_ids` and the count keys. |  |
+| S-03 | should | description §Preconditions (get_node) | src/hydroloom/utils.py:170-173 | A GeoDataFrame with two columns named `id` passes the `"id" in attrs` test, `lines["id"]` is then a DataFrame, and `_identifier_values` reads `values.dtype`, which raises `AttributeError` (read from the code, not run). The `except` takes only `TypeError` and `HydroloomError`, so the stop is neither the geometry stop nor a keyed one. | Treat a duplicated name as a table whose names do not align (return None before reading, or read `lines.columns.duplicated()`), and add a test. |  |
+
+## 2. Description
+
+- A missing `id` value in a named feature prints as `NA` (`utils.py:179`), as R's `paste` does. Neither description gives a missing id's text. `_as_hy` refuses a missing `id` (`id_missing`), but this path does not call it. A string `"NA"` id and a missing id print the same, and the empty-geometry form lists that text once.
+- An `id` column `_identifier_values` refuses (mixed text and numbers, fractional floats, infinite floats) is read as `str(value)` per value (`utils.py:176-177`). `1.0` in an object column prints `1.0` where I-2 would give `1`; `inf` prints `inf` where R prints `Inf`. The description says only "the `id`".
+- The two-alias warning (`name_alias_duplicate`) is silenced on the stop path (`_align(..., warn=False)`). R's zero-row `align_names` call may warn there. The description does not say whether a stop that reads an aliased `id` also warns (see S-01).
+- A table with two columns named `id`, or two names equal ignoring case: the description reads such a table "under its own names" for alignment failures but a column named `id` "first"; the two rules conflict for a duplicated `id` (S-03).
+- The type form lists a feature once per row, so a repeated `id` is named twice with its type; the empty form lists each id once. The placeholders say so; no case has a repeated `id`.
+- The geometry column is excluded from the columns read for `id`; a geometry column named `id` or `COMID` is therefore never read. G-14 gives the geometry column its own name, and the description does not say it is skipped.
+
+## 3. Idiom without anchor
+
+| id | severity | anchor | location | claim | fix |
+|----|----|----|----|----|----|
+| H-01 | verify | description §Preconditions (get_node) | get_node.md § Preconditions, opening paragraph | An NHDPlus HR flowline layer carries both `NHDPlusID` and `Permanent_Identifier`, which `hy_vocab.json` lists as two aliases of `id`, and an NHDPlusV2 flowline joined to its catchment table carries `COMID` and `FEATUREID`. Under "a table whose names do not align ... is read under its own names" both get the count form, so the HR user, the one this brief asks about, does not get the ids. The calibration documents do not state the HR column set, hence `verify`. | Add an Edge case stating what a table with two `id` aliases gets, and decide whether `nhdplusid` (or the first alias in vocabulary order) is read in that case before the stop falls back to the count. |
+| H-02 | verify | source remedies.json `get_node_geometry_empty_ids` message | remedies.json § get_node_geometry_empty_ids, get_node_geometry_type_invalid_ids | A user whose table has `COMID` reads "the lines in x with these ids" and must infer that the values are COMIDs; the message does not say which column the values came from. The message text is the maintainer's (P-4). | Consider giving the source column name in the message, for example "with these COMID values", through a placeholder the stop fills from the aligned column. |
+| S-04 | verify | RULES B-2; SPEC S-7 | tests/python/test_get_node.py (`test_empty_and_missing_geometry_are_named_by_id`, `test_other_types_are_named_by_id_and_type`) | The manifest raise cases check the key only, so which ids are named, once, in row order, and `id (TYPE)` in row order are asserted only by inline substrings in a language-local test. Checklist S-7 puts a computed expectation in the manifest. | Maintainer: whether the harness should check the placeholder values of a `raises_key` case, or the inline asserts stay. |
+| S-05 | verify | description §Preconditions (get_node) | src/hydroloom/utils.py:176-179 | The `NA` print and the `str(value)` fallback have no test. | Add one test each when the silent items below are decided. |
+
+VERDICT: APPROVED

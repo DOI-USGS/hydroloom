@@ -10,7 +10,7 @@ test_that("accumulate downstream", {
   expect_error(accumulate_downstream(test_data, "b"), "b must be in x")
 
   expect_error(accumulate_downstream(dplyr::rename(test_data, borked = toid), "a"),
-    "requires hy_topo")
+    "needs toid, each flowline's downstream flowline")
 
   x <- sf::read_sf(system.file("extdata", "walker.gpkg", package = "hydroloom"))
 
@@ -25,7 +25,114 @@ test_that("accumulate downstream", {
 
   x$AreaSqKM[1] <- NA
 
-  expect_warning(accumulate_downstream(x, "AreaSqKM", quiet = TRUE), "NA values found")
+  expect_error(accumulate_downstream(x, "AreaSqKM", quiet = TRUE),
+    paste0("Column AreaSqKM has no value on these flowlines: ", x$COMID[1], "\\."))
+})
+
+test_that("accumulate_downstream stops naming flowlines by id", {
+
+  # a missing divergence_fraction where it is read (total = FALSE)
+  f <- data.frame(id = c(1, 1, 2, 3, 4), toid = c(2, 3, 4, 4, 0), a = 1,
+    divergence = c(0, 0, 1, 2, 0), divergence_fraction = c(1, 1, 0.75, NA, 1))
+
+  expect_error(accumulate_downstream(f, "a"),
+    "Column divergence_fraction has no value on these flowlines: 3\\.")
+
+  # not read with total = TRUE
+  expect_equal(accumulate_downstream(f, "a", total = TRUE), c(1, 1, 2, 2, 4))
+
+  # one flowline's rows disagree
+  f$divergence_fraction[4] <- 0.25
+  f$a <- c(1, 5, 1, 1, 1)
+  expect_error(accumulate_downstream(f, "a"),
+    "more than one value of a across their rows: 1\\.")
+
+  # get_bridge_flowlines() stop names ids, not positions
+  b <- data.frame(id = c(10, 20, 20, 30, 40), toid = c(30, 30, 40, 0, 0),
+    divergence = c(0, 1, 2, 0, 0), a = 1)
+  expect_error(accumulate_downstream(b, "a", total = TRUE),
+    "without dropping a connection to them or adding one: 30\\.")
+
+  # a divergence with no numeric reading where it is read (total = FALSE)
+  d <- data.frame(id = c(1, 1, 2, 3, 4), toid = c(2, 3, 4, 4, 0), a = 1,
+    divergence = c("None", "None", "Main", "Minor", "None"))
+  expect_error(accumulate_downstream(d, "a", quiet = TRUE),
+    "Column divergence holds a value that is not a number on these flowlines: 1, 2, 3, 4\\.")
+
+  # not read with total = TRUE
+  expect_equal(accumulate_downstream(d, "a", total = TRUE), c(1, 1, 2, 2, 4))
+
+  # a text that reads as a number is that number: 3 is a minor path
+  d$divergence <- c("0", "0", "1", "2.0", "0")
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 2, 1, 4))
+
+  # with divergence_fraction, divergence is not read, so "Minor" passes
+  # through and the fraction routes (B-2)
+  d$divergence <- c("None", "None", "Main", "Minor", "None")
+  d$divergence_fraction <- c(1, 1, 0.75, 0.25, 1)
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  # with divergence_fraction, a missing divergence and rows of one flowline
+  # that disagree on it are not read, so the fraction routes (B-2)
+  d$divergence <- c(0, 0, 1, NA, 0)
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  d$divergence <- c(0, 1, 1, 2, 0)
+  expect_equal(accumulate_downstream(d, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  # without it, divergence is read, so both stop
+  d$divergence_fraction <- NULL
+  expect_error(accumulate_downstream(d, "a", quiet = TRUE),
+    "more than one value of divergence across their rows: 1\\.")
+
+  d$divergence <- c(0, 0, 1, NA, 0)
+  expect_error(accumulate_downstream(d, "a", quiet = TRUE),
+    "Column divergence has no value on these flowlines: 3\\.")
+})
+
+test_that("accumulate_downstream returns double, also on zero rows", {
+
+  d <- data.frame(id = 1:3, toid = c(0L, 0L, 0L), a = 1:3)
+
+  expect_identical(suppressMessages(accumulate_downstream(d, "a")), c(1, 2, 3))
+  expect_identical(accumulate_downstream(d, "a", total = TRUE), c(1, 2, 3))
+  expect_identical(suppressMessages(accumulate_downstream(d[0, ], "a")), numeric())
+
+  # a node table with no divergence converts with add_toids()
+  n <- data.frame(id = 1:3, fromnode = c(1, 2, 3), tonode = c(3, 3, 4), a = 1)
+  expect_equal(suppressMessages(accumulate_downstream(n, "a")), c(1, 1, 3))
+})
+
+test_that("total = TRUE does not require a divergence column", {
+
+  # a flownetwork: 1 splits to 2 and 3, which rejoin at 4
+  f <- data.frame(id = c(1, 1, 2, 3, 4), toid = c(2, 3, 4, 4, 0), a = 1)
+
+  expect_equal(accumulate_downstream(f, "a", total = TRUE), c(1, 1, 2, 2, 4))
+
+  expect_error(accumulate_downstream(f, "a", quiet = TRUE),
+    "requires id, toid, a, divergence hydroloom attributes")
+
+  # a node table with the same split, converted with add_toids()
+  n <- data.frame(id = 1:4, fromnode = c(1, 2, 2, 4), tonode = c(2, 4, 4, 5), a = 1)
+
+  expect_equal(accumulate_downstream(n, "a", total = TRUE), c(1, 2, 2, 4))
+
+  expect_error(accumulate_downstream(n, "a", quiet = TRUE),
+    "requires id, toid, a, divergence hydroloom attributes")
+
+  # with divergence_fraction and still no divergence column, total = FALSE
+  # reads the fraction in place of divergence, so nothing stops (B-2)
+  f$divergence_fraction <- c(1, 1, 0.75, 0.25, 1)
+  expect_equal(accumulate_downstream(f, "a", quiet = TRUE), c(1, 1, 1.75, 1.25, 4))
+
+  n$divergence_fraction <- c(1, 0.75, 0.25, 1)
+  expect_equal(accumulate_downstream(n, "a", quiet = TRUE), c(1, 1.75, 1.25, 4))
+
+  # a missing fraction is still read and stops
+  f$divergence_fraction[4] <- NA
+  expect_error(accumulate_downstream(f, "a", quiet = TRUE),
+    "Column divergence_fraction has no value on these flowlines: 3\\.")
 })
 
 test_that("divergences with total", {

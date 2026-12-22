@@ -1,0 +1,30 @@
+# hydroloom conformance cases for hydroloom_names (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # hydroloom_names -----------------------------------------------------------
+  # No fixture (D3-12): the harness calls the function with args only.
+  # Registration, clear = TRUE, and the alias-takes-effect check stay in
+  # test_align_names.R: each mutates the session registry later cases read,
+  # and a named mapping cannot be written as a case arg.
+
+  # registry at load: the vocabulary alias table in file order (D-15)
+  - id: hydroloom_names_default
+    function: hydroloom_names
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hydroloom_names.md §Signature
+
+  # unnamed_name_mapping; stops before the registry is touched
+  - id: hydroloom_names_unnamed_input
+    function: hydroloom_names
+    args:
+      x: [foobar]
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hydroloom_names.md §Signature
+    raises: error
+    raises_key: unnamed_name_mapping

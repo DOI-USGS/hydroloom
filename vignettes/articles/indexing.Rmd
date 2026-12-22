@@ -26,6 +26,19 @@ knitr::opts_chunk$set(
 library(sf)
 
 oldoption <- options(scipen = 9999)
+
+# Python tabs run through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+if (eval) source(system.file("extdata/sample_data.R", package = "hydrogeofetch"))
+```
+
+```{python py_setup, include = FALSE}
+import warnings
+
+import pandas as pd
+
+warnings.simplefilter("ignore")
+pd.set_option("display.width", 120, "display.max_columns", 20)
 ```
 
 An index ties a point (a streamgage, a sample site, an intake) to a network.
@@ -84,8 +97,8 @@ The nearest flowline to a point is not always the "right" one hydrologically.
 For example, a point near a confluence is near two rivers but can only measure
 one of them, and a point along a lake shore may be near a flowline that
 represents flow through the lake. This article works through those cases with
-the streamgages of an NHDPlusV2 sample dataset from `hydrogeofetch`: indexing to
-vertices and at higher precision, resolving ambiguity among nearby flowlines,
+the streamgages of an NHDPlusV2 sample dataset from `hydrogeofetch`: indexing
+with and without added vertices, resolving ambiguity among nearby flowlines,
 locating an index on its flowline, indexing to waterbodies, and measuring
 network distance between two indexes. This article is website-only and does
 not run on CRAN.
@@ -95,6 +108,11 @@ not run on CRAN.
 The sample covers part of the Yahara River basin above Lake Kegonsa. The gage
 layer covers more than the flowlines do, so the comparisons below keep the
 gages whose flowline (`FLComID`) is in the sample.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r data}
 library(hydroloom)
@@ -112,10 +130,40 @@ nrow(flowlines)
 nrow(gages)
 ```
 
-`search_radius` is in the units of the points' projection, so both layers are
-projected to Albers (meters) first. The search is a nearest neighbor search
-against flowline vertices; see the [nn2 function from the RANN
-package](https://cran.r-project.org/package=RANN) for how it works.
+###### Python
+
+```{python data_py}
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import hydroloom as hl
+
+# the GeoPackage that hydrogeofetch's sample_data.R downloads in the R tab
+sample_data = ("https://doi-usgs.github.io/hydrogeofetch/data/"
+               "sample_natseamless.gpkg")
+
+flowlines = gpd.read_file(sample_data, layer="NHDFlowline_Network")
+flowlines = flowlines.set_geometry(flowlines.geometry.force_2d())
+
+gages = gpd.read_file(sample_data, layer="Gage")
+gages = gages[gages["FLComID"].isin(flowlines["COMID"])].reset_index(drop=True)
+
+len(flowlines)
+len(gages)
+```
+
+:::
+
+`search_radius` is in meters, and the points' coordinates must be too, so both
+layers are projected to Albers (meters) first. A flowline is a candidate for a
+point when one of its vertices is within `search_radius`, and the point is
+placed at the nearest point along the nearest candidate: its projection onto
+the flowline.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r index}
 flowlines_5070 <- sf::st_transform(flowlines, 5070)
@@ -129,12 +177,33 @@ indexes <- index_points_to_lines(flowlines_5070, gages_5070,
 head(indexes)
 ```
 
+###### Python
+
+```{python index_py}
+flowlines_5070 = flowlines.to_crs(5070)
+gages_5070 = gages.to_crs(5070)
+
+radius = 200
+
+indexes = hl.index_points_to_lines(flowlines_5070, gages_5070,
+                                   search_radius=radius)
+
+indexes.head()
+```
+
+:::
+
 The output column names follow the input: `COMID` and `REACHCODE` stay as they
 were, and the reachcode measure comes back as `REACHCODE_measure`. `point_id`
 is the row of the point in `gages`.
 
 The gage layer records the flowline and reachcode measure that NHDPlusV2
 assigned each gage, so the index can be checked against it.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r compare}
 compare <- function(indexes, gages) {
@@ -154,15 +223,49 @@ compare <- function(indexes, gages) {
 compare(indexes, gages)
 ```
 
-Of the 31 gages, 26 land on the same flowline, and the reachcode measures of
-those on the same reachcode differ by up to about 20 (percent of the reachcode
-length).
+###### Python
+
+```{python compare_py}
+def compare(indexes, gages):
+    # point_id is text in Python, counted from 1
+    i = (indexes.drop_duplicates("point_id").set_index("point_id")
+         .reindex([str(n) for n in range(1, len(gages) + 1)]))
+
+    same_reach = i["REACHCODE"].to_numpy() == gages["REACHCODE"].to_numpy()
+    difference = (i["REACHCODE_measure"].to_numpy()
+                  - gages["Measure"].to_numpy())[same_reach]
+
+    return {
+        "same_comid": int((i["COMID"].to_numpy()
+                           == gages["FLComID"].astype(str).to_numpy()).sum()),
+        "of": len(gages),
+        # adding 0.0 prints a rounded -0.0 as 0.0
+        "measure_difference": (np.quantile(
+            difference, [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]).round(2) + 0.0).tolist(),
+    }
+
+compare(indexes, gages)
+```
+
+:::
+
+Of the 31 gages, 28 land on the same flowline, and the reachcode measures of
+those on the same reachcode differ by less than 0.1 (percent of the reachcode
+length). The other three are not indexed, as the next section shows.
 
 # Higher precision
 
-Snapping to vertices limits a measure to the positions of the flowline
-vertices. `precision` densifies the flowlines near each point to the given
-spacing in meters (with `sf::st_segmentize()`) before the search.
+A candidate is found from flowline vertices, and a flowline with long straight
+segments can have no vertex within `search_radius` of a point that lies on it.
+`precision` adds vertices no more than the given spacing in meters apart
+before the search, so such a flowline is still found. It does not change the
+measure or the offset, which come from the projection onto the flowline's own
+geometry.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r precision}
 indexes <- index_points_to_lines(flowlines_5070, gages_5070,
@@ -171,10 +274,20 @@ indexes <- index_points_to_lines(flowlines_5070, gages_5070,
 compare(indexes, gages)
 ```
 
-All 31 gages now land on the gage layer's flowline, and the measure differences
-fall within 1. The flowline match improves along with the measure: with
-vertices alone, the nearest vertex can belong to a neighboring flowline,
-especially where two flowlines share an endpoint.
+###### Python
+
+```{python precision_py}
+indexes = hl.index_points_to_lines(flowlines_5070, gages_5070,
+                                   search_radius=radius, precision=10)
+
+compare(indexes, gages)
+```
+
+:::
+
+All 31 gages now land on the gage layer's flowline, with the same measure
+differences. The three gages missing above lie on flowlines with no vertex
+within 200 m of them.
 
 The gage geometry in the NHDPlusV2 gage layer has already been placed on the
 flowlines, so this comparison shows that the index recovers NHDPlusV2's own
@@ -187,6 +300,11 @@ The gage layer carries each gage's reported longitude and latitude (`LonSite`,
 `LatSite`). These sit off the network by up to a few hundred meters, and many
 of them are within reach of more than one flowline. `max_matches` returns up to
 that many candidate flowlines per point, nearest first.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r sites}
 sites <- sf::st_drop_geometry(gages) |>
@@ -204,19 +322,52 @@ sum(n_candidates > 1)
 compare(candidates, sites)
 ```
 
+###### Python
+
+```{python sites_py}
+sites = gages.drop(columns="geometry")
+sites = sites[sites["LonSite"].notna()].reset_index(drop=True)
+sites = gpd.GeoDataFrame(
+    sites,
+    geometry=gpd.points_from_xy(sites["LonSite"], sites["LatSite"]),
+    crs=4326)
+
+sites_5070 = sites.to_crs(5070)
+
+candidates = hl.index_points_to_lines(flowlines_5070, sites_5070,
+                                      search_radius=radius, precision=10,
+                                      max_matches=10)
+
+n_candidates = candidates["point_id"].value_counts()
+int((n_candidates > 1).sum())
+
+compare(candidates, sites)
+```
+
+:::
+
 Taking the nearest candidate puts 22 of the 30 reported sites on the gage
 layer's flowline. Twelve sites have more than one candidate.
 
 `disambiguate_indexes()` picks among the candidates for each point by comparing
 an attribute of the flowline with an attribute of the point. Numeric attributes
-pick the smallest difference. Character attributes pick the highest string
-similarity (`utils::adist()`, ignoring case). The names of the two data frames
-are not used; the first column of each joins to the index and the second holds
-the attribute.
+pick the smallest difference. Character attributes are names: both names are
+lowercased, stripped of punctuation, and have common abbreviations (such as
+"Ck" for creek) spelled out, then scored by how few single-character edits turn
+one into the other (`utils::adist()`), from 0 to 1. The nearest candidate
+whose name matches exactly is picked, else the nearest candidate scoring 0.6
+or more, or the nearest candidate if none scores that well. Ties go to the flowline identifier that comes first compared as text. The
+names of the two data frames are not used; the first column of each joins to
+the index and the second holds the attribute.
 
 Drainage area is the usual numeric choice. The gage layer uses -999999 for a
 missing drainage area, which has to be set to `NA` first; a point with no
 drainage area drops out of the result.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r disambiguate}
 gage_area <- sites$DASqKm
@@ -235,8 +386,35 @@ by_name <- disambiguate_indexes(candidates,
 compare(by_name, sites)
 ```
 
-Both do worse against the gage layer than the nearest candidate: 15 of 30 by
-drainage area and 19 by name. The table shows where they differ.
+###### Python
+
+```{python disambiguate_py}
+gage_area = sites["DASqKm"].where(sites["DASqKm"] >= 0)
+point_id = [str(n) for n in range(1, len(sites) + 1)]
+
+by_area = hl.disambiguate_indexes(
+    candidates,
+    flowlines[["COMID", "TotDASqKM"]],
+    pd.DataFrame({"point_id": point_id, "area": gage_area}))
+
+compare(by_area, sites)
+
+by_name = hl.disambiguate_indexes(
+    candidates,
+    flowlines[["COMID", "GNIS_NAME"]],
+    pd.DataFrame({"point_id": point_id, "name": sites["STATION_NM"]}))
+
+compare(by_name, sites)
+```
+
+:::
+
+Drainage area does worse against the gage layer than the nearest candidate,
+15 of 30. Name does as well as the nearest candidate, 22, because it picks the
+nearest candidate at every site: the station names carry the place of the gage
+("Yahara River at Windsor, WI"), and none scores 0.6 against a flowline name
+such as "Yahara River". A column holding only the stream name would be compared
+directly. The table shows where drainage area and the nearest candidate differ.
 
 ```{r disambiguate-table}
 multi <- as.integer(names(n_candidates[n_candidates > 1]))
@@ -281,8 +459,8 @@ by_area[by_area$point_id == windsor, ]
 The gage reports 190.6 km². The nearest flowline, about 33 m from the reported
 site, is an unnamed channel draining 63 km² that is coded as the minor path of
 a divergence, and it is also the flowline the gage layer assigns. The Yahara
-River flowline draining 191 km² is about 67 m away, and drainage area (and
-name) pick it. For a question about what the gage drains, the Yahara River
+River flowline draining 191 km² is about 67 m away, and drainage area picks
+it. For a question about what the gage drains, the Yahara River
 flowline is the fit-for-purpose index even though it is neither the nearest
 flowline nor the gage layer's.
 
@@ -313,6 +491,11 @@ land on its own flowline or on the flowlines of its own aggregate flowpath.
 The constraint lets the search radius grow without pulling a point onto a
 neighbor.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r constrain}
 constrained <- index_points_to_lines(flowlines_5070, sites_5070,
   search_radius = units::set_units(500, "m"),
@@ -320,6 +503,18 @@ constrained <- index_points_to_lines(flowlines_5070, sites_5070,
 
 compare(constrained, sites)
 ```
+
+###### Python
+
+```{python constrain_py}
+constrained = hl.index_points_to_lines(flowlines_5070, sites_5070,
+                                       search_radius=500,
+                                       aggregate_ids=list(sites["REACHCODE"]))
+
+compare(constrained, sites)
+```
+
+:::
 
 Of the 30 sites, 28 land on the gage layer's flowline. The other two, on Lake
 Kegonsa and Lake Monona, are more than 500 m from any flowline on their
@@ -332,11 +527,26 @@ hydro location the index refers to. It interpolates the `aggregate_id_measure`
 along the flowline, so the flowlines need the reachcode from and to measures
 (`FromMeas` and `ToMeas` in NHDPlusV2).
 
-```{r hydro-location, fig.height = 5}
-located <- get_hydro_location(constrained, flowlines)
+::: {.tabset}
+<h6 hidden></h6>
 
-plot(sf::st_geometry(flowlines), col = "grey60")
-plot(sf::st_geometry(sites)[constrained$point_id], pch = 1, add = TRUE)
+###### R
+
+```{r hydro-location}
+located <- get_hydro_location(constrained, flowlines_5070)
+```
+
+###### Python
+
+```{python hydro_location_py}
+located = hl.get_hydro_location(constrained, flowlines_5070)
+```
+
+:::
+
+```{r hydro-location-plot, fig.height = 5}
+plot(sf::st_geometry(flowlines_5070), col = "grey60")
+plot(sf::st_geometry(sites_5070)[constrained$point_id], pch = 1, add = TRUE)
 plot(located, pch = 16, cex = 0.6, col = "blue", add = TRUE)
 
 legend("topleft", bty = "n", cex = 0.8,
@@ -344,8 +554,8 @@ legend("topleft", bty = "n", cex = 0.8,
   col = c("black", "blue"), pch = c(1, 16))
 ```
 
-`offset` in the index is the distance from each point to its hydro location,
-in the units of the points' projection (meters here).
+`offset` in the index is the distance in meters from each point to its hydro
+location.
 
 ```{r offset}
 round(quantile(constrained$offset))
@@ -359,6 +569,11 @@ network but is not the lake. `index_points_to_waterbodies()` finds the
 waterbody each point is in or near and, with flowlines supplied, the flowline
 at the waterbody's outlet (the lowest `Hydroseq` among the flowlines that carry
 the waterbody's id).
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r waterbodies}
 waterbodies <- sf::read_sf(sample_data, "NHDWaterbody")
@@ -375,6 +590,26 @@ cbind(station = substr(sites$STATION_NM[lakes], 1, 32),
   on_lakes,
   gage_layer = sites$FLComID[lakes])
 ```
+
+###### Python
+
+```{python waterbodies_py}
+waterbodies = gpd.read_file(sample_data, layer="NHDWaterbody")
+
+lakes = sites["STATION_NM"].str.contains("LAKE")
+
+on_lakes = hl.index_points_to_waterbodies(
+    waterbodies.to_crs(5070),
+    sites_5070[lakes],
+    flowlines.drop(columns="geometry"),
+    search_radius=radius)
+
+on_lakes.assign(
+    station=sites.loc[lakes, "STATION_NM"].str[:32].to_numpy(),
+    gage_layer=sites.loc[lakes, "FLComID"].to_numpy())
+```
+
+:::
 
 `in_wb_COMID` is set when a point falls inside a waterbody, and `near_wb_COMID`
 names the waterbody with the nearest shoreline within `search_radius`, at
@@ -399,6 +634,11 @@ network topology (`toid`) and `length_km`.
 The Yahara River at Westport Road is above Lake Mendota, and the Yahara River at
 McFarland is below Lake Monona.
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r distance}
 westport <- constrained[constrained$point_id == which(sites$SOURCE_FEA == "05427851"), ]
 mcfarland <- constrained[constrained$point_id == which(sites$SOURCE_FEA == "05429500"), ]
@@ -413,6 +653,30 @@ between[, c("id_1", "id_2", "network_distance_km")]
 
 westport_partial$dn + between$network_distance_km - mcfarland_partial$dn
 ```
+
+###### Python
+
+```{python distance_py}
+def point_of(station):
+    return str(sites.index[sites["SOURCE_FEA"] == station][0] + 1)
+
+westport = constrained[constrained["point_id"] == point_of("05427851")]
+mcfarland = constrained[constrained["point_id"] == point_of("05429500")]
+
+westport_partial = hl.get_partial_length(westport, flowlines)
+mcfarland_partial = hl.get_partial_length(mcfarland, flowlines)
+
+network = hl.add_toids(hl.as_hy(flowlines.drop(columns="geometry")))
+
+between = hl.navigate_connected_paths(
+    network, [westport["COMID"].iloc[0], mcfarland["COMID"].iloc[0]])
+between[["id_1", "id_2", "network_distance_km"]]
+
+float(westport_partial["dn"].iloc[0] + between["network_distance_km"].iloc[0]
+      - mcfarland_partial["dn"].iloc[0])
+```
+
+:::
 
 The path runs from the outlet of the Westport Road flowline down to the outlet
 of the McFarland flowline. Adding the part of the Westport Road flowline below

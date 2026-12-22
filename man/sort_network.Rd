@@ -22,14 +22,17 @@ sort_network(x, split = FALSE, outlets = NULL)
 \method{sort_network}{hy_topo}(x, split = FALSE, outlets = NULL)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
 \item{split}{logical if TRUE, the result will be split into
 independent networks identified by the id of their outlet. The
 outlet id of each independent network is added as a "terminal_id"
 attribute.}
 
-\item{outlets}{same as id in x. if specified, only the network
+\item{outlets}{the same type as \code{id}. if specified, only the network
 emanating from these outlets will be considered and returned.
 NOTE: If outlets does not include all outlets from a given
 network containing diversions, a partial network may be returned.}

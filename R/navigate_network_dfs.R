@@ -1,13 +1,14 @@
 #' @title Navigate all Paths Depth First
 #' @description given a starting node, return all reachable paths. Once visited,
 #' a node is marked as visited and will not take part in a future path.
-#' @param x data.frame containing hydroloom compatible network or list
-#' as returned by \link{make_index_ids} ("to" mode for downstream or "from" mode
-#' for upstream). The index list format avoids recreating the index ids for every call
+#' @param x data.frame or list. A table of flowlines, or index ids as returned by
+#' \link{make_index_ids} ("to" mode for downstream or "from" mode for upstream).
+#' In R, index ids are the list \link{make_index_ids} returns. The index ids
+#' avoid recreating the index ids for every call
 #' to navigate network dfs in the case that it needs to be called many times.
-#' @param starts vector with ids from x to start at.
+#' @param starts vector with ids from `x` to start at.
 #' @param direction character "up", "upmain", "down", or "downmain". If "upmain" or
-#' "downmain", x must contain sufficient information to construct an upmain and
+#' "downmain", `x` must contain sufficient information to construct an upmain and
 #' downmain network (see details).
 #' @param reset logical if TRUE, reset graph for each start such that later paths
 #' will have overlapping results.
@@ -21,8 +22,8 @@
 #' `hy` object:
 #'
 #' If the function will only be called one or a few times, it can be called
-#' with x containing (at a minimum) `id` and `toid`. For "upmain" and "downmain"
-#' support, x also requires attributes for determination of the primary upstream
+#' with `x` containing (at a minimum) `id` and `toid`. For "upmain" and "downmain"
+#' support, `x` also requires attributes for determination of the primary upstream
 #' and downstream connection across every junction.
 #'
 #' In this pattern, the `hy` object will be passed to  \link{make_index_ids}
@@ -32,9 +33,12 @@
 #' Index ids:
 #'
 #' If the function will be called repeatedly or index_ids are available for
-#' other reasons, the index_id list as created by \link{make_index_ids} ("to"
+#' other reasons, the index ids as created by \link{make_index_ids} ("to"
 #' mode for downstream or "from" mode for upstream). For "upmain"
-#' and "downmain" support, the `main` element must be included.
+#' and "downmain" support, the index ids must include the main-path flag of
+#' each connection, `main`, which \link{make_index_ids} adds when the table
+#' has `downmain` ("to" mode) or `upmain` ("from" mode).
+#' In R, `main` is an element of the list.
 #'
 #' @returns list containing dfs result for each start.
 #' @export
@@ -59,7 +63,7 @@ navigate_network_dfs <- function(x, starts, direction = "down", reset = FALSE) {
       stop("Direction must be 'down' if x contains to index ids")
 
     if (grepl("main", direction) && !"main" %in% names(x))
-      stop("for downmain, index ids must include main element")
+      stop_index_ids_missing_main("downmain")
 
   } else if (all(c("froms", "lengths", "froms_list") %in% names(x))) {
 
@@ -67,7 +71,7 @@ navigate_network_dfs <- function(x, starts, direction = "down", reset = FALSE) {
       stop("Direction must be 'up' if x contains from index ids")
 
     if (grepl("main", direction) && !"main" %in% names(x))
-      stop("for upmain, index ids must include main element")
+      stop_index_ids_missing_main("upmain")
 
   } else {
 
@@ -109,11 +113,15 @@ navigate_network_dfs <- function(x, starts, direction = "down", reset = FALSE) {
   }
 
   # if the above resulted in dat that won't work
+  # Text of remedies.json key main_path_required (A-10).
   if (grepl("main", direction) && !"main" %in% names(g))
-    stop("main path must be provided for downmain navigation")
+    stop(direction, " follows the main path at each divergence and ",
+      "confluence, and the network has no upmain or downmain column to say ",
+      "which flowline that is. Call add_levelpaths(), then to_flownetwork(), ",
+      "and call again.")
 
   # make sure this will actually work!
-  if (!all(starts %in% g$to_list$id)) stop("all starts must be in x")
+  if (!all(starts %in% g$to_list$id)) stop_start_not_in_network(starts, g$to_list$id)
 
   main <- grepl("main", direction)
 
@@ -190,9 +198,11 @@ navigate_network_dfs_internal <- function(g, all_starts, reset, main, ind_id_mod
       }
 
       # now look at what's downtream
+      # neighbor lists are in identifier byte order (D-5); pushing them in
+      # reverse visits the smallest identifier first (D-6)
       if (main) {
 
-        for (to in seq_len(g$lengths[node])) {
+        for (to in rev(seq_len(g$lengths[node]))) {
           if (g$to[to, node] != 0 && g$main[to, node]) {
             # Add the next node to visit to the tracking vector
             to_visit_pointer[visit_index] <- g$to[to, node]
@@ -206,16 +216,27 @@ navigate_network_dfs_internal <- function(g, all_starts, reset, main, ind_id_mod
         }
 
       } else {
-        for (to in seq_len(g$lengths[node])) {
-          # Add the next node to visit to the tracking vector
-          to_visit_pointer[visit_index] <- g$to[to, node]
+        slots <- seq_len(g$lengths[node])
+        nbrs <- g$to[slots, node]
 
-          # break the graph where we've been so we stop next time
-          g$to[to, node] <- 0
+        # a 0 is a slot already followed or a toid outside the network;
+        # neither is pushed while another slot is unfollowed (D3-76)
+        nbrs <- rev(nbrs[nbrs != 0])
+
+        # a terminal, or a flowline already expanded, pushes one break
+        # on every arrival (D3-156)
+        if (!length(nbrs)) nbrs <- 0
+
+        for (nb in nbrs) {
+          # Add the next node to visit to the tracking vector
+          to_visit_pointer[visit_index] <- nb
 
           # add to the visit index
           visit_index <- visit_index + 1
         }
+
+        # break the graph where we've been so we stop next time
+        g$to[slots, node] <- 0
       }
 
       # go to the last element added in to_visit_pointer
@@ -262,4 +283,27 @@ navigate_network_dfs_internal <- function(g, all_starts, reset, main, ind_id_mod
 
   out_list
 
+}
+
+# Text of remedies.json key index_ids_missing_main (A-10). The error carries
+# the caller's call, as the stop() it replaced did.
+stop_index_ids_missing_main <- function(direction) {
+
+  stop(simpleError(.makeMessage(direction, " follows the main path at each ",
+    "divergence and confluence, and this index carries no main-path flags. ",
+    "Build the network with add_levelpaths() and to_flownetwork(), index it ",
+    "with make_index_ids(), and call again."), call = sys.call(-1)))
+}
+
+# Text of remedies.json key start_not_in_network (A-10): the starts not among
+# ids, a missing start included, each once in the order given (RULES B-2).
+# With call. TRUE the error carries the caller's call.
+stop_start_not_in_network <- function(starts, ids, call. = TRUE) {
+
+  absent <- unique(starts[is.na(starts) | !starts %in% ids])
+
+  stop(simpleError(.makeMessage("These starts are not ids in the network: ",
+    paste(absent, collapse = ", "), ". A start is the id of the flowline the ",
+    "walk begins on; pass values of id as start, then call again."),
+    call = if (call.) sys.call(-1)))
 }

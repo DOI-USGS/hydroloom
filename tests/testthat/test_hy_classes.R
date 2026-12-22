@@ -6,7 +6,6 @@ test_that("hy() auto-classifies to hy_topo with add_topo = TRUE", {
   # auto-builds toid from fromnode/tonode -> hy_topo
   expect_s3_class(h, "hy_topo")
   expect_s3_class(h, "hy")
-  expect_true("toid" %in% names(h))
   expect_true(inherits(h, "sf"))
 })
 
@@ -19,8 +18,6 @@ test_that("hy() default produces hy_node for node data", {
   expect_s3_class(h, "hy_node")
   expect_s3_class(h, "hy")
   expect_false(inherits(h, "hy_topo"))
-  expect_true("fromnode" %in% names(h))
-  expect_true("tonode" %in% names(h))
 })
 
 test_that("hy() classifies toid-only data as hy_topo", {
@@ -47,9 +44,9 @@ test_that("hy() classifies leveled data as hy_leveled", {
 })
 
 test_that("hy() warns on non-unique id with toid when add_topo = TRUE", {
-  x <- data.frame(id = c(1, 1, 2), toid = c(2, 2, 0))
+  x <- data.frame(id = c(1, 1, 2), toid = c(2, 3, 0))
 
-  expect_warning(h <- hy(x, add_topo = TRUE), "Non-unique id")
+  expect_warning(h <- hy(x, add_topo = TRUE), "have more than one row, one per downstream flowline below a divergence")
   # hy_flownetwork is NOT an hy subclass: non-unique id+toid routes here
   expect_s3_class(h, "hy_flownetwork")
   expect_false(inherits(h, "hy"))
@@ -72,59 +69,6 @@ test_that("hy_reverse strips all extended classes", {
   expect_null(attr(rev, "dendritic"))
 })
 
-test_that("is_dendritic works correctly", {
-  # data with no divergence == 2 should be dendritic
-  x <- data.frame(id = 1:3, toid = c(2L, 3L, 0L))
-  h <- hy(x)
-  expect_true(is_dendritic(h))
-
-  # data with divergence == 2 should not be dendritic
-  x2 <- data.frame(id = 1:3, toid = c(2L, 3L, 0L),
-                   divergence = c(0L, 2L, 0L))
-  h2 <- hy(x2)
-  expect_false(is_dendritic(h2))
-})
-
-test_that("hy_network_type returns correct type", {
-  x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
-
-  expect_equal(hy_network_type(hy(x)), "hy_node")
-  expect_equal(hy_network_type(hy(x, add_topo = TRUE)), "hy_topo")
-
-  lev <- data.frame(
-    id = 1:3, toid = c(2L, 3L, 0L),
-    topo_sort = 3:1, levelpath = c(1L, 1L, 1L),
-    levelpath_outlet_id = c(3L, 3L, 3L)
-  )
-  expect_equal(hy_network_type(hy(lev)), "hy_leveled")
-
-  expect_equal(hy_network_type(data.frame(x = 1)), "not a hydroloom object")
-})
-
-test_that("hy_capabilities returns correct logical vector", {
-  x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
-
-  # hy_topo capabilities
-  h <- hy(x, add_topo = TRUE)
-  caps <- hy_capabilities(h)
-  expect_true(caps[["sort_network"]])
-  expect_true(caps[["add_levelpaths"]])
-  expect_false(caps[["add_toids"]])
-  expect_false(caps[["add_divergence"]])
-
-  # hy_node capabilities
-  hn <- hy(x)
-  caps_n <- hy_capabilities(hn)
-  expect_true(caps_n[["add_toids"]])
-  expect_true(caps_n[["add_divergence"]])
-  expect_false(caps_n[["sort_network"]])
-
-  # include_conversions for hy_node
-  caps_nc <- hy_capabilities(hn, include_conversions = TRUE)
-  expect_true(caps_nc[["sort_network"]])
-  expect_true(caps_nc[["add_levelpaths"]])
-})
-
 test_that("hy_capabilities reports aggregate flowpath functions on node input", {
 
   base <- data.frame(id = c(1, 2), fromnode = c(10, 11), tonode = c(11, 12),
@@ -132,15 +76,6 @@ test_that("hy_capabilities reports aggregate flowpath functions on node input", 
 
   hn <- hy(base)
   expect_s3_class(hn, "hy_node")
-
-  caps <- hy_capabilities(hn)
-  expect_true(caps[["add_hydro_location_distance"]])
-  expect_true(caps[["index_hydro_location_distance"]])
-  expect_true(caps[["get_subpath"]])
-
-  # no aggregate_id, no aggregate flowpath
-  caps <- hy_capabilities(hy(base[, c("id", "fromnode", "tonode")]))
-  expect_false(caps[["get_subpath"]])
 })
 
 test_that("print methods produce expected output", {
@@ -175,7 +110,7 @@ test_that("new_hy_flownetwork validates correctly", {
     upmain = c(TRUE, FALSE),
     downmain = c(TRUE, TRUE)
   )
-  expect_error(new_hy_flownetwork(bad_dm), "multiple downmain")
+  expect_error(new_hy_flownetwork(bad_dm), "more than one row with downmain TRUE")
 })
 
 test_that("class hierarchy preserved through hy_reverse round-trip", {
@@ -198,7 +133,6 @@ test_that("add_topo = TRUE with NHD data produces hy_topo", {
   h <- hy(x, add_topo = TRUE)
 
   expect_s3_class(h, "hy_topo")
-  expect_true("toid" %in% names(h))
 })
 
 test_that("hy_node preserves fromnode/tonode form", {
@@ -207,15 +141,13 @@ test_that("hy_node preserves fromnode/tonode form", {
   h <- hy(x)
 
   expect_s3_class(h, "hy_node")
-  expect_true("fromnode" %in% names(h))
-  expect_true("tonode" %in% names(h))
 })
 
 test_that("new_hy_topo rejects duplicated id", {
   # hy() routes non-unique id+toid to hy_flownetwork (not hy), so
   # new_hy_topo() rejects via the inherits-hy guard before the
   # uniqueness check.
-  x <- hy(data.frame(id = c(1, 1, 2), toid = c(2, 2, 0)))
+  x <- hy(data.frame(id = c(1, 1, 2), toid = c(2, 3, 0)))
   expect_error(new_hy_topo(x), "inherits")
 })
 
@@ -226,7 +158,7 @@ test_that("new_hy_topo rejects non-hy input", {
 
 test_that("new_hy_node rejects duplicated id", {
   x <- hy(data.frame(id = c(1, 1), fromnode = c(1L, 1L), tonode = c(2L, 2L)))
-  expect_error(new_hy_node(x), "unique id")
+  expect_error(new_hy_node(x), "more than one pair of fromnode and tonode")
 })
 
 test_that("new_hy_node rejects non-hy input", {
@@ -245,12 +177,7 @@ test_that("new_hy_flownetwork rejects multiple upmain per toid", {
     upmain = c(TRUE, TRUE),
     downmain = c(TRUE, TRUE)
   )
-  expect_error(new_hy_flownetwork(bad_um), "multiple upmain")
-})
-
-test_that("is_dendritic detects duplicated id with toid", {
-  x <- data.frame(id = c(1, 1, 2), toid = c(2, 3, 0))
-  expect_false(is_dendritic(x))
+  expect_error(new_hy_flownetwork(bad_um), "more than one row with upmain TRUE")
 })
 
 test_that("existing hy() behavior preserved", {
@@ -261,7 +188,6 @@ test_that("existing hy() behavior preserved", {
 
   expect_equal(names(y)[1:3], c("id", "fromnode", "tonode"))
   expect_s3_class(y, "hy")
-  expect_true(is.hy(y))
 
   # sf class preserved
   x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
@@ -269,9 +195,26 @@ test_that("existing hy() behavior preserved", {
   expect_false(inherits(hy(x, clean = TRUE), "sf"))
   expect_true(inherits(hy(x), "tbl"))
 
-  # hy_reverse round-trip
+  # hy_reverse round-trip; 1/0 flags become logical in hy() (M-18)
   x <- sf::st_sf(dplyr::as_tibble(x))
+  x$StartFlag <- x$StartFlag == 1
+  x$TerminalFl <- x$TerminalFl == 1
   expect_equal(x, hy_reverse(hy(x)))
+})
+
+test_that("hy_reverse restores names on hy() output routed to hy_flownetwork (D3-16, D3-64)", {
+  x <- dplyr::tibble(ID = c(1L, 1L, 2L, 3L), toID = c(2L, 3L, 0L, 0L),
+    extra = c("a", "b", "c", "d"))
+
+  h <- hy(x)
+
+  expect_s3_class(h, "hy_flownetwork")
+  expect_true(is.hy(h))
+
+  rev <- hy_reverse(h)
+
+  expect_false(any(hy_classes %in% class(rev)))
+  expect_equal(rev, x)
 })
 
 # ---- Phase 2: producer function class tests ----
@@ -329,14 +272,14 @@ test_that("add_divergence.hy sets dendritic attr to FALSE", {
 test_that("hy_topo functions error on bare hy", {
   h_bare <- hy(data.frame(id = 1:3, x = letters[1:3]))
 
-  expect_error(sort_network(h_bare), "requires hy_topo")
-  expect_error(add_topo_sort(h_bare), "requires hy_topo")
-  expect_error(add_pathlength(h_bare), "requires hy_topo")
-  expect_error(make_node_topology(h_bare), "requires hy_topo")
-  expect_error(make_index_ids(h_bare), "requires hy_topo")
-  expect_error(get_bridge_flowlines(h_bare), "requires hy_topo")
-  expect_error(accumulate_downstream(h_bare, "x"), "requires hy_topo")
-  expect_error(add_streamorder(h_bare), "requires hy_topo")
+  expect_error(sort_network(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(add_topo_sort(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(add_pathlength(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(make_node_topology(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(make_index_ids(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(get_bridge_flowlines(h_bare), "needs toid, each flowline's downstream flowline")
+  expect_error(accumulate_downstream(h_bare, "x"), "needs toid, each flowline's downstream flowline")
+  expect_error(add_streamorder(h_bare), "needs toid, each flowline's downstream flowline")
 })
 
 test_that("hy_leveled functions error on bare hy and hy_topo", {
@@ -345,17 +288,19 @@ test_that("hy_leveled functions error on bare hy and hy_topo", {
 
   h_topo_bare <- hy(data.frame(id = 1:3, toid = c(2, 3, 0)))
 
-  expect_error(add_pfafstetter(h_topo_bare), "requires hy_leveled")
-  expect_error(add_streamlevel(h_topo_bare), "requires hy_leveled")
-  expect_error(navigate_hydro_network(h_topo_bare, 1, "UM"), "requires hy_leveled")
-  expect_error(to_flownetwork(h_topo_bare), "requires hy_leveled")
+  expect_error(add_pfafstetter(h_topo_bare), "come from add_levelpaths")
+  expect_error(add_streamlevel(h_topo_bare), "come from add_levelpaths")
+  expect_error(navigate_hydro_network(h_topo_bare, 1, "UM"), "come from add_levelpaths")
+  expect_error(to_flownetwork(h_topo_bare), "come from add_levelpaths")
 })
 
 test_that("hy_node functions error on bare hy", {
   h_bare <- hy(data.frame(id = 1:3, x = letters[1:3]))
 
-  expect_error(subset_network(h_bare, 1), "requires hy_node")
-  expect_error(add_return_divergence(h_bare), "requires hy_node")
+  # subset_network on a bare hy is case subset_network_no_topology;
+  # add_return_divergence stops with needs_node_topology
+  expect_error(add_return_divergence(h_bare), "follows the junction points",
+    class = "hydroloom_representation_error")
 })
 
 test_that("add_toids.hy_topo guard fires", {

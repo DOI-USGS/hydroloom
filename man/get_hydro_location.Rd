@@ -7,7 +7,10 @@
 get_hydro_location(indexes, flowpath)
 }
 \arguments{
-\item{indexes}{data.frame as output from \link{index_points_to_lines}.}
+\item{indexes}{data.frame as output from \link{index_points_to_lines},
+with id and aggregate_id_measure, the position along the flowline's
+aggregate feature, or, where it has no aggregate_id_measure, id and
+id_measure, the position along the flowline itself.}
 
 \item{flowpath}{data.frame with three columns: id, frommeas, and tomeas
 as well as geometry.}

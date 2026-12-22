@@ -54,7 +54,10 @@ add_divergence(
 )
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
 \item{coastal_outlet_ids}{vector of identifiers for network outlets that
 terminate at the coast.}
@@ -93,7 +96,7 @@ The following list describes the order of precedence for tests\if{html}{\out{<br
 2: 1a, 2\if{html}{\out{<br>}}
 3: The NHDPlus uses diverted fraction this is not used currently.\if{html}{\out{<br>}}
 4: 1b, 2, 3\if{html}{\out{<br>}}
-5: 2, 3\if{html}{\out{<br>}}
+5: not 1b, 2, 3\if{html}{\out{<br>}}
 6: 1b, 3\if{html}{\out{<br>}}
 7: 3,\if{html}{\out{<br>}}
 8: 1b, 2\if{html}{\out{<br>}}
@@ -101,13 +104,16 @@ The following list describes the order of precedence for tests\if{html}{\out{<br
 10: 1b\if{html}{\out{<br>}}
 
 If all checks return and no primary connection has been identified, the
-connection with a smaller id is chosen.
+connection first in identifier byte order (the identifier compared as
+text) is chosen.
 
 In the case that there are two or more upstream connections, the upstream
 name to use is chosen 1) if there is only one upstream flowline with a name
 2) if one of the upstream flowlines with a name matches the downstream line,
 3) if one of the upstream flowlines is of a "major" type and others are not,
-and, 4) if no criteria exist to select one, the smallest id value otherwise.
+4) if two or more are named, the one whose name the most flowlines in the
+network carry, and, 5) if no criteria exist to select one, the first in
+identifier byte order otherwise.
 }
 \examples{
 

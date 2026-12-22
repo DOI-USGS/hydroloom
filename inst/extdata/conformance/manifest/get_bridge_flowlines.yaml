@@ -1,0 +1,277 @@
+# hydroloom conformance cases for get_bridge_flowlines (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # get_bridge_flowlines -----------------------------------------------------
+  # worked example, a flownetwork: the loop 2, 4, 6, 7 that the divergence at 1
+  # and its rejoining at 5 make holds no bridge; 1, 3, 5
+  - id: get_bridge_flowlines_worked_example
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_worked_example.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the same bridges in order of each flowline's first row, 5, 3, 1
+  - id: get_bridge_flowlines_worked_example_shuffled
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_worked_example_shuffled.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an sf flownetwork whose two rows of 1 carry different lines: geometry is
+  # not read; 1, 3, 5
+  - id: get_bridge_flowlines_lines
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_lines.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # hy_topo route, a dendritic toid: every flowline, 1 to 9
+  - id: get_bridge_flowlines_dendritic
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_dendritic.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # TEXT identifiers, a chain to the outlet E: A to E
+  - id: get_bridge_flowlines_character
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_character.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # two unconnected networks: the braid's 1 and 4, and the chain 5, 6
+  - id: get_bridge_flowlines_two_networks
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_two_networks.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # parallel flowlines: 10 and 9 both leave the end of 1 and end at the head
+  # of 4, so neither is a bridge; 1, 4
+  - id: get_bridge_flowlines_parallel
+    function: get_bridge_flowlines
+    fixture: dfs_tie.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7: dfs_tie with the rows of 1 and of 10 and 9 swapped; 1, 4
+  - id: get_bridge_flowlines_parallel_permuted
+    function: get_bridge_flowlines
+    fixture: dfs_tie_permuted.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4: hw divides into A, B, C, each to its own terminal; terminals end at
+  # junctions of their own, so all seven
+  - id: get_bridge_flowlines_terminals
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_terminals.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # 1 drains to itself and to 2: a flowline that starts and ends at one
+  # junction is not a bridge; 2
+  - id: get_bridge_flowlines_self_loop
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_self_loop.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a cycle is not checked (D-8 is not run): 2, 3, 4 drain around a loop and
+  # are not bridges; 1, 5, 6
+  - id: get_bridge_flowlines_cycle
+    function: get_bridge_flowlines
+    fixture: three_cycle.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, zero identifiers
+  - id: get_bridge_flowlines_zero_rows
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_zero_rows.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 single-row network: 1
+  - id: get_bridge_flowlines_single_flowline
+    function: get_bridge_flowlines
+    fixture: single_flowline.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 all terminals: each flowline alone, all five, in input order
+  - id: get_bridge_flowlines_all_terminals
+    function: get_bridge_flowlines
+    fixture: all_terminals.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 missing weight: da_sqkm is not read; 1, 2, 3
+  - id: get_bridge_flowlines_missing_weight
+    function: get_bridge_flowlines
+    fixture: missing_weight.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 zero-length line, an sf input: geometry is not read; 1
+  - id: get_bridge_flowlines_zero_length
+    function: get_bridge_flowlines
+    fixture: zero_length.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4, I-5: the outlet marked by a missing toid; all five
+  - id: get_bridge_flowlines_outlet_na
+    function: get_bridge_flowlines
+    fixture: outlet_na.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4: the outlet marked -1; all five
+  - id: get_bridge_flowlines_outlet_foreign
+    function: get_bridge_flowlines
+    fixture: outlet_foreign.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-4: two outlets with downstream ids of their own outside the table;
+  # all five
+  - id: get_bridge_flowlines_outlet_unique_ids
+    function: get_bridge_flowlines
+    fixture: outlet_unique_ids.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # hy_node route through to_flownetwork() (warning suppressed): 2, 4, 5 are a
+  # loop; 1, 3
+  - id: get_bridge_flowlines_nodes
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_nodes.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # hy_node route: junctions are rebuilt from toid, so the headwaters 1, 2 and
+  # the outlets 3, 4, which share both nodes in the input, each get their own
+  # start or end; all four
+  - id: get_bridge_flowlines_nodes_shared_ends
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_nodes_shared_ends.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table with divergence and levelpath, through
+  # to_flownetwork(): 492 of 746; the loop flowlines 8893532, 8893534,
+  # 8893222, 8893228 are not bridges
+  - id: get_bridge_flowlines_new_hope
+    function: get_bridge_flowlines
+    fixture: new_hope.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network as a flownetwork: the same 492
+  - id: get_bridge_flowlines_new_hope_flownetwork
+    function: get_bridge_flowlines
+    fixture: new_hope.gpkg
+    prepare: {function: to_flownetwork}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, sf, dendritic toid: every flowline, 746
+  - id: get_bridge_flowlines_new_hope_dendritic
+    function: get_bridge_flowlines
+    fixture: new_hope.gpkg
+    prepare: {function: add_toids}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6: an identifier and no topology, hy
+  - id: get_bridge_flowlines_no_topology
+    function: get_bridge_flowlines
+    fixture: empty_name.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_topo
+
+  # S-6: the repeated 1 -> 2 row stops at ingest (D3-57); names 1
+  - id: get_bridge_flowlines_duplicated_edge
+    function: get_bridge_flowlines
+    fixture: duplicated_edge.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_toid_pair_repeated
+
+  # 1 and 2 drain to 3, and 2 also to 4: no junction can start 3; names 3
+  - id: get_bridge_flowlines_unrepresentable
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_unrepresentable.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: bridge_junctions_unrepresentable
+
+  # a node table without divergence and levelpath: to_flownetwork() warns
+  - id: get_bridge_flowlines_nodes_warning
+    function: get_bridge_flowlines
+    fixture: get_bridge_flowlines_nodes.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: warning
+    raises_key: node_to_flownetwork_no_main

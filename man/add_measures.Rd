@@ -4,6 +4,7 @@
 \alias{add_measures}
 \alias{add_measures.data.frame}
 \alias{add_measures.hy}
+\alias{add_measures.hy_flownetwork}
 \title{Add aggregate id measures to flowlines}
 \usage{
 add_measures(x)
@@ -11,6 +12,8 @@ add_measures(x)
 \method{add_measures}{data.frame}(x)
 
 \method{add_measures}{hy}(x)
+
+\method{add_measures}{hy_flownetwork}(x)
 }
 \arguments{
 \item{x}{sf data.frame compatible with \link{hydroloom_names} with at least
@@ -22,7 +25,7 @@ x with aggregate measures added to it
 }
 \description{
 given a set of connected flowlines that have ids and aggregate ids, adds
-from_aggregate_id_measure and to_aggregate_id_measure for use with
+aggregate_id_from_measure and aggregate_id_to_measure for use with
 \link{index_points_to_lines}
 
 Aggregate ids, such as mainstem ids or reachcodes span multiple flowlines.
@@ -33,12 +36,12 @@ of the top and bottom of each flowline along each aggregate line.
 }
 \details{
 If no "toid" attribute is included, \link{make_attribute_topology} is used to
-to create one. This is required to ensure the flowlines making up each
+create one. This is required to ensure the flowlines making up each
 aggregate line are sorted in a known upstream to downstream order.
 
 This function assumes that all flowlines that make up an aggregate feature
 are included. Returned measures will be incomplete and incorrect if aggregate
-features (mainstems of reaches) are truncated.
+features (mainstems or reaches) are truncated.
 }
 \examples{
 g <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))

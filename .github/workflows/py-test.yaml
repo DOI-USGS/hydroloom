@@ -1,0 +1,70 @@
+# VERIFICATION 3 `py-test`: pytest with conformance, ruff, mypy, import-linter,
+# on py310 and py313 across Linux, macOS, and Windows. The job always starts
+# and its first step decides whether to do the work, so the check reports on
+# every push and pull request (VERIFICATION 3, path filtering). The path filter
+# decides only on a pull request; a push always does the work, since a push
+# diff against the previous tip can miss a change whose run was cancelled or
+# failed.
+on:
+  push:
+    branches: [main, python-port]
+  pull_request:
+
+name: py-test
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  py-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        environment: [py310, py313]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # hatch-vcs reads the version from the py-v* tag (VERIFICATION 1.7).
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            python:
+              - 'src/hydroloom/**'
+              - 'tests/python/**'
+              - 'hatch_build.py'
+              - 'pyproject.toml'
+              - 'pixi.lock'
+              - 'inst/extdata/*.json'
+              - 'inst/extdata/conformance/**'
+              - '.github/workflows/py-test.yaml'
+
+      - name: No Python paths changed
+        if: github.event_name == 'pull_request' && steps.filter.outputs.python != 'true'
+        run: echo "No Python or shared paths changed; nothing to test."
+
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        if: github.event_name != 'pull_request' || steps.filter.outputs.python == 'true'
+        with:
+          pixi-version: v0.81.0
+          environments: ${{ matrix.environment }}
+          locked: true
+
+      - name: Test
+        if: github.event_name != 'pull_request' || steps.filter.outputs.python == 'true'
+        run: pixi run -e ${{ matrix.environment }} test
+
+      - name: Lint (ruff, import-linter, mypy)
+        if: github.event_name != 'pull_request' || steps.filter.outputs.python == 'true'
+        run: pixi run -e ${{ matrix.environment }} lint

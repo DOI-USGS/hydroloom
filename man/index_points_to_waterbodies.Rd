@@ -13,23 +13,25 @@ index_points_to_waterbodies(
 }
 \arguments{
 \item{waterbodies}{sf data.frame of type POLYGON or MULTIPOLYGON including
-a "wbid" attribute.}
+a "wbid" attribute, or one named as a source names it (NHDPlus COMID,
+NHDPlusHR Permanent_Identifier, 3DHP id3dhp), which is read as wbid.}
 
 \item{points}{sfc of type POINT}
 
 \item{flines}{sf data.frame (optional) of type LINESTRING or MULTILINESTRING including
 id, wbid, and topo_sort attributes. If omitted, only waterbody indexes are returned.}
 
-\item{search_radius}{units class with a numeric value indicating how far to
-search for a waterbody boundary in units of provided projection. Set units with
-\link[units]{set_units}.}
+\item{search_radius}{distance in meters within which a waterbody boundary
+is searched for each point. If missing or NULL, 200 m is used. In R, a units
+value is converted to meters. In R, if points are in a lon lat projection,
+for this release search_radius is read in degrees with a default of 0.01
+degree, with a warning; a later release will stop.}
 }
 \value{
-data.frame with columns \code{in_wb_COMID} (or \code{in_wbid}), \code{near_wb_COMID}
-(or \code{near_wbid}), \code{near_wb_dist}, and \code{outlet_fline_COMID} (or \code{wb_outlet_id}).
-Column names use COMID when input contains a COMID attribute, otherwise
-hydroloom names (wbid) are used.
-Distance is in units of provided projection.
+data.frame with columns \code{near_wbid}, \code{near_wb_dist}, \code{in_wbid},
+and, when flines is given, \code{wb_outlet_id}.
+Distance is in meters. In R, if points are in a lon lat projection,
+distance is in degrees for this release.
 }
 \description{
 given an sf point geometry column, return waterbody id, and

@@ -1,0 +1,7 @@
+# Written by quartodoc build and quarto render.
+/reference/
+/objects.json
+/.quarto/
+
+**/*.quarto_ipynb
+**/*.quarto_ipynb

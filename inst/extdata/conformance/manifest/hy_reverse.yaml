@@ -1,0 +1,132 @@
+# hydroloom conformance cases for hy_reverse (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # hy_reverse ----------------------------------------------------------------
+  # Every case but the last applies hy() first through prepare (D3-11); the
+  # prepare args are hy()'s, and hy_reverse takes none. Column order and the
+  # sf_column name are not visible in a layer; the testthat interface test
+  # keeps those assertions.
+
+  # COMID et al. arrive double and return integer (I-2); compared as text
+  # M-18: StartFlag, TerminalFl arrive integer 1/0 and return logical
+  - id: hy_reverse_new_hope
+    function: hy_reverse
+    fixture: new_hope.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_reverse.md §Preconditions
+
+  # toid stays hydroloom-named; add_toids moved FromNode (I-2 landed)
+  # M-18: StartFlag, TerminalFl arrive integer 1/0 and return logical
+  - id: hy_reverse_new_hope_add_topo
+    function: hy_reverse
+    fixture: new_hope.gpkg
+    prepare: {function: hy, args: {add_topo: true}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+
+  # non-vocabulary columns and geometry stay dropped (I-2 landed)
+  # M-18: StartFlag, TerminalFl arrive integer 1/0 and return logical
+  - id: hy_reverse_new_hope_clean
+    function: hy_reverse
+    fixture: new_hope.gpkg
+    prepare: {function: hy, args: {clean: true}}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy.md §Signature
+
+  # worked example; toID NA -> 0 (I-5) is not restored
+  - id: hy_reverse_renamed
+    function: hy_reverse
+    fixture: hy_reverse_renamed.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_reverse.md §Preconditions
+
+  # D-7 pair of hy_reverse_renamed: rows reordered 3, 1, 2; rows come back
+  # in the new input order (D-14), compared in order (D3-198)
+  - id: hy_reverse_renamed_shuffled
+    function: hy_reverse
+    fixture: hy_reverse_renamed_shuffled.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_reverse.md §Preconditions
+
+  # S-6 boundary; hydroloom names already, the rename is the identity
+  - id: hy_reverse_single_row
+    function: hy_reverse
+    fixture: single_flowline.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # S-6 boundary; hydroloom names already, rows come back unchanged
+  - id: hy_reverse_all_terminals
+    function: hy_reverse
+    fixture: all_terminals.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11
+  - id: hy_reverse_zero_rows
+    function: hy_reverse
+    fixture: hy_reverse_zero_rows.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_reverse.md §Preconditions
+
+  # ID 1 -> 2 and 1 -> 3: hy() gives hy_flownetwork carrying orig_names;
+  # hy_reverse() restores ID and toID (D3-16)
+  - id: hy_reverse_divergence
+    function: hy_reverse
+    fixture: hy_reverse_divergence.gpkg
+    prepare: {function: hy}
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_reverse.md §Preconditions
+
+  # not_hy_object; changes_with: a10; raw fixture, no hy()
+  - id: hy_reverse_not_hy_raises
+    function: hy_reverse
+    fixture: hy_reverse_renamed.gpkg
+    args: {}
+    compare: exact
+    order: exact
+    supported_by: [r]
+    generator: [r]
+    r_only: hy_reverse.md §Preconditions
+    raises: error
+    raises_key: not_hy_object

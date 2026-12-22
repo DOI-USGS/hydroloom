@@ -1,0 +1,254 @@
+# hydroloom conformance cases for add_streamlevel (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # add_streamlevel ----------------------------------------------------------
+  # worked example: nested tributaries four levels deep; 1, 1, 1, 2, 2, 3, 4, 2
+  # in row order
+  - id: add_streamlevel_worked_example
+    function: add_streamlevel
+    fixture: add_streamlevel_worked_example.gpkg
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # D-7, D-14: the worked example with its rows reversed; the same values, in
+  # the reversed row order
+  - id: add_streamlevel_worked_example_shuffled
+    function: add_streamlevel
+    fixture: add_streamlevel_worked_example_shuffled.gpkg
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # one terminal level path: 1 on every row
+  - id: add_streamlevel_one_path
+    function: add_streamlevel
+    fixture: add_streamlevel_one_path.gpkg
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a coastal terminal beside an inland one: basin A starts at 1 (1, 1, 2),
+  # basin B at 4 (4, 4, 5, 6)
+  - id: add_streamlevel_coastal
+    function: add_streamlevel
+    fixture: add_streamlevel_coastal.gpkg
+    args: {coastal: coastal}
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the same table with no coastal argument: every terminal starts at 1
+  - id: add_streamlevel_no_coastal
+    function: add_streamlevel
+    fixture: add_streamlevel_coastal.gpkg
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-1: coastal missing on 5, a flowline whose flag is not read; a flag
+  # holds 0/1 or TRUE/FALSE on every row. R 1.3.0 read a missing value on a
+  # terminal flowline as coastal
+  - id: add_streamlevel_coastal_missing
+    function: add_streamlevel
+    fixture: add_streamlevel_coastal_missing.gpkg
+    args: {coastal: coastal}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: flag_value_not_binary
+
+  # RULES B-2, B-3: coastal names no column of the table; R stops with its own
+  # text, Python raises KeyError; no catalog key. R 1.3.0 read every terminal
+  # as coastal
+  - id: add_streamlevel_coastal_absent
+    function: add_streamlevel
+    fixture: add_streamlevel_coastal.gpkg
+    args: {coastal: nope}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # I-4, RULES B-1: 1's dn_levelpath names level path 999, outside the table,
+  # and level path 300 names itself on every row; both are terminal. R 1.3.0
+  # returned no stream level on level path 300 and made 400 a terminal
+  - id: add_streamlevel_clipped
+    function: add_streamlevel
+    fixture: add_streamlevel_clipped.gpkg
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # Algorithm step 3: clipped terminals read by the flag. Level path 100 is
+  # FALSE on its terminal row and starts at 4 (4, 4, 5); level path 300 has
+  # no terminal row, so every row is read, and TRUE on both (4, 5) starts it
+  # at 1 (1, 1, 2)
+  - id: add_streamlevel_clipped_coastal
+    function: add_streamlevel
+    fixture: add_streamlevel_clipped_coastal.gpkg
+    args: {coastal: coastal}
+    columns: [id, levelpath, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-6, RULES B-3: a flownetwork carrying dn_levelpath; both rows of 5 take
+  # level 2. R 1.3.0 recursed until "evaluation nested too deeply"
+  - id: add_streamlevel_flownetwork
+    function: add_streamlevel
+    fixture: add_streamlevel_flownetwork.gpkg
+    columns: [id, toid, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a flownetwork with neither dn_levelpath nor downmain: toid cannot give
+  # dn_levelpath where 5 has two
+  - id: add_streamlevel_flownetwork_no_dn
+    function: add_streamlevel
+    fixture: add_streamlevel_flownetwork_no_dn.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dn_levelpath_required
+
+  # RULES B-1: a flownetwork with downmain and no dn_levelpath; dn_levelpath
+  # is the levelpath of each flowline's downmain toid, so the values of
+  # add_streamlevel_flownetwork
+  - id: add_streamlevel_flownetwork_downmain
+    function: add_streamlevel
+    fixture: add_streamlevel_flownetwork_downmain.gpkg
+    columns: [id, toid, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-3: an hy_leveled from add_levelpaths(), with no dn_levelpath, which
+  # toid gives; 6-3-1 is 1, 4-7 and 2 are 2, 5 is 3. R 1.3.0 stopped. Rows
+  # follow the prepare step's order, which differs between the languages
+  - id: add_streamlevel_from_levelpaths
+    function: add_streamlevel
+    fixture: add_levelpaths_worked_example.gpkg
+    prepare: {function: add_levelpaths, args: {name_attribute: name, weight_attribute: weight}}
+    columns: [id, stream_level]
+    compare: exact
+    order: ignore
+    supported_by: [r, python]
+    generator: [r]
+
+  # RULES B-3: a node table with levelpath and no dn_levelpath is converted
+  # with add_toids(); the levels of the worked example, in input row order,
+  # and 9, a minor channel (divergence 2) on level path 60 into 1, is 2.
+  # toid is left out: its outlet fill is R-only (add_toids.md §Algorithm step 6)
+  - id: add_streamlevel_node
+    function: add_streamlevel
+    fixture: add_streamlevel_node.gpkg
+    columns: [id, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # real network, a node table carrying LevelPathI and DnLevelPat; StreamLeve
+  # replaced, each value NHDPlus StreamLeve less 1, since level path 250009005
+  # leaves the table partway along its length and names itself on every row
+  - id: add_streamlevel_new_hope
+    function: add_streamlevel
+    fixture: new_hope.gpkg
+    columns: [COMID, StreamLeve]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, stream_level typed
+  - id: add_streamlevel_zero_rows
+    function: add_streamlevel
+    fixture: add_streamlevel_zero_rows.gpkg
+    columns: [id, toid, stream_level]
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no levelpath column: the representation guidance
+  - id: add_streamlevel_no_levelpath
+    function: add_streamlevel
+    fixture: outlet_numeric_zero.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: needs_leveled
+
+  # RULES B-1: levelpath missing on 6
+  - id: add_streamlevel_levelpath_missing
+    function: add_streamlevel
+    fixture: add_streamlevel_levelpath_missing.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: stream_level_levelpath_missing
+
+  # RULES B-2: level path 20 drains to 10 on 4 and to 50 on 5
+  - id: add_streamlevel_dn_inconsistent
+    function: add_streamlevel
+    fixture: add_streamlevel_dn_inconsistent.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: dn_levelpath_inconsistent
+
+  # RULES B-2 (REVIEW_11062026-M6b-run2 item 3): 1 and 2 reach the terminal
+  # of level path 100 (dn_levelpath missing on 2, I-5), and coastal is TRUE on
+  # 1 and FALSE on 2
+  - id: add_streamlevel_coastal_disagree
+    function: add_streamlevel
+    fixture: add_streamlevel_coastal_disagree.gpkg
+    args: {coastal: coastal}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coastal_flag_inconsistent
+
+  # RULES B-2: level path 300 has no terminal row (it names itself on every
+  # row), so 4 and 5 are both read, FALSE on 4 and TRUE on 5; the fixture
+  # add_streamlevel_clipped_coastal held before REVIEW_11062026-M6b-run2 item 3
+  - id: add_streamlevel_clipped_coastal_disagree
+    function: add_streamlevel
+    fixture: add_streamlevel_clipped_coastal_disagree.gpkg
+    args: {coastal: coastal}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coastal_flag_inconsistent

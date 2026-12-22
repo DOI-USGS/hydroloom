@@ -1,0 +1,233 @@
+# hydroloom conformance manifest (SPEC S-4); schema: manifest.schema.json
+suite_version: 0.1.0
+functions:
+  hy:
+    requires: algorithms/hy.md#requires
+    returns: frame
+  hy_reverse:
+    requires: algorithms/hy_reverse.md#requires
+    returns: frame
+  is.hy:
+    requires: algorithms/is.hy.md#requires
+    returns: scalar
+  align_names:
+    requires: algorithms/align_names.md#requires
+    returns: frame
+  hydroloom_name_definitions:
+    requires: algorithms/hydroloom_name_definitions.md#requires
+    returns: frame
+    key: [name]
+  # A named character vector becomes a frame of name, value in vector order
+  # (D3-13).
+  hydroloom_names:
+    requires: algorithms/hydroloom_names.md#requires
+    returns: frame
+    key: [name, value]
+  hy_network_type:
+    requires: algorithms/hy_network_type.md#requires
+    returns: scalar
+  # A named logical vector until A-4: a frame of name, value in vector order
+  # (D3-13); after A-4, function, available, via.
+  hy_capabilities:
+    requires: algorithms/hy_capabilities.md#requires
+    returns: frame
+  is_dendritic:
+    requires: algorithms/is_dendritic.md#requires
+    returns: scalar
+  add_toids:
+    requires: algorithms/add_toids.md#requires
+    returns: frame
+  # key omits mode: single-mode layers have no mode column; the radix sort is
+  # stable, so "to" rows stay before "from" rows in a mode "both" layer.
+  make_index_ids:
+    requires: algorithms/make_index_ids.md#requires
+    returns: graph
+    key: [id, position, neighbor]
+  # TRUE on a clean network is written by the frame converter as the scalar
+  # value layer (D3-53); problem rows otherwise.
+  check_hy_graph:
+    requires: algorithms/check_hy_graph.md#requires
+    returns: frame
+  sort_network:
+    requires: algorithms/sort_network.md#requires
+    returns: frame
+  add_topo_sort:
+    requires: algorithms/add_topo_sort.md#requires
+    returns: frame
+  # One element per unique start, split into paths; the traversal layer adds
+  # a 0-based path column (D2-08). Python's direction_invalid has no R
+  # counterpart (R walks downstream for an unknown direction); the
+  # non-frame, non-list input stays a testthat interface test.
+  navigate_network_dfs:
+    requires: algorithms/navigate_network_dfs.md#requires
+    returns: traversal
+    key: [start, order]
+  # One row per connection (D-14). hy_topo and hy_flownetwork routes: the
+  # input rows in input order. hy_node route: input order of id, a flowline's
+  # connections in input order of its downstream flowlines.
+  to_flownetwork:
+    requires: algorithms/to_flownetwork.md#requires
+    returns: frame
+    key: [id, toid]
+  # One row per flowline. Dendritic route: sort_network() order. add_div =
+  # TRUE route: input order of each id's first row.
+  make_node_topology:
+    requires: algorithms/make_node_topology.md#requires
+    returns: frame
+    key: [id]
+  # The input rows of the kept flowlines in input row order (D-14); a
+  # flownetwork returns every row of each kept flowline.
+  subset_network:
+    requires: algorithms/subset_network.md#requires
+    returns: frame
+    key: [id]
+  # A vector of identifiers, written by the frame converter as one id column
+  # in vector order: the bridges in order of each flowline's first input row.
+  # An unnamed atomic vector a returns: frame function gives is stored as
+  # one TEXT id column, after the precedent of D3-13 (named vectors) and
+  # D3-53 (a bare TRUE); RULES B-4 decides this shape (REVIEW_11062026).
+  get_bridge_flowlines:
+    requires: algorithms/get_bridge_flowlines.md#requires
+    returns: frame
+    key: [id]
+  # One row per flowline (a flownetwork's minor connections dropped). R
+  # returns rows in ascending topo_sort, Python in input order (D-14), so the
+  # cases compare under order: ignore; no key, since data.frame-route layers
+  # carry the input's identifier name.
+  add_levelpaths:
+    requires: algorithms/add_levelpaths.md#requires
+    returns: frame
+  # One row per input row, in input row order (D-14).
+  add_pathlength:
+    requires: algorithms/add_pathlength.md#requires
+    returns: frame
+  # One row per input row, in input row order (D-14); a flownetwork keeps every
+  # row, each with its flowline's values.
+  add_streamorder:
+    requires: algorithms/add_streamorder.md#requires
+    returns: frame
+  # One row per input row, in input row order (D-14); a flownetwork keeps every
+  # row, each with its level path's value.
+  add_streamlevel:
+    requires: algorithms/add_streamlevel.md#requires
+    returns: frame
+  # One row per input row, in input row order (D-14); a flownetwork keeps every
+  # row, each with its flowline's divergence.
+  add_divergence:
+    requires: algorithms/add_divergence.md#requires
+    returns: frame
+  add_return_divergence:
+    requires: algorithms/add_return_divergence.md#requires
+    returns: frame
+  # One row per input row, in input row order (D-14); a node table comes back
+  # without the toid its conversion builds.
+  add_pfafstetter:
+    requires: algorithms/add_pfafstetter.md#requires
+    returns: frame
+  # One value per input row, in input row order (D-14), stored as one value
+  # column; a flownetwork row carries its flowline's total.
+  accumulate_downstream:
+    requires: algorithms/accumulate_downstream.md#requires
+    returns: frame
+  # The identifiers the walk reaches, each once, in input row order (D-14),
+  # stored as one TEXT id column, the get_bridge_flowlines shape (RULES B-4).
+  navigate_hydro_network:
+    requires: algorithms/navigate_hydro_network.md#requires
+    returns: frame
+    key: [id]
+  # One row per connection, id and toid, from flowline geometry (phase 3).
+  make_attribute_topology:
+    requires: algorithms/make_attribute_topology.md#requires
+    returns: frame
+  # One row per match (phase 3): point order, then rank order within a point
+  # (D-10), so the cases compare under order: exact.
+  index_points_to_lines:
+    requires: algorithms/index_points_to_lines.md#requires
+    returns: frame
+  # One row per point, in point order (phase 3), so the cases compare under
+  # order: exact.
+  index_points_to_waterbodies:
+    requires: algorithms/index_points_to_waterbodies.md#requires
+    returns: frame
+  # The rows of the indexes kept, in their order, so the cases compare under
+  # order: exact.
+  disambiguate_indexes:
+    requires: algorithms/disambiguate_indexes.md#requires
+    returns: frame
+  # One value per element of the recycled arguments, in element order,
+  # stored as one value column (RULES B-4, the accumulate_downstream shape).
+  rescale_measures:
+    requires: algorithms/rescale_measures.md#requires
+    returns: frame
+  # The input's rows in input row order with the two measures written
+  # (phase 3), so the cases compare under order: exact.
+  add_measures:
+    requires: algorithms/add_measures.md#requires
+    returns: frame
+  # One point per row of the indexes, in their order, stored as an x and a y
+  # column, missing for a row with no position (RULES B-4); phase 3, so the
+  # cases compare under order: exact.
+  get_hydro_location:
+    requires: algorithms/get_hydro_location.md#requires
+    returns: frame
+  # One row per location, in their order, with dn and up in km, missing for a
+  # row with no answer (RULES B-4); phase 3, so the cases compare under
+  # order: exact.
+  get_partial_length:
+    requires: algorithms/get_partial_length.md#requires
+    returns: frame
+  navigate_connected_paths:
+    requires: algorithms/navigate_connected_paths.md#requires
+    returns: frame
+  # One row per confluence, in the row order of each tributary's bottom
+  # flowline (phase 3), so the cases compare under order: exact.
+  get_confluences:
+    requires: algorithms/get_confluences.md#requires
+    returns: frame
+  # The positions in their order with aggregate_id, hydro_location_id, and
+  # distance_km set (phase 3), so the cases compare under order: exact.
+  add_hydro_location_distance:
+    requires: algorithms/add_hydro_location_distance.md#requires
+    returns: frame
+  # The records in their order with id, id_measure, past_end_km, and status
+  # set (phase 3), so the cases compare under order: exact.
+  index_hydro_location_distance:
+    requires: algorithms/index_hydro_location_distance.md#requires
+    returns: frame
+  # The pieces of each subpath in from row order and walk order from the from
+  # end (phase 3), so the cases compare under order: exact.
+  get_subpath:
+    requires: algorithms/get_subpath.md#requires
+    returns: frame
+  # The input rows in their order with the geometry column renamed (phase 3);
+  # each case's geometry_name is the name the result's geometry must have.
+  rename_geometry:
+    requires: algorithms/rename_geometry.md#requires
+    returns: frame
+  # The rows of sf1 in their order, in the CRS of sf2 and with its geometry
+  # column name (phase 3); each case's geometry_name is that name.
+  st_compatibalize:
+    requires: algorithms/st_compatibalize.md#requires
+    returns: frame
+  # One point per input line in input order, in a table whose one column is
+  # its geometry, named geometry (phase 3); the layer is that geometry.
+  get_node:
+    requires: algorithms/get_node.md#requires
+    returns: frame
+  # One geometry, the flowline's, as it is or reversed (phase 3); the layer is
+  # that geometry, one feature.
+  fix_flowdir:
+    requires: algorithms/fix_flowdir.md#requires
+    returns: frame
+  # x with each feature valid, of the input's highest dimension, in out_prj
+  # (phase 3); the layer is the attributes and that geometry, one row per row.
+  check_valid:
+    requires: algorithms/check_valid.md#requires
+    returns: frame
+  # One row per group, the group column and the dissolved polygon (phase 3);
+  # the layer is the attributes and that geometry, one row per group.
+  dissolve_polygons:
+    requires: algorithms/dissolve_polygons.md#requires
+    returns: frame
+# cases: one file per function under manifest/<function>.yaml, concatenated in the
+# order of `functions` above by the R and Python harnesses (SPEC S-4).

@@ -1,15 +1,15 @@
 #' Accumulate Variable Downstream
 #' @description given a variable, accumulate according to network topology.
-#' See details for required attributes and additional information.
+#' See details for additional information.
 #'
-#' @param x data.frame network compatible with \link{hydroloom_names}.
+#' @inheritParams hy
 #' @param var variable to accumulate.
 #' @param total logical if TRUE, accumulation will use "total" apportionment
 #' if FALSE, divergence or dendritic apportionment will apply ( see details).
-#' @param quiet logical quiet messages?
+#' @param quiet logical if TRUE, no message or progress bar is shown.
 #' @details
 #'
-#' Required attributes: `id` and `toid` or `fromnode`, `tonode`, and `divergence`
+#' Required attributes: `id` and `toid`, or `id`, `fromnode`, and `tonode`; `divergence` where flow splits, `total` is `FALSE`, and there is no `divergence_fraction`.
 #'
 #' Conditionally: `divergence_fraction`
 #' (if divergence apportioned routing is desired).
@@ -42,13 +42,16 @@
 #' recombines with the non-duplicated part. In this tracking, both nested
 #' diversions and diversions that have two or more flow splits in one place
 #' are supported. For this algorithm to work, it is critical that the supplied
-#' data be a directed acyclic graph and have a complete divergence attribute
-#' where 0 indicates no diversion, 1 indicates the main catchment downstream
+#' data be a directed acyclic graph. Where flow splits, dendritic and
+#' divergence apportioned routing need a divergence
+#' attribute where 0 indicates no diversion, 1 indicates the main catchment downstream
 #' of a diversion and 2 indicates a secondary (one or more) downstream of a
 #' diversion.
 #'
 #' @name accumulate_downstream
-#' @returns vector of the same length as `nrow(x)` containing values of `var` accumulated downstream
+#' @returns values of `var` accumulated downstream, one per row of the
+#' network, in row order. In R, a double vector with one element per row.
+#' In Python, a float64 Series with the input's index.
 #' @export
 #' @examples
 #' x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
@@ -76,7 +79,7 @@
 #' # notice that diversions don't reset -- they carry a fraction of area
 #' plot(y['div_totdasqkm'], lwd = y$div_totdasqkm / 20)
 #'
-#' # total not implemented yet, but will be soon
+#' # total upstream routing
 #' z <- x |>
 #'   dplyr::select(COMID, FromNode, ToNode, Divergence, AreaSqKM, TotDASqKM)
 #'
@@ -128,7 +131,7 @@ accumulate_downstream.hy_flownetwork <- function(x, var, total = FALSE, quiet = 
 #' @export
 accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) {
 
-  if (nrow(x) == 0) return(c())
+  if (nrow(x) == 0) return(numeric())
 
   var <- as.character(var)
 
@@ -136,12 +139,21 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   net <- add_toids_internal(x, c(var, divergence_fraction, required_atts))
 
-  if (length(unique(net$id)) < nrow(net)) {
+  dendritic <- length(unique(net$id)) == nrow(net)
 
-    required_atts <- c(required_atts, divergence)
+  # divergence and divergence_fraction are read only where flow splits and
+  # is apportioned (total = FALSE); total routing needs neither (B-2, B-3).
+  # divergence is read only where there is no divergence_fraction; with one,
+  # f(i) is the fraction, so the divergence column is not required (B-2)
+  if (!dendritic && !total) {
+
     error_context <- "accumulate_downstream for a non-dendritic network"
 
-    if (divergence_fraction %in% names(net)) required_atts <- c(required_atts, divergence_fraction)
+    if (divergence_fraction %in% names(net)) {
+      required_atts <- c(required_atts, divergence_fraction)
+    } else {
+      required_atts <- c(required_atts, divergence)
+    }
 
   } else {
 
@@ -150,17 +162,34 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
 
   check_names(net, required_atts, error_context)
 
+  # the columns whose values are read: var, and where flow splits and is
+  # apportioned (total = FALSE) divergence_fraction, or divergence where
+  # there is no divergence_fraction; divergence beside the fraction passes
+  # through untouched (B-2)
+  read_atts <- if (dendritic || total) var else setdiff(required_atts, c(id, toid))
+
+  divergence_read <- divergence %in% read_atts
+
+  check_accumulate_values(x, read_atts, attr(x, "orig_names"), divergence_read)
+
+  # divergence beside divergence_fraction is not selected, so rows of one
+  # flowline that disagree in it keep one row per flowline below
   net <- select(net, all_of(as.character(required_atts)))
+
+  # a text divergence that reads as a decimal number is that number (B-2,
+  # B-4); text with no numeric reading stopped in check_accumulate_values()
+  if (divergence_read)
+    net[[divergence]] <- number_or_text(net[[divergence]])$value
+
+  net[[var]] <- as.double(net[[var]])
 
   x <- select(st_drop_geometry(x), id)
 
   net[["toid"]] <- replace_na(net[["toid"]], get_outlet_value(net))
 
-  if (any(is.na(net[[var]]))) {
-    warning("NA values found in accumulation variable, accumulation math may fail.")
-  }
-
-  # if we got this far without a divergence attribute, it's dendritic so all are 0
+  # without a divergence attribute here the network is dendritic, total
+  # routing is asked for, or divergence_fraction is read in its place, none
+  # of which reads it, so all are 0
   if (!divergence %in% names(net)) net[[divergence]] <- 0
 
   # if no divergence fraction or total is true, we can set 1 for divergence = 1 and 0 for 2
@@ -194,16 +223,12 @@ accumulate_downstream.hy_topo <- function(x, var, total = FALSE, quiet = FALSE) 
   }
 
   if (total) {
-    # Step 1: identify bridges (Tarjan's, O(V+E))
-    id_lookup <- data.frame(indid = seq_len(nrow(out)), id = out$id)
-    net$id <- id_lookup$indid[match(net$id, id_lookup$id)]
-    net$toid <- id_lookup$indid[match(net$toid, id_lookup$id)]
-    net$toid <- replace_na(net$toid, 0)
+    # Step 1: identify bridges (Tarjan's, O(V+E)), by id, so a stop from
+    # get_bridge_flowlines() names the flowlines by id (B-2).
+    bridge_ids <- bridge_flowlines(hy(select(net, all_of(c(id, toid)))), quiet,
+      "accumulate_downstream")
 
-    bridge_ids <- get_bridge_flowlines(net, quiet = quiet)
-
-    is_bridge <- rep(FALSE, nrow(out))
-    is_bridge[bridge_ids] <- TRUE
+    is_bridge <- out$id %in% bridge_ids
 
     # Step 2: topological sort already applied above via sort_network().
     # Step 3: accumulate in topological order.
@@ -334,4 +359,97 @@ dfs_upstream_nonbridge <- function(froms, start, is_bridge) {
   }
 
   list(U = U_buf[seq_len(U_n)], B_U = BU_buf[seq_len(BU_n)])
+}
+
+# The column as the caller named it (B-2): the source name hy() read as the
+# hydroloom name, or the hydroloom name where there is none.
+accumulate_column_name <- function(col, orig_names) {
+
+  name <- names(orig_names)[match(col, orig_names)]
+  if (length(name) == 0 || is.na(name)) name <- col
+
+  name
+}
+
+# Every flowline needs a value, and one value, in each column the
+# accumulation reads (B-1, S-6): the first column, in `cols` order, with a
+# missing value stops with accumulate_value_missing; then the first whose
+# rows disagree within one id stops with accumulate_value_inconsistent. Ids
+# are listed each once, in the order of each one's first row in the input.
+check_accumulate_values <- function(x, cols, orig_names, divergence_read) {
+
+  ids <- x$id
+
+  for (col in cols) {
+    missing <- is.na(x[[col]])
+    if (any(missing)) {
+      stop_accumulate_value_missing(accumulate_column_name(col, orig_names),
+        unique(ids[missing]))
+    }
+  }
+
+  # a divergence with no numeric reading after SPEC I-16, such as "Minor",
+  # would be read as not 2 and route the full total down a minor path (B-1,
+  # B-2; remedies.json key accumulate_divergence_not_number); not checked
+  # where divergence_fraction is present, since divergence is not read there
+  if (divergence_read) {
+    text <- number_or_text(x[[divergence]])$text
+    if (any(text)) {
+      stop_accumulate_divergence_not_number(
+        accumulate_column_name(divergence, orig_names), unique(ids[text]))
+    }
+  }
+
+  for (col in cols) {
+    pairs <- unique(data.frame(id = ids, value = x[[col]]))
+    bad <- unique(pairs$id[duplicated(pairs$id)])
+    if (length(bad)) {
+      stop_accumulate_value_inconsistent(accumulate_column_name(col, orig_names),
+        unique(ids[ids %in% bad]))
+    }
+  }
+
+  invisible(NULL)
+}
+
+# Text of remedies.json key accumulate_value_missing (A-10).
+stop_accumulate_value_missing <- function(column, ids) {
+
+  stop("Column ", column, " has no value on these flowlines: ",
+    paste(ids, collapse = ", "), ". accumulate_downstream() carries each ",
+    "flowline's value of var into the flowlines downstream of it; with ",
+    "total = FALSE, divergence_fraction, or divergence where the table has ",
+    "no fraction, decides how a split divides that value. A flowline with no value in the column leaves ",
+    "every flowline downstream of it without a total. ",
+    "Give each listed flowline a value in the column, then call again.",
+    call. = FALSE)
+}
+
+# Text of remedies.json key accumulate_divergence_not_number (A-10).
+stop_accumulate_divergence_not_number <- function(column, ids) {
+
+  stop("Column ", column, " holds a value that is not a number on these ",
+    "flowlines: ", paste(ids, collapse = ", "), ". Where flow splits and ",
+    "total = FALSE, accumulate_downstream() reads divergence to divide the ",
+    "value above the split: a flowline with divergence 2 is a minor path ",
+    "and, with no divergence_fraction, starts again from its own value, so ",
+    "a text value read as not 2 would carry the full total down a minor ",
+    "path. The labels none, main, and minor are read as 0, 1, and 2; ",
+    "another form, such as Minor, is not. Recompute divergence with ",
+    "add_divergence(), passing the ids of the network's outlet flowlines as ",
+    "coastal_outlet_ids or inland_outlet_ids, or give the listed flowlines ",
+    "their number from the source data, or add divergence_fraction, which ",
+    "accumulate_downstream() reads in its place, then call again. ",
+    "add_divergence() recodes every divergence, NHDPlus Divergence ",
+    "included.", call. = FALSE)
+}
+
+# Text of remedies.json key accumulate_value_inconsistent (A-10).
+stop_accumulate_value_inconsistent <- function(column, ids) {
+
+  stop("These flowlines carry more than one value of ", column,
+    " across their rows: ", paste(ids, collapse = ", "), ". ", column,
+    " describes a flowline, not a connection, so every row of one id holds ",
+    "the same value. Give every row of each listed id the same ", column,
+    ", from the source data, then call again.", call. = FALSE)
 }

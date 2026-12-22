@@ -1,4 +1,8 @@
 ---
+# TODO: once the site deploys with data/ (the copy step in
+# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
+# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
+# https://doi-usgs.github.io/hydroloom/data/
 title: "Non-dendritic networks"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -25,9 +29,21 @@ knitr::opts_chunk$set(
 )
 
 oldoption <- options(scipen = 9999)
+
+# Python tabs run through reticulate on the python of the build environment.
+Sys.setenv(RETICULATE_PYTHON = Sys.which("python"))
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+```
+
+```{python py_setup, include = FALSE, eval = TRUE}
+import warnings
+
+warnings.simplefilter("ignore")
 ```
 
 # Introduction
+
+Whether this article applies to a network takes one call. `is_dendritic()` returns `TRUE` for a network where no flowline is the minor path of a divergence (a place where a river splits) and no `id` has more than one row, and a network for which it does can skip the rest of the article. It returns `FALSE` for the New Hope River sample used below.
 
 `vignette("hydroloom")` and the [topological sort based network attributes article](https://doi-usgs.github.io/hydroloom/articles/advanced_network.html) cover the basics of network topology representation and the attributes that build on a strictly dendritic network. This vignette extends those topics to the `hydroloom` functionality that supports non-dendritic networks.
 
@@ -101,6 +117,11 @@ node N4 and flow out through feature 5:
          N5
 ```
 
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
+
 ```{r synth_node, eval=TRUE}
 library(hydroloom)
 
@@ -116,9 +137,34 @@ class(x_node)
 nrow(x_node)
 ```
 
+###### Python
+
+```{python synth_node_py, eval=TRUE}
+import pandas as pd
+import hydroloom as hl
+
+node_df = pd.DataFrame({
+    "id": [1, 2, 3, 4, 5],
+    "fromnode": ["N1", "N2", "N3", "N2", "N4"],
+    "tonode": ["N2", "N3", "N4", "N4", "N5"],
+    "divergence": [0, 2, 0, 1, 0],
+})
+
+x_node = hl.as_hy(node_df)
+hl.representation(x_node)
+len(x_node)
+```
+
+:::
+
 Converting to a dendritic edge list with
 `add_toids(return_dendritic = TRUE)` keeps one row per feature and
 drops the secondary downstream connection from feature 1:
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r synth_topo, eval=TRUE}
 x_topo <- add_toids(x_node, return_dendritic = TRUE)
@@ -127,9 +173,25 @@ nrow(x_topo)
 x_topo[, c("id", "toid")]
 ```
 
+###### Python
+
+```{python synth_topo_py, eval=TRUE}
+x_topo = hl.add_toids(x_node, return_dendritic=True)
+hl.representation(x_topo)
+len(x_topo)
+x_topo[["id", "toid"]]
+```
+
+:::
+
 Setting `return_dendritic = FALSE` preserves both downstream connections
 by repeating `id == 1`. The result is no longer dendritic, so `hy()`
 classifies it as `hy_flownetwork`:
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r synth_fn, eval=TRUE}
 x_fn <- add_toids(x_node, return_dendritic = FALSE)
@@ -137,6 +199,17 @@ class(x_fn)
 nrow(x_fn)
 x_fn[, c("id", "toid")]
 ```
+
+###### Python
+
+```{python synth_fn_py, eval=TRUE}
+x_fn = hl.add_toids(x_node, return_dendritic=False)
+hl.representation(x_fn)
+len(x_fn)
+x_fn[["id", "toid"]]
+```
+
+:::
 
 Both downstream paths from feature 1 are preserved.
 `hy_capabilities()` shows which functions are callable at each stage;
@@ -148,6 +221,11 @@ the [network navigation article](https://doi-usgs.github.io/hydroloom/articles/n
 The example below shows how we can recreate the non-dendritic attributes and use them in practice.
 
 We'll start with the small sample watershed that's included in `hydroloom` and select only the attributes required to recreate the non-dendritic network.
+
+::: {.tabset}
+<h6 hidden></h6>
+
+###### R
 
 ```{r}
 x <- sf::read_sf(system.file("extdata/new_hope.gpkg",
@@ -208,4 +286,75 @@ sum(flow_net$return_divergence == x$RtnDiv)
 
 names(flow_net)
 ```
+
+###### Python
+
+```{python}
+import geopandas as gpd
+
+new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
+            "inst/extdata/new_hope.gpkg")
+
+x = gpd.read_file(new_hope)
+
+# hydroloom identifiers are text in Python, so the join below needs
+# the source id as text too.
+x["COMID"] = x["COMID"].astype(str)
+
+# First we select only an id, a name, and a feature type.
+flow_net = x[["COMID", "GNIS_ID", "FTYPE", "geometry"]].to_crs(5070)
+
+# Now we convert the geometric network to an attribute topology
+# and convert that to a node topology and join our attributes back
+flow_net = hl.make_node_topology(
+    hl.make_attribute_topology(flow_net, min_distance=5), add_div=True
+).merge(flow_net.drop(columns="geometry"), on="COMID", how="left")
+
+# We only have one outlet so it doesn't matter if it is coastal
+# or inland but we have to provide it.
+outlets = flow_net[~flow_net["tonode"].isin(flow_net["fromnode"])]
+
+# We have these feature types. A larger dataset might include
+# things like canals which would not be considered  "major"
+list(flow_net["FTYPE"].unique())
+
+# compare dendritic vs non-dendritic toid row counts to see how many
+# secondary paths exist in the data
+flow_net_with_div = hl.add_divergence(
+    flow_net,
+    coastal_outlet_ids=[],
+    inland_outlet_ids=list(outlets["COMID"]),
+    name_attr="GNIS_ID",
+    type_attr="FTYPE",
+    major_types=list(flow_net["FTYPE"].unique()),
+)
+
+dend = hl.add_toids(flow_net_with_div, return_dendritic=True)
+nondend = hl.add_toids(hl.as_hy(flow_net_with_div), return_dendritic=False)
+
+len(dend)
+len(nondend)
+len(nondend) - len(dend)
+
+# now we run the add_divergence, add_toids, and add_streamorder
+flow_net = hl.add_divergence(
+    flow_net,
+    coastal_outlet_ids=[],
+    inland_outlet_ids=list(outlets["COMID"]),
+    name_attr="GNIS_ID",
+    type_attr="FTYPE",
+    major_types=list(flow_net["FTYPE"].unique()),
+)
+flow_net = hl.add_return_divergence(hl.add_streamorder(hl.add_toids(flow_net)))
+
+# Make sure we reproduce what came from our source NHDPlus data.
+int((flow_net["divergence"] == 2).sum())
+int((x["Divergence"] == 2).sum())
+bool((flow_net["divergence"] == x["Divergence"]).all())
+int((flow_net["return_divergence"] == x["RtnDiv"]).sum())
+
+list(flow_net.columns)
+```
+
+:::
 With the above code, we removed all attributes other than an ID, a name and a feature type and recreated both a dendritic (toid) and non-dendritic (fromnode tonode) topology. We added `divergence` attribute, `stream_order`, `stream_calculator`, and `return_divergence` attributes.

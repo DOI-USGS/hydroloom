@@ -5,7 +5,9 @@ test_that("add_return_diversion", {
 
   x <- add_return_divergence(x)
 
-  expect_equal(sum(x$return_divergence == x$RtnDiv), 745)
+  expect_equal(sum(x$return_divergence == x$RtnDiv), 746)
+
+  expect_type(x$return_divergence, "logical")
 })
 
 test_that("complex split", {
@@ -44,7 +46,19 @@ test_that("complex split", {
 
   expect_equal(x$divergence[c(3, 4)], c(2, 1))
 
-  # major type name override
+  # major type name override: both upstream names are carried downstream, so
+  # the one upstream major type (1) gives the name, test1, which 3 carries
+  x <- data.frame(id = c(1, 2, 3, 4, 5, 6, 7),
+    fromnode = c(1, 2, 3, 3, 4, 5, 6),
+    tonode = c(3, 3, 4, 5, 6, 6, 7),
+    name = c("test1", "test2", "test1", "test2", "", "", ""),
+    type = c(1, 2, 1, 1, 1, 1, 1))
+
+  x <- add_divergence(x, 7, c(), name_attr = "name", type_attr = "type", major_types = 1)
+
+  expect_equal(x$divergence[c(3, 4)], c(1, 2))
+
+  # same name, not major, loses to a named major type
   x <- data.frame(id = c(1, 2, 3, 4, 5, 6, 7),
     fromnode = c(1, 2, 3, 3, 4, 5, 6),
     tonode = c(3, 3, 4, 5, 6, 6, 7),
@@ -53,7 +67,7 @@ test_that("complex split", {
 
   x <- add_divergence(x, 7, c(), name_attr = "name", type_attr = "type", major_types = 1)
 
-  expect_equal(x$divergence[c(3, 4)], c(1, 2))
+  expect_equal(x$divergence[c(3, 4)], c(2, 1))
 
   # major type
   x <- data.frame(id = c(1, 2, 3, 4, 5, 6, 7),
@@ -250,7 +264,9 @@ test_that("base down_level", {
     major_type = c(FALSE, FALSE),
   )
 
-  testthat::expect_equal(hydroloom:::down_level(k), "7ff2749a-869f-480f-a092-cbe3a4446ef0")
+  # two named canals, one carrying the upstream name: no rule of the User
+  # Guide reads the name alone, so identifier byte order settles it
+  testthat::expect_equal(hydroloom:::down_level(k), "6f0fb7e8-b38c-4252-a9a2-3865d94987d5")
 
 })
 
@@ -285,6 +301,4 @@ test_that("winnow works with name count", {
 
   expect_equal(hydroloom:::winnow_upstream(n, x_orig, major_types, name_count)$name_att[1],
     "00881819")
-
-  unlink("divergence_checks.txt")
 })

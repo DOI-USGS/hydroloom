@@ -1,3 +1,177 @@
+hydroloom 1.4.0
+==========
+
+While implementing a new python version of hydroloom, every exported R function 
+was reviewed. Changes that alter behavior and may impact compatibility with 
+existing hydroloom dependencies are listed below. 
+Speed improvements, reworded messages, and inputs that
+now run where they raised internal errors are not included.
+
+Changes are all improvement or refinement of existing functions and in all cases 
+make hydroloom more consistent and faithful to the intention of cited algorithms. 
+
+## Return values and types
+
+Identifiers and computed attributes come back in fixed types (`integer` or
+`character` identifiers, `integer` attributes, `logical` flags). Funnctions
+that add an attribute replace a source column of the same name.
+Several functions return different columns, or one row where they returned
+many.
+
+<details>
+<summary>14 changes</summary>
+
+- `hy_capabilities()` returns a data.frame (`function`, `available`, `via`)
+  instead of a named logical vector.
+- `hy()` coerces identifier columns to `integer` when every value fits,
+  otherwise `character`, and 0/1 flag columns to `logical`. `add_toids()`
+  returns `toid` in the type of `id`.
+- Computed attributes are `integer` rather than `double`: `topo_sort`,
+  `levelpath`, `stream_order`, `stream_calculator`, `stream_level`, and
+  `divergence`. `return_divergence` is `logical`.
+- A function that adds an attribute replaces a source column of the same
+  hydroloom name (such as NHDPlus `Hydroseq`, `StreamOrde`, `StreamLeve`,
+  `FromMeas`), where it kept both, added `.x`/`.y` suffixes, or stopped.
+- `check_hy_graph()` reports cycles of any length with `component` and
+  `reciprocal` columns; `toid_check`, the `row` column, and `loop_check` are
+  gone. Where an `id` and `toid` pair repeats it returns those pairs.
+- `accumulate_downstream()` always returns a double vector.
+- `index_points_to_waterbodies()` returns the columns `near_wbid`,
+  `near_wb_dist`, `in_wbid`, and `wb_outlet_id` for every waterbody source,
+  where `COMID` waterbodies gave `near_wb_COMID`, `in_wb_COMID`, and
+  `outlet_fline_COMID`. It returns a data.frame, one row per point.
+- `disambiguate_indexes()` returns at most one row per point, where it
+  returned every tied candidate.
+- `navigate_connected_paths()` returns flowline identifiers in `path`, where
+  it returned positions in an internal index, and no row for outlets on
+  separate trees.
+- `navigate_hydro_network()` returns each identifier once, in input row
+  order.
+- `get_subpath()` lists the pieces of a subpath from the `from` position to
+  the `to` position, where it listed them from downstream to upstream.
+- `check_valid()` returns one feature per input feature, empty where the
+  repair leaves nothing of the feature's dimension, where it dropped rows.
+- `dissolve_polygons()` keeps the input's geometry column name and the type
+  of the `group_id` column.
+- `hydroloom_names()` lowercases aliases, so `outletID` is `outletid`, and
+  `clear = TRUE` resets to the package aliases rather than removing all of
+  them.
+
+</details>
+
+## Units and coordinate reference systems
+
+Distance arguments are read in meters, or km for navigation, and distances
+are returned in meters, whatever the units of the projection. Geographic
+coordinates and a missing coordinate reference system now warn; a later
+release will stop.
+
+<details>
+<summary>5 changes</summary>
+
+- `index_points_to_lines()` and `index_points_to_waterbodies()` take
+  `search_radius` in meters, a bare number included, and return `offset` and
+  `near_wb_dist` in meters, whatever the units of the projection.
+- `make_attribute_topology()` takes `min_distance` in meters, and
+  `dissolve_polygons()` takes `gap_tolerance` in meters and `max_hole_area`
+  in square meters.
+- `navigate_hydro_network()` takes `distance` in km; a bare number warns.
+- Geographic coordinates, or no coordinate reference system, now warn in the
+  indexing, measure, and topology functions and are read as before. A later
+  release will stop.
+- `dissolve_polygons()` warns when `work_crs` is not given. A later release
+  will require it.
+
+</details>
+
+## Results that change
+
+Ties are broken by identifier, not input row order, so `topo_sort`,
+`levelpath`, and Pfafstetter codes change slightly on most networks. Indexing measures
+to the line, not its nearest vertex, and stream order, stream level,
+divergence, and Pfafstetter results change where they disagreed with NHDPlus
+or were wrong.
+
+<details>
+<summary>19 changes</summary>
+
+- Ties are broken by identifier compared as text, not by input row order.
+  `topo_sort`, `levelpath`, Pfafstetter codes, and the paths from
+  `navigate_network_dfs()` change on most networks with a confluence, a
+  divergence, or more than one outlet.
+- `index_points_to_lines()` places a point at its projection onto the
+  nearest flowline, in place of the nearest vertex, so measures and offsets
+  change. `precision` now affects only the search for candidates.
+- `index_points_to_waterbodies()` measures to the nearest point of the
+  shoreline, in place of the nearest vertex.
+- `disambiguate_indexes()` by name normalizes names and expands common
+  abbreviations before scoring, and keeps the nearest candidate that matches.
+- `add_streamorder()` on a node table reads every downstream connection, so
+  a minor path keeps the order of the flowline above it, as NHDPlus
+  `StreamOrde` does. It made every minor path a headwater of order 1.
+- `add_streamlevel()` gives level 1 to a level path that ends at the edge of
+  the table, where it returned no level and made each tributary a terminal.
+- `add_divergence()` picks the main path by the rules of the NHDPlusV2 User
+  Guide and no longer writes `divergence_checks.txt`.
+- `add_return_divergence()` marks every return of a split, where it marked
+  the most upstream one.
+- `add_pfafstetter()` gives every flowline a code at every level and codes
+  each terminal basin on its own. Some existing codes change where a larger
+  basin had taken a tributary slot.
+- `add_pathlength()` gives 0, not `NA`, to a flowline whose `toid` is not in
+  the network.
+- `add_measures()` measures each flowline from its own line, so measures
+  change near splits.
+- `navigate_hydro_network()` with `UM` or `UT` and a distance measures from
+  the start's downstream end, and `DD` follows every flowline that leaves
+  its level path.
+- `subset_network()` with more than one outlet returns every flowline that
+  any one outlet keeps alone.
+- `fix_flowdir()` no longer reverses every headwater flowline.
+- `rescale_measures()` never returns a value outside 0 to 100.
+- `get_partial_length()` puts a position at the shared end of two flowlines
+  on the lower one.
+- `get_bridge_flowlines()` on an `sf` network no longer misses bridges.
+- `is_dendritic()` aligns names first, and reads two flowlines leaving one
+  `fromnode` as a divergence.
+- A text `divergence` of "none", "main", or "minor" is read as 0, 1, or 2.
+
+</details>
+
+## Calls that now stop
+
+Input that used to give a warning, missing values, or a partial result now
+stops with a message that says what is wrong and how to fix it: a cycle, a
+missing value in a column a function reads, or an identifier or flag `hy()`
+cannot read.
+
+<details>
+<summary>8 changes</summary>
+
+- Sorting and indexing functions stop on a cycle, where they warned and
+  dropped rows.
+- `hy()` stops on a repeated `id` and `toid` pair, a missing `id`, a
+  fractional or infinite identifier, and a flag column
+  (`terminal_flag`, `start_flag`, `upmain`, `downmain`) with a missing value
+  or a value other than 0, 1, `TRUE`, or `FALSE`.
+- `add_toids()` stops when `divergence` is missing or a split has no main
+  path or more than one.
+- A missing value in a column a function reads stops it, where it returned
+  missing or partial results: `var` in `accumulate_downstream()`, the weight
+  in `add_levelpaths()`, `length_km` in `add_pathlength()` and the
+  mainstem distance functions, and `topo_sort`, `levelpath`, or
+  `total_da_sqkm` in `add_pfafstetter()`.
+- `add_measures()` stops where the flowlines of an `aggregate_id` are not
+  one unbroken line.
+- `navigate_hydro_network()` stops on a start that is not in the network,
+  and `sort_network()` and `add_topo_sort()` on an unknown `outlets` value.
+- `hydroloom_names()` stops on a value that is not a hydroloom name.
+- Errors raised when a network is not the representation a function needs
+  carry the condition class `hydroloom_representation_error`. Most messages
+  are reworded, so code that matches on message text needs updating.
+
+</details>
+
 hydroloom 1.3.0
 ==========
 

@@ -7,10 +7,12 @@ S3method(accumulate_downstream,hy_node)
 S3method(accumulate_downstream,hy_topo)
 S3method(add_divergence,data.frame)
 S3method(add_divergence,hy)
+S3method(add_divergence,hy_flownetwork)
 S3method(add_divergence,hy_node)
 S3method(add_divergence,hy_topo)
 S3method(add_hydro_location_distance,data.frame)
 S3method(add_hydro_location_distance,hy)
+S3method(add_hydro_location_distance,hy_flownetwork)
 S3method(add_hydro_location_distance,hy_node)
 S3method(add_hydro_location_distance,hy_topo)
 S3method(add_levelpaths,data.frame)
@@ -20,22 +22,28 @@ S3method(add_levelpaths,hy_node)
 S3method(add_levelpaths,hy_topo)
 S3method(add_measures,data.frame)
 S3method(add_measures,hy)
+S3method(add_measures,hy_flownetwork)
 S3method(add_pathlength,data.frame)
 S3method(add_pathlength,hy)
+S3method(add_pathlength,hy_flownetwork)
 S3method(add_pathlength,hy_node)
 S3method(add_pathlength,hy_topo)
 S3method(add_pfafstetter,data.frame)
 S3method(add_pfafstetter,hy)
+S3method(add_pfafstetter,hy_flownetwork)
 S3method(add_pfafstetter,hy_leveled)
 S3method(add_pfafstetter,hy_node)
 S3method(add_pfafstetter,hy_topo)
 S3method(add_return_divergence,data.frame)
 S3method(add_return_divergence,hy)
+S3method(add_return_divergence,hy_flownetwork)
 S3method(add_return_divergence,hy_node)
 S3method(add_return_divergence,hy_topo)
 S3method(add_streamlevel,data.frame)
 S3method(add_streamlevel,hy)
+S3method(add_streamlevel,hy_flownetwork)
 S3method(add_streamlevel,hy_leveled)
+S3method(add_streamlevel,hy_node)
 S3method(add_streamlevel,hy_topo)
 S3method(add_streamorder,data.frame)
 S3method(add_streamorder,hy)
@@ -44,6 +52,7 @@ S3method(add_streamorder,hy_node)
 S3method(add_streamorder,hy_topo)
 S3method(add_toids,data.frame)
 S3method(add_toids,hy)
+S3method(add_toids,hy_flownetwork)
 S3method(add_toids,hy_node)
 S3method(add_toids,hy_topo)
 S3method(add_topo_sort,data.frame)
@@ -64,14 +73,17 @@ S3method(get_bridge_flowlines,hy_node)
 S3method(get_bridge_flowlines,hy_topo)
 S3method(get_confluences,data.frame)
 S3method(get_confluences,hy)
+S3method(get_confluences,hy_flownetwork)
 S3method(get_confluences,hy_node)
 S3method(get_confluences,hy_topo)
 S3method(get_subpath,data.frame)
 S3method(get_subpath,hy)
+S3method(get_subpath,hy_flownetwork)
 S3method(get_subpath,hy_node)
 S3method(get_subpath,hy_topo)
 S3method(index_hydro_location_distance,data.frame)
 S3method(index_hydro_location_distance,hy)
+S3method(index_hydro_location_distance,hy_flownetwork)
 S3method(index_hydro_location_distance,hy_node)
 S3method(index_hydro_location_distance,hy_topo)
 S3method(index_points_to_lines,data.frame)
@@ -85,9 +97,11 @@ S3method(make_index_ids,hy_topo)
 S3method(make_node_topology,data.frame)
 S3method(make_node_topology,hy)
 S3method(make_node_topology,hy_flownetwork)
+S3method(make_node_topology,hy_node)
 S3method(make_node_topology,hy_topo)
 S3method(navigate_hydro_network,data.frame)
 S3method(navigate_hydro_network,hy)
+S3method(navigate_hydro_network,hy_flownetwork)
 S3method(navigate_hydro_network,hy_leveled)
 S3method(navigate_hydro_network,hy_node)
 S3method(navigate_hydro_network,hy_topo)
@@ -102,10 +116,12 @@ S3method(sort_network,hy_node)
 S3method(sort_network,hy_topo)
 S3method(subset_network,data.frame)
 S3method(subset_network,hy)
+S3method(subset_network,hy_flownetwork)
 S3method(subset_network,hy_node)
 S3method(subset_network,hy_topo)
 S3method(to_flownetwork,data.frame)
 S3method(to_flownetwork,hy)
+S3method(to_flownetwork,hy_flownetwork)
 S3method(to_flownetwork,hy_leveled)
 S3method(to_flownetwork,hy_node)
 S3method(to_flownetwork,hy_topo)
@@ -181,12 +197,14 @@ importFrom(dplyr,
   bind_cols,
   bind_rows,
   case_when,
+  coalesce,
   desc,
   distinct,
   everything,
   filter,
   group_by,
   group_split,
+  if_else,
   lag,
   left_join,
   mutate,
@@ -200,10 +218,7 @@ importFrom(dplyr,
   tibble,
   ungroup
 )
-importFrom(fastmap,
-  fastqueue,
-  faststack
-)
+importFrom(jsonlite,read_json)
 importFrom(methods,as)
 importFrom(pbapply,
   pbapply,
@@ -223,6 +238,7 @@ importFrom(sf,
   st_geometry,
   st_geometry_type,
   st_intersects,
+  st_is_empty,
   st_is_longlat,
   st_join,
   st_linestring,

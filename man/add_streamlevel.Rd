@@ -19,10 +19,13 @@ add_streamlevel(x, coastal = NULL)
 \method{add_streamlevel}{hy_leveled}(x, coastal = NULL)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
 \item{coastal}{character attribute name containing a logical flag
-indicating if a given terminal catchment flows to the coast of is an
+indicating if a given terminal catchment flows to the coast or is an
 inland sink. If no coastal flag is included, all terminal paths are
 assumed to be coastal.}
 }
@@ -31,7 +34,7 @@ data,frame containing added \code{stream_level} attribute
 }
 \description{
 Applies a topological sort and calculates stream level.
-Algorithm: Terminal level paths are assigned level 1 (see note 1).
+Algorithm: Terminal level paths are assigned level 1.
 Paths that terminate at a level 1 are assigned level 2. This pattern is
 repeated until no paths remain.
 
@@ -40,7 +43,7 @@ begin at 1 and internal terminal paths begin at 4 as is implemented by
 the NHD stream leveling rules.
 }
 \details{
-Required attributes: \code{levelpath}, \code{dn_levelpath}
+Required attributes: \code{levelpath} and one of \code{dn_levelpath}, \code{toid} (\code{downmain} if \code{id} repeats), or node topology
 }
 \examples{
 x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))

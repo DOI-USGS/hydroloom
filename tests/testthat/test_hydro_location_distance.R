@@ -25,7 +25,7 @@ test_that("a divergence == 2 tributary warns and yields no confluence", {
     divergence = c(0, 2, 0, 0, 0))
 
   expect_warning(conf <- get_confluences(hy(base)),
-    "connect down a divergence")
+    "drain to its minor path")
 
   expect_equal(nrow(conf), 0)
 })
@@ -41,12 +41,43 @@ test_that("a broken aggregate flowpath stops building the axis", {
   # two runs given one mainstem id: b2 relabeled A but not linked into A
   two_runs <- base
   two_runs$aggregate_id[two_runs$id == "b2"] <- "A"
-  expect_error(get_confluences(hy(two_runs)), "not continuous")
+  expect_error(get_confluences(hy(two_runs)), "do not link one to the next")
 
   # a toid set to the outlet value mid-aggregate-flowpath breaks A above a2
   mid_outlet <- base
   mid_outlet$toid[mid_outlet$id == "a2"] <- ""
-  expect_error(get_confluences(hy(mid_outlet)), "not continuous")
+  expect_error(get_confluences(hy(mid_outlet)), "do not link one to the next")
+})
+
+test_that("a text length_km reads as its number on the axis and is not read off it", {
+
+  base <- dplyr::tibble(
+    id   = c("a1", "a2", "a3", "b1", "b2", "u1"),
+    toid = c("",   "a1", "a2", "a2", "b1", "a3"),
+    aggregate_id = c("A", "A", "A", "B", "B", NA),
+    length_km = c(1, 2, 3, 2, 1, 1))
+
+  txt <- base
+  txt$length_km <- c("1", "2", "3", "2", "1", "unknown")
+
+  pos <- data.frame(id = c("a1", "a2"), id_measure = c(50, 50))
+  to <- data.frame(id = c("a3", "a2"), id_measure = c(50, 75))
+  conf <- get_confluences(base)
+  rec <- data.frame(aggregate_id = "A", hydro_location_id = "B",
+    distance_km = c(-0.5, 0.5))
+
+  expect_equal(get_confluences(txt), conf)
+  expect_equal(add_hydro_location_distance(pos, conf, txt),
+    add_hydro_location_distance(pos, conf, base))
+  expect_equal(index_hydro_location_distance(rec, conf, txt),
+    index_hydro_location_distance(rec, conf, base))
+  expect_equal(get_subpath(pos, to, txt), get_subpath(pos, to, base))
+
+  # text with no number on the axis is a missing length_km
+  bad <- txt
+  bad$length_km[bad$id == "a2"] <- "two"
+  expect_error(get_confluences(bad), "length_km has no value on these flowlines: a2")
+  expect_error(get_subpath(pos, to, bad), "length_km has no value on these flowlines: a2")
 })
 
 test_that("a bare hy gets a guided error, not a recursion", {
@@ -61,11 +92,11 @@ test_that("a bare hy gets a guided error, not a recursion", {
     distance_km = 0.5)
 
   expect_error(add_hydro_location_distance(pos, hl, bare),
-    "add_hydro_location_distance\\(\\) requires hy_topo or hy_node")
+    "add_hydro_location_distance\\(\\) needs toid, each flowline's downstream flowline")
   expect_error(index_hydro_location_distance(rec, hl, bare),
-    "index_hydro_location_distance\\(\\) requires hy_topo or hy_node")
+    "index_hydro_location_distance\\(\\) needs toid, each flowline's downstream flowline")
   expect_error(get_subpath(pos, pos, bare),
-    "get_subpath\\(\\) requires hy_topo or hy_node")
+    "get_subpath\\(\\) needs toid, each flowline's downstream flowline")
 })
 
 test_that("round trip on V2 returns each flowline's own id and measure", {

@@ -3,7 +3,11 @@ test_that("add streamorder", {
   x <- sf::read_sf(system.file("extdata", "walker.gpkg", package = "hydroloom")) |>
     add_toids(return_dendritic = FALSE)
 
-  expect_error(y <- add_streamorder(x))
+  # an input stream order is replaced (RULES B-4)
+  y <- add_streamorder(x)
+
+  expect_false("stream_order" %in% names(y))
+  expect_equal(y$StreamOrde, x$StreamOrde)
 
   y <- dplyr::select(x, -StreamOrde, -StreamCalc)
 
@@ -86,6 +90,14 @@ test_that("streamlevel with only levelpath columns", {
   test_flowline$coastal[!test_flowline$DnLevelPat %in% test_flowline$LevelPathI] <- TRUE
   expect_equal(x$StreamLeve,
     add_streamlevel(test_flowline, coastal = "coastal")$stream_level)
+
+})
+
+test_that("streamlevel stops on levelpaths that drain into each other", {
+
+  x <- data.frame(LevelPathI = c(1, 2, 3), DnLevelPat = c(2, 1, 0))
+
+  expect_error(add_streamlevel(x), "These levelpaths drain back into themselves")
 
 })
 

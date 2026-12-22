@@ -5,6 +5,7 @@
 \alias{add_hydro_location_distance.data.frame}
 \alias{add_hydro_location_distance.hy}
 \alias{add_hydro_location_distance.hy_topo}
+\alias{add_hydro_location_distance.hy_flownetwork}
 \alias{add_hydro_location_distance.hy_node}
 \title{Add distance from the nearest hydro location}
 \usage{
@@ -15,6 +16,8 @@ add_hydro_location_distance(indexes, hydro_locations, x)
 \method{add_hydro_location_distance}{hy}(indexes, hydro_locations, x)
 
 \method{add_hydro_location_distance}{hy_topo}(indexes, hydro_locations, x)
+
+\method{add_hydro_location_distance}{hy_flownetwork}(indexes, hydro_locations, x)
 
 \method{add_hydro_location_distance}{hy_node}(indexes, hydro_locations, x)
 }
@@ -32,9 +35,12 @@ run.}
 }
 \value{
 \code{indexes} with \code{aggregate_id}, \code{hydro_location_id} and
-\code{distance_km} added. \code{aggregate_id} is \code{NA} for a position on a flowline
-without one. A position on an aggregate flowpath with no hydro location
-gets \code{NA} \code{hydro_location_id} and \code{distance_km}, with a message.
+\code{distance_km} added. \code{aggregate_id} is written into the column of
+\code{indexes} that \code{\link[=align_names]{align_names()}} reads as \code{aggregate_id}, such as
+\code{mainstemid}, where there is one. \code{aggregate_id} is \code{NA} for a position
+on a flowline without one. A position on an aggregate flowpath with no
+hydro location gets \code{NA} \code{hydro_location_id} and \code{distance_km}, with a
+message.
 }
 \description{
 Records each position as a signed distance along its

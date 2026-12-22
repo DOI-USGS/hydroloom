@@ -42,7 +42,9 @@ test_that("mainstem", {
 
   expect_equal(threedhp_data$mainstemid_from_measure[threedhp_data$id3dhp == "CAF7T"], 0, tolerance = 1e-6)
 
-  expect_equal(threedhp_data$mainstemid_to_measure[threedhp_data$id3dhp == "CAF7T"], 2.86, tolerance = 0.01)
+  # CAF7T is 3.02 percent of its mainstem's length in the sample as
+  # hydrogeofetch 2.0.5 fetches it
+  expect_equal(threedhp_data$mainstemid_to_measure[threedhp_data$id3dhp == "CAF7T"], 3.02, tolerance = 0.01)
 
   expect_equal(threedhp_data$mainstemid_to_measure[threedhp_data$id3dhp == "1I1L0"], 100, tolerance = 1e-6)
 

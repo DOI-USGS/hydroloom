@@ -12,16 +12,16 @@
 #' entire basin upstream of where the diversion terminates. this function
 #' will return both closed basins and intersecting basins.
 #'
-#' @param x data.frame network compatible with \link{hydroloom_names}.
-#' @param outlet identifier of the outlet flowpath to subset upstream from.
+#' @inheritParams hy
+#' @param outlet identifier of the outlet flowpath, or several, to subset
+#' upstream from. With several, the subset holds every flowpath that any one
+#' of them returns alone.
 #' @param only_up logical if \code{TRUE}, only upstream navigation is used and
 #' any missed diversion connections are disconnected. If \code{FALSE} (default),
 #' nested endorheic basins reachable through diversions are also included.
 #' @details
 #'
 #' Required attributes: `id`, `fromnode`, `tonode`
-#'
-#' Conditionally: `divergence` (if non-dendritic)
 #'
 #' @returns data.frame subset of \code{x} containing flowpaths upstream of
 #' the outlet.
@@ -52,14 +52,41 @@ subset_network.data.frame <- function(x, outlet, only_up = FALSE) {
 #' @name subset_network
 #' @export
 subset_network.hy <- function(x, outlet, only_up = FALSE) {
-  hy_classify_and_redispatch(x, "subset_network", "hy_node", hy_guidance_node,
-    outlet = outlet, only_up = only_up)
+
+  # not hy_classify_and_redispatch(): its guidance text gives way to the
+  # catalog key needs_node_topology (A-10)
+  x <- classify_hy(x)
+
+  if (identical(hy_network_type(x), "hy"))
+    stop_needs_node_topology("subset_network", x)
+
+  subset_network(x, outlet, only_up)
 }
 
 #' @name subset_network
 #' @export
 subset_network.hy_topo <- function(x, outlet, only_up = FALSE) {
-  hy_topo_to_node(x, "subset_network", outlet = outlet, only_up = only_up)
+
+  # not hy_topo_to_node(): its guidance text gives way to the catalog key
+  # needs_node_topology (A-10)
+  x <- as_hy_node(x)
+
+  if (!inherits(x, "hy_node"))
+    stop_needs_node_topology("subset_network", x)
+
+  subset_network.hy_node(x, outlet, only_up)
+}
+
+# A flownetwork that carries fromnode and tonode runs the node body on its
+# own toid, as a hy_topo that carries them does.
+#' @name subset_network
+#' @export
+subset_network.hy_flownetwork <- function(x, outlet, only_up = FALSE) {
+
+  if (!all(c(fromnode, tonode) %in% names(x)))
+    stop_needs_node_topology("subset_network", x)
+
+  subset_network.hy_node(x, outlet, only_up)
 }
 
 #' @name subset_network
@@ -68,53 +95,40 @@ subset_network.hy_node <- function(x, outlet, only_up = FALSE) {
 
   check_names(x, c(id, fromnode, tonode), "subset_network")
 
+  absent <- unique(outlet[!outlet %in% x$id])
+  if (length(absent)) {
+    stop("These outlets are not ids in the network: ", paste(absent, collapse = ", "),
+      ". Every outlet must be the id of a flowline in it; pass values of id as outlets.",
+      call. = FALSE)
+  }
+
   hy_g <- get_hyg(x, add = TRUE, id = id)
 
   x <- st_drop_geometry(x)
 
   leave_toid <- toid %in% names(x)
 
-  x <- add_toids_internal(x, keep = TRUE)
+  # every connection the nodes give, divergence or not
+  if (!leave_toid) x <- add_toids(x, return_dendritic = FALSE)
 
   index_ids <- make_index_ids(x, mode = "both")
 
-  outlet_row <- x[x$id %in% outlet, ]
+  # each outlet alone, then together: an outlet upstream of another does not
+  # take the flowlines starting where it ends from the other's subset
+  each <- lapply(unique(outlet), subset_kept, x = x, index_ids = index_ids,
+    only_up = only_up)
 
-  up_ids <- unlist(navigate_network_dfs(index_ids$from, outlet, "up"))
-
-  up <- x[x$id %in% up_ids, ]
-
-  extra_down <- x[!x$id %in% up$id &
-                    x$fromnode %in% up$tonode &
-                    !x$fromnode %in% outlet_row$tonode, ]
+  kept <- unique(unlist(lapply(each, `[[`, "kept")))
 
   if (only_up) {
 
-    message("disconnecting ", nrow(extra_down), " missed diversion(s)")
+    missed <- unique(unlist(lapply(each, `[[`, "missed")))
 
-  } else {
+    message("disconnecting ", sum(!missed %in% kept), " missed diversion(s)")
 
-    missed <- extra_down$id
-
-    while (length(missed) > 0) {
-
-      down <- navigate_network_dfs(index_ids$to, missed, "down")
-
-      outlets <- x$id[is_outlet(x) & x$id %in% unlist(down)]
-
-      more_up <- unlist(navigate_network_dfs(index_ids$from, outlets, "up"))
-
-      more_up <- more_up[!more_up %in% up$id]
-
-      up <- bind_rows(up, x[x$id %in% more_up, ])
-
-      missed <- x$id[!x$id %in% up$id &
-                        x$fromnode %in% up$tonode &
-                        !x$fromnode == outlet_row$tonode]
-    }
   }
 
-  result <- x[x$id %in% up$id, ]
+  result <- x[x$id %in% kept, ]
 
   if (!leave_toid)
     result <- select(result, -all_of(toid))
@@ -124,4 +138,52 @@ subset_network.hy_node <- function(x, outlet, only_up = FALSE) {
   result <- put_hyg(result, hy_g)
 
   result
+}
+
+# The kept flowlines of one outlet and the missed diversions of its first
+# pass (algorithms/subset_network.md, Postconditions).
+subset_kept <- function(outlet, x, index_ids, only_up) {
+
+  outlet_tonode <- x$tonode[x$id %in% outlet]
+
+  # a missing fromnode starts at no node, as in add_toids()
+  missed_of <- function(kept) {
+    in_kept <- x$id %in% kept
+    unique(x$id[!in_kept &
+                  !is.na(x$fromnode) &
+                  x$fromnode %in% x$tonode[in_kept] &
+                  !x$fromnode %in% outlet_tonode])
+  }
+
+  kept <- unlist(navigate_network_dfs(index_ids$from, outlet, "up"))
+
+  first_missed <- missed <- missed_of(kept)
+
+  while (!only_up && length(missed) > 0) {
+
+    down <- unlist(navigate_network_dfs(index_ids$to, missed, "down"))
+
+    terminals <- unique(x$id[is_outlet(x) & x$id %in% down])
+
+    kept <- union(kept, unlist(navigate_network_dfs(index_ids$from, terminals, "up")))
+
+    missed <- missed_of(kept)
+  }
+
+  list(kept = kept, missed = first_missed)
+}
+
+# Representation stop for subset_network(), add_divergence(), and
+# add_return_divergence(): text from remedies.json key needs_node_topology
+# (A-10).
+stop_needs_node_topology <- function(fn_name, x) {
+
+  hy_representation_error(fn_name, "() follows the junction points (nodes) at ",
+    "the upstream and downstream ends of each flowline, fromnode and tonode, ",
+    "and this network has no such columns, or gives a flowline more than one ",
+    "row without toid. All rows are affected. Build fromnode and tonode from ",
+    "toid with make_node_topology(x), or make_node_topology(x, add_div = TRUE) ",
+    "if an id repeats, or add them from the source data; where a node table ",
+    "repeats a flowline's row, keep one row per id. Then call again.",
+    call. = FALSE)
 }

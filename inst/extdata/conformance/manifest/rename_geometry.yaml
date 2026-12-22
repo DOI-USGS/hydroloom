@@ -1,0 +1,142 @@
+# hydroloom conformance cases for rename_geometry (SPEC S-4); one file per
+# function, read as one `cases` list with the others in the order of
+# manifest.yaml `functions`. The layer is the result's attributes and, where
+# `geometry: true`, its geometry under geom (G-14 pass-through, P-3); the
+# name of the result's geometry column is `geometry_name`, checked on the
+# result (algorithms/rename_geometry.md Signature). Python's harness reads
+# every fixture's geometry as `geometry` (BACKLOG M6), so in Python
+# _to_geometry renames nothing and _worked_example renames geometry to shape;
+# each result is the same in both languages.
+cases:
+  # rename_geometry -----------------------------------------------------------
+  # worked example: three points, a and b pass through, geom renamed shape
+  - id: rename_geometry_worked_example
+    function: rename_geometry
+    fixture: rename_geometry_worked_example.gpkg
+    args: {name: shape}
+    geometry: true
+    geometry_name: shape
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the roxygen example's direction: lines stored as shape, renamed geometry
+  - id: rename_geometry_to_geometry
+    function: rename_geometry
+    fixture: make_attribute_topology_shape.gpkg
+    args: {name: geometry}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # name is the current name: the table unchanged
+  - id: rename_geometry_same_name
+    function: rename_geometry
+    fixture: rename_geometry_geometry.gpkg
+    args: {name: geometry}
+    geometry: true
+    geometry_name: geometry
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows, renamed
+  - id: rename_geometry_zero_rows
+    function: rename_geometry
+    fixture: make_attribute_topology_zero_rows.gpkg
+    args: {name: shape}
+    geometry: true
+    geometry_name: shape
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # no geometry column: an aspatial table
+  - id: rename_geometry_no_geometry
+    function: rename_geometry
+    fixture: make_attribute_topology_no_geometry.gpkg
+    args: {name: shape}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: rename_geometry_required
+
+  # B-1: name already an attribute column; R 1.3.0 gave two columns named a
+  - id: rename_geometry_name_taken
+    function: rename_geometry
+    fixture: rename_geometry_worked_example.gpkg
+    args: {name: a}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_name_taken
+
+  # B-1: an empty name
+  - id: rename_geometry_name_empty
+    function: rename_geometry
+    fixture: rename_geometry_worked_example.gpkg
+    args: {name: ""}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_name_invalid
+
+  # B-1: a number
+  - id: rename_geometry_name_number
+    function: rename_geometry
+    fixture: rename_geometry_worked_example.gpkg
+    args: {name: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_name_invalid
+
+  # B-1: two names, R c("x", "y") and Python ["x", "y"]
+  - id: rename_geometry_name_two
+    function: rename_geometry
+    fixture: rename_geometry_worked_example.gpkg
+    args: {name: [x, y]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_name_invalid
+
+  # B-1: no value, R NULL and Python None
+  - id: rename_geometry_name_null
+    function: rename_geometry
+    fixture: rename_geometry_worked_example.gpkg
+    args: {name: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_name_invalid
+
+  # B-1: a missing value, R logical NA and Python a list holding None
+  - id: rename_geometry_name_na
+    function: rename_geometry
+    fixture: rename_geometry_worked_example.gpkg
+    args: {name: [null]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: geometry_name_invalid

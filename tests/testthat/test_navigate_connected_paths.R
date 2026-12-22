@@ -26,7 +26,7 @@ test_that("navigate connected paths", {
     5.8, tolerance = 0.01)
 
   expect_error(navigate_connected_paths(fline, c(outlets, 12345)),
-    "All outlets must be in x.")
+    "These outlets are not ids in the network: 12345")
 
   mess <- capture_messages(navigate_connected_paths(fline, outlets, status = TRUE))
 
@@ -70,4 +70,13 @@ test_that("navigate_connected_paths", {
   # Checking for correctness with list input
   expect_equal(pl_asis$network_distance_km[pl_asis$id_1 == 5329357 & pl_asis$id_2 == 5329365],
     3.6, tolerance = 0.01)
+})
+
+# outlets = NULL is in no form; is.atomic(NULL) is TRUE before R 4.4
+test_that("navigate_connected_paths stops on NULL outlets", {
+
+  x <- data.frame(id = 1:2, toid = c(2L, 0L), length_km = 1)
+
+  expect_error(navigate_connected_paths(x, NULL),
+    "outlets is not one of the forms navigate_connected_paths() reads", fixed = TRUE)
 })

@@ -26,8 +26,8 @@ Same class as input: sf data.frame, sfc, or NULL.
 \description{
 Validates sf geometry, repairs invalid features, unifies
 geometry types, and optionally reprojects. Handles GEOMETRYCOLLECTION
-artifacts from \code{st_make_valid()} by extracting the dominant
-geometry type.
+artifacts from \code{st_make_valid()} by keeping the parts of each
+feature's own geometry dimension.
 }
 \examples{
 library(sf)

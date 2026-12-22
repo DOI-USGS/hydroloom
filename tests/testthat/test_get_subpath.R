@@ -49,7 +49,7 @@ test_that("a span across three flowlines returns ordered pieces cut at the ends"
   expect_equal(sum(sub$length_km), 2)
 })
 
-test_that("from above to returns the same pieces with reversed TRUE", {
+test_that("from above to returns the same pieces in walk order with reversed TRUE", {
 
   base <- dplyr::tibble(
     id   = c("a1", "a2", "a3"),
@@ -66,10 +66,13 @@ test_that("from above to returns the same pieces with reversed TRUE", {
     dplyr::tibble(id = "a3", id_measure = 50), h)
   backward <- get_subpath(up, down, h)
 
-  expect_equal(backward$id, forward$id)
-  expect_equal(backward$id_from_measure, forward$id_from_measure)
-  expect_equal(backward$id_to_measure, forward$id_to_measure)
-  expect_equal(backward$length_km, forward$length_km)
+  # walk order from `from` to `to` (RULES B-4); each piece keeps its
+  # downstream measure in id_from_measure
+  expect_equal(backward$id, rev(forward$id))
+  expect_equal(backward$id_from_measure, rev(forward$id_from_measure))
+  expect_equal(backward$id_to_measure, rev(forward$id_to_measure))
+  expect_equal(backward$length_km, rev(forward$length_km))
+  expect_equal(backward$segment_order, 1:3)
   expect_true(all(backward$reversed))
 })
 
@@ -233,16 +236,17 @@ test_that("piece geometry end points coincide with the positions' points", {
   expect_true(all(sf::st_geometry_type(sub) == "LINESTRING"))
 
   # the from position's point via get_hydro_location; the flowline id is given
-  # under the comid alias so get_hydro_location keeps it (it renames an `id`
-  # column to point_id), and the aggregate measures span the whole flowline
+  # under the comid alias, and the aggregate measures span the whole flowline;
+  # the 3DHP sample is geographic, which warns for this release (ROADMAP §4,
+  # G-4 row)
   fp <- d3
   fp$comid <- fp$id
   fp$aggregate_id_from_measure <- 0
   fp$aggregate_id_to_measure <- 100
-  from_pt <- get_hydro_location(
+  expect_warning(from_pt <- get_hydro_location(
     dplyr::tibble(comid = from$id, aggregate_id_measure = from$id_measure),
     dplyr::select(fp, comid, aggregate_id_from_measure,
-      aggregate_id_to_measure))
+      aggregate_id_to_measure)), "geographic coordinate reference system")
 
   # the downstream end of the first piece is the from position's point; the
   # piece keeps the flowline's vertex order, upstream to downstream

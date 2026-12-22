@@ -58,7 +58,10 @@ add_levelpaths(
 )
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
 \item{name_attribute}{character attribute to be used as name identifiers.}
 
@@ -82,7 +85,9 @@ no nameid is available.
 
 x must include id, toid, and conditionally divergence attributes.
 If a "topo_sort" (hydrosequence in nhdplus terms) attribute is included,
-it will be used instead of recreation.
+it will be used instead of recreation. A missing name, \code{""}, \code{" "}, and
+\code{-1} are read as no name. Where flowlines tie on name and weight, the one
+whose identifier comes first compared as text is followed.
 }
 \details{
 The levelpath algorithm defines upstream mainstem paths through a network.

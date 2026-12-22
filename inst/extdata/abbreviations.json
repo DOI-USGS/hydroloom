@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0",
+  "abbreviations": {
+    "st": "stream",
+    "str": "stream",
+    "rv": "river",
+    "unt": "unnamed tributary",
+    "trib": "tributary",
+    "ck": "creek",
+    "br": "branch"
+  }
+}

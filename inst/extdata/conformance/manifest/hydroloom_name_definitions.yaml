@@ -1,0 +1,15 @@
+# hydroloom conformance cases for hydroloom_name_definitions (SPEC S-4); one file per function,
+# read as one `cases` list with the others in the order of manifest.yaml `functions`.
+cases:
+  # hydroloom_name_definitions -------------------------------------------------
+  # A non-function export read by value (D3-12, D3-22): no fixture, args, or
+  # raises. The named vector becomes a frame with columns name, definition, one
+  # row per element in vector order (D3-13). order: exact pins hy_vocab.json
+  # term order (D-14, D-15). No error, warning, changes_with, or S-6 boundary
+  # cases apply; the print method and class check stay in testthat.
+  - id: hydroloom_name_definitions_default
+    function: hydroloom_name_definitions
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

@@ -5,6 +5,7 @@
 \alias{subset_network.data.frame}
 \alias{subset_network.hy}
 \alias{subset_network.hy_topo}
+\alias{subset_network.hy_flownetwork}
 \alias{subset_network.hy_node}
 \title{Subset Network}
 \usage{
@@ -16,12 +17,19 @@ subset_network(x, outlet, only_up = FALSE)
 
 \method{subset_network}{hy_topo}(x, outlet, only_up = FALSE)
 
+\method{subset_network}{hy_flownetwork}(x, outlet, only_up = FALSE)
+
 \method{subset_network}{hy_node}(x, outlet, only_up = FALSE)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
-\item{outlet}{identifier of the outlet flowpath to subset upstream from.}
+\item{outlet}{identifier of the outlet flowpath, or several, to subset
+upstream from. With several, the subset holds every flowpath that any one
+of them returns alone.}
 
 \item{only_up}{logical if \code{TRUE}, only upstream navigation is used and
 any missed diversion connections are disconnected. If \code{FALSE} (default),
@@ -51,8 +59,6 @@ will return both closed basins and intersecting basins.
 }
 \details{
 Required attributes: \code{id}, \code{fromnode}, \code{tonode}
-
-Conditionally: \code{divergence} (if non-dendritic)
 }
 \examples{
 x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))

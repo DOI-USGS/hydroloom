@@ -56,7 +56,7 @@ test_that("add indid", {
     toid = c(2, 3, 4, 9, 7, 8, 9, 4))
 
   expect_error(hydroloom:::make_index_ids(test_data),
-    "found one or more pairs of features that reference eachother.")
+    "Some flowlines drain back into themselves")
 
   x$id <- as.character(x$id)
 
@@ -105,15 +105,15 @@ test_that("with downmain", {
 
   i <- make_index_ids(x)
 
-  expect_contains(names(i), "main")
+  expect_true("main" %in% names(i))
 
-  expect_contains(names(i$to_list), "main")
+  expect_true("main" %in% names(i$to_list))
 
   suppressWarnings(j <- make_fromids(i, upmain = distinct(select(x, id, upmain)), return_list = TRUE))
 
-  expect_contains(names(j), "main")
+  expect_true("main" %in% names(j))
 
-  expect_contains(names(j$froms_list), "main")
+  expect_true("main" %in% names(j$froms_list))
 
   k <- make_index_ids(x, mode = "from")
 
@@ -124,10 +124,10 @@ test_that("with downmain", {
   expect_equal(j$froms_list$indid, k$froms_list$indid)
   expect_equal(j$froms_list$toindid, k$froms_list$toindid)
 
-  expect_equal(j$froms_list$main, k$froms_list$main)
-
-  expect_equal(j$froms, k$froms)
-  expect_equal(j$lengths, k$lengths)
+  # make_fromids joins upmain by id; make_index_ids joins it per edge (D3-43),
+  # so k has one upstream entry per "to" edge and lists in byte order (D-5)
+  expect_equal(sum(!is.na(unlist(k$froms_list$fromindid))),
+    sum(unlist(i$to_list$toindid) != 0))
 })
 
 test_that("with upmain", {
@@ -200,5 +200,23 @@ test_that("make fromid", {
 
   y <- make_index_ids(y, mode = "both")
 
-  expect_equal(y$from$froms[, which(y$to$to_list$id == 8893420)], c(25, 534, NA))
+  # upstream list in identifier byte order (D-5)
+  expect_equal(y$from$froms[, which(y$to$to_list$id == 8893420)], c(534, 25, NA))
+})
+
+test_that("sf flownetwork repeated rows stop at ingest (S-6, replacing D3-208)", {
+
+  geom <- sf::st_sfc(lapply(1:5, function(i) {
+    sf::st_linestring(matrix(c(i, 0, i, 1), 2, byrow = TRUE))
+  }))
+
+  x <- sf::st_sf(id = c(1L, 1L, 1L, 2L, 3L), toid = c(2L, 2L, 3L, 0L, 0L),
+    geometry = geom)
+
+  expect_error(make_index_ids(x), "^These flowlines are given the same downstream flowline")
+
+  i <- make_index_ids(hy(x[-1, ]))
+
+  expect_equal(i$to_list$toindid[[1]], c(2, 3))
+
 })

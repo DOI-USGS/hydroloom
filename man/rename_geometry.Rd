@@ -7,7 +7,7 @@
 rename_geometry(g, name)
 }
 \arguments{
-\item{g}{sf data.table}
+\item{g}{sf data.frame}
 
 \item{name}{character name to be used for geometry}
 }

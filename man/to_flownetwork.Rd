@@ -6,6 +6,7 @@
 \alias{to_flownetwork.hy}
 \alias{to_flownetwork.hy_node}
 \alias{to_flownetwork.hy_topo}
+\alias{to_flownetwork.hy_flownetwork}
 \alias{to_flownetwork.hy_leveled}
 \title{To Flownetwork}
 \usage{
@@ -19,37 +20,37 @@ to_flownetwork(x, warn_dendritic = TRUE)
 
 \method{to_flownetwork}{hy_topo}(x, warn_dendritic = TRUE)
 
+\method{to_flownetwork}{hy_flownetwork}(x, warn_dendritic = TRUE)
+
 \method{to_flownetwork}{hy_leveled}(x, warn_dendritic = TRUE)
 }
 \arguments{
-\item{x}{data.frame network compatible with \link{hydroloom_names}.}
+\item{x}{data.frame. A table of flowlines or catchments; columns hydroloom knows by another name, from NHDPlusV2,
+NHDPlusHR, 3DHP, or elsewhere (such as NHDPlus \code{COMID}, \code{ToCOMID}), are
+renamed to hydroloom names first. In R, \link{hydroloom_names} gives the
+source names hydroloom knows.}
 
 \item{warn_dendritic}{logical if TRUE and a dendritic \code{toid} attribute is
 provided, a warning will be emitted as toid is expected to be non-dendritic
 for any \code{downmain} to be \code{FALSE}.}
 }
 \value{
-data.frame "id", "toid", "upmain" and "downmain attributes. A check
-is run to ensure upmain and downmain are valid with one and only one upmain
-and one and only one downmain from any given network element.
+data.frame "id", "toid", "upmain" and "downmain" attributes. A check
+is run to ensure upmain and downmain are valid with at most one upmain
+and at most one downmain from any given network element.
 }
 \description{
 converts an \code{hy} object into a flownetwork with "id", "toid",
-"upmain" and "downmain attributes.
+"upmain" and "downmain" attributes.
 }
 \details{
-Required attributes:
+Required attributes: \code{id} and \code{toid} or \code{fromnode} and \code{tonode}, \code{divergence}, \code{levelpath}
 
-\code{id} and \code{toid} or \code{fromnode} and \code{tonode}
-
-\code{divergence}
-an attribute containing 0, 1, or 2 where 0 indicates there is only one
-downstream connection, 1 is the main connection downstream
-of a diversion and 2 is secondary connection downstream of a diversion.
-
-\code{levelpath},
-integer attribute which will have one and only one matching value upstream
-at a confluence.
+\code{divergence} holds 0, 1, or 2: 0 where there is only one downstream
+connection, 1 for the main connection downstream of a diversion, and 2 for
+a secondary connection downstream of a diversion. \code{levelpath} is an
+identifier, integer or, beyond 32 bits, character, with one and only one
+matching value upstream at each confluence.
 }
 \examples{
 f <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))

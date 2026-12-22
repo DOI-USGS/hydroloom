@@ -247,7 +247,8 @@ NULL
 #'
 #' Unlike the other class pages on this index, `hy_flownetwork` does
 #' **not** inherit from `hy` — `id` is not guaranteed to be a primary
-#' key, and a `hy_flownetwork` does not pass [is.hy()]. The user-facing
+#' key, and a `hy_flownetwork` passes [is.hy()] only when it carries
+#' `orig_names`. The user-facing
 #' producer [to_flownetwork()] drops the `orig_names` round-trip
 #' metadata that `hy` carries; a `hy_flownetwork` produced by [hy()] or
 #' `classify_hy()` from a non-dendritic data.frame may still have
@@ -335,7 +336,7 @@ new_hy_topo <- function(x) {
   check_names(x, c(id, toid), "hy_topo")
 
   if (any(duplicated(x$id)))
-    stop("hy_topo requires unique id. This self-referencing edge list ",
+    hy_representation_error("hy_topo requires unique id. This self-referencing edge list ",
          "cannot have duplicated rows.\n",
          "  For non-dendritic connectivity, use:\n",
          "  - make_node_topology() for fromnode/tonode (hy_node)\n",
@@ -373,10 +374,15 @@ new_hy_node <- function(x) {
 
   check_names(x, c(id, fromnode, tonode), "hy_node")
 
+  # Text of remedies.json key node_id_repeated (A-10); add_streamorder()
+  # reaches it through node_connections() where an id's rows differ in nodes.
   if (any(duplicated(x$id)))
-    stop("hy_node requires unique id. Each catchment or flowline ",
-         "appears once; non-dendritic topology is encoded through ",
-         "shared node identifiers, not row duplication.")
+    hy_representation_error("These flowlines are given more than one pair of ",
+      "fromnode and tonode, the identifiers of the points at their upstream and ",
+      "downstream ends, across their rows: ",
+      paste(unique(x$id[x$id %in% x$id[duplicated(x$id)]]), collapse = ", "),
+      ". A flowline has one pair of ends. Give every row of each listed flowline ",
+      "the same fromnode and tonode, from the source data, then call again.")
 
   class(x) <- unique(c("hy_node", class(x)))
 
@@ -398,13 +404,27 @@ new_hy_flownetwork <- function(x) {
 
     dm <- x[x$downmain, ]
 
+    # Text of remedies.json keys flownetwork_multiple_downmain and
+    # flownetwork_multiple_upmain (A-10), named in order of first row.
     if (any(duplicated(dm$id)))
-      stop("multiple downmain connections per id")
+      stop("These flowlines have more than one row with downmain TRUE, so each ",
+        "has more than one main downstream channel: ",
+        paste(unique(dm$id[dm$id %in% dm$id[duplicated(dm$id)]]), collapse = ", "),
+        ". downmain marks the one row that follows the main channel where a ",
+        "river splits, since a flowline continues the main channel into one ",
+        "downstream flowline. Set downmain TRUE on one row of each listed ",
+        "flowline and call again.")
 
     um <- x[x$upmain, ]
 
     if (any(duplicated(um$toid)))
-      stop("multiple upmain connections per toid")
+      stop("These flowlines receive more than one row with upmain TRUE, so each ",
+        "has more than one main upstream path: ",
+        paste(unique(um$toid[um$toid %in% um$toid[duplicated(um$toid)]]), collapse = ", "),
+        ". upmain marks the one row that continues the main river into a ",
+        "flowline where rivers join, since one upstream flowline continues the ",
+        "main river into each flowline. Set upmain TRUE on one of those rows for ",
+        "each listed flowline and call again.")
 
   }
 
@@ -473,6 +493,9 @@ as_hy_node <- function(x) {
 }
 
 #' Generate a guided dispatch error message
+#' @description The text of remedies.json key needs_leveled where
+#' required_class is hy_leveled, otherwise the function name followed by
+#' guidance: needs_topo (hy_guidance_topo) or needs_node (hy_guidance_node).
 #' @param fn_name character. Name of the function that was called.
 #' @param required_class character. The class the function dispatches on.
 #' @param x object that was passed.
@@ -480,26 +503,86 @@ as_hy_node <- function(x) {
 #' @noRd
 hy_dispatch_error <- function(fn_name, required_class, x, guidance) {
 
-  current <- hy_network_type(x)
+  if (identical(required_class, "hy_leveled")) stop_needs_leveled(fn_name, x)
 
-  stop(fn_name, "() requires ", required_class, ".\n",
-    "  Current input is: ", current, ".\n",
-    "  ", guidance,
-    call. = FALSE)
+  hy_representation_error(fn_name, guidance, call. = FALSE)
+}
+
+# The levelpath and topo_sort columns each function reads (remedies.json key
+# needs_leveled).
+leveled_reads <- list(
+  add_pfafstetter = c("topo_sort", "levelpath"),
+  navigate_hydro_network = c("topo_sort", "levelpath"),
+  add_streamlevel = "levelpath",
+  to_flownetwork = "levelpath")
+
+#' Stop with the text of remedies.json key needs_leveled; needs_topo where the
+#' network has every column the function reads, one row per id, and no toid or
+#' fromnode/tonode; needs_one_row_per_id where it has the columns otherwise
+#' @param fn_name character. Name of the function that was called.
+#' @param x object that was passed.
+#' @noRd
+stop_needs_leveled <- function(fn_name, x) {
+
+  reads <- leveled_reads[[fn_name]]
+  if (is.null(reads)) reads <- c("topo_sort", "levelpath")
+
+  absent <- setdiff(reads, names(x))
+
+  # One row per id and no toid or fromnode/tonode: the table has no downstream
+  # connections (remedies.json key needs_topo, RULES B-2).
+  if (!length(absent) && !toid %in% names(x) &&
+      !all(c(fromnode, tonode) %in% names(x)) &&
+      id %in% names(x) && !anyDuplicated(x[[id]]))
+    hy_representation_error(fn_name, hy_guidance_topo, call. = FALSE)
+
+  # A flownetwork, or a table with id absent or repeated, can carry them all
+  # (remedies.json key needs_one_row_per_id).
+  if (!length(absent))
+    hy_representation_error(fn_name, "() reads one row per id, and the ",
+      "network repeats id or has none. Pass the table add_levelpaths() ",
+      "returns, one row per flowline.", call. = FALSE)
+
+  hy_representation_error(fn_name, "() reads ", paste(reads, collapse = ", "),
+    ", and the network has no ", paste(absent, collapse = ", "),
+    hy_guidance_leveled, call. = FALSE)
+}
+
+#' Signal an error of class hydroloom_representation_error
+#' @description Used where the input is not the representation a function
+#' needs (SPEC A-10). Message parts and `call.` behave as in `stop()`.
+#' @param ... message parts, pasted together as `stop()` does.
+#' @param call. logical. Include the calling function's call in the error.
+#' @noRd
+hy_representation_error <- function(..., call. = TRUE) {
+
+  call <- if (call.) sys.call(-1) else NULL
+
+  cond <- structure(list(message = .makeMessage(...), call = call),
+    class = c("hydroloom_representation_error", "error", "condition"))
+
+  stop(cond)
 }
 
 # ---- guidance constants ----
 
+# Text of remedies.json key needs_topo after the function name (A-10).
 hy_guidance_topo <- paste0(
-  "Use add_toids() to build toid from fromnode/tonode, ",
-  "or hy(x, add_topo = TRUE).")
+  "() needs toid, each flowline's downstream flowline, and the network has ",
+  "none. All rows are affected. Add a toid column from the source data, or, ",
+  "where the network has fromnode and tonode, the identifiers of the points at ",
+  "each end of every flowline, build it with add_toids(); then call again.")
 
+# Text of remedies.json key needs_leveled after the missing columns (A-10).
 hy_guidance_leveled <- paste0(
-  "Use add_toids() then add_levelpaths() ",
-  "to enrich the network.")
+  ". levelpath, the identifier of the main river each flowline lies on, and ",
+  "topo_sort, the upstream-to-downstream order, come from add_levelpaths(). ",
+  "All rows are affected. Compute them with add_levelpaths(), building toid ",
+  "first with add_toids() where the network has none, and call again.")
 
+# Text of remedies.json key needs_node after the function name (A-10).
 hy_guidance_node <- paste0(
-  "Supply data with fromnode/tonode columns, ",
+  "() requires hy_node.\n  Supply data with fromnode/tonode columns, ",
   "or use make_node_topology() to build them.")
 
 # ---- dispatch helpers (reduce boilerplate in S3 methods) ----
@@ -617,8 +700,11 @@ hy_topo_to_node <- function(x, fn_name, guidance = hy_guidance_node,
 
 #' What representation pattern does this network use?
 #'
-#' @description Returns the most specific hydroloom class. The class names map
-#' to database / graph representation patterns:
+#' @description Returns the representation pattern of a network: the layout
+#' its columns follow once \code{hy()} has aligned their names. In R, the
+#' pattern is the most specific hydroloom S3 class the object carries, so
+#' \code{x} is the output of \code{hy()}. The pattern names map to database /
+#' graph representation patterns:
 #' \itemize{
 #'   \item \code{"hy_leveled"}: enriched edge list (+ topo_sort, levelpath)
 #'   \item \code{"hy_topo"}: self-referencing edge list (id/toid, dendritic)
@@ -626,9 +712,15 @@ hy_topo_to_node <- function(x, fn_name, guidance = hy_guidance_node,
 #'   \item \code{"hy_flownetwork"}: junction table (id/toid/upmain/downmain)
 #'   \item \code{"hy"}: name-aligned base object
 #' }
-#' @param x object to query.
-#' @returns character. Most specific hydroloom class name, or
-#' \code{"not a hydroloom object"} if x has no hydroloom class.
+#' @param x data.frame. A table of flowlines or catchments; columns hydroloom
+#' knows by another name come from NHDPlusV2, NHDPlusHR, 3DHP, or elsewhere
+#' (such as NHDPlus `COMID`, `ToCOMID`). In Python, columns hydroloom knows by
+#' another name are renamed to hydroloom names first. In R,
+#' \link{hydroloom_names} gives the source names hydroloom knows.
+#' @returns character. One of \code{"hy_leveled"}, \code{"hy_topo"},
+#' \code{"hy_node"}, \code{"hy_flownetwork"}, or \code{"hy"}. In R, the value
+#' is \code{"not a hydroloom object"} when \code{x} carries no hydroloom
+#' class.
 #' @export
 #' @examples
 #' x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
@@ -650,13 +742,15 @@ hy_network_type <- function(x) {
 #'
 #' @description Checks whether the network contains any divergences.
 #' Returns \code{FALSE} if a \code{divergence} column exists with any
-#' value of 2, or if the table has a \code{toid} column and duplicated
-#' \code{id} values (indicating row duplication from divergences).
+#' value of 2, if the table has a \code{toid} column and duplicated
+#' \code{id} values (indicating row duplication from divergences), or if
+#' the table has \code{fromnode} and \code{tonode} columns and two
+#' flowlines leaving one \code{fromnode}.
 #' Otherwise returns \code{TRUE}.
 #' @param x data.frame or hy object to test.
-#' @param validate_data logical. If \code{FALSE}, only checks the
-#' \code{divergence} column (fast). If \code{TRUE} (default), also
-#' checks for duplicated ids.
+#' @param validate_data logical. If \code{TRUE} (default), also checks
+#' for duplicated ids and for flowlines that share a \code{fromnode}. In R,
+#' if \code{FALSE}, only checks the \code{divergence} column (fast).
 #' @returns logical. TRUE if the network is dendritic.
 #' @export
 #' @examples
@@ -664,6 +758,29 @@ hy_network_type <- function(x) {
 #' is_dendritic(hy(x))
 #'
 is_dendritic <- function(x, validate_data = TRUE) {
+
+  # hy() output is aligned and checked already. Other input is aligned first
+  # (RULES B-4); then the ingest conditions stop as in hy(): no id column
+  # (no_id_column), a fractional or infinite identifier, a missing id, a flag
+  # value other than 0 or 1, and a repeated (id, toid) pair (RULES B-1, B-3);
+  # a divergence label is read as its code (SPEC I-16).
+  if (!inherits(x, c("hy", "hy_flownetwork"))) {
+    if (inherits(x, "sf")) x <- st_drop_geometry(x)
+
+    in_names <- names(x)
+
+    x <- align_names(x)
+
+    stop_no_id_column(x)
+
+    x <- ingest_ids(x, in_names)
+
+    x <- ingest_flags(x, in_names)
+
+    x <- ingest_codes(x)
+
+    stop_repeated_pairs(x)
+  }
 
   if (divergence %in% names(x) && any(x[[divergence]] == 2, na.rm = TRUE)) {
     return(FALSE)
@@ -673,23 +790,36 @@ is_dendritic <- function(x, validate_data = TRUE) {
     return(FALSE)
   }
 
+  # With no divergence value of 2, a node table shows a divergence as two
+  # flowlines leaving one fromnode, whether or not it has a divergence column;
+  # a missing fromnode is no node, and rows repeating one flowline's fromnode
+  # are one flowline (RULES B-1).
+  if (validate_data && all(c(fromnode, tonode) %in% names(x))) {
+    leaving <- unique(as.data.frame(x)[intersect(c(id, fromnode), names(x))])
+
+    if (anyDuplicated(leaving[[fromnode]], incomparables = NA)) return(FALSE)
+  }
+
   TRUE
 }
 
 #' What operations are available for this network?
 #'
-#' @description Returns a named logical vector indicating which hydroloom
-#' functions can operate on the input object given its current class and
-#' columns.
+#' @description Returns a data.frame indicating which hydroloom
+#' functions can operate on the input object given its current representation
+#' and columns.
 #'
-#' Functions marked TRUE are directly callable. Use
+#' Functions marked TRUE are directly callable. In R, use
 #' \code{include_conversions = TRUE} to see what becomes available after
 #' a single representation conversion.
 #'
 #' @param x object to query.
 #' @param include_conversions logical. If TRUE, also marks functions reachable
 #' via a single representation conversion.
-#' @returns named logical vector.
+#' @returns data.frame with one row per function and columns `function`
+#' (character), `available` (logical), and `via` (character: the one
+#' conversion function that makes an unavailable function callable, `""`
+#' when the function is directly callable or no single conversion reaches it).
 #' @export
 #' @examples
 #' x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom"))
@@ -697,75 +827,99 @@ is_dendritic <- function(x, validate_data = TRUE) {
 #'
 hy_capabilities <- function(x, include_conversions = FALSE) {
 
-  is_topo    <- inherits(x, "hy_topo")
-  is_leveled <- inherits(x, "hy_leveled")
-  is_node    <- inherits(x, "hy_node")
-  is_fn      <- inherits(x, "hy_flownetwork")
-  has_nodes  <- all(c(fromnode, tonode) %in% names(x))
-  has_div    <- divergence %in% names(x)
-  has_geom   <- inherits(x, "sf")
-  has_aggregate_flowpath  <- all(c(aggregate_id, length_km) %in% names(x)) &&
-    (is_topo || is_node)
+  fns <- names(hy_requires)
 
-  direct <- c(
+  direct <- vapply(hy_requires, function(r) {
+    hy_satisfies(x, r$pattern) && all(vapply(r$columns, function(col) {
+      if (col == "geom") inherits(x, "sf") else col %in% names(x)
+    }, logical(1)))
+  }, logical(1))
+
+  via <- vapply(hy_requires, function(r) {
+    hit <- names(r$via)[vapply(names(r$via), function(p) inherits(x, p), logical(1))]
+    if (length(hit) == 0) "" else unname(r$via[hit[1]])
+  }, character(1))
+
+  via[direct] <- ""
+
+  available <- if (include_conversions) direct | via != "" else direct
+
+  data.frame(`function` = fns, available = unname(available), via = unname(via),
+    stringsAsFactors = FALSE, check.names = FALSE)
+}
+
+# TRUE when x has a representation the pattern names. "any" matches every
+# object; hy_leveled satisfies hy_topo by inheritance.
+hy_satisfies <- function(x, pattern) {
+
+  "any" %in% pattern || inherits(x, pattern)
+}
+
+# Code table behind hy_capabilities(): one entry per function, in output
+# order, holding the representation pattern, the columns read beyond those
+# that define the pattern ("geom" for an sf geometry), and the one conversion
+# call per representation (via). An entry for a function in the conformance
+# manifest equals that function's `requires` front matter; see
+# tests/testthat/test-conformance-capabilities.R.
+hy_requires <- local({
+
+  topo <- function(pattern = "hy_topo", columns = character()) {
+    list(pattern = pattern, columns = columns, via = c(hy_node = "add_toids"))
+  }
+
+  node <- function(columns = character()) {
+    list(pattern = "hy_node", columns = columns,
+      via = c(hy_topo = "make_node_topology", hy_flownetwork = "make_node_topology"))
+  }
+
+  none <- function(pattern, columns = character()) {
+    list(pattern = pattern, columns = columns, via = character())
+  }
+
+  fn_topo <- c("hy_topo", "hy_flownetwork")
+  aggregate_flowpath <- c("aggregate_id", "length_km")
+
+  list(
     # representation conversions
-    add_toids               = is_node,
-    make_node_topology      = is_topo,
-    to_flownetwork          = is_leveled && has_div,
+    add_toids               = none("hy_node"),
+    make_node_topology      = none(fn_topo),
+    to_flownetwork          = none(c("hy_topo", "hy_node", "hy_flownetwork"),
+      c("divergence", "levelpath")),
 
     # topology operations (edge list)
-    sort_network            = is_topo,
-    add_topo_sort           = is_topo,
-    add_levelpaths          = is_topo,
-    add_pathlength          = is_topo,
-    add_streamorder         = is_topo,
-    accumulate_downstream   = is_topo,
-    check_hy_graph          = is_topo,
-    navigate_hydro_network  = is_topo,
-    add_pfafstetter         = is_leveled,
-    add_streamlevel         = is_leveled,
+    sort_network            = topo(fn_topo),
+    add_topo_sort           = topo(fn_topo),
+    add_levelpaths          = topo(fn_topo),
+    add_pathlength          = topo(columns = "length_km"),
+    add_streamorder         = none(c("hy_topo", "hy_node", "hy_flownetwork")),
+    accumulate_downstream   = topo(fn_topo),
+    check_hy_graph          = topo(fn_topo),
+    get_bridge_flowlines    = list(pattern = fn_topo, columns = character(),
+      via = c(hy_node = "to_flownetwork")),
+    navigate_hydro_network  = none(c("hy_topo", "hy_node", "hy"), c("topo_sort", "levelpath")),
+    add_pfafstetter         = topo(columns = c("topo_sort", "levelpath", "total_da_sqkm")),
+    add_streamlevel         = topo(fn_topo, columns = "levelpath"),
 
     # fromnode/tonode operations (node identifiers)
-    add_divergence          = is_node,
-    add_return_divergence   = is_node && has_div,
-    subset_network          = is_node,
+    add_divergence          = node(),
+    add_return_divergence   = node("divergence"),
+    subset_network          = node(),
 
     # junction table operations
-    navigate_network_dfs    = is_topo || is_fn,
-    make_index_ids          = is_topo || is_fn,
+    navigate_network_dfs    = topo(fn_topo),
+    make_index_ids          = topo(fn_topo),
 
     # geometry operations
-    make_attribute_topology = has_geom,
-    index_points_to_lines   = has_geom,
+    make_attribute_topology = none("any", "geom"),
+    index_points_to_lines   = none("any", "geom"),
 
     # mainstem confluence distances and subpaths
-    get_confluences               = is_topo || is_node,
-    add_hydro_location_distance   = has_aggregate_flowpath,
-    index_hydro_location_distance = has_aggregate_flowpath,
-    get_subpath                   = has_aggregate_flowpath
+    get_confluences               = none(c("hy_topo", "hy_node"), aggregate_flowpath),
+    add_hydro_location_distance   = none(c("hy_topo", "hy_node"), aggregate_flowpath),
+    index_hydro_location_distance = none(c("hy_topo", "hy_node"), aggregate_flowpath),
+    get_subpath                   = none(c("hy_topo", "hy_node"), aggregate_flowpath)
   )
-
-  if (!include_conversions) return(direct)
-
-  after_convert <- direct
-
-  if (is_node) {
-    topo_fns <- c("sort_network", "add_topo_sort", "add_levelpaths",
-                  "add_pathlength", "add_streamorder",
-                  "accumulate_downstream", "check_hy_graph",
-                  "navigate_hydro_network", "navigate_network_dfs",
-                  "make_index_ids", "make_node_topology")
-    after_convert[topo_fns] <- TRUE
-  }
-
-  if (is_topo && !is_node) {
-    node_fns <- c("add_divergence", "add_return_divergence",
-                  "subset_network", "add_toids")
-    after_convert[node_fns] <- TRUE
-  }
-
-  after_convert
-}
+})
 
 # ---- print methods ----
 
