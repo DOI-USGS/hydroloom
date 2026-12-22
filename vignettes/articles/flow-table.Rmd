@@ -65,17 +65,33 @@ fl <- filter(fl, ftype != 566)
 ```
 
 ```{python, include = FALSE}
+# The build reads the copy the R tab downloaded; the download shown in the
+# Python tab is not run.
 fs = r.fs
 ```
 
 ###### Python
 
+```{python, eval = FALSE}
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+# the NHD geodatabase for subregion 1908 from The National Map, a 360 MB
+# download
+url = ("https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/"
+       "HU4/GDB/NHD_H_1908_HU4_GDB.zip")
+nhd_dir = Path(tempfile.mkdtemp())
+zip_path, _ = urllib.request.urlretrieve(url, nhd_dir / "nhd_1908.zip")
+with zipfile.ZipFile(zip_path) as z:
+    z.extractall(nhd_dir)
+fs = next(nhd_dir.glob("*.gdb"))
+```
+
 ```{python}
 import geopandas as gpd
 import hydroloom as hl
-
-# fs is the path of the geodatabase that hydrogeofetch::download_nhd()
-# downloads in the R tab
 
 # Dropping Z and M and making sure everything is LINESTRING helps later.
 fl = gpd.read_file(fs, layer="NHDFlowline")
