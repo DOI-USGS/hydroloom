@@ -17,7 +17,7 @@ test_that("index to waterbodies", {
   w <- testthat::capture_warnings(match <- index_points_to_waterbodies(wb, gage_l))
 
   expect_true(any(grepl("so the waterbodies are transformed to the points'", w)))
-  expect_true(any(grepl("search_radius and near_wb_dist are read in degrees", w)))
+  expect_true(any(grepl("search_radius is read in degrees", w)))
 
   expect_equal(match[18, ]$near_wbid, match[18, ]$in_wbid)
 

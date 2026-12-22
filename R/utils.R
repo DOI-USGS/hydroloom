@@ -226,7 +226,12 @@ get_node <- function(x, position = "end") {
   geom <- st_geometry(x)
 
   if (length(geom) == 0) {
-    return(st_sf(geometry = st_sfc(st_point(), crs = in_crs)[0]))
+    # sf 1.0-11 gives an empty subset the class sfc_GEOMETRY
+    pts <- st_sfc(st_point(), crs = in_crs)[0]
+    class(pts) <- c("sfc_POINT", "sfc")
+    attr(pts, "classes") <- NULL
+
+    return(st_sf(geometry = pts))
   }
 
   # the first point of a feature's first part or the last point of its last

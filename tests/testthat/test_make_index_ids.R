@@ -105,15 +105,15 @@ test_that("with downmain", {
 
   i <- make_index_ids(x)
 
-  expect_contains(names(i), "main")
+  expect_true("main" %in% names(i))
 
-  expect_contains(names(i$to_list), "main")
+  expect_true("main" %in% names(i$to_list))
 
   suppressWarnings(j <- make_fromids(i, upmain = distinct(select(x, id, upmain)), return_list = TRUE))
 
-  expect_contains(names(j), "main")
+  expect_true("main" %in% names(j))
 
-  expect_contains(names(j$froms_list), "main")
+  expect_true("main" %in% names(j$froms_list))
 
   k <- make_index_ids(x, mode = "from")
 

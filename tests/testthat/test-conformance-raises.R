@@ -100,7 +100,10 @@ test_that("write mode deletes a layer no case stores and VACUUMs the file", {
 
   expect_message(tidy_expected(manifest, dir), "nodes_warns: stale layer deleted")
   expect_identical(sf::st_layers(path)$name, "nodes_stored")
-  expect_lt(file.size(path), size)
+  # tidy_expected()'s VACUUM needs GDAL 3.7
+  if (package_version(sf::sf_extSoftVersion()[["GDAL"]]) >= "3.7.0") {
+    expect_lt(file.size(path), size)
+  }
 })
 
 test_that("a case listing columns keeps only those in its layer", {
