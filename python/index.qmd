@@ -1,9 +1,34 @@
 ---
+# TODO: once the site deploys with data/ (the copy step in
+# .github/workflows/pkgdown.yaml), change the sample file URL below from
+# https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
+# https://doi-usgs.github.io/hydroloom/data/
 title: hydroloom for Python
-format:
-  html:
-    include-in-header:
-      text: '<meta http-equiv="refresh" content="0; url=reference/index.html">'
 ---
 
-[Python reference](reference/index.qmd)
+`hydroloom` operates on a table of flowlines (lines representing segments of river) held in a pandas `DataFrame` or a geopandas `GeoDataFrame`. It adds what a model or an analysis reads from a river network: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet.
+
+```bash
+pip install hydroloom
+```
+
+The example reads the New Hope River sample, renames its columns to hydroloom names, and adds the downstream flowline and the stream order.
+
+```python
+import geopandas as gpd
+import hydroloom as hl
+
+flowlines = gpd.read_file(
+    "https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/new_hope.gpkg"
+)[["COMID", "FromNode", "ToNode", "Divergence", "geometry"]]
+
+net = hl.add_toids(hl.as_hy(flowlines))
+net = hl.add_streamorder(net)
+
+net[["id", "toid", "stream_order"]].head(3)
+```
+
+- [From a file to a model-ready network](https://doi-usgs.github.io/hydroloom/articles/workflow.html): start here with a network file.
+- [API reference](reference/index.qmd): function docs.
+- [Articles](https://doi-usgs.github.io/hydroloom/articles/index.html): each has a Python tab beside the R one.
+- [hydroloom in R and in Python](https://doi-usgs.github.io/hydroloom/articles/api_shape.html): how the two packages differ, for a reader coming from R.

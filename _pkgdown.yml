@@ -6,8 +6,8 @@ navbar:
     left: [intro, reference, python, articles, tutorials, news]
   components:
     python:
-      text: Python reference
-      href: python/reference/index.html
+      text: Python
+      href: python/index.html
     # Get started opens the tabbed overview, not the R-only CRAN vignette.
     intro:
       text: Get started

@@ -22,6 +22,8 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/DOI-USGS/hydroloom"
+Documentation = "https://doi-usgs.github.io/hydroloom/python/"
+Changelog = "https://doi-usgs.github.io/hydroloom/CHANGELOG.html"
 Issues = "https://github.com/DOI-USGS/hydroloom/issues"
 
 # hatchling (VERIFICATION 1.3) ---------------------------------------------
