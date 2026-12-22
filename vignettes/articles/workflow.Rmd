@@ -1,8 +1,4 @@
 ---
-# TODO: once the site deploys with data/ (the copy step in
-# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
-# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
-# https://doi-usgs.github.io/hydroloom/data/
 title: "From a file to a model-ready network"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -77,8 +73,7 @@ from pprint import pprint
 import geopandas as gpd
 import hydroloom as hl
 
-network_file = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
-                "inst/extdata/new_hope.gpkg")
+network_file = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
 
 x = gpd.read_file(network_file)[
     ["COMID", "GNIS_ID", "LENGTHKM", "AreaSqKM", "FromNode", "ToNode",

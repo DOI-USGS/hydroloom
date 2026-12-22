@@ -1,8 +1,4 @@
 ---
-# TODO: once the site deploys with data/ (the copy step in
-# .github/workflows/pkgdown.yaml), change the sample file URL below from
-# https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
-# https://doi-usgs.github.io/hydroloom/data/
 title: hydroloom for Python
 ---
 
@@ -19,7 +15,7 @@ import geopandas as gpd
 import hydroloom as hl
 
 flowlines = gpd.read_file(
-    "https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/new_hope.gpkg"
+    "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
 )[["COMID", "FromNode", "ToNode", "Divergence", "geometry"]]
 
 net = hl.add_toids(hl.as_hy(flowlines))
