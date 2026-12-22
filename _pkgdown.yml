@@ -12,18 +12,32 @@ navbar:
     intro:
       text: Get started
       href: articles/overview.html
+    # Two changelogs: NEWS.md for R, CHANGELOG.md for Python.
+    news:
+      text: Changelog
+      menu:
+      - text: R package
+        href: news/index.html
+      - text: Python package
+        href: CHANGELOG.html
 articles:
-  - title: Vignettes
+  - title: Start here
     contents:
     - articles/overview
     - articles/workflow
+  - title: Network attributes, navigation and accumulation
+    contents:
     - articles/advanced_network
     - articles/non-dendritic
     - articles/network_navigation
-    - articles/indexing
-    - articles/mainstem_referencing
     - articles/accumulate_downstream
     - articles/flow-table
+  - title: Points on the network
+    contents:
+    - articles/indexing
+    - articles/mainstem_referencing
+  - title: R and Python
+    contents:
     - articles/api_shape
     - articles/scale_benchmark
   # vignettes/hydroloom.Rmd is the CRAN vignette; the site lists its tabbed
@@ -33,6 +47,7 @@ articles:
     - hydroloom
 reference:
   - title: hy S3 Object
+    desc: "Turn a table into a hydroloom network, get its type and functions that work with it, and manage column names. See the [overview](../articles/overview.html#network-representation) and [hydroloom in R and in Python](../articles/api_shape.html)."
     contents:
     - '`hy`'
     - '`is.hy`'
@@ -48,6 +63,7 @@ reference:
     - '`hydroloom_name_definitions`'
     - '`align_names`'
   - title: Utility Functions
+    desc: "Check a network for loops, check and repair geometry."
     contents:
     - '`check_hy_graph`'
     - '`check_valid`'
@@ -57,6 +73,7 @@ reference:
     - '`st_compatibalize`'
     - '`rename_geometry`'
   - title: Network Graph and Topology Functions
+    desc: "Sort a network from upstream to downstream and convert between a downstream id (`toid`), nodes (`fromnode` and `tonode`) and a flow table. See the [overview](../articles/overview.html) and the [non-dendritic networks article](../articles/non-dendritic.html)."
     contents:
       - '`sort_network`'
       - '`subset_network`'
@@ -68,6 +85,7 @@ reference:
       - '`make_index_ids`'
       - '`get_bridge_flowlines`'
   - title: Network Attributes
+    desc: "Add stream order, stream level, level paths, path length, Pfafstetter codes and divergence attributes. See [From a file to a model-ready network](../articles/workflow.html) and the [network attributes article](../articles/advanced_network.html)."
     contents:
     - '`add_divergence`'
     - '`add_return_divergence`'
@@ -77,12 +95,14 @@ reference:
     - '`add_streamlevel`'
     - '`add_streamorder`'
   - title: Network Navigation and Accumulation
+    desc: "Find the flowlines upstream or downstream of a flowline, and total a value such as drainage area down the network. See the [network navigation article](../articles/network_navigation.html) and the [accumulation article](../articles/accumulate_downstream.html)."
     contents:
       - '`navigate_network_dfs`'
       - '`navigate_connected_paths`'
       - '`navigate_hydro_network`'
       - '`accumulate_downstream`'
   - title: Indexing and Linear Referencing
+    desc: "Snap points such as streamgages to flowlines or waterbodies, add measures to flowlines, and get distances along a mainstem. See the [indexing article](../articles/indexing.html) and the [distances from confluences along mainstems article](../articles/mainstem_referencing.html)."
     contents:
       - '`index_points_to_lines`'
       - '`index_points_to_waterbodies`'
