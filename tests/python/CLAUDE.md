@@ -8,6 +8,6 @@ The harness compares against `inst/extdata/conformance/expected/<function>.gpkg`
 
 Interface tests (argument validation, error classes, ingest dtypes) live here; semantics live in the manifest. Property tests come from a description's Postconditions and run with `derandomize=True`; a shrunk failure becomes a synthetic fixture and a manifest case, never a tolerance change (VERIFICATION §4).
 
-A Python-side session never opens `R/` or `tests/testthat/` (AGENTS rule 1). Error text checked by a case comes from `inst/extdata/remedies.json` by its `raises_key` (A-10). Package code under `src/hydroloom/_kernels/` imports no pandas, geopandas, shapely, or `hydroloom._hy` (K-9).
+The Python for a function new to both packages is written without opening its R source (AGENTS rule 1). Error text checked by a case comes from `inst/extdata/remedies.json` by its `raises_key` (A-10). Package code under `src/hydroloom/_kernels/` imports no pandas, geopandas, shapely, or `hydroloom._hy` (K-9).
 
 Done means `pixi run lint` and `pixi run test` both pass. Run them yourself; hooks do not fire in sub-agents. While iterating on one function, run `pixi run test-fn <function>`.

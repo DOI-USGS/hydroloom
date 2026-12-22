@@ -190,10 +190,8 @@ test-summary = { cmd = "pytest -q --tb=line -rf --no-header --disable-warnings",
 # `-k`, selecting its test file and its rows of the conformance, harness, and permutation
 # tests; the `fn` hypothesis profile (conftest.py) runs 20 examples. `test` before done.
 test-fn = { cmd = "pytest -q --tb=line -rf --no-header --disable-warnings --hypothesis-profile=fn -k", depends-on = ["install"] }
-# Mechanical workflow steps and targeted reads (dev/hl.py explains each).
+# The readiness gate and targeted reads (dev/hl.py explains each).
 gate = "python dev/hl.py gate"
-merge-findings = "python dev/hl.py merge"
-record = "python dev/hl.py record"
 spec = "python dev/hl.py spec"
 remedy = "python dev/hl.py remedy"
 exemplar = "python dev/hl.py exemplar"

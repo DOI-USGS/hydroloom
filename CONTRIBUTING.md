@@ -116,9 +116,9 @@ The two packages are released separately: R by an `rc/<version>` branch to CRAN
 `py-v<version>` tag (`dev/plan/RELEASE.md`). A change to the cases or
 expectations raises `suite_version` in `manifest.yaml`.
 
-`AGENTS.md` and `.kiro/` hold the rules and workflows the agents that ported
-the package followed. A change made by hand does not go through those
-workflows — it needs only the files and checks above.
+The Python package was ported from R by agent workflows that are no longer
+in the repository. `AGENTS.md` holds the rules an agent session follows now;
+a change made by hand needs only the files and checks above.
 
 ### Vignettes and articles:
 
