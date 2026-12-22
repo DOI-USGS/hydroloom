@@ -8,6 +8,8 @@ on:
 
 name: R-CMD-check
 
+permissions: read-all
+
 jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
@@ -29,7 +31,11 @@ jobs:
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,   r: 'release'}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Actions are pinned to a full commit SHA instead of a version tag so the code
+      # that runs here cannot change without a commit to this file. The trailing
+      # comment names the tag the SHA was taken from. Dependabot
+      # (.github/dependabot.yml) opens pull requests to update them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # VERIFICATION 3: the job always starts and this step decides whether to
       # do the work. It skips only when every changed file is Python-only;
