@@ -132,13 +132,26 @@ The following definitions have been used as much as possible throughout the pack
   downstream path. A diversion is a specific feature downstream
   of a divergence.
 
+### R and Python in one repository:
+
+This repository holds the R package at its root and the Python package under `src/hydroloom/`. Both read one set of attribute names, error messages and test cases from `inst/extdata/`, so a function is described once and tested the same way in both. A change to a shared function should go in both packages. [CONTRIBUTING.md](CONTRIBUTING.md) shows which files each kind of change touches and the checks to run.
+
 ### Design Notes:
+
+In R:
 
 - Hydroloom uses tibble because dplyr verbs for data.frame was dropping the custom hy attributes.
 - The `data.table` package is used for some key joins to enhance scalability but dplyr is preferred for clarity.
 - `hy` class tibble standardizes all attribute names in code.
 - graph representation facilitated by `make_index_ids()`
 - names are plural when referring to identifiers and singular when referring to a numerical attribute.
+
+In Python:
+
+- Functions take and return a pandas `DataFrame` or geopandas `GeoDataFrame`. There is no hydroloom class; the network type is worked out from the columns on each call.
+- Identifiers are strings.
+- Graph code is under `src/hydroloom/_kernels/` and works on arrays only, with no pandas, geopandas or shapely.
+- Error and warning text comes from `inst/extdata/remedies.json` by key.
 
 ### Build and release:
 
@@ -148,6 +161,10 @@ Vignettes use the `BUILD_VIGNETTES` environment variable to control code evaluat
 
 Local development does not require building the source package. Use `devtools::test()`, `devtools::check()`, and `devtools::document()` directly.
 
+For Python, the environment and tasks are managed with [pixi](https://pixi.sh). Use `pixi run test` and `pixi run lint` directly; the package version comes from the `py-v*` tag, so there is no version to edit.
+
+The two packages are released separately, each from code.usgs.gov.
+
 Release candidates are built on code.usgs.gov. Push a branch named `rc/<version>` (e.g. `rc/1.2.1`) to trigger the GitLab CI pipeline, which runs three stages:
 
 1. **check** — lightweight structural check with no tests, examples, or vignettes. Gates the rest of the pipeline.
@@ -156,7 +173,11 @@ Release candidates are built on code.usgs.gov. Push a branch named `rc/<version>
 
 Once the pipeline passes, download the tarball from the package registry and submit it to CRAN. The tarball that CRAN receives is the exact artifact that passed `--as-cran` in CI.
 
+For Python, push a branch named `rc/py-<version>` to build the wheel, test the built wheel and publish it to TestPyPI. A `py-v<version>` tag on the same commit publishes to PyPI. `CHANGELOG.md` is built from the fragments in `changelog.d/` with towncrier. The steps are in `dev/plan/RELEASE.md`.
+
 ### Release checklist:
+
+For the R package (the Python checklist is `dev/plan/RELEASE.md`):
 
 - All checks pass and code coverage is adequate
 - NEWS.md is up to date
