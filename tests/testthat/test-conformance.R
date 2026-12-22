@@ -16,6 +16,13 @@ for (cc in cases) {
   test_that(paste("conformance:", cc$case$id), {
     skip_if_no_conformance()
 
+    # Expectations are written with the pinned GEOS 3.14.1. Under the GEOS
+    # 3.11.1 of the r-floors environment this case's dissolved geometry
+    # differs.
+    skip_if(cc$case$id == "dissolve_polygons_gap" &&
+      package_version(sf::sf_extSoftVersion()[["GEOS"]]) < "3.12.0",
+    "GEOS below 3.12")
+
     expect_identical(run_conformance_case(cc$case, cc$fn_entry), character())
   })
 }
