@@ -6,17 +6,13 @@ vignette: >
   %\VignetteIndexEntry{NHD Flow Table with Hydroloom}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+# flow-table.Rmd is generated from flow-table.Rmd.orig by
+# dev/prerender_flow_table.R, because the article downloads a 360 MB
+# geodatabase, too much for the site build. Edit the .orig and rerun the script.
 ---
 
 ```{r setup, include = FALSE}
-local <- (Sys.getenv("BUILD_VIGNETTES") == "TRUE")
-
-if (!requireNamespace("hydrogeofetch", quietly = TRUE)) local <- FALSE
-if (!requireNamespace("mapview", quietly = TRUE)) local <- FALSE
-
-if (local) {
-  hydrogeofetch::hydrogeofetch_data_dir(file.path(tempdir(), "nhd_cache"))
-}
+hydrogeofetch::hydrogeofetch_data_dir(file.path(tempdir(), "nhd_cache"))
 
 oldoption <- options(scipen = 9999)
 
@@ -27,7 +23,7 @@ knitr::opts_chunk$set(
   fig.width = 4,
   fig.height = 4,
   fig.align = "center",
-  eval = local
+  fig.path = "flow-table-"
 )
 
 # Python tabs run through reticulate on the python of the build environment.
@@ -64,19 +60,16 @@ fl <- sf::st_cast(sf::st_zm(sf::read_sf(fs, "NHDFlowline"), "LINESTRING"))
 fl <- filter(fl, ftype != 566)
 ```
 
-```{python, include = FALSE}
-# The build reads the copy the R tab downloaded; the download shown in the
-# Python tab is not run.
-fs = r.fs
-```
-
 ###### Python
 
-```{python, eval = FALSE}
+```{python}
 import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
+
+import geopandas as gpd
+import hydroloom as hl
 
 # the NHD geodatabase for subregion 1908 from The National Map, a 360 MB
 # download
@@ -87,11 +80,6 @@ zip_path, _ = urllib.request.urlretrieve(url, nhd_dir / "nhd_1908.zip")
 with zipfile.ZipFile(zip_path) as z:
     z.extractall(nhd_dir)
 fs = next(nhd_dir.glob("*.gdb"))
-```
-
-```{python}
-import geopandas as gpd
-import hydroloom as hl
 
 # Dropping Z and M and making sure everything is LINESTRING helps later.
 fl = gpd.read_file(fs, layer="NHDFlowline")
@@ -142,8 +130,9 @@ sub = fl[fl["permanent_identifier"] == i["permanent_identifier"].iloc[0]]
 
 :::
 
-```{r, message=FALSE}
-mapview::mapview(list(sub, point))
+```{r seed-flowline, message=FALSE, fig.cap="The flowline nearest the seed point (black)."}
+plot(sf::st_geometry(sub), col = "blue", lwd = 2)
+plot(sf::st_geometry(point), col = "black", pch = 16, cex = 1.5, add = TRUE)
 ```
 
 Now we load up the NHD "flow table" which contains a list of connections between flowlines. Where there are diversions, the same "from" will have multiple "to" connections so this table doesn't join cleanly to the flowline table. The following code prepares the flow table and runs a network navigation over it to find all the features we need.
@@ -211,7 +200,7 @@ subup = fl[fl["permanent_identifier"].isin(
 
 :::
 
-```{r, message=FALSE}
+```{r upstream-downstream, message=FALSE, fig.cap="Flowlines upstream (blue) and downstream (red) of the seed point (black)."}
 plot(c(sf::st_geometry(subup), sf::st_geometry(subdown)), col = NA)
 plot(sf::st_geometry(subup), col = "blue", lwd = 1, add = TRUE)
 plot(sf::st_geometry(subdown), col = "red", lwd = 1, add = TRUE)
