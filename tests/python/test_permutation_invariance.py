@@ -140,12 +140,12 @@ def _permutations(draw: Any, n: int) -> list[int]:
     failure shrink to no shuffle and the fewest transpositions that still fail.
     """
     order = np.arange(n)
-    seed = draw(st.none() | st.integers(0, 2**32 - 1), label="shuffle seed")
+    seed = draw(st.none() | st.integers(0, 2**32 - 1))
     if seed is not None:
         order = np.random.default_rng(seed).permutation(n)
     if n > 1:
         row = st.integers(0, n - 1)
-        swaps = draw(st.lists(st.tuples(row, row), max_size=8), label="swaps")
+        swaps = draw(st.lists(st.tuples(row, row), max_size=8))
         for i, j in swaps:
             order[[i, j]] = order[[j, i]]
 
