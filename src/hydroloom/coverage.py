@@ -11,6 +11,7 @@ import geopandas as gpd  # type: ignore[import-untyped]
 import numpy as np
 import pandas as pd  # type: ignore[import-untyped]
 import shapely  # type: ignore[import-untyped]
+from numpy.typing import NDArray
 
 from hydroloom._docstrings import doc
 from hydroloom._hy import (
@@ -122,7 +123,7 @@ def _is_flag(value: Any) -> bool:
     return isinstance(value, bool | np.bool_)
 
 
-def _fixed_flags(fixed: Any, rows: int) -> np.ndarray | None:
+def _fixed_flags(fixed: Any, rows: int) -> NDArray[Any] | None:
     # `fixed` as one flag per row; None where it is a rank or not given. A lone
     # True or False is a sequence of one.
     if fixed is None or (_is_number(fixed) and not _is_flag(fixed)):
@@ -134,7 +135,7 @@ def _fixed_flags(fixed: Any, rows: int) -> np.ndarray | None:
     return np.array([bool(v) for v in values], dtype=bool)
 
 
-def _main_parts(main_part: Any, rows: int) -> np.ndarray | None:
+def _main_parts(main_part: Any, rows: int) -> NDArray[Any] | None:
     # One geometry, or None, for each row.
     if main_part is None:
         return None
@@ -160,7 +161,7 @@ def _main_parts(main_part: Any, rows: int) -> np.ndarray | None:
             msg("coverage_main_part_invalid", given=len(values), rows=rows)
         )
 
-    out: np.ndarray = np.asarray(values, dtype=object)
+    out: NDArray[Any] = np.asarray(values, dtype=object)
 
     return out
 
@@ -231,11 +232,11 @@ class _Coverage:
     """What the steps share: features by input row position, and the faces."""
 
     ids: list[str]
-    base: np.ndarray  # the input geometry of step 3
-    area: np.ndarray  # the input area, square meters
-    rank: np.ndarray
-    fixed: np.ndarray
-    protected: np.ndarray
+    base: NDArray[Any]  # the input geometry of step 3
+    area: NDArray[Any]  # the input area, square meters
+    rank: NDArray[Any]
+    fixed: NDArray[Any]
+    protected: NDArray[Any]
     factor: float  # meters per CRS unit
     tol: float  # tol in CRS units
     grid: float | None  # the precision grid in CRS units, or None
@@ -244,7 +245,7 @@ class _Coverage:
     def m2(self, geometry: Any) -> Any:
         return shapely.area(geometry) * self.factor**2
 
-    def along(self, candidates: Sequence[int], piece: Any, geoms: Any) -> np.ndarray:
+    def along(self, candidates: Sequence[int], piece: Any, geoms: Any) -> NDArray[Any]:
         # The length of each candidate's boundary within `tol` of the piece.
         zone = shapely.buffer(piece, self.tol, quad_segs=_QUAD_SEGS)
         lines = shapely.boundary(np.array([geoms[c] for c in candidates], dtype=object))
@@ -323,8 +324,8 @@ class _Coverage:
 
 
 def _round_and_repair(
-    geoms: np.ndarray, grid: float | None
-) -> tuple[np.ndarray, np.ndarray]:
+    geoms: NDArray[Any], grid: float | None
+) -> tuple[NDArray[Any], NDArray[Any]]:
     # Step 3: round each coordinate to the grid, then repair what GEOS finds
     # invalid to the union of its polygons. Returns the geometry and which
     # features were repaired.
@@ -341,7 +342,7 @@ def _round_and_repair(
     return out, invalid
 
 
-def _faces(geoms: np.ndarray, grid: float | None) -> np.ndarray:
+def _faces(geoms: NDArray[Any], grid: float | None) -> NDArray[Any]:
     # Step 5: node every ring together, on the grid where there is one, and
     # polygonize the noded lines into the bounded faces.
     rings = shapely.boundary(geoms)
@@ -366,11 +367,11 @@ def _union_faces(faces: Any) -> Any:
     return shapely.union_all(faces)
 
 
-def _main_part(parts: np.ndarray, line: Any, cov: _Coverage) -> int:
+def _main_part(parts: NDArray[Any], line: Any, cov: _Coverage) -> int:
     # Step 12: among the parts that meet `main_part`, or all, the one of
     # greatest area; within 1 m2 of it, the smallest minimum x, then y, then
     # the first stored.
-    pool = np.arange(len(parts))
+    pool: NDArray[Any] = np.arange(len(parts))
     if line is not None and not shapely.is_empty(line):
         meets = np.flatnonzero(shapely.intersects(parts, line))
         if len(meets):
@@ -456,13 +457,13 @@ def _clean_impl(
     *,
     polygons: gpd.GeoDataFrame,
     ids: list[str],
-    rank: np.ndarray,
-    fixed: np.ndarray,
-    protected: np.ndarray,
+    rank: NDArray[Any],
+    fixed: NDArray[Any],
+    protected: NDArray[Any],
     rules: dict[str, tuple[str, ...]],
     numbers: dict[str, float],
     factor: float,
-    main_part: np.ndarray | None,
+    main_part: NDArray[Any] | None,
     overrides: _Overrides,
     settings: dict[str, Any],
 ) -> gpd.GeoDataFrame:
