@@ -1,0 +1,264 @@
+# hydroloom conformance cases for coverage_log (SPEC S-4); one file per function, read as
+# one `cases` list with the others in the order of manifest.yaml `functions`. Each
+# case runs clean_coverage on its fixture through `prepare`, with the arguments the
+# case lists there, and reads the result's attribute with the accessor
+# (algorithms/coverage_log.md).
+# The layer is the log, one row per (action, from, to, rule), in the order the
+# description gives; areas and shares compare within atol, ids as text (I-1).
+# The fixtures are those of the clean_coverage cases, which has the notes on them.
+cases:
+  # coverage_log -----------------------------------------------------------------
+
+  # worked example: one overlap row, feature 2 lost 100,000 m2 to feature 1 by
+  # smallest_area, a share of 0.1 of the smaller feature's area
+  - id: coverage_log_worked_example
+    function: coverage_log
+    fixture: clean_coverage_overlap.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # priority rank: the overlap goes from 1 to 2 by priority
+  - id: coverage_log_priority
+    function: coverage_log
+    fixture: clean_coverage_overlap.gpkg
+    prepare: {function: clean_coverage, args: {priority: rank}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # fixed 2: the overlap goes from 1 to 2 by fixed
+  - id: coverage_log_fixed
+    function: coverage_log
+    fixture: clean_coverage_overlap.gpkg
+    prepare: {function: clean_coverage, args: {priority: rank, fixed: 2}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a tie on area passes to the next criterion: the overlap goes from 1 to 2 by
+  # longest_boundary
+  - id: coverage_log_tie
+    function: coverage_log
+    fixture: clean_coverage_tie.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a full tie: the overlap goes from 9 to 10 by lowest_id, and 9, left with no
+  # area, is dropped as covered
+  - id: coverage_log_identical
+    function: coverage_log
+    fixture: clean_coverage_identical.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a feature wholly covered: an overlap row by priority, then a dropped row
+  - id: coverage_log_covered
+    function: coverage_log
+    fixture: clean_coverage_nested.gpkg
+    prepare: {function: clean_coverage, args: {priority: rank}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a protected feature restored: a restored row by protect, then the overlap
+  # row it caused, by restore
+  - id: coverage_log_restored
+    function: coverage_log
+    fixture: clean_coverage_nested.gpkg
+    prepare: {function: clean_coverage, args: {priority: rank, protect: 1}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # step 7: 2 and 4 are restored in the first pass and 3, which 2 emptied, in the
+  # second, so 3 takes the face under 3, 4 and 6 back from 4
+  - id: coverage_log_restore_order
+    function: coverage_log
+    fixture: clean_coverage_restore_order.gpkg
+    prepare: {function: clean_coverage, args: {priority: rank, protect: 1, erode_frac: 0, part_max: 0}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a gap filled: from is missing, share is missing, the rule is lowest_id
+  - id: coverage_log_gap
+    function: coverage_log
+    fixture: clean_coverage_ring.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a gap beside a fixed feature: feature 4 takes it by smallest_area
+  - id: coverage_log_gap_fixed
+    function: coverage_log
+    fixture: clean_coverage_ring.gpkg
+    prepare: {function: clean_coverage, args: {priority: rank, fixed: 9}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a gap around an island: the island takes 9,600 m2 by smallest_area
+  - id: coverage_log_island
+    function: coverage_log
+    fixture: clean_coverage_island.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the gap in US survey feet: its area is in square meters, 929.03
+  - id: coverage_log_feet
+    function: coverage_log
+    fixture: clean_coverage_ring_feet.gpkg
+    prepare: {function: clean_coverage, args: {max_gap: 1000}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an overlap row, then a remnant row: feature 2 kept 14.3 percent of its
+  # input area and was merged into feature 1, the only candidate
+  - id: coverage_log_remnant
+    function: coverage_log
+    fixture: clean_coverage_remnant.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a remnant beside only a fixed feature: remnant_kept, to is missing, the
+  # rule is no_neighbour
+  - id: coverage_log_remnant_kept
+    function: coverage_log
+    fixture: clean_coverage_remnant.gpkg
+    prepare: {function: clean_coverage, args: {fixed: [true, false]}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a part row: 10,000 m2 of feature 1 went to feature 2; the stray part with
+  # no neighbour is not logged
+  - id: coverage_log_parts
+    function: coverage_log
+    fixture: clean_coverage_parts.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # three features over one location: one row for each pair, with the faces of
+  # a pair added up
+  - id: coverage_log_three
+    function: coverage_log
+    fixture: clean_coverage_three.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a sliver under min_area is left out of the log
+  - id: coverage_log_sliver
+    function: coverage_log
+    fixture: clean_coverage_sliver.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # min_area 0: the sliver of 0.05 m2 is logged. Its areas differ by 0.05 m2
+  # and its boundaries by 1e-8 m, both inside the tolerances, so the overlap
+  # goes from 2 to 1 by lowest_id and not by smallest_area
+  - id: coverage_log_sliver_logged
+    function: coverage_log
+    fixture: clean_coverage_sliver.gpkg
+    prepare: {function: clean_coverage, args: {min_area: 0}}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a coverage that needs no change: zero rows
+  - id: coverage_log_clean
+    function: coverage_log
+    fixture: clean_coverage_clean.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows in, a log of zero rows, with its columns typed
+  - id: coverage_log_zero_rows
+    function: coverage_log
+    fixture: clean_coverage_zero_rows.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a table that clean_coverage did not return carries no log
+  - id: coverage_log_not_a_result
+    function: coverage_log
+    fixture: clean_coverage_overlap.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_result_required
+
+  # G-13: a bowtie repaired after rounding has one repaired row: from 1, no to, area
+  # 500,000, no share, rule invalid
+  - id: coverage_log_bowtie
+    function: coverage_log
+    fixture: clean_coverage_bowtie.gpkg
+    prepare: {function: clean_coverage}
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]

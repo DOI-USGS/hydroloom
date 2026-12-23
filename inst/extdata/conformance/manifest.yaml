@@ -229,5 +229,18 @@ functions:
   dissolve_polygons:
     requires: algorithms/dissolve_polygons.md#requires
     returns: frame
+  # The cleaned polygons in input row order, the log and kept gaps riding on the
+  # result (phase 3); the layer is the attributes and the geometry.
+  clean_coverage:
+    requires: algorithms/clean_coverage.md#requires
+    returns: frame
+  # The log of a clean_coverage() result, one row per (action, from, to, rule).
+  coverage_log:
+    requires: algorithms/coverage_log.md#requires
+    returns: frame
+  # The gaps a clean_coverage() result kept, an area and a MULTIPOLYGON.
+  coverage_gaps:
+    requires: algorithms/coverage_gaps.md#requires
+    returns: frame
 # cases: one file per function under manifest/<function>.yaml, concatenated in the
 # order of `functions` above by the R and Python harnesses (SPEC S-4).

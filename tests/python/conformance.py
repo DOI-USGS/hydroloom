@@ -74,6 +74,10 @@ WATERBODY_TYPES = {
     "id_1": "id",
     "id_2": "id",
     "path": "text",
+    # coverage_log.md Signature: `from` and `to` of the log have the type of
+    # `id`; only that layer has the two columns.
+    "from": "id",
+    "to": "id",
 }
 
 TEXT_TYPES = {"id", "text"}
@@ -93,7 +97,9 @@ INT32 = np.iinfo(np.int32)
 # every column as given, so its fixture is read the same way, and so is that of
 # `index_hydro_location_distance`, whose records are such a table; and
 # `rename_geometry`, which takes any table and types nothing, so an `id` in its
-# fixture passes through as text; `st_compatibalize` takes any table likewise, and so does `check_valid`. The harness
+# fixture passes through as text; `st_compatibalize` takes any table likewise, and so does `check_valid`.
+# `clean_coverage` returns the rows it keeps with every column as given, and
+# the cases of `coverage_log` and `coverage_gaps` read its result. The harness
 # reads the identifier columns of their fixtures as decimal strings; every
 # other column is read as the fixture stores it.
 TEXT_IDENTIFIER_FIXTURES = {
@@ -103,11 +109,14 @@ TEXT_IDENTIFIER_FIXTURES = {
     "rename_geometry",
     "st_compatibalize",
     "check_valid",
+    "clean_coverage",
+    "coverage_log",
+    "coverage_gaps",
 }
 
 # Functions whose result keeps the active geometry column's name (G-14), read
 # from fixtures under the name the GeoPackage stores them with.
-STORED_GEOMETRY_NAME = {"dissolve_polygons"}
+STORED_GEOMETRY_NAME = {"dissolve_polygons", "clean_coverage"}
 
 
 # Shared artifacts ----------------------------------------------------------

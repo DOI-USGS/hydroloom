@@ -1,0 +1,798 @@
+# hydroloom conformance cases for clean_coverage, coverage_log and coverage_gaps
+# (SPEC S-4); one file per function, read as one `cases` list with the others in
+# the order of manifest.yaml `functions`. Every fixture is a coverage of squares with
+# integer coordinates in EPSG:5070 (the feet case in EPSG:2264), so each area and
+# boundary length is exact and no case depends on a near-tie unless it is there to
+# test the tie rule (algorithms/clean_coverage.md, Algorithm, step 2). The layer of a
+# clean_coverage case is the result's attributes and its geometry (P-3), compared as
+# a point set under geometry_compare area, since the vertices along a shared edge and
+# the order of the vertices do not bind. The layers of the two accessors are the log
+# and the kept gaps; their cases run clean_coverage through `prepare` with the
+# arguments the case needs. Every case but clean_coverage_precision_zero uses the default
+# `precision`, 1e-6 m, which in R needs the geos package; those cases run where geos is
+# installed, which the pixi `r` environment will provide by a task. `main_part` and `overrides` cannot be written as
+# literals (S-4 `args`) and have no case: each language's own tests cover them
+# (algorithms/clean_coverage.md, Edge cases). In R an array of strings or of
+# booleans is read as a character or a logical vector.
+cases:
+  # clean_coverage ---------------------------------------------------------------
+
+  # worked example: two squares overlap by 100,000 m2; the smaller, feature 1,
+  # takes it, and feature 2 keeps 1,500,000 m2
+  - id: clean_coverage_worked_example
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # overlap_rule largest_area: feature 2, the larger, takes the overlap
+  - id: clean_coverage_largest_area
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {overlap_rule: largest_area}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # overlap_rule lowest_id: feature 1 takes it
+  - id: clean_coverage_lowest_id
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {overlap_rule: lowest_id}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # priority rank: feature 2 has the higher rank and takes the overlap ahead of
+  # overlap_rule, though feature 1 is smaller
+  - id: clean_coverage_priority
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {priority: rank}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # fixed 2: features with rank 2 or more keep their shape, so feature 1 is cut
+  # around feature 2
+  - id: clean_coverage_fixed
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {priority: rank, fixed: 2}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # fixed as one flag per row: the same result as fixed 2, with no priority
+  # column read
+  - id: clean_coverage_fixed_rows
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {fixed: [false, true]}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # precision 0: nodes in floating point; the worked example's result. The one
+  # case that runs without the geos package
+  - id: clean_coverage_precision_zero
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {precision: 0}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a square of 1,000,000 m2 inside one of 9,000,000 m2: the smaller takes the
+  # overlap, so the larger keeps a hole
+  - id: clean_coverage_nested
+    function: clean_coverage
+    fixture: clean_coverage_nested.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a feature wholly covered: the outer feature has the higher rank, takes all
+  # of the inner one, and the inner one is dropped
+  - id: clean_coverage_covered
+    function: clean_coverage
+    fixture: clean_coverage_nested.gpkg
+    args: {priority: rank}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # protect 1: the covered feature is protected, so it takes back every piece
+  # it covers and the outer feature keeps a hole
+  - id: clean_coverage_restored
+    function: clean_coverage
+    fixture: clean_coverage_nested.gpkg
+    args: {priority: rank, protect: 1}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a gap of 10,000 m2, under max_gap: given to feature 3. Features 3 and 4 tie
+  # on area and on boundary, and the lower id takes it
+  - id: clean_coverage_gap
+    function: clean_coverage
+    fixture: clean_coverage_ring.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # gap_rule largest_area: features 1 and 2 tie on area and on boundary, and
+  # the lower id, 1, takes the gap
+  - id: clean_coverage_gap_rule
+    function: clean_coverage
+    fixture: clean_coverage_ring.gpkg
+    args: {gap_rule: largest_area}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_gap 5000: the gap is over it, so no feature takes it. The features keep
+  # their areas and gain vertices where their neighbours meet them
+  - id: clean_coverage_gap_kept
+    function: clean_coverage
+    fixture: clean_coverage_ring.gpkg
+    args: {max_gap: 5000}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_gap 10000: a gap of exactly max_gap is filled
+  - id: clean_coverage_gap_at_max
+    function: clean_coverage
+    fixture: clean_coverage_ring.gpkg
+    args: {max_gap: 10000}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_gap 0: no gap is filled
+  - id: clean_coverage_gap_zero
+    function: clean_coverage
+    fixture: clean_coverage_ring.gpkg
+    args: {max_gap: 0}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # min_area 2e4: the gap, 10,000 m2, is under it, so it is filled and left out
+  # of the log
+  - id: clean_coverage_gap_min_area
+    function: clean_coverage
+    fixture: clean_coverage_ring.gpkg
+    args: {min_area: 20000}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # fixed 9: feature 3 keeps its shape and takes no gap, so feature 4, the
+  # smallest of the others, takes it
+  - id: clean_coverage_gap_fixed
+    function: clean_coverage
+    fixture: clean_coverage_ring.gpkg
+    args: {priority: rank, fixed: 9}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # an island of 400 m2 inside the gap: the gap face has a hole of its own, and
+  # the island, the smallest bordering feature, takes the 9,600 m2 around it
+  - id: clean_coverage_island
+    function: clean_coverage
+    fixture: clean_coverage_island.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the ring in US survey feet: the hole is 10,000 ft2, 929.03 m2, under
+  # max_gap 1000 m2, so it is filled. Read as 1000 ft2 it would stay a gap
+  # (SPEC G-2)
+  - id: clean_coverage_feet_gap
+    function: clean_coverage
+    fixture: clean_coverage_ring_feet.gpkg
+    args: {max_gap: 1000}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # feature 2 keeps 150,000 of its 1,050,000 m2 after feature 1 takes the
+  # overlap, under erode_frac 0.5, and is merged into feature 1
+  - id: clean_coverage_remnant
+    function: clean_coverage
+    fixture: clean_coverage_remnant.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # erode_frac 0: the remnant is kept as a feature
+  - id: clean_coverage_remnant_off
+    function: clean_coverage
+    fixture: clean_coverage_remnant.gpkg
+    args: {erode_frac: 0}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # protect 1: both features are protected, so the remnant is kept
+  - id: clean_coverage_remnant_protect
+    function: clean_coverage
+    fixture: clean_coverage_remnant.gpkg
+    args: {priority: rank, protect: 1}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # feature 1 fixed by row: it takes the overlap, and the remnant of feature 2
+  # has no neighbour that can take it, so it is kept
+  - id: clean_coverage_remnant_kept
+    function: clean_coverage
+    fixture: clean_coverage_remnant.gpkg
+    args: {fixed: [true, false]}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a stray part of 10,000 m2 of feature 1 goes to feature 2, which it touches;
+  # a stray part of feature 3 with no neighbour stays
+  - id: clean_coverage_parts
+    function: clean_coverage
+    fixture: clean_coverage_parts.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # part_max 5000: the stray part of 10,000 m2 is over it, so nothing moves
+  - id: clean_coverage_parts_small
+    function: clean_coverage
+    fixture: clean_coverage_parts.gpkg
+    args: {part_max: 5000}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # part_max 0: stray parts are not looked at
+  - id: clean_coverage_parts_off
+    function: clean_coverage
+    fixture: clean_coverage_parts.gpkg
+    args: {part_max: 0}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # two features of 1,000,000 m2 tie on area; feature 2's boundary along the
+  # overlap is 1,200 m against 1,000, so longest_boundary gives it the overlap
+  - id: clean_coverage_tie
+    function: clean_coverage
+    fixture: clean_coverage_tie.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # overlap_rule longest_boundary alone: feature 2
+  - id: clean_coverage_tie_longest
+    function: clean_coverage
+    fixture: clean_coverage_tie.gpkg
+    args: {overlap_rule: longest_boundary}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # overlap_rule lowest_id alone: feature 1
+  - id: clean_coverage_tie_lowest_id
+    function: clean_coverage
+    fixture: clean_coverage_tie.gpkg
+    args: {overlap_rule: lowest_id}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # overlap_rule smallest_area alone: the areas tie, so the last resort, the
+  # lowest id, gives feature 1 the overlap
+  - id: clean_coverage_tie_smallest
+    function: clean_coverage
+    fixture: clean_coverage_tie.gpkg
+    args: {overlap_rule: smallest_area}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # two identical squares, ids 9 and 10: every criterion ties, and the lowest
+  # id in byte order of its text, 10 before 9, takes the overlap, so 9 is
+  # dropped
+  - id: clean_coverage_identical
+    function: clean_coverage
+    fixture: clean_coverage_identical.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # three features over one location: feature 1, the smallest, takes every face
+  # it is under; feature 2 takes the face it shares with feature 3 alone
+  - id: clean_coverage_three
+    function: clean_coverage
+    fixture: clean_coverage_three.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a sliver of 0.05 m2 along a shared edge, under min_area: it gets an owner,
+  # feature 1, and features 1 and 2 then hold the same edge
+  - id: clean_coverage_sliver
+    function: clean_coverage
+    fixture: clean_coverage_sliver.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a coverage with no overlap and no gap comes back with each feature's shape
+  - id: clean_coverage_clean
+    function: clean_coverage
+    fixture: clean_coverage_clean.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows in, zero rows out
+  - id: clean_coverage_zero_rows
+    function: clean_coverage
+    fixture: clean_coverage_zero_rows.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # clean_coverage: stops -----------------------------------------------------------
+
+  # G-4: a geographic CRS stops in both languages; a new function has no
+  # release of warning first
+  - id: clean_coverage_geographic
+    function: clean_coverage
+    fixture: clean_coverage_geographic.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_crs_geographic
+
+  # G-4: no CRS stops
+  - id: clean_coverage_no_crs
+    function: clean_coverage
+    fixture: clean_coverage_no_crs.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_crs_missing
+
+  # a line among polygons stops (G-10)
+  - id: clean_coverage_not_polygon
+    function: clean_coverage
+    fixture: clean_coverage_not_polygon.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_geometry_invalid
+
+  # an empty polygon stops (G-13)
+  - id: clean_coverage_empty
+    function: clean_coverage
+    fixture: clean_coverage_empty.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_geometry_invalid
+
+  # a repeated id stops
+  - id: clean_coverage_id_repeated
+    function: clean_coverage
+    fixture: clean_coverage_id_repeated.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_id_repeated
+
+  # a missing id stops, in hy() or as_hy
+  - id: clean_coverage_id_missing
+    function: clean_coverage
+    fixture: clean_coverage_id_missing.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: id_missing
+
+  # no column read as id stops
+  - id: clean_coverage_no_id
+    function: clean_coverage
+    fixture: clean_coverage_no_id.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: no_id_column
+
+  # fixed 1: both features are fixed and overlap by 100,000 m2, over min_area
+  - id: clean_coverage_fixed_overlap
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {priority: rank, fixed: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_fixed_overlap
+
+  # two identical protected features cannot both keep the area
+  - id: clean_coverage_protected_empty
+    function: clean_coverage
+    fixture: clean_coverage_identical.gpkg
+    args: {priority: rank, protect: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_protected_empty
+
+  # step 7: features 2 and 4 own no face; 2 empties 3, which takes back in the
+  # second pass, after 4, and keeps the face under 3, 4 and 6
+  - id: clean_coverage_restore_order
+    function: clean_coverage
+    fixture: clean_coverage_restore_order.gpkg
+    args: {priority: rank, protect: 1, erode_frac: 0, part_max: 0}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # step 7: a chain of protected features emptied one a pass; after four passes
+  # feature 6 owns no face
+  - id: clean_coverage_restore_chain
+    function: clean_coverage
+    fixture: clean_coverage_restore_chain.gpkg
+    args: {priority: rank, protect: 1, erode_frac: 0, part_max: 0}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_protected_empty
+
+  # fixed as a rank with no priority column to read it from
+  - id: clean_coverage_fixed_priority_required
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {fixed: 2}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_priority_required
+
+  # protect with no priority column
+  - id: clean_coverage_protect_priority_required
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {protect: 1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_priority_required
+
+  # priority names no column: R stops with its own text, Python raises KeyError
+  # (A-10, RULES B-2); no catalog key
+  - id: clean_coverage_priority_column_missing
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {priority: zz}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+
+  # a priority column with a missing value
+  - id: clean_coverage_priority_missing_value
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {priority: rank_na}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_priority_missing
+
+  # an overlap_rule that is not one of the four criteria
+  - id: clean_coverage_rule_invalid
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {overlap_rule: nearest}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_rule_invalid
+
+  # fixed as flags, one for two rows
+  - id: clean_coverage_fixed_rows_invalid
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {fixed: [true]}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_fixed_rows
+
+  # G-13: a bowtie is repaired, not stopped for; its two triangles of 250,000 m2 stay
+  # as two parts that meet at a point, and the log has the repaired row
+  - id: clean_coverage_bowtie
+    function: clean_coverage
+    fixture: clean_coverage_bowtie.gpkg
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+  # max_gap is NaN
+  - id: clean_coverage_number_missing_nan
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {max_gap: .nan}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_number_missing
+
+  # erode_frac is NULL (R) or None (Python)
+  - id: clean_coverage_number_missing_null
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {erode_frac: null}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_number_missing
+
+  # part_max is text that spells a number; nothing is converted
+  - id: clean_coverage_number_invalid
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {part_max: "1"}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_number_invalid
+
+  # min_area below 0
+  - id: clean_coverage_number_negative
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {min_area: -1}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_number_range
+
+  # erode_frac above 1
+  - id: clean_coverage_number_erode_over_one
+    function: clean_coverage
+    fixture: clean_coverage_overlap.gpkg
+    args: {erode_frac: 1.5}
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_number_range

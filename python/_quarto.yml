@@ -71,6 +71,9 @@ quartodoc:
       contents:
         - check_hy_graph
         - check_valid
+        - clean_coverage
+        - coverage_gaps
+        - coverage_log
         - dissolve_polygons
         - fix_flowdir
         - get_node

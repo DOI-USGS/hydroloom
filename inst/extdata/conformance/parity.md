@@ -56,3 +56,6 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `fix_flowdir` | `fix_flowdir` | r, python | 32 | 0 | 15 |
 | `check_valid` | `check_valid` | r, python | 16 | 0 | 0 |
 | `dissolve_polygons` | `dissolve_polygons` | r, python | 34 | 3 | 3 |
+| `clean_coverage` | `clean_coverage` | r, python | 58 | 0 | 0 |
+| `coverage_log` | `coverage_log` | r, python | 22 | 0 | 0 |
+| `coverage_gaps` | `coverage_gaps` | r, python | 7 | 0 | 0 |

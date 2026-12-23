@@ -1,0 +1,107 @@
+# hydroloom conformance cases for coverage_gaps (SPEC S-4); one file per function, read as
+# one `cases` list with the others in the order of manifest.yaml `functions`. Each
+# case runs clean_coverage on its fixture through `prepare`, with the arguments the
+# case lists there, and reads the result's attribute with the accessor
+# (algorithms/coverage_gaps.md).
+# The layer is the kept gaps, an area in square meters and a MULTIPOLYGON, compared
+# as a point set under geometry_compare area.
+# The fixtures are those of the clean_coverage cases, which has the notes on them.
+cases:
+  # coverage_gaps ----------------------------------------------------------------
+
+  # max_gap 5000: the gap of 10,000 m2 is kept, one row
+  - id: coverage_gaps_kept
+    function: coverage_gaps
+    fixture: clean_coverage_ring.gpkg
+    prepare: {function: clean_coverage, args: {max_gap: 5000}}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_gap 0: no gap is filled and the gap is reported
+  - id: coverage_gaps_zero
+    function: coverage_gaps
+    fixture: clean_coverage_ring.gpkg
+    prepare: {function: clean_coverage, args: {max_gap: 0}}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the gap is filled, so zero rows, with the area column and the geometry
+  - id: coverage_gaps_none
+    function: coverage_gaps
+    fixture: clean_coverage_ring.gpkg
+    prepare: {function: clean_coverage}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # max_gap 5000: the gap face is 9,600 m2 with the island as a hole in it, and
+  # is kept
+  - id: coverage_gaps_island
+    function: coverage_gaps
+    fixture: clean_coverage_island.gpkg
+    prepare: {function: clean_coverage, args: {max_gap: 5000}}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # the gap of 10,000 ft2 is over max_gap 500 m2, so it is kept, with an area
+  # of 929.03 m2
+  - id: coverage_gaps_feet
+    function: coverage_gaps
+    fixture: clean_coverage_ring_feet.gpkg
+    prepare: {function: clean_coverage, args: {max_gap: 500}}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # I-11: zero rows in, zero rows of gaps
+  - id: coverage_gaps_zero_rows
+    function: coverage_gaps
+    fixture: clean_coverage_zero_rows.gpkg
+    prepare: {function: clean_coverage}
+    geometry: true
+    geometry_name: geometry
+    geometry_compare: area
+    compare: tolerance
+    atol: 1.0e-6
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+
+  # a table that clean_coverage did not return carries no gaps
+  - id: coverage_gaps_not_a_result
+    function: coverage_gaps
+    fixture: clean_coverage_overlap.gpkg
+    compare: exact
+    order: exact
+    supported_by: [r, python]
+    generator: [r]
+    raises: error
+    raises_key: coverage_result_required
