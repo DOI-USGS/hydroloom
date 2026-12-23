@@ -60,7 +60,7 @@ Both packages read shared content from `inst/extdata/`:
 | `docstrings.json` | Python docstring text, generated from `man/` | no: `pixi run docstrings` |
 | `conformance/algorithms/<function>.md` | what a function does, as both packages must do it | yes |
 | `conformance/manifest.yaml`, `conformance/manifest/<function>.yaml` | the functions and their test cases | yes |
-| `conformance/fixtures/` | inputs for the cases, written by `fixtures/make_fixtures.R` | no |
+| `conformance/fixtures/` | inputs for the cases, listed in `fixtures/index.yaml` and written by `fixtures/make_fixtures.R`, which sources one `fixtures/make/<function>.R` per function | no |
 | `conformance/expected/<function>.gpkg` | the result of each case, one layer per case, written by the R tests | no |
 | `conformance/parity.md` | which package passes which function's cases | no |
 
@@ -82,8 +82,8 @@ The table below shows where each kind of change lands:
 
 | Change | R | Shared | Python | News |
 | --- | --- | --- | --- | --- |
-| Add a function | `R/<file>.R` with roxygen and `@export`; `man/`, `NAMESPACE`; `tests/testthat/` for what a case cannot carry; `_pkgdown.yml` reference entry | description; manifest entry and cases; fixtures; expectations; error keys; `docstrings.json`; `parity.md` | `src/hydroloom/<module>.py`; `__all__` in `__init__.py`; `tests/python/test_<function>.py` for the interface; `python/_quarto.yml` reference entry | `NEWS.md` entry; `changelog.d/<function>.added.md` |
-| Change what a function returns or when it stops | the function body; roxygen where it says otherwise | the description's sentence first; a case that shows the change; regenerated expectations | the function body | `NEWS.md` entry; `changelog.d/<function>.changed.md` or `.fixed.md` |
+| Add a function | `R/<file>.R` with roxygen and `@export`; `man/`, `NAMESPACE`; `tests/testthat/` for what a case cannot carry; `_pkgdown.yml` reference entry | description and its `algorithms/changes/<function>.md`; the `functions` entry in `manifest.yaml` (added with the R function, since a listed function with no R fails the conformance run; `test_all_matches_manifest` fails from then until Python exports it, so the two go to the remote together) and cases; fixtures, their `fixtures/make/<function>.R` and `fixtures/index.yaml` rows; expectations; error keys, and the function's name in `raised_by` of each existing key it raises; `docstrings.json`, and the counts in `EXPECTED_FIRES` of `tests/python/test_docstrings.py` its new roxygen changes; `parity.md` | `src/hydroloom/<module>.py`; `__all__` in `__init__.py`; `tests/python/test_<function>.py` for the interface; `python/_quarto.yml` reference entry; the Python layers of `expected/hy_capabilities.gpkg`, regenerated with `pixi run write-expected -k hy_capabilities` since the function joins the `@requires` registry; where its fixture or result does not fit the harness defaults, its name in the lists of `tests/python/conformance.py` and `tests/python/test_permutation_invariance.py` | `NEWS.md` entry; `changelog.d/+<function>.added.md` |
+| Change what a function returns or when it stops | the function body; roxygen where it says otherwise | the description's sentence first; a case that shows the change; regenerated expectations | the function body | `NEWS.md` entry; `changelog.d/+<function>.changed.md` or `.fixed.md` |
 | Add or reword an error or warning | the same text at the `stop()` or `warning()`, with a comment that gives the key | the `remedies.json` entry; the description's Remedies table; a case with `raises_key` | raised by key, never typed at the raise site | only if a user's code could catch the difference |
 | Add an attribute name or alias | none: both packages read the file | `hy_vocab.json`, with its `version` raised | none | both, as a minor version in each |
 | Change roxygen | `devtools::document()` | `pixi run docstrings` | none; the docstring is composed at import | none |
