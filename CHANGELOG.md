@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## 0.3.0 (2026-12-23)
+
+### Added
+
+- `clean_coverage()` turns polygons that overlap and leave small gaps into a coverage where each location belongs to one feature, and records each choice of owner in a log. `coverage_log()` and `coverage_gaps()` read the log and the gaps it left unfilled from the result. Areas are in square meters whatever the unit of the coordinate reference system. The function returns the rows it keeps in input row order, with every column as given and the geometry replaced; the log and the gaps ride on `attrs`, and `pd.concat` of two results drops them. A geographic or missing coordinate reference system raises `CRSError`, and a `priority` that names no column raises `KeyError`.
+
+
 ## 0.2.0 (2026-12-13)
 
 ### Added
