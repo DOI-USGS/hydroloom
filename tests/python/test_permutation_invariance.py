@@ -102,12 +102,18 @@ NOT_ROW_MAPPED: dict[str, str] = {
     "(fix_flowdir.md Signature)",
     "dissolve_polygons": "one row per group, in first-appearance order, not per "
     "polygon (dissolve_polygons.md Signature)",
+    "coverage_log": "one row per (action, from, to, rule) of the log, not per "
+    "feature (coverage_log.md Signature)",
+    "coverage_gaps": "one row per kept gap, not per feature "
+    "(coverage_gaps.md Signature)",
 }
 
 # Functions whose argument of that name is row-aligned with the fixture (the
 # first table): it is reordered with the fixture, since row i of each is one
-# unit (get_subpath.md Postconditions, D-7).
-ROW_ALIGNED: dict[str, str] = {"get_subpath": "to"}
+# unit (get_subpath.md Postconditions, D-7). clean_coverage's `fixed` is
+# row-aligned where it is a list of flags, one per row, and a rank otherwise
+# (clean_coverage.md Signature).
+ROW_ALIGNED: dict[str, str] = {"get_subpath": "to", "clean_coverage": "fixed"}
 
 # Cases with a column that numbers the rows of the fixture by design, which a
 # permutation renumbers: the shuffled run's numbers are mapped back.
@@ -221,8 +227,12 @@ class CaseInput:
         target = target or _target(self.case)
         args = case_args(self.case)
         aligned = ROW_ALIGNED.get(self.case["function"])
-        if aligned is not None and perm is not None:
-            args[aligned] = args[aligned].iloc[perm].reset_index(drop=True)
+        if aligned is not None and perm is not None and aligned in args:
+            value = args[aligned]
+            if isinstance(value, list):
+                args[aligned] = [value[i] for i in perm]
+            elif isinstance(value, pd.DataFrame | pd.Series):
+                args[aligned] = value.iloc[perm].reset_index(drop=True)
         result = target(network, **args)
 
         return result_to_layer(result, self.case, spec["returns"])

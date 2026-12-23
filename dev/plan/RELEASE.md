@@ -2,6 +2,15 @@
 
 What VERIFICATION §7 designs, as the steps that worked for `py-v0.1.0` (2026-11-05) and `py-v0.2.0` (2026-12-13), with what went wrong each time. The R release is the existing `rc/<version>` branch to CRAN and is not covered here.
 
+## A release that follows a shared change
+
+A shared change is one to anything both packages read: a description, a case, a fixture or an expectation under `inst/extdata/conformance/`, the vocabulary, or `remedies.json`. What each release after it owes:
+
+1. `suite_version` in `manifest.yaml` is raised in the commit set that changes a case or an expectation (SPEC S-9). A vocabulary change raises `version` in `hy_vocab.json` and is a minor version in both packages.
+2. Each user-visible change has a `NEWS.md` entry and a `changelog.d/` fragment that open with the same sentence. `pixi run changelog` prints the Python draft.
+3. The order, for a function new to both: R first (the `rc/<version>` branch, CRAN, the `v<version>` tag; README, "Build and release"), then `rc/py-<version>` from a commit that holds the same expectations, so the Python release pins a suite written by released R. S-9 lets a Python release before 1.0 go out on expectations from unreleased R, so this order is the default and not a gate.
+4. A package the change added to the Python tests is on the `pip install` line of `py-verify` (step 6 below).
+
 ## Before the branch
 
 1. Records at the release commit (the gate from the first tag after M6): `pixi run scale` writes `benchmarks/results/scale/new_hope_<sha>.json`; `pixi run bench` writes the asv result under `benchmarks/results/<machine>/`. Compare with the previous record: `PYTHONIOENCODING=utf-8 pixi run python -m asv compare --config benchmarks/asv.conf.json <previous sha> <sha>` (the `μs` in asv's output crashes on cp1252 without the variable). A timing ratio past 1.5x is explained in the release notes, not gated. Run on a clean tree so the hash names the code measured.

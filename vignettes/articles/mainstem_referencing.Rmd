@@ -1,8 +1,4 @@
 ---
-# TODO: once the site deploys with data/ (the copy step in
-# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
-# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
-# https://doi-usgs.github.io/hydroloom/data/
 title: "Distances from confluences along mainstems"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -152,10 +148,8 @@ v2 <- add_toids(hy(new_hope_mainstems))
 
 ```{python v2_py}
 # the recipe the R tab sources, written out, on the two files it reads
-new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
-            "inst/extdata/new_hope.gpkg")
-mainstems_csv = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
-                 "inst/extdata/new_hope_mainstems.csv")
+new_hope = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
+mainstems_csv = "https://doi-usgs.github.io/hydroloom/data/new_hope_mainstems.csv"
 
 new_hope_mainstems = gpd.read_file(new_hope)
 lookup = pd.read_csv(mainstems_csv)

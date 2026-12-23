@@ -1,8 +1,4 @@
 ---
-# TODO: once the site deploys with data/ (the copy step in
-# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
-# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
-# https://doi-usgs.github.io/hydroloom/data/
 # This overview is in two places: here, the website's, with Python tabs, and
 # vignettes/hydroloom.Rmd, the CRAN vignette, R only. They share the opening
 # and everything from "Network Representation" on, and a change to shared
@@ -82,8 +78,7 @@ import geopandas as gpd
 import numpy as np
 import hydroloom as hl
 
-new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
-            "inst/extdata/new_hope.gpkg")
+new_hope = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
 
 hy_net = gpd.read_file(new_hope)[
     ["COMID", "REACHCODE", "FromNode", "ToNode", "Hydroseq", "TerminalFl",

@@ -3473,6 +3473,242 @@ fixtures:
   - G-13
   - G-14
   bytes: 118784
+- file: clean_coverage_bowtie.gpkg
+  source: synthetic; a bowtie and a square beside it
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: a feature that is not valid is repaired and the repair is logged as repaired
+    (G-13)
+  rules:
+  - G-13
+  bytes: 98304
+- file: clean_coverage_clean.gpkg
+  source: synthetic; from the hf_to_gf test of clean input
+  rows: 4
+  geometry: EPSG:5070
+  columns: id
+  exercises: a coverage that needs no change comes back with an empty log and no gaps
+  rules: []
+  bytes: 98304
+- file: clean_coverage_empty.gpkg
+  source: synthetic; a square and POLYGON EMPTY
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: an empty polygon stops (G-13)
+  rules:
+  - G-13
+  bytes: 98304
+- file: clean_coverage_geographic.gpkg
+  source: synthetic; two adjacent one-degree squares in EPSG:4326
+  rows: 2
+  geometry: EPSG:4326
+  columns: id
+  exercises: a geographic CRS stops
+  rules:
+  - G-4
+  bytes: 98304
+- file: clean_coverage_id_missing.gpkg
+  source: synthetic; two squares, the second with no id
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: a missing id stops, in hy() or as_hy
+  rules:
+  - I-1
+  bytes: 98304
+- file: clean_coverage_id_repeated.gpkg
+  source: synthetic; two squares with the same id
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: a repeated id stops
+  rules:
+  - I-1
+  bytes: 98304
+- file: clean_coverage_identical.gpkg
+  source: synthetic; two identical squares with integer ids 9 and 10
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  exercises: a full tie that goes to the lowest id in byte order of its decimal text,
+    whatever the row order; two protected features that cannot both keep the area
+  rules:
+  - D-1
+  - I-1
+  bytes: 98304
+- file: clean_coverage_island.gpkg
+  source: synthetic; from the hf_to_gf test of a feature inside a hole
+  rows: 5
+  geometry: EPSG:5070
+  columns: id
+  exercises: a gap face with a hole of its own, given to the island it surrounds
+  rules: []
+  bytes: 98304
+- file: clean_coverage_nested.gpkg
+  source: synthetic; from the hf_to_gf test nested()
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  exercises: a feature cut out of the one around it; a feature wholly covered and
+    dropped; a protected feature restored
+  rules:
+  - D-14
+  bytes: 98304
+- file: clean_coverage_no_crs.gpkg
+  source: synthetic; two adjacent squares with no CRS (GDAL writes an undefined Cartesian
+    CRS)
+  rows: 2
+  geometry: EPSG:NA
+  columns: id
+  exercises: a missing CRS stops
+  rules:
+  - G-4
+  bytes: 98304
+- file: clean_coverage_no_id.gpkg
+  source: synthetic; two squares with no column read as id
+  rows: 2
+  geometry: EPSG:5070
+  columns: name
+  exercises: a table with no id column stops, in hy() or as_hy
+  rules:
+  - I-1
+  bytes: 98304
+- file: clean_coverage_not_polygon.gpkg
+  source: synthetic; a square and a line in one layer
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: a feature that is not a polygon stops
+  rules:
+  - G-10
+  bytes: 98304
+- file: clean_coverage_overlap.gpkg
+  source: synthetic; the worked example in algorithms/clean_coverage.md, from the
+    hf_to_gf test two()
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  - rank_na
+  exercises: an overlap given to the smaller feature, to the larger, by priority,
+    to a fixed feature; fixed features that overlap; a priority with a missing value
+  rules:
+  - D-14
+  - G-14
+  bytes: 98304
+- file: clean_coverage_parts.gpkg
+  source: synthetic; from the hf_to_gf tests of a stray part
+  rows: 3
+  geometry: EPSG:5070
+  columns: id
+  exercises: a stray part up to part_max merged into the neighbour it touches; a stray
+    part with no neighbour kept
+  rules: []
+  bytes: 98304
+- file: clean_coverage_remnant.gpkg
+  source: synthetic; from the hf_to_gf test of a remnant
+  rows: 2
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  exercises: a remnant under erode_frac merged into its neighbour; a protected remnant
+    kept; a remnant beside only a fixed feature kept
+  rules:
+  - D-14
+  bytes: 98304
+- file: clean_coverage_restore_chain.gpkg
+  source: synthetic; a row of seven overlapping rectangles, each smaller than the
+    one before
+  rows: 7
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  exercises: protected features emptied one a pass, which four passes of step 7 do
+    not restore
+  rules: []
+  bytes: 98304
+- file: clean_coverage_restore_order.gpkg
+  source: synthetic; six overlapping rectangles, two of them owning no face
+  rows: 6
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  exercises: a feature emptied during a pass of step 7 takes back in the next pass,
+    after the features listed at the start of the pass
+  rules: []
+  bytes: 98304
+- file: clean_coverage_ring.gpkg
+  source: synthetic; from the hf_to_gf test ring()
+  rows: 4
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  exercises: a gap under, at and over max_gap; a tie on area and boundary that goes
+    to the lowest id; a gap beside a fixed feature
+  rules:
+  - D-1
+  - G-2
+  bytes: 98304
+- file: clean_coverage_ring_feet.gpkg
+  source: synthetic; the ring in EPSG:2264, US survey feet
+  rows: 4
+  geometry: EPSG:2264
+  columns: id
+  exercises: max_gap in square meters against a hole measured in square feet; areas
+    in the log in square meters
+  rules:
+  - G-2
+  - G-4
+  bytes: 98304
+- file: clean_coverage_sliver.gpkg
+  source: synthetic; from the hf_to_gf test of shared edges with differing vertices
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: an overlap under min_area given an owner and left out of the log; a tie
+    within the tolerance on area and on boundary length
+  rules:
+  - D-13
+  bytes: 98304
+- file: clean_coverage_three.gpkg
+  source: synthetic; from the hf_to_gf test of three features over one location
+  rows: 3
+  geometry: EPSG:5070
+  columns: id
+  exercises: a face under three features; one log row per pair of features
+  rules: []
+  bytes: 98304
+- file: clean_coverage_tie.gpkg
+  source: synthetic; from the hf_to_gf test of a tie on area
+  rows: 2
+  geometry: EPSG:5070
+  columns: id
+  exercises: a tie on area that passes to the next criterion; each criterion alone
+  rules:
+  - D-13
+  bytes: 98304
+- file: clean_coverage_zero_rows.gpkg
+  source: synthetic; zero rows with an id and a rank column
+  rows: 0
+  geometry: EPSG:5070
+  columns:
+  - id
+  - rank
+  exercises: 'I-11: zero rows in, zero rows out, with an empty log and no gaps'
+  rules:
+  - I-11
+  bytes: 98304
 - file: coastal.gpkg
   source: tests/testthat/data/coastal.rds
   rows: 548

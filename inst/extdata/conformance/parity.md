@@ -5,7 +5,7 @@
 
 # Parity table
 
-Suite version 0.1.0. A function's `supported_by` lists the languages that support every one of its cases that carries no `r_only` and is not Python-only. A case with `r_only` is R-only by design and counts apart, in the `r_only` column (SPEC S-4, RULES P-5); a case with `supported_by: [python]` is Python-only by design and counts apart, in the `python_only` column (SPEC S-4, RULES B-5). A function whose every case counts apart, all `r_only` or with cases on both sides, reads `r, python` when its Python name is in `hydroloom.__all__`, and `r` otherwise (SPEC S-4, RULES P-3, B-4).
+Suite version 0.2.0. A function's `supported_by` lists the languages that support every one of its cases that carries no `r_only` and is not Python-only. A case with `r_only` is R-only by design and counts apart, in the `r_only` column (SPEC S-4, RULES P-5); a case with `supported_by: [python]` is Python-only by design and counts apart, in the `python_only` column (SPEC S-4, RULES B-5). A function whose every case counts apart, all `r_only` or with cases on both sides, reads `r, python` when its Python name is in `hydroloom.__all__`, and `r` otherwise (SPEC S-4, RULES P-3, B-4).
 
 | function | Python | supported_by | cases | r_only | python_only |
 | --- | --- | --- | --- | --- | --- |
@@ -56,3 +56,6 @@ Suite version 0.1.0. A function's `supported_by` lists the languages that suppor
 | `fix_flowdir` | `fix_flowdir` | r, python | 32 | 0 | 15 |
 | `check_valid` | `check_valid` | r, python | 16 | 0 | 0 |
 | `dissolve_polygons` | `dissolve_polygons` | r, python | 34 | 3 | 3 |
+| `clean_coverage` | `clean_coverage` | r, python | 58 | 0 | 0 |
+| `coverage_log` | `coverage_log` | r, python | 22 | 0 | 0 |
+| `coverage_gaps` | `coverage_gaps` | r, python | 7 | 0 | 0 |

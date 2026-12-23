@@ -1,8 +1,4 @@
 ---
-# TODO: once the site deploys with data/ (the copy step in
-# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
-# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
-# https://doi-usgs.github.io/hydroloom/data/
 title: "Non-dendritic networks"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -292,8 +288,7 @@ names(flow_net)
 ```{python}
 import geopandas as gpd
 
-new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
-            "inst/extdata/new_hope.gpkg")
+new_hope = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
 
 x = gpd.read_file(new_hope)
 

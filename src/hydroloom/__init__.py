@@ -13,6 +13,7 @@ from hydroloom._hy import (
     register_names,
     representation,
 )
+from hydroloom.coverage import clean_coverage, coverage_gaps, coverage_log
 from hydroloom.disambiguate import disambiguate_indexes
 from hydroloom.dissolve import dissolve_polygons
 from hydroloom.geometry import (
@@ -82,6 +83,9 @@ __all__ = [
     "capabilities",
     "check_hy_graph",
     "check_valid",
+    "clean_coverage",
+    "coverage_gaps",
+    "coverage_log",
     "disambiguate_indexes",
     "dissolve_polygons",
     "fix_flowdir",

@@ -7,8 +7,12 @@ existing hydroloom dependencies are listed below.
 Speed improvements, reworded messages, and inputs that
 now run where they raised internal errors are not included.
 
-Changes are all improvement or refinement of existing functions and in all cases 
+Changes to existing functions are all improvement or refinement and in all cases 
 make hydroloom more consistent and faithful to the intention of cited algorithms. 
+
+One contribution, `clean_coverage()` with `coverage_log()` and `coverage_gaps()`, 
+was added to both the R and Python packages to test and show how a contribution 
+is made to both. It is listed under "New functions" below.
 
 ## Return values and types
 
@@ -171,6 +175,14 @@ cannot read.
   are reworded, so code that matches on message text needs updating.
 
 </details>
+
+## New functions
+
+- `clean_coverage()` turns polygons that overlap and leave small gaps into a
+  coverage where each location belongs to one feature, and records each choice
+  of owner in a log. `coverage_log()` and `coverage_gaps()` read the log and
+  the gaps it left unfilled from the result. Areas are in square meters whatever
+  the unit of the coordinate reference system.
 
 hydroloom 1.3.0
 ==========

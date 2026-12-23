@@ -18,13 +18,10 @@ One repository, one root, both packages interleaved. The R package stays where i
 | `inst/extdata/docstrings.json` | shared, derived | generated from `man/` by the `dev/` script (A-13); committed, CI-diffed, force-included |
 | `inst/extdata/conformance/` | shared | `fixtures/`, `expected/`, `manifest.yaml` with `manifest/<function>.yaml`, `algorithms/` (S-1); Rbuildignored |
 | `dev/plan/` | shared | SPEC, ROADMAP, VERIFICATION, DESIGN, RULES (the maintainer's principles for what the others leave open); Rbuildignored under `^dev$` |
-| `dev/milestones/M<n>.md` | shared | the review record, one file per milestone, created with its branch; the disposition column holds the maintainer's decisions, written by an agent only where a disposition, a §4 row, or a `RULES.md` principle fills the cell (AGENTS rule 8); Rbuildignored under `^dev$` |
-| `dev/milestones/REVIEW_<date>.md` | shared | one per run, written by the orchestrator: the cases no disposition or principle decided, each with a proposed `RULES.md` line, the maintainer-authored edits needed, the citations needed (`.kiro/context/review-template.md`); the maintainer's `Disposition:` lines are the source of each principle added to `RULES.md` |
 | `dev/` scripts | R | the `docstrings.json` generator; Rbuildignored |
 | `src/hydroloom/`, `src/hydroloom/CLAUDE.md` | Python | the package, standard src layout (K-9); the agent notes for the package tree |
 | `tests/python/`, `tests/python/CLAUDE.md` | Python | pytest and the conformance harness; the agent notes for the test tree |
-| `AGENTS.md`, `.kiro/` | shared | rules for every agent; Kiro agents, workflows, steering, context; `.kiro/workflow-output/` gitignored |
-| `.github/PULL_REQUEST_TEMPLATE.md` | shared | one line: the body is the milestone file's Summary section |
+| `AGENTS.md`, `.kiro/steering/` | shared | rules for every agent; Kiro steering files for the kernels, the Python tests, and the R classes. The port's agents, workflows, and context were removed after `504ecd1` |
 | `benchmarks/` | Python | asv; `results/` committed |
 | `pyproject.toml`, `pixi.lock` | Python | package metadata and the pixi workspace (1.5) |
 | `CHANGELOG.md`, `changelog.d/` | Python | changelog and towncrier fragments (1.7) |
@@ -156,6 +153,12 @@ asv              benchmarks (§5)
 pytest-cov       coverage, reported not gated (§3)
 ```
 
+Admitting a dependency for a new or changed function (2026-12-22):
+
+- R, a package every call of the package needs: Imports, with the floor found in `r-floors`.
+- R, a package one function or one path needs: Suggests, read with `requireNamespace()` where it is used, with a fallback (`dissolve_polygons` unions with sf where geos is absent) or a keyed stop that gives the package (A-10). It is also added to the pixi `r` feature, where the expectations are written. Where conda-forge has no build of it (`r-geos` today), a path that runs only with that package cannot have an expectation written in the pinned environment, and what its cases do is decided before they are written.
+- Python, runtime: the six above. A seventh is the maintainer's decision, recorded in DESIGN §3. A package only the tests import goes in the pixi `dev` feature and on the `pip install` line of `py-verify` in `.gitlab-ci.yml`.
+
 ### 1.7 Version and changelog mechanics
 
 - Version from the `py-v*` tag by hatch-vcs, with `tag_regex` and `git_describe_command --match "py-v*"` under `[tool.hatch.version.raw-options]` so an R `v*` or a `suite-v*` tag is never read; `__version__` via `importlib.metadata`; no version-bump commit.
@@ -273,7 +276,7 @@ Rules that keep the two-language documentation honest:
 - Prose refers to functions by the shared snake_case name; language-specific syntax appears only inside tabs.
 - An article without a Python tab says so in one line rather than showing an empty tab.
 - Roxygen is the authored source for both; the Python docstring is composed at import from `docstrings.json` (SPEC A-13), so the hydrology is written once.
-- Prose follows `.kiro/context/prose.md` (AGENTS.md rule 9): existing text is reused; agents author prose only in changelog fragments, doctests, and PR bodies; the A-13 substitution table is reviewed once as its own Log item; `plain` fields and `remedies.json` go to the two readers in the milestone that writes them, not at M7.
+- Prose follows `dev/plan/PROSE.md` (AGENTS.md rule 6): existing text is reused; agents author prose only in changelog fragments, doctests, and PR bodies; the A-13 substitution table is reviewed once as its own Log item; `plain` fields and `remedies.json` go to the two readers in the milestone that writes them, not at M7.
 
 Tooling defaults, each cheap to reverse:
 

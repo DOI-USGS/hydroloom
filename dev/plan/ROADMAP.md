@@ -1,5 +1,7 @@
 # hydroloom Python port — ROADMAP
 
+**Retired 2026-12-22.** The port this file plans is finished: every function reads `r, python` in `inst/extdata/conformance/parity.md` and `python-port` is merged. Nothing below is a plan, and no milestone, run, kickoff, or record it describes is in use. The file stays because SPEC, the algorithm descriptions, `remedies.json`, and code comments cite its sections: §2, the function inventory, and §4, the intended changes to the R package. The port's run records (`dev/milestones/`), agent profiles and workflows (`.kiro/`) were removed after commit `504ecd1` and are in the git history up to it. New work follows `CONTRIBUTING.md` and `AGENTS.md`.
+
 Milestones in the order chosen so that each is useful if the next never happens. Each brief is what a person or agent starting that milestone reads, together with the SPEC anchors it names. Rules are in SPEC.md, reasoning in DESIGN.md, harness and gates in VERIFICATION.md, the maintainer's principles for what those leave open in RULES.md.
 
 ## Unit of work

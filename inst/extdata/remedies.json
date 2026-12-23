@@ -1346,7 +1346,7 @@
       "condition": "No input column is id or one of its aliases, so the catchments or flowlines have no identifier, and the functions that read id stop. Registering the identifier column's name as an alias of id (hydroloom_names() in R, register_names() in Python) is the alternative to renaming it. In R, hy() warns and returns the table with its names unchanged.",
       "rows": "all",
       "fix": "Rename the identifier column to id, or register its name as an alias of id (hydroloom_names() in R, register_names() in Python), then call again.",
-      "raised_by": ["hy", "hy_network_type", "is_dendritic", "make_attribute_topology", "index_points_to_lines", "add_measures", "get_hydro_location"],
+      "raised_by": ["hy", "hy_network_type", "is_dendritic", "make_attribute_topology", "index_points_to_lines", "add_measures", "get_hydro_location", "clean_coverage"],
       "languages": ["r", "python"],
       "r_text": [
         "Unknown or uninitialised column: `id`.",
@@ -1449,7 +1449,7 @@
       "condition": "The id column, which identifies each flowline or catchment, is missing a value on one or more rows. A row without an id cannot be connected to, reported, or told apart from another row without one, so no function can return a correct answer for it.",
       "rows": "the row positions whose id is missing",
       "fix": "Give each of those rows its identifier (for catchments joined to flowlines, the catchment's own identifier) before the call. Dropping the rows instead removes their area from accumulated values downstream.",
-      "raised_by": ["hy", "hy_network_type", "is_dendritic"],
+      "raised_by": ["hy", "hy_network_type", "is_dendritic", "clean_coverage"],
       "languages": ["r", "python"],
       "r_text": [
         "Column <column>, read as id, has no value on the rows at these positions, counting from 1: <rows>. Each flowline or catchment needs an id, since results and messages identify it by that value. Give each of those rows its identifier (for catchments joined to flowlines, the catchment's own identifier) and call again; dropping the rows instead removes their area from accumulated values downstream."
@@ -3788,6 +3788,350 @@
         "polys has no coordinate reference system with a unit of length, so dissolve_polygons() cannot transform it to work_crs or read gap_tolerance and max_hole_area in meters. Set the coordinate reference system the coordinates are in, with sf::st_set_crs() and the EPSG code of those coordinates, then call again."
       ],
       "python_class": "CRSError"
+    },
+    "coverage_geometry_required": {
+      "kind": "error",
+      "message": "clean_coverage() cleans the overlaps and gaps between the polygons of an sf table, and x has no geometry. Pass the polygons with their geometry, as sf::read_sf() reads them, then call again.",
+      "message_python": "clean_coverage() cleans the overlaps and gaps between the polygons of a GeoDataFrame, and polygons has no active geometry column. Pass the polygons with their geometry, as geopandas.read_file() reads them, then call again.",
+      "placeholders": {},
+      "condition": "The input has no geometry to clean: in R it is not an sf object, in Python it is not a GeoDataFrame with an active geometry column (G-14).",
+      "rows": "all",
+      "fix": "Pass the polygons with their geometry, as sf::read_sf() or geopandas.read_file() reads them, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "clean_coverage() cleans the overlaps and gaps between the polygons of an sf table, and x has no geometry. Pass the polygons with their geometry, as sf::read_sf() reads them, then call again."
+      ],
+      "r_class": "hydroloom_representation_error",
+      "python_class": "RepresentationError"
+    },
+    "coverage_id_repeated": {
+      "kind": "error",
+      "message": "These ids are given to more than one feature: {ids}. clean_coverage() identifies each feature by its id in the log and in its messages, and an id on two features leaves unclear which one a row of the log means. Give each listed feature its own id, or merge the features that share one, then call again.",
+      "placeholders": {
+        "ids": "the repeated ids, each once, in the order of each one's first row in the input"
+      },
+      "condition": "An id is on more than one row. The log of clean_coverage() records which feature lost area to which by id, and the override table and the ties between features are read by id, so two features with one id cannot be told apart.",
+      "rows": "the repeated ids",
+      "fix": "Give each listed feature its own id, or merge the features that share one, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These ids are given to more than one feature: <ids>. clean_coverage() identifies each feature by its id in the log and in its messages, and an id on two features leaves unclear which one a row of the log means. Give each listed feature its own id, or merge the features that share one, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_crs_geographic": {
+      "kind": "error",
+      "message": "x is in {crs}, a geographic coordinate reference system in degrees, and clean_coverage() measures areas in square meters and lengths in meters. Project the polygons first, as sf::st_transform(x, 5070) does for the conterminous United States, then call again.",
+      "message_python": "polygons is in {crs}, a geographic coordinate reference system in degrees, and clean_coverage() measures areas in square meters and lengths in meters. Project the polygons first, as polygons.to_crs(5070) does for the conterminous United States, then call again.",
+      "placeholders": {
+        "crs": "the name of the polygons' coordinate reference system"
+      },
+      "condition": "The polygons are in a geographic coordinate reference system, whose coordinates are degrees of longitude and latitude, and max_gap, part_max, min_area and the areas of the log are in square meters and precision in meters (SPEC G-2, G-4). A degree of longitude is a different distance at each latitude, so a single factor cannot convert it.",
+      "rows": "all",
+      "fix": "Project the polygons, as sf::st_transform(x, 5070) or polygons.to_crs(5070) does for the conterminous United States, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "x is in <crs>, a geographic coordinate reference system in degrees, and clean_coverage() measures areas in square meters and lengths in meters. Project the polygons first, as sf::st_transform(x, 5070) does for the conterminous United States, then call again."
+      ],
+      "python_class": "CRSError"
+    },
+    "coverage_crs_missing": {
+      "kind": "error",
+      "message": "x has no coordinate reference system with a unit of length, so clean_coverage() cannot read max_gap, part_max, min_area and precision in meters. Set the coordinate reference system the coordinates are in, with sf::st_set_crs() and the EPSG code of those coordinates, then call again.",
+      "message_python": "polygons has no coordinate reference system with a unit of length, so clean_coverage() cannot read max_gap, part_max, min_area and precision in meters. Set the coordinate reference system the coordinates are in, with polygons.set_crs() and the EPSG code of those coordinates, then call again.",
+      "placeholders": {},
+      "condition": "The polygons carry no coordinate reference system, or one whose axes have no unit of length with a known factor to meters, such as the undefined Cartesian system a GeoPackage written without a CRS reads back with (SPEC G-4). The distances and areas of the arguments cannot be converted to its units.",
+      "rows": "all",
+      "fix": "Set the coordinate reference system the coordinates are in, by the EPSG code of those coordinates, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "x has no coordinate reference system with a unit of length, so clean_coverage() cannot read max_gap, part_max, min_area and precision in meters. Set the coordinate reference system the coordinates are in, with sf::st_set_crs() and the EPSG code of those coordinates, then call again."
+      ],
+      "python_class": "CRSError"
+    },
+    "coverage_geometry_invalid": {
+      "kind": "error",
+      "message": "clean_coverage() cleans polygons, and these features by id have empty geometry or a geometry that is not a POLYGON or MULTIPOLYGON: {ids}. Remove those features, or give them polygon geometry, as check_valid() does for the polygon parts of a collection, then call again.",
+      "placeholders": {
+        "ids": "the ids of the features whose geometry is empty or missing or is not a POLYGON or MULTIPOLYGON, in input row order"
+      },
+      "condition": "One or more features have an empty or missing geometry, or a geometry that is a line, a point or a collection (SPEC G-10, G-13). Only a polygon with area can give or take area in a coverage.",
+      "rows": "the features with empty or non-polygon geometry, by id",
+      "fix": "Remove those features, or give them polygon geometry, as check_valid() does for the polygon parts of a collection, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "clean_coverage() cleans polygons, and these features by id have empty geometry or a geometry that is not a POLYGON or MULTIPOLYGON: <ids>. Remove those features, or give them polygon geometry, as check_valid() does for the polygon parts of a collection, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_geometry_collapsed": {
+      "kind": "error",
+      "message": "These features by id have no area left once their coordinates are rounded to precision and the geometry is repaired: {ids}. A polygon thinner than precision becomes a line or a point on that grid. Remove those features, or pass a smaller precision, then call again.",
+      "placeholders": {
+        "ids": "the ids of the features with no polygon left, in input row order"
+      },
+      "condition": "A feature's polygon collapses to a line or a point when its coordinates are rounded to the grid of precision, or when it is repaired to be valid, so it cannot be placed in the coverage.",
+      "rows": "the features with no area after rounding and repair, by id",
+      "fix": "Remove those features, or pass a smaller precision, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These features by id have no area left once their coordinates are rounded to precision and the geometry is repaired: <ids>. A polygon thinner than precision becomes a line or a point on that grid. Remove those features, or pass a smaller precision, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_rule_invalid": {
+      "kind": "error",
+      "message": "{argument} must give one or more of smallest_area, largest_area, longest_boundary and lowest_id, in the order to try them, and it holds {values}. Pass {argument} one or more of those four names, then call again.",
+      "placeholders": {
+        "argument": "the first of overlap_rule, gap_rule and merge_rule that is not valid",
+        "values": "what the argument holds, joined by \", \", or \"nothing\" where it is empty"
+      },
+      "condition": "overlap_rule, gap_rule or merge_rule is empty, or holds a value that is not one of the four criteria. A criterion that does not exist cannot decide an owner, and an empty list would leave every tie to the last resort without the caller having said so.",
+      "rows": "the argument",
+      "fix": "Pass the argument one or more of smallest_area, largest_area, longest_boundary and lowest_id, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> must give one or more of smallest_area, largest_area, longest_boundary and lowest_id, in the order to try them, and it holds <values>. Pass <argument> one or more of those four names, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_fixed_rows": {
+      "kind": "error",
+      "message": "fixed was given as one TRUE or FALSE for each feature, and it has {given} values for {rows} features, or a value is missing. Pass fixed with one TRUE or FALSE for each row of the polygons, in row order, then call again.",
+      "message_python": "fixed was given as one True or False for each feature, and it has {given} values for {rows} features, or a value is not True or False. Pass fixed with one True or False for each row of the polygons, in row order, then call again.",
+      "placeholders": {
+        "given": "the number of values in fixed",
+        "rows": "the number of features"
+      },
+      "condition": "fixed is a sequence of booleans, which marks features one by one, and it is not as long as the table or holds a missing value. Each feature needs its own flag to be read as fixed or not.",
+      "rows": "the argument",
+      "fix": "Pass fixed with one TRUE or FALSE for each row of the polygons, in row order, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "fixed was given as one TRUE or FALSE for each feature, and it has <given> values for <rows> features, or a value is missing. Pass fixed with one TRUE or FALSE for each row of the polygons, in row order, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_priority_required": {
+      "kind": "error",
+      "message": "protect, and fixed given as a rank, are read against the rank of each feature, and priority, the column of ranks, was not given. Pass priority as the name of an integer column, or give fixed as one TRUE or FALSE for each feature, then call again.",
+      "message_python": "protect, and fixed given as a rank, are read against the rank of each feature, and priority, the column of ranks, was not given. Pass priority as the name of an integer column, or give fixed as one True or False for each feature, then call again.",
+      "placeholders": {},
+      "condition": "protect is given, or fixed is given as a rank and not as one flag per feature, and priority is not. Both are thresholds on the ranks of the priority column, so they cannot be read without ranks.",
+      "rows": "the arguments",
+      "fix": "Pass priority as the name of an integer column, or give fixed as one TRUE or FALSE for each feature, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "protect, and fixed given as a rank, are read against the rank of each feature, and priority, the column of ranks, was not given. Pass priority as the name of an integer column, or give fixed as one TRUE or FALSE for each feature, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_priority_missing": {
+      "kind": "error",
+      "message": "The priority column {priority} has no value for these features by id: {ids}. A feature with no rank cannot be placed above or below another. Give each of them a rank, then call again.",
+      "placeholders": {
+        "priority": "the name of the priority column",
+        "ids": "the ids of the features whose rank is missing, in input row order"
+      },
+      "condition": "The priority column has a missing value, or a value that cannot be read as an integer. Where features overlap the highest rank takes the overlap, and a missing rank is neither higher nor lower.",
+      "rows": "the features with a missing rank, by id",
+      "fix": "Give each of those features a rank, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "The priority column <priority> has no value for these features by id: <ids>. A feature with no rank cannot be placed above or below another. Give each of them a rank, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_main_part_invalid": {
+      "kind": "error",
+      "message": "main_part must be one geometry for each feature, in the order of the rows, empty where a feature has none, and it holds {given} for {rows} features. Pass main_part with one geometry for each row of the polygons, as sf::st_sfc() builds a column of geometries, then call again.",
+      "message_python": "main_part must be one geometry for each feature, in the order of the rows, empty where a feature has none, and it holds {given} for {rows} features. Pass main_part with one geometry for each row of the polygons, as a GeoSeries or an array of geometries, then call again.",
+      "placeholders": {
+        "given": "the number of geometries in main_part, or what main_part is where it is not a column of geometries",
+        "rows": "the number of features"
+      },
+      "condition": "main_part is not a column of geometries or is not as long as the polygons. Each geometry belongs to the feature in the same row, so a shorter or longer one cannot be matched.",
+      "rows": "the argument",
+      "fix": "Pass main_part with one geometry for each row of the polygons, empty where a feature has none, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "main_part must be one geometry for each feature, in the order of the rows, empty where a feature has none, and it holds <given> for <rows> features. Pass main_part with one geometry for each row of the polygons, as sf::st_sfc() builds a column of geometries, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_geos_required": {
+      "kind": "error",
+      "message": "precision above 0 rounds the polygons to a grid and nodes them there with the geos package, which is not installed. Install the geos package, or pass precision = 0 to node in floating point, then call again.",
+      "placeholders": {},
+      "condition": "precision is above 0 and the geos package, which nodes and unions on a grid, is not installed. R only: geos is in Suggests, and Python's shapely does the same work with its own dependencies.",
+      "rows": "the argument",
+      "fix": "Install the geos package, or pass precision = 0, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r"],
+      "r_text": [
+        "precision above 0 rounds the polygons to a grid and nodes them there with the geos package, which is not installed. Install the geos package, or pass precision = 0 to node in floating point, then call again."
+      ],
+      "python_class": null
+    },
+    "coverage_number_missing": {
+      "kind": "error",
+      "message": "{argument} is missing (NULL, NA, or NaN), and clean_coverage() reads max_gap, part_max and min_area as areas in square meters, erode_frac as a share of an input area, and precision as a distance in meters. Pass a number, as max_gap = 0 keeps every gap and part_max = 0 keeps every stray part, then call again.",
+      "message_python": "{argument} is missing (None, NaN, or pd.NA), and clean_coverage() reads max_gap, part_max and min_area as areas in square meters, erode_frac as a share of an input area, and precision as a distance in meters. Pass a number, as max_gap=0 keeps every gap and part_max=0 keeps every stray part, then call again.",
+      "placeholders": {
+        "argument": "max_gap, part_max, min_area, erode_frac or precision, the first of them in that order that is missing"
+      },
+      "condition": "One of max_gap, part_max, min_area, erode_frac and precision is missing (R NULL, NaN, or NA of any type; Python None, NaN, or pd.NA). A missing number cannot be read as an area, a share or a distance, and a comparison with it cannot decide whether a gap is filled, a remnant merged or a stray part moved.",
+      "rows": "none",
+      "fix": "Pass a number, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> is missing (NULL, NA, or NaN), and clean_coverage() reads max_gap, part_max and min_area as areas in square meters, erode_frac as a share of an input area, and precision as a distance in meters. Pass a number, as max_gap = 0 keeps every gap and part_max = 0 keeps every stray part, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_number_invalid": {
+      "kind": "error",
+      "message": "{argument} is not one number, and clean_coverage() reads max_gap, part_max and min_area as areas in square meters, erode_frac as a share of an input area, and precision as a distance in meters. A character string, a logical, or more than one value is not read as a number. Pass one number, then call again.",
+      "message_python": "{argument} is not a number, and clean_coverage() reads max_gap, part_max and min_area as areas in square meters, erode_frac as a share of an input area, and precision as a distance in meters. A str, a bool, or a list is not read as a number. Pass an int or a float, then call again.",
+      "placeholders": {
+        "argument": "max_gap, part_max, min_area, erode_frac or precision, the first of them in that order that is not one number"
+      },
+      "condition": "One of max_gap, part_max, min_area, erode_frac and precision is present and not one number: R not numeric (a character string, a logical, a list) or numeric of a length other than one; Python not an int or a float, numpy's included (a str, a bool, a list). Neither is converted: a text that spells a number would be compared with an area as text, and TRUE read as 1. A missing value stops with coverage_number_missing instead.",
+      "rows": "none",
+      "fix": "Pass one number, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> is not one number, and clean_coverage() reads max_gap, part_max and min_area as areas in square meters, erode_frac as a share of an input area, and precision as a distance in meters. A character string, a logical, or more than one value is not read as a number. Pass one number, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_number_range": {
+      "kind": "error",
+      "message": "{argument} is {value}, and clean_coverage() needs {bound}. Pass a number in that range, as max_gap = 0 keeps every gap and erode_frac = 0 keeps every remnant, then call again.",
+      "message_python": "{argument} is {value}, and clean_coverage() needs {bound}. Pass a number in that range, as max_gap=0 keeps every gap and erode_frac=0 keeps every remnant, then call again.",
+      "placeholders": {
+        "argument": "max_gap, part_max, min_area, erode_frac or precision, the first of them in that order that is out of range",
+        "value": "the value given",
+        "bound": "0 or more, or from 0 to 1 where the argument is erode_frac"
+      },
+      "condition": "One of max_gap, part_max, min_area, erode_frac and precision is a number below 0, or erode_frac is above 1. An area, a distance or a share of an area cannot be negative, and an erode_frac above 1 would make every feature a remnant.",
+      "rows": "none",
+      "fix": "Pass a number in range, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "<argument> is <value>, and clean_coverage() needs <bound>. Pass a number in that range, as max_gap = 0 keeps every gap and erode_frac = 0 keeps every remnant, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_overrides_columns": {
+      "kind": "error",
+      "message": "overrides must be a table with the columns id, other and owner, and it is missing {missing}. Pass overrides with those three columns, then call again.",
+      "placeholders": {
+        "missing": "the names of the columns overrides lacks, joined by \", \""
+      },
+      "condition": "overrides lacks one of its three columns. Each row identifies a feature, the feature it overlaps, and which of the two owns the overlap, and a row without all three cannot be read.",
+      "rows": "the argument",
+      "fix": "Pass overrides with the columns id, other and owner, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "overrides must be a table with the columns id, other and owner, and it is missing <missing>. Pass overrides with those three columns, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_overrides_invalid": {
+      "kind": "error",
+      "message": "These rows of overrides identify a feature that is not in the polygons, an owner that is neither feature of the pair, or one pair with two different owners: {rows}. Rows count from 1. Correct those rows, or remove them, then call again.",
+      "placeholders": {
+        "rows": "the positions of the rows of overrides, counting from 1, joined by \", \""
+      },
+      "condition": "A row of overrides gives an id that is not an id of the polygons, gives an owner that is not id or other, has other or owner missing but not both, or repeats a pair that an earlier row gave a different owner. Only a row with other and owner both missing deletes a feature.",
+      "rows": "the rows of overrides, by position",
+      "fix": "Correct those rows, or remove them, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These rows of overrides identify a feature that is not in the polygons, an owner that is neither feature of the pair, or one pair with two different owners: <rows>. Rows count from 1. Correct those rows, or remove them, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_overrides_no_overlap": {
+      "kind": "error",
+      "message": "These rows of overrides identify two features that do not overlap: {rows}. Rows count from 1. An override applies only where its two features overlap. Remove those rows, or correct the ids, then call again.",
+      "placeholders": {
+        "rows": "the positions of the rows of overrides, counting from 1, joined by \", \""
+      },
+      "condition": "A row of overrides identifies a pair of features that do not overlap once rounded to the grid and once any feature deleted by another row is removed, so the row cannot be applied.",
+      "rows": "the rows of overrides, by position",
+      "fix": "Remove those rows, or correct the ids, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These rows of overrides identify two features that do not overlap: <rows>. Rows count from 1. An override applies only where its two features overlap. Remove those rows, or correct the ids, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_fixed_overlap": {
+      "kind": "error",
+      "message": "These pairs of fixed features overlap by min_area or more: {pairs}. A fixed feature keeps its shape, so neither can give up the overlap. Change the shape of one of each pair in the source, or remove fixed from one of them, then call again.",
+      "placeholders": {
+        "pairs": "the ids of each pair joined by \"-\", the pairs joined by \", \""
+      },
+      "condition": "Two or more fixed features overlap by min_area or more over one piece. Fixed features are never cut, so giving the piece to either would change the shape of the other. Overlaps of less than min_area between fixed features are left to the tie rules.",
+      "rows": "the pairs of fixed features, by id",
+      "fix": "Change the shape of one of each pair in the source, or remove fixed from one of them, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These pairs of fixed features overlap by min_area or more: <pairs>. A fixed feature keeps its shape, so neither can give up the overlap. Change the shape of one of each pair in the source, or remove fixed from one of them, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_protected_empty": {
+      "kind": "error",
+      "message": "These protected features by id are left with no area, since every piece they cover belongs to another protected feature: {ids}. A protected feature is never dropped. Change protect so that fewer features are protected, or remove the duplicate features, then call again.",
+      "placeholders": {
+        "ids": "the ids of the protected features with no area, in input row order"
+      },
+      "condition": "A protected feature has no piece of its own after overlaps are resolved, and assigning it the pieces it covers from the features that hold them leaves another protected feature, or the same one again, with none, over four passes. Two identical protected features are the simplest example.",
+      "rows": "the protected features left with no area, by id",
+      "fix": "Change protect so that fewer features are protected, or remove the duplicate features, then call again.",
+      "raised_by": ["clean_coverage"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "These protected features by id are left with no area, since every piece they cover belongs to another protected feature: <ids>. A protected feature is never dropped. Change protect so that fewer features are protected, or remove the duplicate features, then call again."
+      ],
+      "python_class": "HydroloomError"
+    },
+    "coverage_result_required": {
+      "kind": "error",
+      "message": "This table has no {which} to read: it is not the result of clean_coverage(), or an attribute was dropped when the result was subset, copied by a function that does not keep attributes, or written to a file. Read {which} from the table clean_coverage() returned, before it is changed, then call again.",
+      "placeholders": {
+        "which": "the accessor's name, coverage_log or coverage_gaps"
+      },
+      "condition": "The table carries no log or no kept gaps. clean_coverage() stores both on its result, and writing the result to a file, or a function that rebuilds the table, such as a column subset, drops them.",
+      "rows": "all",
+      "fix": "Read the log or the gaps from the table clean_coverage() returned, before changing it, then call again.",
+      "raised_by": ["coverage_log", "coverage_gaps"],
+      "languages": ["r", "python"],
+      "r_text": [
+        "This table has no <which> to read: it is not the result of clean_coverage(), or an attribute was dropped when the result was subset, copied by a function that does not keep attributes, or written to a file. Read <which> from the table clean_coverage() returned, before it is changed, then call again."
+      ],
+      "python_class": "HydroloomError"
     }
   }
 }

@@ -1,8 +1,4 @@
 ---
-# TODO: once the site deploys with data/ (the copy step in
-# .github/workflows/pkgdown.yaml), change the sample file URLs in the Python
-# tabs from https://github.com/DOI-USGS/hydroloom/raw/main/inst/extdata/ to
-# https://doi-usgs.github.io/hydroloom/data/
 title: "Downstream Accumulation"
 author: "dblodgett@usgs.gov"
 output: rmarkdown::html_vignette
@@ -69,8 +65,7 @@ x <- subset_network(net, 8893236)
 import geopandas as gpd
 import hydroloom as hl
 
-new_hope = ("https://github.com/DOI-USGS/hydroloom/raw/main/"
-            "inst/extdata/new_hope.gpkg")
+new_hope = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
 
 net = gpd.read_file(new_hope)
 

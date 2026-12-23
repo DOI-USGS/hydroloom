@@ -67,6 +67,12 @@ jobs:
         if: github.event_name != 'pull_request' || steps.filter.outputs.r == 'true'
         run: sudo apt-get update && sudo apt-get install -y qpdf
 
+      # conda-forge has no r-geos; clean_coverage() needs it to node on a grid,
+      # and its conformance cases stop without it.
+      - name: Install the geos package
+        if: github.event_name != 'pull_request' || steps.filter.outputs.r == 'true'
+        run: pixi run r-geos
+
       - name: r-check
         if: github.event_name != 'pull_request' || steps.filter.outputs.r == 'true'
         run: pixi run r-check
