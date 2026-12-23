@@ -611,7 +611,7 @@ def test_rules_must_name_the_criteria():
             "coverage_rule_invalid",
             lambda k=kwargs: clean_coverage(_overlap(), **k),
         )
-        assert text.startswith(f"{argument} must name")
+        assert text.startswith(f"{argument} must give")
     assert "it holds nothing" in _raises(
         HydroloomError,
         "coverage_rule_invalid",

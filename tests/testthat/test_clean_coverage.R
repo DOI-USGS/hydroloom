@@ -184,7 +184,7 @@ test_that("overrides stops on rows it cannot read", {
     data.frame(id = 1, other = 2, owner = NA),
     data.frame(id = c(1, 2), other = c(2, 1), owner = c(1, 2)))) {
     expect_error(clean_coverage(cc_two(), overrides = ov),
-      "These rows of overrides name a feature that is not in the polygons")
+      "These rows of overrides identify a feature that is not in the polygons")
   }
 
   expect_error(clean_coverage(cc_two(), overrides = data.frame(
@@ -197,7 +197,7 @@ test_that("overrides stops on rows it cannot read", {
 
   expect_error(
     clean_coverage(x, overrides = data.frame(id = 1, other = 3, owner = 1)),
-    "These rows of overrides name two features that do not overlap: 1\\.")
+    "These rows of overrides identify two features that do not overlap: 1\\.")
 
   # nor does a pair with a deleted feature
   expect_error(

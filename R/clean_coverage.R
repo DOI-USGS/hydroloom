@@ -129,7 +129,7 @@ clean_coverage <- function(x, max_gap = 1e6, priority = NULL, protect = NULL,
     # remedies.json key coverage_id_repeated
     stop("These ids are given to more than one feature: ",
       paste(unique(ids[duplicated(ids)]), collapse = ", "),
-      ". clean_coverage() names each feature by its id in the log and in its ",
+      ". clean_coverage() identifies each feature by its id in the log and in its ",
       "messages, and an id on two features leaves unclear which one a row of ",
       "the log means. Give each listed feature its own id, or merge the ",
       "features that share one, then call again.", call. = FALSE)
@@ -167,7 +167,7 @@ clean_coverage <- function(x, max_gap = 1e6, priority = NULL, protect = NULL,
 
     if (!is.character(r) || !length(r) || anyNA(r) || !all(r %in% rules))
       # remedies.json key coverage_rule_invalid
-      stop(a, " must name one or more of smallest_area, largest_area, ",
+      stop(a, " must give one or more of smallest_area, largest_area, ",
         "longest_boundary and lowest_id, in the order to try them, and it ",
         "holds ", if (length(r)) paste(r, collapse = ", ") else "nothing",
         ". Pass ", a, " one or more of those four names, then call again.",
@@ -220,7 +220,7 @@ clean_coverage <- function(x, max_gap = 1e6, priority = NULL, protect = NULL,
   } else if (!is.null(protect) || (!is.null(fixed) && !by_row)) {
     # remedies.json key coverage_priority_required
     stop("protect, and fixed given as a rank, are read against the rank of ",
-      "each feature, and priority names no column of ranks. Pass priority ",
+      "each feature, and priority, the column of ranks, was not given. Pass priority ",
       "as the name of an integer column, or give fixed as one TRUE or FALSE ",
       "for each feature, then call again.", call. = FALSE)
   }
@@ -289,7 +289,7 @@ clean_coverage <- function(x, max_gap = 1e6, priority = NULL, protect = NULL,
     stop("These features by id have no area left once their coordinates are ",
       "rounded to precision and the geometry is repaired: ",
       paste(ids[bad], collapse = ", "), ". A polygon thinner than precision ",
-      "has no area on that grid. Remove those features, or pass a smaller ",
+      "becomes a line or a point on that grid. Remove those features, or pass a smaller ",
       "precision, then call again.", call. = FALSE)
 
   # areas are in square meters, lengths in meters
@@ -375,7 +375,7 @@ clean_coverage <- function(x, max_gap = 1e6, priority = NULL, protect = NULL,
 
     if (any(bad))
       # remedies.json key coverage_overrides_invalid
-      stop("These rows of overrides name a feature that is not in the ",
+      stop("These rows of overrides identify a feature that is not in the ",
         "polygons, an owner that is neither feature of the pair, or one pair ",
         "with two different owners: ", paste(which(bad), collapse = ", "),
         ". Rows count from 1. Correct those rows, or remove them, then call ",
@@ -422,8 +422,8 @@ clean_coverage <- function(x, max_gap = 1e6, priority = NULL, protect = NULL,
     stop("These pairs of fixed features overlap by min_area or more: ",
       paste(ids[fp[, 1]], ids[fp[, 2]], sep = "-", collapse = ", "),
       ". A fixed feature keeps its shape, so neither can give up the ",
-      "overlap. Change the shape of one of each pair in the source, or lift ",
-      "fixed for one of them, then call again.", call. = FALSE)
+      "overlap. Change the shape of one of each pair in the source, or remove ",
+      "fixed from one of them, then call again.", call. = FALSE)
   }
 
   if (!is.null(ov)) {
@@ -433,10 +433,10 @@ clean_coverage <- function(x, max_gap = 1e6, priority = NULL, protect = NULL,
 
     if (any(miss))
       # remedies.json key coverage_overrides_no_overlap
-      stop("These rows of overrides name two features that do not overlap: ",
+      stop("These rows of overrides identify two features that do not overlap: ",
         paste(ov$row[miss], collapse = ", "), ". Rows count from 1. An ",
-        "override gives an overlap to one of the two features, and these ",
-        "have none to give. Remove those rows, or correct the ids, then call ",
+        "override applies only where its two features overlap. ",
+        "Remove those rows, or correct the ids, then call ",
         "again.", call. = FALSE)
 
     ov$loser <- ifelse(ov$owner == ov$a, ov$b, ov$a)
@@ -824,8 +824,8 @@ cc_check_number <- function(x, argument) {
     stop(argument, " is missing (NULL, NA, or NaN), and clean_coverage() ",
       "reads max_gap, part_max and min_area as areas in square meters, ",
       "erode_frac as a share of an input area, and precision as a distance ",
-      "in meters. Pass a number, as max_gap = 0 fills no gap and part_max = ",
-      "0 moves no part, then call again.", call. = FALSE)
+      "in meters. Pass a number, as max_gap = 0 keeps every gap and part_max = ",
+      "0 keeps every stray part, then call again.", call. = FALSE)
 
   if (!is.numeric(x) || length(x) != 1)
     # remedies.json key coverage_number_invalid
@@ -839,8 +839,8 @@ cc_check_number <- function(x, argument) {
     # remedies.json key coverage_number_range
     stop(argument, " is ", x, ", and clean_coverage() needs ",
       if (argument == "erode_frac") "from 0 to 1" else "0 or more",
-      ". Pass a number in that range, as max_gap = 0 fills no gap and ",
-      "erode_frac = 0 merges no remnant, then call again.", call. = FALSE)
+      ". Pass a number in that range, as max_gap = 0 keeps every gap and ",
+      "erode_frac = 0 keeps every remnant, then call again.", call. = FALSE)
 
   invisible(x)
 }
