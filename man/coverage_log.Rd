@@ -15,20 +15,25 @@ written to a file.}
 }
 \value{
 \code{coverage_log()}: data.frame with one row for each choice
-\code{clean_coverage()} made, in a fixed order. \code{action} is
-\code{"repaired"} (\code{from} was not valid once rounded, and was
-repaired), \code{"deleted"} (\code{from} was deleted by an override),
-\code{"restored"} (protected feature \code{to} took back its area),
-\code{"overlap"} (\code{from} lost a piece to \code{to}),
-\code{"dropped"} (\code{from} lost all its area to overlaps),
-\code{"gap"} (\code{to} took a gap), \code{"remnant"} (\code{from} was
-merged into \code{to} and dropped), \code{"remnant_kept"} (a remnant with
-no neighbour) or \code{"part"} (a stray part of \code{from} went to
-\code{to}). \code{area} is the area moved or removed, in square meters,
-\code{share} that area over the input area of the smallest feature
-involved where the action has a share, and \code{rule} the criterion that
-decided. In R, the argument values of the run are in
-\code{attr(, "settings")}.
+\code{clean_coverage()} made, in a fixed order. \code{action} is one of:
+\itemize{
+\item \code{"repaired"}: \code{from} was not valid once rounded, and
+was repaired.
+\item \code{"deleted"}: \code{from} was deleted by an override.
+\item \code{"restored"}: protected feature \code{to} was assigned its
+area again.
+\item \code{"overlap"}: \code{from} lost a piece to \code{to}.
+\item \code{"dropped"}: \code{from} lost all its area to overlaps.
+\item \code{"gap"}: \code{to} took a gap.
+\item \code{"remnant"}: \code{from} was merged into \code{to} and
+dropped.
+\item \code{"remnant_kept"}: a remnant with no neighbour.
+\item \code{"part"}: a stray part of \code{from} went to \code{to}.
+}
+\code{area} is the area moved or removed, in square meters. \code{share}
+is that area over the input area of the smallest feature involved, where
+the action has a share. \code{rule} is the criterion that decided. In R,
+the argument values of the run are in \code{attr(, "settings")}.
 
 \code{coverage_gaps()}: sf data.frame of the gaps kept, one row for each,
 with \code{area} in square meters and a MULTIPOLYGON geometry.

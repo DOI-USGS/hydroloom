@@ -102,7 +102,11 @@ In both languages the text of every keyed stop comes from `remedies.json` by key
 
 ## Definition
 
-Roxygen: turns a set of polygons that overlap and leave small gaps into a coverage where each location belongs to one feature. The boundaries of all features are noded together and cut the plane into faces. A face under more than one feature is given to one of them; a face under none, up to `max_gap`, is given to a feature beside it; and each feature is rebuilt as the union of its faces, so neighbours hold the same coordinates along a shared edge. Features left as remnants and small stray parts of multipart features are then merged into a neighbour. Every choice of owner follows a rule passed as an argument and is recorded in a log.
+Roxygen: turns a set of polygons that overlap and/or leave small gaps into a feature coverage such that a point that lands within the overall coverage falls into one and only one feature.
+
+Roxygen details: the boundaries of all features are noded together: each boundary is cut at every point where it crosses or touches another, so that afterwards boundaries meet only at their end points, and a stretch two features share is one line. With `precision` above 0, every vertex and crossing point is rounded to a grid of that spacing while this is done, so two boundaries closer together than the grid spacing become one line. The noded boundaries cut the plane into faces, each one under a fixed set of features.
+
+A face under more than one feature is given to one of them; a face under none, up to `max_gap`, is given to a feature beside it; and each feature is rebuilt as the union of its faces, so neighbours hold the same coordinates along a shared edge. Features left as remnants and small stray parts of multipart features are then merged into a neighbour. Every choice of owner follows a rule passed as an argument and is recorded in a log.
 
 A face is a region of the plane that no boundary of any feature crosses, so one set of features covers every point of it. That set is the face's cover set. A gap is a bounded face with an empty cover set, a hole between features; the unbounded exterior is not a gap. An overlap face has a cover set of two or more features. A feature is fixed when it is marked by `fixed`, and protected when it is fixed or its rank is `protect` or more.
 

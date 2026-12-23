@@ -28,32 +28,33 @@ CRS, passed through \code{hy()} so its identifier column is read as
 
 \item{max_gap}{numeric. Interior gaps of the dissolved coverage up to this
 area (square meters) are filled; larger ones are kept and returned by
-\code{coverage_gaps()}. \code{0} fills no gap. Default 1e6.}
+\code{coverage_gaps()}. With \code{0}, every gap is kept. Default 1e6.}
 
 \item{priority}{character or NULL. Name of an integer column ranking
 features. Where features overlap, the highest rank takes the overlap
-before \code{overlap_rule} is consulted. The function attaches no meaning
-to a rank beyond its order. Default NULL (all equal).}
+before \code{overlap_rule} is consulted. The function uses a rank only
+for its order. Default NULL (all equal).}
 
 \item{protect}{integer rank or NULL. Features with \code{priority} at or
 above this are never dropped: they are not merged away as remnants, and one left
-with no area is restored by taking back every piece it covers.}
+with no area is restored by being assigned every piece it covers.}
 
 \item{fixed}{integer rank, one TRUE or FALSE for each feature, or NULL.
 Features with \code{priority} at or above this rank, or, given one TRUE
 or FALSE for each feature in row order, the features that are TRUE, keep
-their shape. Neighbours are cut
-around them and they take no gap, remnant or stray part. Two fixed
+their shape. Neighbours are cut around them, and gaps, remnants and
+stray parts beside them go to other features. Two fixed
 features that overlap by \code{min_area} or more stop the function.}
 
 \item{overlap_rule}{character. Ordered criteria for which feature takes an
 overlap among features of equal priority. Each criterion keeps the
 candidates that score best, within a tolerance, and passes ties to the
-next: \code{"smallest_area"} and \code{"largest_area"} (input area of the
-feature, tolerance 1 square meter), \code{"longest_boundary"} (length of
-the feature's boundary that runs along the piece, tolerance 1e-3 meters),
-\code{"lowest_id"} (the id that is first as decimal text in byte order). A
-tie left after the last criterion goes to the lowest id.}
+next. The criteria are \code{"smallest_area"} and \code{"largest_area"}
+(input area of the feature, tolerance 1 square meter),
+\code{"longest_boundary"} (length of the feature's boundary that runs
+along the piece, tolerance 1e-3 meters) and \code{"lowest_id"} (the id
+that is first as decimal text in byte order). A tie left after the last
+criterion goes to the lowest id.}
 
 \item{gap_rule}{character. The same criteria, for which bordering feature
 takes a filled gap. Defaults to \code{overlap_rule}.}
@@ -73,26 +74,27 @@ Default 2e5.}
 \item{main_part}{sfc or NULL. One geometry for each feature in row order
 (empty where there is none), such as the feature's flowline. The main part of a
 feature is the largest part that intersects it, or the largest part when
-none does or \code{main_part} is NULL. Default NULL.}
+the geometry intersects none of them or \code{main_part} is NULL. Default
+NULL.}
 
 \item{overrides}{data.frame or NULL with columns \code{id}, \code{other}
-and \code{owner}. A row naming two features gives every overlap between
+and \code{owner}. A row that identifies two features gives every overlap between
 them to \code{owner}, ahead of priority and \code{overlap_rule}. A row
 with \code{other} and \code{owner} missing deletes feature \code{id}. A
-row that names a missing feature or a pair that does not overlap stops
-the function. Default NULL.}
+row that identifies a feature not in the input or a pair that does not
+overlap stops the function. Default NULL.}
 
 \item{precision}{numeric. Grid (meters) the boundaries are noded on.
 Input coordinates are rounded to it and every vertex of the result is on
-it, so no face is thinner than the grid; a spike or crack thinner than
-the spacing of floating point numbers cannot be handed to a feature
-reliably. In R, a \code{precision} above 0 needs the geos package, and
+it, so every face is at least as wide as the grid spacing; a spike or
+crack thinner than the spacing of floating point numbers cannot be
+assigned to a feature consistently. In R, a \code{precision} above 0 needs the geos package, and
 \code{0} nodes in floating point with sf and can leave such faces as
 holes. Default 1e-6.}
 
 \item{min_area}{numeric. A face smaller than this area (square meters) is
 given an owner like any other but is left out of the log, which keeps
-float noise along shared edges out of it. Two fixed features may share
+floating point differences along shared edges out of it. Two fixed features may share
 less than this. Default 1.}
 }
 \value{
@@ -102,16 +104,27 @@ its edge. One that gains none and neither takes nor loses area keeps its
 input geometry (rounded to \code{precision}), unless that geometry was
 invalid, in which case it is repaired. Each geometry is a POLYGON, or a
 MULTIPOLYGON where it has more than one part. Attribute columns are not
-recalculated. The log and the kept gaps ride on the result; read them
+recalculated. The log and the kept gaps are stored with the result; read them
 with \code{coverage_log()} and \code{coverage_gaps()} before changing
 or writing the result, which can drop them. In R, they are attributes of
 the result, and a subset by row keeps them.
 }
 \description{
-Turns a set of polygons that overlap and leave small gaps into
-a coverage where each location belongs to one feature. The boundaries of
-all features are noded together and cut the plane into faces. A face
-under more than one feature is given to one of them; a face under none,
+Turns a set of polygons that overlap and/or leave small gaps into
+a feature coverage such that a point that lands within the overall coverage
+falls into one and only one feature.
+}
+\details{
+The boundaries of all features are noded together: each boundary
+is cut at every point where it crosses or touches another, so that
+afterwards boundaries meet only at their end points, and a stretch two
+features share is one line. With \code{precision} above 0, every vertex
+and crossing point is rounded to a grid of that spacing while this is
+done, so two boundaries closer together than the grid spacing become one
+line. The noded boundaries cut the plane into faces,
+each one under a fixed set of features.
+
+A face under more than one feature is given to one of them; a face under none,
 up to \code{max_gap}, is given to a feature beside it; and each feature is
 rebuilt as the union of its faces, so neighbours hold the same coordinates
 along a shared edge. Features left as remnants and small stray parts of
