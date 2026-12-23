@@ -254,7 +254,7 @@ r-rmarkdown = "*"
 r-jsonvalidate = ">=1.3.0"
 r-yaml = "*"
 # r-geos (Suggests) is omitted: the conda-forge solver finds no candidates on
-# any of the four platforms.
+# any of the four platforms. `pixi run r-geos` installs it from CRAN.
 
 # conda-forge r-sf 1.1_2 and 1.1_3 built for r-base 4.5 crash at load on
 # win-64 (Mingw-w64 "32 bit pseudo relocation ... out of range"); the r-base
@@ -286,6 +286,12 @@ default-environment = "r"
 # The docstrings-diff CI job: devtools::document(), then fails if man/ or
 # NAMESPACE differ from the commit.
 cmd = "Rscript dev/document_check.R"
+default-environment = "r"
+
+[tool.pixi.feature.r.tasks.r-geos]
+# Installs the geos package from CRAN into the environment's R library, where
+# it is absent; the clean_coverage conformance cases need it.
+cmd = "Rscript dev/r_geos.R"
 default-environment = "r"
 
 [tool.pixi.feature.r.tasks.r-check]

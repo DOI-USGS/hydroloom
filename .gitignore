@@ -13,6 +13,7 @@ dev/*
 !dev/check_manifest.py
 !dev/hl.py
 !dev/r_test.R
+!dev/r_geos.R
 !dev/FIXTURE_ARCHITECTURE.md
 vignettes/*.html
 docs/
