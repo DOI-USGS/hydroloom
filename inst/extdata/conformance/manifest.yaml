@@ -1,5 +1,5 @@
 # hydroloom conformance manifest (SPEC S-4); schema: manifest.schema.json
-suite_version: 0.1.0
+suite_version: 0.2.0
 functions:
   hy:
     requires: algorithms/hy.md#requires
