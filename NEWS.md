@@ -1,3 +1,9 @@
+hydroloom 1.4.1
+==========
+
+- `add_streamlevel()` and `sort_network()` no longer run out of memory where
+  many level paths or flowlines drain to one (#113). Results are unchanged.
+
 hydroloom 1.4.0
 ==========
 

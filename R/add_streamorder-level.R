@@ -490,19 +490,21 @@ stream_level_values <- function(x, coastal = NULL) {
       "call again.", call. = FALSE)
   }
 
-  l <- sort_network(l)
-  l <- l[rev(seq_len(nrow(l))), ]
+  # each levelpath takes the level of the one it drains to plus 1, one stream
+  # level per pass; no sort, whose index grows with the largest tributary
+  # count (issue 113)
+  d <- match(down, paths)
+  level <- start
+  todo <- which(!is.na(d))
+  level[todo] <- NA
 
-  pos <- match(l$id, paths)
-  level <- start[pos]
-  toids <- match(l$toid, l$id)
-
-  # walk the network from bottom path up
-  for (i in seq_along(level)) {
-    if (!is.na(toids[i])) level[i] <- level[toids[i]] + 1L
+  while (length(todo)) {
+    set <- !is.na(level[d[todo]])
+    level[todo[set]] <- level[d[todo[set]]] + 1L
+    todo <- todo[!set]
   }
 
-  x[[stream_level]] <- as.integer(level[match(lp, l$id)])
+  x[[stream_level]] <- as.integer(level[match(lp, paths)])
 
   classify_hy(x)
 }

@@ -75,8 +75,8 @@ sort_network.hy_node <- function(x, split = FALSE, outlets = NULL) {
 
 #' Topological sort implementation
 #' @description Shared algorithm body for sort_network. Works on any data.frame
-#' with id and toid columns (including non-unique id). Uses make_index_ids_impl()
-#' to avoid S3 dispatch loops.
+#' with id and toid columns (including non-unique id). Builds its index from make_to_dt() and
+#' make_from_dt(), with no S3 dispatch.
 #' @param x data.frame with id, toid columns (geometry already dropped)
 #' @param split logical
 #' @param outlets optional outlet ids
@@ -92,31 +92,44 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
   }
 
   # index for fast traversal (no dispatch, no validation)
-  index_ids <- make_index_ids_impl(x, mode = "both")
+  to_dt <- make_to_dt(x)
 
   # D-4: rank each dense position by identifier byte order (C locale, D-1)
-  byte_rank <- id_byte_rank(index_ids$to$to_list$id)
+  ids <- unique(to_dt[, c("indid", "id")])
+  ids <- ids$id[order(ids$indid)]
+  byte_rank <- id_byte_rank(ids)
 
-  # upstream lists in ascending byte order; NA padding stays last
-  index_ids$from$froms <- sort_froms_by_rank(index_ids$from$froms, byte_rank)
+  to_dt <- order_by_neighbor_rank(to_dt, "toindid", byte_rank)
+
+  to <- call_format_index_ids(to_dt, return_list = TRUE, mode = "to")
+
+  # upstream neighbors as a CSR index, each node's in ascending byte order:
+  # those of node i are ups[up_ptr[i] + seq_len(up_n[i])]. A padded matrix
+  # of them has one row per neighbor of the busiest node (issue 113).
+  from <- make_from_dt(to_dt, upmain = NULL, rank = byte_rank)
+  from <- from[!is.na(from$fromindid), ]
+
+  ups <- from$fromindid
+  up_n <- tabulate(from$indid, nbins = length(ids))
+  up_ptr <- c(0L, cumsum(up_n))
 
   if (!is.null(outlets)) {
-    starts <- which(index_ids$to$to_list$id %in% outlets)
+    starts <- which(ids %in% outlets)
   } else {
     # All the start nodes -- outlets are rows whose toid does not refer to
     # any id in the network (tolerates any reserved-value convention).
-    starts <- which(index_ids$to$to_list$id %in% x$id[is_outlet(x)])
+    starts <- which(ids %in% x$id[is_outlet(x)])
   }
 
   # D-4: starts in descending byte order, so outlets come out ascending
   starts <- starts[order(byte_rank[starts], decreasing = TRUE)]
 
   # Some vectors to track results
-  to_visit <- out <- rep(0, length(index_ids$to$to_list$id))
+  to_visit <- out <- rep(0, length(ids))
 
   # Use to track if a node is ready to be visited.
   # will subtract from this and not visit the upstream until ready element = 1
-  ready <- index_ids$to$lengths
+  ready <- to$lengths
 
   if (split) {
     set <- out
@@ -152,8 +165,8 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
       m <- m + 1
       to_visit[m] <- node
 
-      for (next_node in index_ids$from$froms[seq_len(index_ids$from$lengths[node]), node]) {
-        if (is.na(next_node) || seen[next_node] == w) next
+      for (next_node in ups[up_ptr[node] + seq_len(up_n[node])]) {
+        if (seen[next_node] == w) next
 
         if (ready[next_node] == 1) {
           k <- k + 1
@@ -169,7 +182,7 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
 
     # outlets this walk reaches from another outlet (split_outlets_overlap)
     if (split) upstream_starts <- c(upstream_starts, setdiff(intersect(nodes, starts), s))
-    tos <- index_ids$to$to[, nodes, drop = FALSE]
+    tos <- to$to[, nodes, drop = FALSE]
     in_walk <- !is.na(tos) & tos != 0
     in_walk[in_walk] <- seen[tos[in_walk]] == w
     cnt[nodes] <- colSums(in_walk)
@@ -197,15 +210,12 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
       }
 
       # loop over upstream catchments
-      # does nothing if froms_l[node] == 0
+      # does nothing if up_n[node] == 0
 
-      for (from in seq_len(index_ids$from$lengths[node])) {
-
-        # grab the next upstream node
-        next_node <- index_ids$from$froms[from, node]
+      for (next_node in ups[up_ptr[node] + seq_len(up_n[node])]) {
 
         # check if we have a node to visit
-        if (!is.na(next_node) && seen[next_node] == w) {
+        if (seen[next_node] == w) {
 
           if (cnt[next_node] == 1) {
             # Add the next node to visit to the tracking vector
@@ -228,7 +238,7 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
 
       trk <- trk + 1
 
-      if (trk > length(index_ids$to$to_list$id) * 2) {
+      if (trk > length(ids) * 2) {
         stop("The sort did not finish after visiting more than twice as many ",
           "flowlines as the network holds, which happens where flowlines drain ",
           "back into themselves (a cycle). Run check_hy_graph() to list the ",
@@ -238,12 +248,12 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
     }
 
     if (split) {
-      out_list[[set_id]] <- index_ids$to$to_list$id[set[1:(n - 1)]]
+      out_list[[set_id]] <- ids[set[1:(n - 1)]]
       set_id <- set_id + 1
     }
   }
 
-  if (split) names(out_list) <- index_ids$to$to_list$id[starts]
+  if (split) names(out_list) <- ids[starts]
 
   ### rewrites x into the correct order. ###
   id_order <- unique(x$id)[which(out != 0)]
@@ -252,7 +262,7 @@ sort_network_impl <- function(x, split = FALSE, outlets = NULL) {
   # Text of remedies.json key split_outlets_overlap (A-10), the outlets named
   # in the order given (RULES B-2).
   if (split && o - 1 != length(id_order)) {
-    up <- index_ids$to$to_list$id[unique(upstream_starts)]
+    up <- ids[unique(upstream_starts)]
     if (!is.null(outlets)) up <- unique(outlets[outlets %in% up])
 
     stop("These outlets lie upstream of another outlet passed: ",
@@ -303,28 +313,6 @@ id_byte_rank <- function(ids) {
   rank[dt$pos] <- seq_along(ids)
 
   rank
-}
-
-#' Sort upstream lists by rank
-#' @description reorders each column of the padded upstream matrix so its
-#' entries are in ascending `rank`; the NA padding stays at the end.
-#' @param froms integer matrix of dense positions, one column per node
-#' @param rank integer rank of each dense position
-#' @returns froms with each column sorted
-#' @noRd
-sort_froms_by_rank <- function(froms, rank) {
-
-  pos <- as.integer(froms)
-
-  dt <- data.table(col = rep(seq_len(ncol(froms)), each = nrow(froms)),
-    pos = pos,
-    rank = rank[pos])
-
-  setorderv(dt, c("col", "rank"), na.last = TRUE)
-
-  froms[] <- dt$pos
-
-  froms
 }
 
 #' @name sort_network
