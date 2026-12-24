@@ -36,7 +36,7 @@ warnings.simplefilter("ignore")
 pd.set_option("display.width", 120, "display.max_columns", 20)
 ```
 
-Hydroloom R and Python perform the same operations on the same table types. `add_toids()`, `sort_network()`, `add_levelpaths()` and the rest take the same arguments and add the same columns in R and in Python, so most of what you know from one carries to the other. This article covers the two differ.
+Hydroloom R and Python perform the same operations on the same table types. `add_toids()`, `sort_network()`, `add_levelpaths()` and the rest take the same arguments and add the same columns in R and in Python, so most of what you know from one carries to the other. This article covers where the two differ.
 
 # Function Names
 
@@ -59,9 +59,11 @@ In R, an identifier keeps the type it had in the file, so a numeric `COMID` stay
 
 A join is where this has greatest impact. Pandas will not merge a text column with an integer one, so a table of your own that is keyed on a numeric `COMID` needs that column coerced to text before it can be joined to a hydroloom table.
 
-# Renaming back takes a source in Python
+# Source names are kept for one call in Python
 
-`hy_reverse()` gives a table its source's column names back. In R it needs nothing but the table, because `hy()` adds the names to the table's attributes. In Python those names are not kept, so `hy_reverse()` is told which "source" to rename to. Every column that "source" has a name for gets it in lowercase (`comid`, not `COMID`), the columns hydroloom added included. Without the `source` parameter, columns keep their hydroloom names unless you have registered names of your own with `register_names()`.
+A function called on a table in its source's column names returns the table under those names in both languages. The two differ in where the names are held in the meantime. In R, `hy()` adds them to the table as an attribute, so a table renamed to hydroloom names can be given to `hy_reverse()` at any later point and it needs nothing but the table. In Python the names are held for the length of the call: the function renames on entry, renames back on return, and leaves nothing on the table.
+
+The difference shows only when you rename a table yourself, as [Working in hydroloom names](overview.html#working-in-hydroloom-names) describes. A table from `as_hy()` has no record of its source, so `hy_reverse()` is told which "source" to rename to. Every column that "source" has a name for gets it in lowercase (`comid`, not `COMID`), the columns hydroloom added included. Without the `source` parameter, columns keep their hydroloom names unless you have registered names of your own with `register_names()`.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -73,7 +75,13 @@ library(hydroloom)
 
 hy_net <- sf::read_sf(new_hope)[, c("COMID", "FromNode", "ToNode", "Divergence")]
 
+# called on the source's names
+names(add_toids(hy_net))
+
+# renamed first, and renamed back later
 x <- add_toids(hy(hy_net))
+
+names(x)
 
 names(hy_reverse(x))
 ```
@@ -86,10 +94,16 @@ import hydroloom as hl
 
 new_hope = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
 
-hy_net = gpd.read_file(new_hope)[
-    ["COMID", "FromNode", "ToNode", "Divergence", "geometry"]]
+hy_net = gpd.read_file(
+    new_hope, columns=["COMID", "FromNode", "ToNode", "Divergence"])
 
+# called on the source's names
+list(hl.add_toids(hy_net).columns)
+
+# renamed first, and renamed back later
 x = hl.add_toids(hl.as_hy(hy_net))
+
+list(x.columns)
 
 list(hl.hy_reverse(x, source="nhdplus").columns)
 ```
@@ -119,7 +133,7 @@ In Python:
 
 - A network is a pandas `DataFrame` or a geopandas `GeoDataFrame`. There is no subclass, and `DataFrame.attrs` is not used, because pandas drops it through `concat` and some merges.
 - Each function declares the representations it runs on, and each call classifies the table from its columns.
-- Input column names are not stored, so `hy_reverse()` takes `source=`.
+- Input column names are held for the length of a call and not stored on the table, so `hy_reverse()` takes `source=`.
 - The error for a table in the wrong representation is `RepresentationError`.
 - `capabilities()` lists the functions that run on a table.
 

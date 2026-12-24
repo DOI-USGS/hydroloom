@@ -217,7 +217,7 @@ list(x.columns)
 
 :::
 
-`hy_reverse()` gives a renamed table its source names back. In R the source names are kept on the table. In Python they are not, and `hy_reverse()` is told which source to rename to; [hydroloom in R and in Python](api_shape.html#source-names-stay-on-the-table-in-r-and-last-one-call-in-python) shows both. `align_names()` renames the columns and does nothing else: `hy()` and `as_hy()` also check the identifiers and fill in a missing `toid`.
+`hy_reverse()` gives a renamed table its source names back. In R the source names are kept on the table. In Python they are not, and `hy_reverse()` is told which source to rename to; [hydroloom in R and in Python](api_shape.html#source-names-are-kept-for-one-call-in-python) shows both. `align_names()` renames the columns and does nothing else: `hy()` and `as_hy()` also check the identifiers and fill in a missing `toid`.
 
 ```{r names_reset, include=FALSE}
 # back to the names hydroloom loads with, for the rest of the article
