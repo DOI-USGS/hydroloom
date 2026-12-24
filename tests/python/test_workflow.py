@@ -70,7 +70,9 @@ def test_raw_network_file_becomes_model_ready(tmp_path: Path) -> None:
 
     assert len(x) == len(src)
 
-    nhdplus = src.assign(COMID=src["COMID"].astype(str)).set_index("COMID").loc[x["COMID"]]
+    nhdplus = (
+        src.assign(COMID=src["COMID"].astype(str)).set_index("COMID").loc[x["COMID"]]
+    )
 
     np.testing.assert_array_equal(
         x["stream_order"].to_numpy(), nhdplus["StreamOrde"].to_numpy()
