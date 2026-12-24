@@ -101,6 +101,17 @@ test_that("streamlevel stops on levelpaths that drain into each other", {
 
 })
 
+test_that("streamlevel on a levelpath with many tributary levelpaths #113", {
+
+  n <- 100000
+
+  x <- data.frame(id = seq_len(n + 1), toid = c(0, rep(1, n)),
+    levelpath = seq_len(n + 1), dn_levelpath = c(1, rep(1, n)))
+
+  expect_equal(add_streamlevel(x)$stream_level, c(1L, rep(2L, n)))
+
+})
+
 test_that("exists bug #35", {
 
   x <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom")) |>
