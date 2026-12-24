@@ -82,3 +82,21 @@ test_that("duplicated attributes", {
   expect_error(sort_network(network), "^These flowlines are given the same downstream flowline")
   expect_no_warning(sort_network(dedup))
 })
+
+test_that("sort with many flowlines draining to one #113", {
+
+  n <- 100000
+
+  x <- data.frame(id = seq_len(n + 1), toid = c(0, rep(1, n)))
+
+  out <- sort_network(x)
+
+  expect_equal(nrow(out), n + 1)
+  expect_equal(out$id[n + 1], 1)
+
+  # tributaries of one flowline come out in ascending byte order (D-4)
+  x <- data.frame(id = c(1, 30, 4, 100), toid = c(0, 1, 1, 1))
+
+  expect_equal(sort_network(x)$id, c(100, 30, 4, 1))
+
+})
