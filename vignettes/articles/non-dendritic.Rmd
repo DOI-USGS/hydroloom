@@ -146,9 +146,8 @@ node_df = pd.DataFrame({
     "divergence": [0, 2, 0, 1, 0],
 })
 
-x_node = hl.as_hy(node_df)
-hl.representation(x_node)
-len(x_node)
+hl.representation(node_df)
+len(node_df)
 ```
 
 :::
@@ -172,7 +171,7 @@ x_topo[, c("id", "toid")]
 ###### Python
 
 ```{python synth_topo_py, eval=TRUE}
-x_topo = hl.add_toids(x_node, return_dendritic=True)
+x_topo = hl.add_toids(node_df, return_dendritic=True)
 hl.representation(x_topo)
 len(x_topo)
 x_topo[["id", "toid"]]
@@ -199,7 +198,7 @@ x_fn[, c("id", "toid")]
 ###### Python
 
 ```{python synth_fn_py, eval=TRUE}
-x_fn = hl.add_toids(x_node, return_dendritic=False)
+x_fn = hl.add_toids(node_df, return_dendritic=False)
 hl.representation(x_fn)
 len(x_fn)
 x_fn[["id", "toid"]]
@@ -325,7 +324,7 @@ flow_net_with_div = hl.add_divergence(
 )
 
 dend = hl.add_toids(flow_net_with_div, return_dendritic=True)
-nondend = hl.add_toids(hl.as_hy(flow_net_with_div), return_dendritic=False)
+nondend = hl.add_toids(flow_net_with_div, return_dendritic=False)
 
 len(dend)
 len(nondend)

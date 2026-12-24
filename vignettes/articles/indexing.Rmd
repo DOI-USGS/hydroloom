@@ -666,7 +666,7 @@ mcfarland = constrained[constrained["point_id"] == point_of("05429500")]
 westport_partial = hl.get_partial_length(westport, flowlines)
 mcfarland_partial = hl.get_partial_length(mcfarland, flowlines)
 
-network = hl.add_toids(hl.as_hy(flowlines.drop(columns="geometry")))
+network = hl.add_toids(flowlines.drop(columns="geometry"))
 
 between = hl.navigate_connected_paths(
     network, [westport["COMID"].iloc[0], mcfarland["COMID"].iloc[0]])

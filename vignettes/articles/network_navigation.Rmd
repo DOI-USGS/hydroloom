@@ -102,7 +102,7 @@ type(hy_net)
 
 list(hy_net.columns)
 
-hl.representation(hl.as_hy(hy_net))
+hl.representation(hy_net)
 
 list(hl.as_hy(hy_net).columns)
 ```
@@ -553,7 +553,7 @@ hy_capabilities(step6)
 
 ```{python capabilities_walkthrough_py}
 # 1. Raw load -- base hy with geometry only.
-step1 = hl.as_hy(hy_net[["id", "GNIS_NAME", "feature_type", "geometry"]])
+step1 = hy_net[["id", "GNIS_NAME", "feature_type", "geometry"]]
 hl.representation(step1)
 hl.capabilities(step1)
 
