@@ -45,11 +45,11 @@ pd.set_option("display.width", 120, "display.max_columns", 20)
 model_file = r.model_file
 ```
 
-This article starts with a file of flowlines (the lines of a river network, one per reach between confluences) and ends with the table a hydrologic model reads: each flowline with the flowline it flows to, its place in upstream-to-downstream order, the main channel it belongs to, its stream order, and its distance to the outlet. The file is the New Hope River sample from NHDPlusV2, read with only the seven columns a network from any source is likely to have, so that each attribute is built here and can be checked against the published one at the end. `network_file` is the path to that file and `model_file` the path the result is written to.
+This article starts with a file of flowlines (the lines of a river network, one per reach between confluences) and ends with the table a hydrologic model reads. That table has, for each flowline, the flowline it flows to, its place in upstream-to-downstream order, the main channel it belongs to, its stream order, and its distance to the outlet. The file is the New Hope River sample from NHDPlusV2, read with only the seven columns a network from any source is likely to have, so that each attribute is built here and can be checked against the published one at the end. The file's column names are used throughout. `network_file` is the path to that file and `model_file` the path the result is written to.
 
 # Read the file
 
-A network file is a table with one row per flowline. The columns kept here are an identifier (`COMID`), the two node identifiers that say which flowlines meet (`FromNode`, `ToNode`), a flag for the minor path where a river splits (`Divergence`), a length, a local drainage area, and a name identifier (`GNIS_ID`). A model needs the first three to know where water goes and the lengths and areas to know how far and how much.
+A network file is a table with one row per flowline. The columns kept here are an identifier (`COMID`), the two node identifiers that say which flowlines meet (`FromNode`, `ToNode`), a flag for the minor path where a river splits (`Divergence`), a length, a local drainage area, and a name identifier (`GNIS_ID`). A model reads the first three for where water goes, the length for how far it travels, and the area for how much runoff reaches the flowline.
 
 Without the two node columns or a column giving the downstream flowline, the lines are geometry with no stated connections, and the network has to be rebuilt from the line ends first (`make_attribute_topology()`, in the [network navigation article](network_navigation.html)).
 
@@ -75,20 +75,20 @@ import hydroloom as hl
 
 network_file = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
 
-x = gpd.read_file(network_file)[
-    ["COMID", "GNIS_ID", "LENGTHKM", "AreaSqKM", "FromNode", "ToNode",
-     "Divergence", "geometry"]]
+x = gpd.read_file(network_file, columns=[
+    "COMID", "GNIS_ID", "LENGTHKM", "AreaSqKM", "FromNode", "ToNode",
+    "Divergence"])
 
 len(x)
 ```
 
 :::
 
-# Rename to hydroloom names
+# See what the table holds
 
-`hy()` in R and `as_hy()` in Python rename the columns hydroloom recognizes to its own names (`COMID` to `id`, `LENGTHKM` to `length_km`) and report which representation of a network the table holds. This one is `hy_node`: each flowline lists the node it leaves and the node it enters. The model's own code gains from the step as well, since it can read `id` and `length_km` whether the file came from NHDPlusV2, 3DHP or a local survey.
+A network table can be in one of four representations, and the representation decides which functions run on it. In R, `hy()` sets the representation as the class of the table and `hy_capabilities()` lists the functions; in Python, `representation()` and `capabilities()` do the same. This table is `hy_node`: each flowline lists the node it leaves and the node it enters.
 
-Without it the functions below still accept the file's own names, but the columns they add arrive under hydroloom names beside the source's, and the code in this article that reads `x$toid` or `length_km` would not find them. The list printed here is the functions that can run on the table as it stands.
+The Python functions read the file's column names (`COMID` as `id`, `LENGTHKM` as `length_km`). The R functions need a table that `hy()` has renamed, so the R code calls `hy()` inside each check and `x` itself keeps the file's names. Each step after this one takes `x` with the file's names and returns it with them, and the columns a step adds (`toid`, `levelpath`, `stream_order`) have hydroloom names.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -96,24 +96,16 @@ Without it the functions below still accept the file's own names, but the column
 ###### R
 
 ```{r}
-x <- hy(x)
+class(hy(x))[1]
 
-class(x)[1]
-
-names(x)
-
-cap <- hy_capabilities(x)
+cap <- hy_capabilities(hy(x))
 cap$`function`[cap$available]
 ```
 
 ###### Python
 
 ```{python}
-x = hl.as_hy(x)
-
 hl.representation(x)
-
-list(x.columns)
 
 cap = hl.capabilities(x)
 pprint(cap.loc[cap["available"], "function"].tolist(), compact=True)
@@ -123,9 +115,9 @@ pprint(cap.loc[cap["available"], "function"].tolist(), compact=True)
 
 # Add the downstream flowline
 
-`add_toids()` turns the node columns into `toid`, the identifier of the flowline each one flows to. Routing passes the outflow of a flowline to one downstream flowline, and `toid` is that statement in a single column. Where a river splits around an island or into a canal, the result keeps the connection to the main path and the minor path starts as its own headwater; the [non-dendritic networks article](non-dendritic.html) covers a network where both paths have to be kept.
+`add_toids()` turns the node columns into `toid`, the identifier of the flowline each one flows to. Routing passes the outflow of a flowline to one downstream flowline, and `toid` identifies it. Where a river splits around an island or into a canal, the result keeps the connection to the main path and the minor path starts as its own headwater; the [non-dendritic networks article](non-dendritic.html) covers a network where both paths have to be kept.
 
-Without it, each function below converts the node columns for itself on every call, and R prints a message saying so. The list of functions grows here by the ones that need `toid`: sorting, accumulation, level paths and path length.
+Without it, each function below converts the node columns for itself on every call, and R prints a message saying so. With `toid` in the table, the list of functions adds the ones that need it: sorting, accumulation, level paths and path length.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -135,12 +127,14 @@ Without it, each function below converts the node columns for itself on every ca
 ```{r}
 x <- add_toids(x)
 
-class(x)[1]
+names(x)
+
+class(hy(x))[1]
 
 # the outlet is the one flowline with no downstream flowline
-x$id[x$toid == 0]
+x$COMID[x$toid == 0]
 
-cap <- hy_capabilities(x)
+cap <- hy_capabilities(hy(x))
 cap$`function`[cap$available]
 ```
 
@@ -149,11 +143,13 @@ cap$`function`[cap$available]
 ```{python}
 x = hl.add_toids(x)
 
+list(x.columns)
+
 hl.representation(x)
 
 # the outlet is the one flowline with no downstream flowline; in Python
 # identifiers are text and the outlet's toid is empty
-x.loc[x["toid"] == "", "id"].tolist()
+x.loc[x["toid"] == "", "COMID"].tolist()
 
 cap = hl.capabilities(x)
 pprint(cap.loc[cap["available"], "function"].tolist(), compact=True)
@@ -176,7 +172,7 @@ Without it, a single pass over the rows adds upstream values that have not been 
 x <- sort_network(x)
 
 # the position of each downstream flowline is after its own
-all(match(x$toid[x$toid != 0], x$id) > which(x$toid != 0))
+all(match(x$toid[x$toid != 0], x$COMID) > which(x$toid != 0))
 ```
 
 ###### Python
@@ -185,7 +181,7 @@ all(match(x$toid[x$toid != 0], x$id) > which(x$toid != 0))
 x = hl.sort_network(x).reset_index(drop=True)
 
 # the position of each downstream flowline is after its own
-position = pd.Series(x.index, index=x["id"])
+position = pd.Series(x.index, index=x["COMID"])
 down = x["toid"] != ""
 bool((position.loc[x.loc[down, "toid"]].to_numpy() > x.index[down]).all())
 ```
@@ -194,7 +190,7 @@ bool((position.loc[x.loc[down, "toid"]].to_numpy() > x.index[down]).all())
 
 # Find the main channels
 
-At a confluence, a level path (one river followed from its outlet to its headwater) continues up one of the flowlines that meet there, and the others end. `add_levelpaths()` chooses the upstream flowline with the same name where there is one and the largest weight otherwise. The weight used here is the arbolate sum, the total length of flowlines upstream, which `accumulate_downstream()` adds from `length_km`. To a model, `levelpath` is what "the main channel" means: the rows that share a value are one river, and results reported by river are grouped on it.
+At a confluence, a level path (one river followed from its outlet to its headwater) continues up one of the flowlines that meet there, and the others end. `add_levelpaths()` chooses the upstream flowline with the same name where there is one and the largest weight otherwise. The weight used here is the arbolate sum, the total length of flowlines upstream, which `accumulate_downstream()` adds from the file's length column, `LENGTHKM`. To a model, `levelpath` is what "the main channel" means: the rows that share a value are one river, and results reported by river are grouped on it.
 
 Without it the table says which flowlines are connected but not which of two upstream flowlines is the river and which the tributary, and the functions that follow a mainstem (`navigate_hydro_network()`, `add_streamlevel()`) are not in the list until it has run.
 
@@ -204,26 +200,26 @@ Without it the table says which flowlines are connected but not which of two ups
 ###### R
 
 ```{r}
-x$arbolate_sum <- accumulate_downstream(x, "length_km")
+x$arbolate_sum <- accumulate_downstream(x, "LENGTHKM")
 
 x <- add_levelpaths(x, name_attribute = "GNIS_ID",
   weight_attribute = "arbolate_sum", status = FALSE)
 
-class(x)[1]
+class(hy(x))[1]
 
 length(unique(x$levelpath))
 
 # the flowlines of the river that reaches the outlet
 sum(x$levelpath == x$levelpath[x$toid == 0])
 
-cap <- hy_capabilities(x)
+cap <- hy_capabilities(hy(x))
 cap$`function`[cap$available]
 ```
 
 ###### Python
 
 ```{python}
-x["arbolate_sum"] = hl.accumulate_downstream(x, "length_km")
+x["arbolate_sum"] = hl.accumulate_downstream(x, "LENGTHKM")
 
 x = hl.add_levelpaths(x, name_attribute="GNIS_ID",
                       weight_attribute="arbolate_sum")
@@ -243,9 +239,9 @@ pprint(cap.loc[cap["available"], "function"].tolist(), compact=True)
 
 # Add stream order
 
-`add_streamorder()` adds the Strahler order: 1 for a headwater, and one more than its tributaries where two flowlines of the same order meet. Order stands in for the size of a channel where nothing was measured, so models keep channel parameters such as width and roughness in a table with one row per order and look each flowline up in it.
+`add_streamorder()` adds the Strahler order: 1 for a headwater, and one more than its tributaries where two flowlines of the same order meet. Order is used as a proxy for the size of a channel where nothing was measured, so models keep channel parameters such as width and roughness in a table with one row per order and look each flowline up in it.
 
-Without it that lookup has no key.
+Without it the model has no column to look those parameters up by.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -272,7 +268,7 @@ x["stream_order"].value_counts().sort_index()
 
 `add_pathlength()` adds `pathlength_km`, the distance along the network from the downstream end of each flowline to the outlet. Routing uses it as travel distance: the difference between two flowlines on one path is the length of river between them, and the largest value belongs to the headwater farthest from the outlet.
 
-Without it the distance between two places on the river has to be found by walking `toid` and summing `length_km` each time it is asked for.
+Without it the distance between two places on the river has to be found by walking `toid` and summing `LENGTHKM` each time it is asked for.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -297,9 +293,9 @@ round(float(x["pathlength_km"].max()), 6)
 
 # Write the result
 
-`hy_reverse()` gives the columns that came from the file their source names back, and the table is written with the attributes added here. A model set up for the source's names then reads the new file as it read the old one.
+The table is written without renaming. The columns from the file have the file's names, so a model configured for those names reads the new file the way it read the old one, with the added attributes in new columns.
 
-Without it the file carries `id` and `length_km` where the source had `COMID` and `LENGTHKM`, which is what the model should read only if its configuration was written for hydroloom names.
+If your model is configured for hydroloom names (`id`, `length_km`), rename the table with `hy()` in R or `as_hy()` in Python before writing it. [Column Names](overview.html#column-names) in the overview shows that renaming, and what to do with a file whose column names hydroloom does not recognize.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -307,24 +303,17 @@ Without it the file carries `id` and `length_km` where the source had `COMID` an
 ###### R
 
 ```{r}
-out <- hy_reverse(x)
+names(x)
 
-names(out)
-
-sf::write_sf(out, model_file)
+sf::write_sf(x, model_file)
 ```
 
 ###### Python
 
 ```{python}
-# Python keeps no record of the names a table arrived with, so the source is
-# given; every column that source has a name for gets it, in lowercase,
-# the added ones included
-out = hl.hy_reverse(x, source="nhdplus")
+list(x.columns)
 
-list(out.columns)
-
-out.to_file(model_file)
+x.to_file(model_file)
 ```
 
 :::
@@ -340,7 +329,7 @@ The file this article read is a piece of NHDPlusV2, which publishes the same att
 
 ```{r}
 nhdplus <- sf::st_drop_geometry(sf::read_sf(network_file))
-nhdplus <- nhdplus[match(x$id, nhdplus$COMID), ]
+nhdplus <- nhdplus[match(x$COMID, nhdplus$COMID), ]
 
 all(x$stream_order == nhdplus$StreamOrde)
 
@@ -353,7 +342,7 @@ range(nhdplus$Pathlength - x$pathlength_km)
 
 ```{python}
 nhdplus = gpd.read_file(network_file, ignore_geometry=True)
-nhdplus = nhdplus.assign(COMID=nhdplus["COMID"].astype(str)).set_index("COMID").loc[x["id"]]
+nhdplus = nhdplus.assign(COMID=nhdplus["COMID"].astype(str)).set_index("COMID").loc[x["COMID"]]
 
 bool((x["stream_order"].to_numpy() == nhdplus["StreamOrde"].to_numpy()).all())
 
@@ -368,12 +357,12 @@ float(difference.min().round(6)), float(difference.max().round(6))
 
 | Column | Read by | Added by |
 |:---|:---|:---|
-| `id`, `toid` | routing: where each flowline's outflow goes | `add_toids()` |
+| `COMID`, `toid` | routing: where each flowline's outflow goes | the file; `add_toids()` |
 | row order, `topo_sort` | any pass that accumulates or routes from upstream to downstream | `sort_network()`, `add_levelpaths()` |
 | `levelpath` | output reported by river, and the choice of main channel at a confluence | `add_levelpaths()` |
 | `stream_order` | channel parameter tables keyed on order | `add_streamorder()` |
-| `pathlength_km`, `length_km` | routing: travel distance | `add_pathlength()`; `length_km` is from the file |
-| `da_sqkm`, `total_da_sqkm` | inputs weighted by area: local area from the file, total upstream area from `accumulate_downstream()` as in the [accumulation article](accumulate_downstream.html) | the file; `accumulate_downstream()` |
+| `pathlength_km`, `LENGTHKM` | routing: travel distance | `add_pathlength()`; the file |
+| `AreaSqKM`, `total_da_sqkm` | inputs weighted by area: local area from the file, total upstream area from `accumulate_downstream()` as in the [accumulation article](accumulate_downstream.html) | the file; `accumulate_downstream()` |
 
 ```{r teardown, include = FALSE}
 options(oldoption)

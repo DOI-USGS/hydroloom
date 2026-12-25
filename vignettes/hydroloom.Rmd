@@ -40,22 +40,28 @@ oldoption <- options(scipen = 9999)
 
 # hydroloom
 
-At its most basic, a river network can be described in a table with one row per flowline (a line representing a segment of river), an `id` for the row, and a `toid` holding the `id` of the flowline it flows to. hydroloom operates on tables like this in R and in Python. Your file probably has other names for the columns. NHDPlusV2 calls the identifier `COMID` and uses `FromNode` and `ToNode` for connectivity. hydroloom renames these to its own names, `id`, `fromnode` and `tonode`, and can rename them back.
+At its most basic, a river network can be described in a table with one row per flowline (a line representing a segment of river), an `id` for the row, and a `toid` holding the `id` of the flowline it flows to. hydroloom operates on tables like this in R and in Python. Your file probably has other names for the columns. NHDPlusV2 calls the identifier `COMID` and uses `FromNode` and `ToNode` for connectivity. hydroloom recognizes these as its `id`, `fromnode` and `tonode`, so its functions run on the table with the file's column names and return it with those names in place.
 
-Preparing a network for a model means adding to that table what the model reads: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet. The first three rows of the New Hope River sample look like this under hydroloom names, and the article [From a file to a model-ready network](https://doi-usgs.github.io/hydroloom/articles/workflow.html) goes from the file to the finished table one step at a time.
+Preparing a network for a model means adding to that table what the model reads: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet. The example below reads the New Hope River sample with its NHDPlusV2 column names, then adds the downstream flowline (`toid`) and the stream order (1 for a headwater stream, higher for the larger streams they join to form) in two calls. The article [From a file to a model-ready network](https://doi-usgs.github.io/hydroloom/articles/workflow.html) goes from the file to the finished table one step at a time.
 
 ```{r}
 library(hydroloom)
 
 hy_net <- sf::read_sf(system.file("extdata/new_hope.gpkg", package = "hydroloom")) |>
-  dplyr::select(COMID, REACHCODE, FromNode, ToNode, Hydroseq, TerminalFl, Divergence)
+  dplyr::select(COMID, FromNode, ToNode, Divergence)
 
-hy(hy_net[1:3, ])
+hy_net |>
+  add_toids() |>
+  add_streamorder() |>
+  sf::st_drop_geometry() |>
+  head(3)
 ```
+
+The four columns read from the file still have the file's names. The columns hydroloom added (`toid`, `stream_order` and `stream_calculator`) have hydroloom names.
 
 hydroloom is for a network that came from somewhere else: a model's own hydrofabric, a local survey, or a dataset with no package that fetches it. NHDPlusV2 and 3DHP can be fetched with these attributes already in place, by hydrogeofetch in R, which calls hydroloom underneath, and by pynhd in Python. The package is intended for developers of workflows and other packages that require low level network and network data manipulation utilities.
 
-A row can stand for a flowline or for a catchment (the land area that drains to that flowline), and both carry the same `id`. The table does not say which it holds. The caller knows, by what the model reads: a routing model reads the length of the flowline, and a runoff model the area of the catchment.
+A row can represent a flowline or a catchment (the land area that drains to that flowline), and the two share an `id`. The table does not record which one a row represents. That follows from what the model reads: a routing model reads the length of the flowline and a runoff model reads the area of the catchment.
 
 Hydroloom is designed to provide general hydrologic network functionality for any hydrographic or hydrologic data. This is accomplished with
 1) the `hy` S3 class,
@@ -66,7 +72,7 @@ Hydroloom is designed to provide general hydrologic network functionality for an
 
 This introduction covers the `hy` S3 class and the core flow network topology concepts necessary to use hydroloom effectively.
 
-Indexing also supports linear referencing against confluences of identified mainstems: a position stated as a signed distance along a mainstem from one of its confluences resolves on any representation carrying both mainstems. The [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html) walks `get_confluences()`, `add_hydro_location_distance()`, `index_hydro_location_distance()`, and `get_subpath()` on a point that moves between NHDPlusV2 and 3DHP.
+Indexing also supports linear referencing against confluences of identified mainstems: a position stated as a signed distance along a mainstem from one of its confluences resolves on any representation that has both mainstems. The [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html) uses `get_confluences()`, `add_hydro_location_distance()`, `index_hydro_location_distance()`, and `get_subpath()` on a point that moves between NHDPlusV2 and 3DHP.
 
 For the latest development and to open issues, please visit the [package github repository.](https://github.com/DOI-USGS/hydroloom)
 
@@ -88,6 +94,25 @@ hydroloom functions which representation pattern the table follows.
 The `hy` S3 class lets hydroloom work directly with existing data. `hy()` converts a data.frame to an `hy` data.frame with attributes compatible with `hydroloom` functions. `hy_reverse()` converts a `hy` data.frame back to its original attribute names. You can teach `hydroloom` how to map your attributes to `hydroloom_name_definitions()` with the `hydroloom_names()` function.
 
 Most `hydroloom` functions will work with either a `hy` object or a `data.frame` containing names registered with `hydroloom_names()`. Any attributes added to the `data.frame` will contain names from `hydroloom` and must be renamed in the calling environment.
+
+The table below has three flowlines with column names that hydroloom does not recognize. After `hydroloom_names()` registers them (adds them to the list of names hydroloom recognizes), the functions run on the table and return it with those names, next to the columns they added.
+
+```{r}
+mine <- data.frame(
+  FlowlineID = c(1, 2, 3),
+  Next_ID = c(3, 3, 0),
+  Len = c(1.5, 2.5, 4)
+)
+
+invisible(hydroloom_names(c(FlowlineID = "id", Next_ID = "toid", Len = "length_km")))
+
+mine |>
+  add_streamorder() |>
+  add_pathlength()
+
+# back to the names hydroloom loads with
+invisible(hydroloom_names(clear = TRUE))
+```
 
 Internally, the `hy` S3 class has an attribute `orig_names` as shown below. The `orig_names` attribute is used to convert original attribute names back to their original values. Using the `hydroloom` names and the `hy` S3 object are not required but adopting `hydroloom_names_definitions()` may be helpful for people aiming for consistent, simple, and accurate attribute names.
 
@@ -114,12 +139,12 @@ each captured by an S3 subclass of `hy`:
   `downmain`. Required by `navigate_network_dfs()` for branching
   navigation. See `?hy_flownetwork`.
 
-`hy()` inspects the columns present in a data.frame and stamps the
+`hy()` inspects the columns present in a data.frame and sets the
 appropriate subclass automatically. `hy_capabilities()` reports which
 hydroloom functions are callable on a given object; it is demonstrated
 at each pipeline stage in the [network navigation
 article](https://doi-usgs.github.io/hydroloom/articles/network_navigation.html).
-The non-dendritic divergence case study lives in the [non-dendritic
+The non-dendritic divergence case study is in the [non-dendritic
 networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html).
 
 ## Representing Dendritic Network Topology
@@ -239,7 +264,7 @@ In this example of an edge list topology and a node topology for the same system
 :::
 :::
 
-The same five-edge network can be stamped as each of the three
+The same five-edge network can be classed as each of the three
 representations by constructing a data.frame with the appropriate
 columns and passing it to `hy()`. `hy()` chooses the subclass based on
 which columns are present and whether `id` is unique.

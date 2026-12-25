@@ -42,7 +42,7 @@ def test_raw_network_file_becomes_model_ready(tmp_path: Path) -> None:
         ]
     ]
 
-    x = hl.as_hy(x)
+    # the table stays in the file's names
     assert hl.representation(x) == "hy_node"
     assert "sort_network" not in _available(x)
 
@@ -53,14 +53,14 @@ def test_raw_network_file_becomes_model_ready(tmp_path: Path) -> None:
     x = hl.sort_network(x).reset_index(drop=True)
 
     # every flowline comes before the flowline it flows to
-    position = pd.Series(x.index, index=x["id"])
+    position = pd.Series(x.index, index=x["COMID"])
     has_downstream = x["toid"] != ""
     assert (
         position.loc[x.loc[has_downstream, "toid"]].to_numpy()
         > x.index[has_downstream].to_numpy()
     ).all()
 
-    x["arbolate_sum"] = hl.accumulate_downstream(x, "length_km")
+    x["arbolate_sum"] = hl.accumulate_downstream(x, "LENGTHKM")
 
     x = hl.add_levelpaths(x, name_attribute="GNIS_ID", weight_attribute="arbolate_sum")
     assert hl.representation(x) == "hy_leveled"
@@ -70,7 +70,9 @@ def test_raw_network_file_becomes_model_ready(tmp_path: Path) -> None:
 
     assert len(x) == len(src)
 
-    nhdplus = src.assign(COMID=src["COMID"].astype(str)).set_index("COMID").loc[x["id"]]
+    nhdplus = (
+        src.assign(COMID=src["COMID"].astype(str)).set_index("COMID").loc[x["COMID"]]
+    )
 
     np.testing.assert_array_equal(
         x["stream_order"].to_numpy(), nhdplus["StreamOrde"].to_numpy()
@@ -96,9 +98,18 @@ def test_raw_network_file_becomes_model_ready(tmp_path: Path) -> None:
         atol=1e-9,
     )
 
-    out = hl.hy_reverse(x, source="nhdplus")
-    assert {"comid", "lengthkm", "fromnode", "tonode"} <= set(out.columns)
+    # the file's columns keep their names and the added ones are beside them
+    assert {
+        "COMID",
+        "LENGTHKM",
+        "FromNode",
+        "ToNode",
+        "toid",
+        "levelpath",
+        "stream_order",
+        "pathlength_km",
+    } <= set(x.columns)
 
     path = tmp_path / "model_ready.gpkg"
-    out.to_file(path)
+    x.to_file(path)
     assert len(gpd.read_file(path)) == len(src)

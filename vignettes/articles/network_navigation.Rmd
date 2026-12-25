@@ -102,7 +102,7 @@ type(hy_net)
 
 list(hy_net.columns)
 
-hl.representation(hl.as_hy(hy_net))
+hl.representation(hy_net)
 
 list(hl.as_hy(hy_net).columns)
 ```
@@ -127,7 +127,7 @@ plot(map_prep(hy_net), col = "blue", add = TRUE)
 
 # NHDPlus-based network navigation
 
-The nhdplus data model carries network attributes — `levelpath` chief among them — that provide a shortcut to "main" navigations. Flowlines from an upstream headwater down to the outlet of a given `levelpath` share the same `levelpath` id. Each feature also carries `up_levelpath` and `dn_levelpath`, the `levelpath` of the flowline upstream and downstream along the main path.
+The nhdplus data model has network attributes — `levelpath` in particular — that provide a shortcut to "main" navigations. Flowlines from an upstream headwater down to the outlet of a given `levelpath` share the same `levelpath` id. Each feature also has `up_levelpath` and `dn_levelpath`, the `levelpath` of the flowline upstream and downstream along the main path.
 
 `levelpath` is the key to the algorithm, but `navigate_hydro_network()` also draws on `topo_sort`, `dn_toposort`, `dn_minor_hydro`, `length_km`, and `pathlength_km`.
 
@@ -292,13 +292,13 @@ plot(map_prep(start), col = "magenta", add = TRUE, lwd = 4)
 plot(map_prep(up), col = "darkblue", add = TRUE, lwd = 2)
 plot(map_prep(down), col = "blue", add = TRUE, lwd = 2)
 ```
-The four navigations above cover most common use cases when the nhdplus attributes are available. The full nhdplus attribute suite is not always available, though, and that is where `navigate_network_dfs()` comes in.
+The four navigations above cover most common use cases when the nhdplus attributes are available. The full nhdplus attribute suite is not always available, though, and `navigate_network_dfs()` does not need it.
 
 # Flownetwork-based navigation
 
 `navigate_network_dfs()` performs `up` and `down` navigation with only a network topology described as `id` and `toid`. If `upmain` and `downmain` attributes are also available, it performs main path navigation as well.
 
-The definitions of `upmain` and `downmain` in the flow network context are worth a look:
+`upmain` and `downmain` are defined in the flow network context as follows:
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -319,7 +319,7 @@ definitions[definitions["name"] == "downmain"]
 ```
 
 :::
-Building on the non-dendritic network example from `vignette("hydroloom")`, the same five-edge network can carry `upmain` and `downmain` attributes. The network has one divergence and one confluence. Where `id` 1 appears twice it has exactly one `downmain == TRUE` (the row connecting to 4), and where `toid` 5 appears twice it has exactly one `upmain == TRUE` (the row from 4). This is the same divergence case study used in the [non-dendritic networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html), where it is shown in `hy_node`, `hy_topo`, and `hy_flownetwork` form.
+Building on the non-dendritic network example from `vignette("hydroloom")`, the same five-edge network can have `upmain` and `downmain` attributes. The network has one divergence and one confluence. Where `id` 1 appears twice it has exactly one `downmain == TRUE` (the row connecting to 4), and where `toid` 5 appears twice it has exactly one `upmain == TRUE` (the row from 4). This is the same divergence case study used in the [non-dendritic networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html), where it is shown in `hy_node`, `hy_topo`, and `hy_flownetwork` form.
 
 ::: {.row}
 ::: {.column}
@@ -361,7 +361,7 @@ par(oldpar)
 :::
 :::
 
-`hydroloom` provides utilities to build this lightweight flownetwork format from a geometric network via `make_attribute_topology()`. `upmain` and `downmain` attributes can be constructed using `add_divergence()`, `add_levelpaths()`, and `to_flownetwork()`. The sample data already carries `divergence` and `levelpath` attributes, but reconstructing them is shown below.
+`hydroloom` provides utilities to build this lightweight flownetwork format from a geometric network via `make_attribute_topology()`. `upmain` and `downmain` attributes can be constructed using `add_divergence()`, `add_levelpaths()`, and `to_flownetwork()`. The sample data already has `divergence` and `levelpath` attributes, but reconstructing them is shown below.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -553,7 +553,7 @@ hy_capabilities(step6)
 
 ```{python capabilities_walkthrough_py}
 # 1. Raw load -- base hy with geometry only.
-step1 = hl.as_hy(hy_net[["id", "GNIS_NAME", "feature_type", "geometry"]])
+step1 = hy_net[["id", "GNIS_NAME", "feature_type", "geometry"]]
 hl.representation(step1)
 hl.capabilities(step1)
 
@@ -607,12 +607,12 @@ hl.capabilities(step6)
 :::
 
 Each transformation either changes the subclass or adds a column that
-unlocks additional operations. The progression
+makes more functions available. The progression
 `hy` -> `hy_node` -> `hy_topo` -> `hy_leveled` -> `hy_flownetwork`
 is the canonical path for working with non-dendritic NHDPlus-like data
 in `hydroloom`.
 
-The result is a flow network. The reconstruction wasn't strictly necessary — the demo NHDPlus data already carries every attribute needed to build one — but it shows how the NHDPlus attributes map onto the lighter flownetwork attributes. The hydroloom methods are nearly identical to those of NHDPlus, with minor differences shown below: nearly all `upmain` and `downmain` connections agree, with a single junction differing.
+The result is a flow network. The reconstruction wasn't strictly necessary — the demo NHDPlus data already has the attributes needed to build one — but it shows how the NHDPlus attributes map onto the lighter flownetwork attributes. The hydroloom methods are nearly identical to those of NHDPlus, with minor differences shown below: nearly all `upmain` and `downmain` connections agree, with a single junction differing.
 
 The difference traces to how the divergence weight is computed. hydroloom uses dendritic accumulation of flowline length (diversions get 0% of the upstream value) while NHDPlus uses unapportioned accumulation (diversions get 100% of the upstream value). The resulting `upmain` choice at one junction differs by a single feature.
 
@@ -668,7 +668,7 @@ plot(map_prep(hy_net, 10), col = "dodgerblue2", add = TRUE, lwd = 0.5)
 plot(map_prep(different_upmain, 10), col = "blue", add = TRUE, lwd = 2)
 ```
 
-With a flownetwork in hand, the same navigations from earlier can be reproduced — this time using only the basic network, without any NHDPlus attributes.
+With a flownetwork, the same navigations from earlier can be reproduced — this time using only the basic network, without any NHDPlus attributes.
 
 ::: {.tabset}
 <h6 hidden></h6>

@@ -10,37 +10,37 @@ test_that("a raw network file becomes a model-ready network", {
   x <- src[, c("COMID", "GNIS_ID", "LENGTHKM", "AreaSqKM",
     "FromNode", "ToNode", "Divergence")]
 
+  # the table stays in the file's names; R reports on it through hy()
   available <- function(x) {
-    cap <- hy_capabilities(x)
+    cap <- hy_capabilities(hy(x))
     cap[["function"]][cap$available]
   }
 
-  x <- hy(x)
-  expect_s3_class(x, "hy_node")
+  expect_s3_class(hy(x), "hy_node")
   expect_false("sort_network" %in% available(x))
 
   x <- add_toids(x)
-  expect_s3_class(x, "hy_topo")
+  expect_s3_class(hy(x), "hy_topo")
   expect_true(all(c("sort_network", "add_levelpaths", "add_pathlength") %in%
     available(x)))
 
   x <- sort_network(x)
 
   # every flowline comes before the flowline it flows to
-  expect_true(all(match(x$toid[x$toid != 0], x$id) > which(x$toid != 0)))
+  expect_true(all(match(x$toid[x$toid != 0], x$COMID) > which(x$toid != 0)))
 
-  x$arbolate_sum <- suppressMessages(accumulate_downstream(x, "length_km"))
+  x$arbolate_sum <- suppressMessages(accumulate_downstream(x, "LENGTHKM"))
 
   x <- add_levelpaths(x, name_attribute = "GNIS_ID",
     weight_attribute = "arbolate_sum", status = FALSE)
-  expect_s3_class(x, "hy_leveled")
+  expect_s3_class(hy(x), "hy_leveled")
 
   x <- add_streamorder(x)
   x <- add_pathlength(x)
 
   expect_equal(nrow(x), nrow(src))
 
-  nhdplus <- src[match(x$id, src$COMID), ]
+  nhdplus <- src[match(x$COMID, src$COMID), ]
 
   expect_equal(x$stream_order, nhdplus$StreamOrde)
 
@@ -53,11 +53,12 @@ test_that("a raw network file becomes a model-ready network", {
   outlet <- nhdplus$Pathlength[x$toid == 0]
   expect_equal(x$pathlength_km + outlet, nhdplus$Pathlength, tolerance = 1e-9)
 
-  out <- hy_reverse(x)
-  expect_true(all(c("COMID", "LENGTHKM", "FromNode", "ToNode") %in% names(out)))
+  # the file's columns keep their names and the added ones are beside them
+  expect_true(all(c("COMID", "LENGTHKM", "FromNode", "ToNode", "toid",
+    "levelpath", "stream_order", "pathlength_km") %in% names(x)))
 
   f <- tempfile(fileext = ".gpkg")
-  sf::write_sf(out, f)
+  sf::write_sf(x, f)
   expect_equal(nrow(sf::read_sf(f)), nrow(src))
   unlink(f)
 })

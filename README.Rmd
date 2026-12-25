@@ -33,9 +33,43 @@ At its most basic, a river network can be described in a table with one row per 
 | 2  | 3    |
 | 3  | 0    |
 
-`hydroloom` operates on tables like this in R and in Python. Your file probably has other names for the columns. NHDPlusV2 calls the identifier `COMID` and uses `FromNode` and `ToNode` for connectivity. `hydroloom` renames these to its own names, `id`, `fromnode` and `tonode`, and can rename them back automatically.
+`hydroloom` operates on tables like this in R and in Python. Your file probably has other names for the columns. NHDPlusV2 calls the identifier `COMID` and uses `FromNode` and `ToNode` for connectivity. `hydroloom` recognizes these as its `id`, `fromnode` and `tonode`, so its functions run on the table with the file's column names and return it with those names in place.
 
 Preparing a network for a model means adding to the table what the model reads: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet. [From a file to a model-ready network](https://doi-usgs.github.io/hydroloom/articles/workflow.html) does that one step at a time.
+
+The sample network that ships with the package has NHDPlusV2 column names. Two calls add the downstream flowline (`toid`) and the stream order (1 for a headwater stream, higher for the larger streams they join to form) to it, in R:
+
+```{r example, eval=TRUE}
+library(hydroloom)
+
+new_hope <- system.file("extdata/new_hope.gpkg", package = "hydroloom")
+
+net <- sf::read_sf(new_hope)[, c("COMID", "FromNode", "ToNode", "Divergence")] |>
+  add_toids() |>
+  add_streamorder()
+
+names(net)
+```
+
+and in Python:
+
+```python
+import geopandas as gpd
+import hydroloom as hl
+
+new_hope = "https://doi-usgs.github.io/hydroloom/data/new_hope.gpkg"
+
+net = (
+    gpd.read_file(new_hope, columns=["COMID", "FromNode", "ToNode", "Divergence"])
+    .pipe(hl.add_toids)
+    .pipe(hl.add_streamorder)
+)
+
+list(net.columns)
+#> ['COMID', 'FromNode', 'ToNode', 'Divergence', 'toid', 'stream_order', 'stream_calculator', 'geometry']
+```
+
+The four columns read from the file still have the file's names. The columns `hydroloom` added (`toid`, `stream_order` and `stream_calculator`) have `hydroloom` names.
 
 `hydroloom` is for a network that came from somewhere else: a model's own hydrofabric, a local survey, or a dataset with no package that fetches it. NHDPlusV2 and 3DHP can be fetched with these attributes already in place, by [hydrogeofetch](https://doi-usgs.github.io/hydrogeofetch/) in R, which calls `hydroloom` underneath, and by pynhd in Python. The package is intended for developers of workflows and other packages that require low level network and network data manipulation utilities.
 
@@ -62,7 +96,7 @@ knitr::kable(data.frame(Name = names(hydroloom::hydroloom_name_definitions),
 
 <br/>
 
-A source with column names `hydroloom` does not recognize can be mapped to these definitions with [`hydroloom_names()`](https://doi-usgs.github.io/hydroloom/reference/hydroloom_names.html) in R and [`register_names()`](https://doi-usgs.github.io/hydroloom/python/reference/register_names.html) in Python.
+A source with column names `hydroloom` does not recognize can be mapped to these definitions with [`hydroloom_names()`](https://doi-usgs.github.io/hydroloom/reference/hydroloom_names.html) in R and [`register_names()`](https://doi-usgs.github.io/hydroloom/python/reference/register_names.html) in Python. [Column Names](https://doi-usgs.github.io/hydroloom/articles/overview.html#column-names) in the overview shows both on a table of three flowlines.
 
 `hydroloom` supports dendritic and non-dendritic networks, where a river splits into more than one downstream path. The [non-dendritic networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html) covers the second kind.
 

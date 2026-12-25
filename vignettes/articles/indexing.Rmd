@@ -44,8 +44,8 @@ pd.set_option("display.width", 120, "display.max_columns", 20)
 An index ties a point (a streamgage, a sample site, an intake) to a network.
 `index_points_to_lines()` finds the flowline nearest each point and returns a
 position on it: the flowline `id` and an `id_measure` along it. Where the
-network carries an `aggregate_id` such as a reachcode or mainstem, the index
-also carries the `aggregate_id` and an `aggregate_id_measure` along the whole
+network has an `aggregate_id` such as a reachcode or mainstem, the index
+also has the `aggregate_id` and an `aggregate_id_measure` along the whole
 aggregate flowpath. Both measures are "interpolative" (a percent of the length)
 and run from 0 at the outlet (downstream end) to 100 at the inlet (upstream
 end). In contrast, `add_hydro_location_distance()` records "absolute" measures:
@@ -249,7 +249,7 @@ compare(indexes, gages)
 
 :::
 
-Of the 31 gages, 28 land on the same flowline, and the reachcode measures of
+Of the 31 gages, 28 are indexed to the same flowline, and the reachcode measures of
 those on the same reachcode differ by less than 0.1 (percent of the reachcode
 length). The other three are not indexed, as the next section shows.
 
@@ -285,7 +285,7 @@ compare(indexes, gages)
 
 :::
 
-All 31 gages now land on the gage layer's flowline, with the same measure
+All 31 gages are now indexed to the gage layer's flowline, with the same measure
 differences. The three gages missing above lie on flowlines with no vertex
 within 200 m of them.
 
@@ -296,8 +296,8 @@ is from the network. The next section uses the reported locations.
 
 # Resolving ambiguity
 
-The gage layer carries each gage's reported longitude and latitude (`LonSite`,
-`LatSite`). These sit off the network by up to a few hundred meters, and many
+The gage layer has each gage's reported longitude and latitude (`LonSite`,
+`LatSite`). These are off the network by up to a few hundred meters, and many
 of them are within reach of more than one flowline. `max_matches` returns up to
 that many candidate flowlines per point, nearest first.
 
@@ -411,7 +411,7 @@ compare(by_name, sites)
 
 Drainage area does worse against the gage layer than the nearest candidate,
 15 of 30. Name does as well as the nearest candidate, 22, because it picks the
-nearest candidate at every site: the station names carry the place of the gage
+nearest candidate at every site: the station names include the place of the gage
 ("Yahara River at Windsor, WI"), and none scores 0.6 against a flowline name
 such as "Yahara River". A column holding only the stream name would be compared
 directly. The table shows where drainage area and the nearest candidate differ.
@@ -487,9 +487,9 @@ legend("topleft", bty = "n", cex = 0.8,
 When the right flowline or reachcode is already known, there is nothing to
 disambiguate. `ids` (one flowline id per point) and `aggregate_ids` (one
 `aggregate_id` per point) constrain the search instead, so each point can only
-land on its own flowline or on the flowlines of its own aggregate flowpath.
-The constraint lets the search radius grow without pulling a point onto a
-neighbor.
+be placed on its own flowline or on the flowlines of its own aggregate flowpath.
+With the constraint, a larger search radius does not move a point onto a
+neighboring flowline.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -516,7 +516,7 @@ compare(constrained, sites)
 
 :::
 
-Of the 30 sites, 28 land on the gage layer's flowline. The other two, on Lake
+Of the 30 sites, 28 are indexed to the gage layer's flowline. The other two, on Lake
 Kegonsa and Lake Monona, are more than 500 m from any flowline on their
 reachcode and are not indexed; the waterbody section below returns to them.
 
@@ -564,10 +564,10 @@ round(quantile(constrained$offset))
 # Waterbodies
 
 Seven of the gages are on lakes. For a point on a lake, the nearest flowline is
-an artificial path through the lake, which stands in for the lake in the
+an artificial path through the lake, which represents the lake in the
 network but is not the lake. `index_points_to_waterbodies()` finds the
 waterbody each point is in or near and, with flowlines supplied, the flowline
-at the waterbody's outlet (the lowest `Hydroseq` among the flowlines that carry
+at the waterbody's outlet (the lowest `Hydroseq` among the flowlines that have
 the waterbody's id).
 
 ::: {.tabset}
@@ -612,7 +612,7 @@ on_lakes.assign(
 :::
 
 `in_wb_COMID` is set when a point falls inside a waterbody, and `near_wb_COMID`
-names the waterbody with the nearest shoreline within `search_radius`, at
+identifies the waterbody with the nearest shoreline within `search_radius`, at
 `near_wb_dist` meters. For six of the seven lake gages, the outlet flowline
 matches the gage layer's flowline, including Lake Monona, which the reachcode
 constraint could not place. The Lake Kegonsa gage gets the outlet of the lake,
@@ -666,7 +666,7 @@ mcfarland = constrained[constrained["point_id"] == point_of("05429500")]
 westport_partial = hl.get_partial_length(westport, flowlines)
 mcfarland_partial = hl.get_partial_length(mcfarland, flowlines)
 
-network = hl.add_toids(hl.as_hy(flowlines.drop(columns="geometry")))
+network = hl.add_toids(flowlines.drop(columns="geometry"))
 
 between = hl.navigate_connected_paths(
     network, [westport["COMID"].iloc[0], mcfarland["COMID"].iloc[0]])
