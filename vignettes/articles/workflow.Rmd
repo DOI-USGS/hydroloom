@@ -45,11 +45,11 @@ pd.set_option("display.width", 120, "display.max_columns", 20)
 model_file = r.model_file
 ```
 
-This article starts with a file of flowlines (the lines of a river network, one per reach between confluences) and ends with the table a hydrologic model reads: each flowline with the flowline it flows to, its place in upstream-to-downstream order, the main channel it belongs to, its stream order, and its distance to the outlet. The file is the New Hope River sample from NHDPlusV2, read with only the seven columns a network from any source is likely to have, so that each attribute is built here and can be checked against the published one at the end. The table keeps the file's column names from the first step to the last. `network_file` is the path to that file and `model_file` the path the result is written to.
+This article starts with a file of flowlines (the lines of a river network, one per reach between confluences) and ends with the table a hydrologic model reads. That table has, for each flowline, the flowline it flows to, its place in upstream-to-downstream order, the main channel it belongs to, its stream order, and its distance to the outlet. The file is the New Hope River sample from NHDPlusV2, read with only the seven columns a network from any source is likely to have, so that each attribute is built here and can be checked against the published one at the end. The file's column names are used throughout. `network_file` is the path to that file and `model_file` the path the result is written to.
 
 # Read the file
 
-A network file is a table with one row per flowline. The columns kept here are an identifier (`COMID`), the two node identifiers that say which flowlines meet (`FromNode`, `ToNode`), a flag for the minor path where a river splits (`Divergence`), a length, a local drainage area, and a name identifier (`GNIS_ID`). A model needs the first three to know where water goes and the lengths and areas to know how far and how much.
+A network file is a table with one row per flowline. The columns kept here are an identifier (`COMID`), the two node identifiers that say which flowlines meet (`FromNode`, `ToNode`), a flag for the minor path where a river splits (`Divergence`), a length, a local drainage area, and a name identifier (`GNIS_ID`). A model reads the first three for where water goes, the length for how far it travels, and the area for how much runoff reaches the flowline.
 
 Without the two node columns or a column giving the downstream flowline, the lines are geometry with no stated connections, and the network has to be rebuilt from the line ends first (`make_attribute_topology()`, in the [network navigation article](network_navigation.html)).
 
@@ -86,9 +86,9 @@ len(x)
 
 # See what the table holds
 
-hydroloom reads the file's column names as its own (`COMID` as `id`, `LENGTHKM` as `length_km`) and reports which representation of a network the table holds. This one is `hy_node`: each flowline lists the node it leaves and the node it enters. The list printed here is the functions that can run on the table as it stands.
+A network table can be in one of four representations, and the representation decides which functions run on it. In R, `hy()` sets the representation as the class of the table and `hy_capabilities()` lists the functions; in Python, `representation()` and `capabilities()` do the same. This table is `hy_node`: each flowline lists the node it leaves and the node it enters.
 
-The table is not changed by either report. Every step below takes it in the file's names and returns it in the file's names, and the columns a step adds arrive under hydroloom names (`toid`, `levelpath`, `stream_order`). In R the two reports read a table that `hy()` has renamed, so the table is passed through `hy()` for the report alone.
+The Python functions read the file's column names (`COMID` as `id`, `LENGTHKM` as `length_km`). The R functions need a table that `hy()` has renamed, so the R code calls `hy()` inside each check and `x` itself keeps the file's names. Each step after this one takes `x` with the file's names and returns it with them, and the columns a step adds (`toid`, `levelpath`, `stream_order`) have hydroloom names.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -115,9 +115,9 @@ pprint(cap.loc[cap["available"], "function"].tolist(), compact=True)
 
 # Add the downstream flowline
 
-`add_toids()` turns the node columns into `toid`, the identifier of the flowline each one flows to. Routing passes the outflow of a flowline to one downstream flowline, and `toid` is that statement in a single column. Where a river splits around an island or into a canal, the result keeps the connection to the main path and the minor path starts as its own headwater; the [non-dendritic networks article](non-dendritic.html) covers a network where both paths have to be kept.
+`add_toids()` turns the node columns into `toid`, the identifier of the flowline each one flows to. Routing passes the outflow of a flowline to one downstream flowline, and `toid` identifies it. Where a river splits around an island or into a canal, the result keeps the connection to the main path and the minor path starts as its own headwater; the [non-dendritic networks article](non-dendritic.html) covers a network where both paths have to be kept.
 
-Without it, each function below converts the node columns for itself on every call, and R prints a message saying so. The list of functions grows here by the ones that need `toid`: sorting, accumulation, level paths and path length.
+Without it, each function below converts the node columns for itself on every call, and R prints a message saying so. With `toid` in the table, the list of functions adds the ones that need it: sorting, accumulation, level paths and path length.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -239,9 +239,9 @@ pprint(cap.loc[cap["available"], "function"].tolist(), compact=True)
 
 # Add stream order
 
-`add_streamorder()` adds the Strahler order: 1 for a headwater, and one more than its tributaries where two flowlines of the same order meet. Order stands in for the size of a channel where nothing was measured, so models keep channel parameters such as width and roughness in a table with one row per order and look each flowline up in it.
+`add_streamorder()` adds the Strahler order: 1 for a headwater, and one more than its tributaries where two flowlines of the same order meet. Order is used as a proxy for the size of a channel where nothing was measured, so models keep channel parameters such as width and roughness in a table with one row per order and look each flowline up in it.
 
-Without it that lookup has no key.
+Without it the model has no column to look those parameters up by.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -293,9 +293,9 @@ round(float(x["pathlength_km"].max()), 6)
 
 # Write the result
 
-The table is written as it stands. The columns that came from the file have the names they came with, so a model set up for the source's names reads the new file as it read the old one, and the attributes added here are beside them.
+The table is written without renaming. The columns from the file have the file's names, so a model configured for those names reads the new file the way it read the old one, with the added attributes in new columns.
 
-A model whose configuration was written for hydroloom names (`id`, `length_km`) reads a table that `hy()` in R or `as_hy()` in Python has renamed. [Column Names](overview.html#column-names) in the overview covers that renaming, and a file whose column names hydroloom does not recognize.
+If your model is configured for hydroloom names (`id`, `length_km`), rename the table with `hy()` in R or `as_hy()` in Python before writing it. [Column Names](overview.html#column-names) in the overview shows that renaming, and what to do with a file whose column names hydroloom does not recognize.
 
 ::: {.tabset}
 <h6 hidden></h6>

@@ -47,7 +47,7 @@ In R, the functions that prepare a table for hydroloom and report on it are name
 | `hy()` | `as_hy()` | renames a table's columns to hydroloom names |
 | `is.hy()` | `is_hy()` | tests whether a table has been through that renaming |
 | `hy_network_type()` | `representation()` | reports which of the [four representations](overview.html#network-representation) a table holds |
-| `hy_capabilities()` | `capabilities()` | lists the functions that can run on a table as it stands |
+| `hy_capabilities()` | `capabilities()` | lists the functions that can run on a table |
 | `hydroloom_names()` | `register_names()` | maps a source's column names to hydroloom names |
 | `hydroloom_name_definitions` | `name_definitions()` | gives the hydroloom names and their definitions |
 
@@ -61,9 +61,9 @@ A join is where this has greatest impact. Pandas will not merge a text column wi
 
 # Source names are kept for one call in Python
 
-A function called on a table in its source's column names returns the table under those names in both languages. The two differ in where the names are held in the meantime. In R, `hy()` adds them to the table as an attribute, so a table renamed to hydroloom names can be given to `hy_reverse()` at any later point and it needs nothing but the table. In Python the names are held for the length of the call: the function renames on entry, renames back on return, and leaves nothing on the table.
+In both languages, a function given a table with its source's column names returns it with those names. R and Python differ in how long the source names are kept. In R, `hy()` stores them on the table as an attribute, so `hy_reverse()` can restore them at any later point from the table alone. In Python they are kept during a call: the function renames the columns when it starts and restores them before it returns, and the table has no record of its source afterward.
 
-The difference shows only when you rename a table yourself, as [Working in hydroloom names](overview.html#working-in-hydroloom-names) describes. A table from `as_hy()` has no record of its source, so `hy_reverse()` is told which "source" to rename to. Every column that "source" has a name for gets it in lowercase (`comid`, not `COMID`), the columns hydroloom added included. Without the `source` parameter, columns keep their hydroloom names unless you have registered names of your own with `register_names()`.
+This matters when you rename a table yourself with `as_hy()`, as [Working in hydroloom names](overview.html#working-in-hydroloom-names) describes. The renamed table has no record of its source, so `hy_reverse()` is told which "source" to rename to. Every column that "source" has a name for gets it in lowercase (`comid`, not `COMID`), the columns hydroloom added included. Without the `source` parameter, columns keep their hydroloom names unless you have registered names with `register_names()`.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -133,7 +133,7 @@ In Python:
 
 - A network is a pandas `DataFrame` or a geopandas `GeoDataFrame`. There is no subclass, and `DataFrame.attrs` is not used, because pandas drops it through `concat` and some merges.
 - Each function declares the representations it runs on, and each call classifies the table from its columns.
-- Input column names are held for the length of a call and not stored on the table, so `hy_reverse()` takes `source=`.
+- Input column names are kept during a call and not stored on the table, so `hy_reverse()` takes `source=`.
 - The error for a table in the wrong representation is `RepresentationError`.
 - `capabilities()` lists the functions that run on a table.
 

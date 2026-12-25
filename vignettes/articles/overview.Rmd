@@ -53,9 +53,9 @@ pd.set_option("display.width", 120, "display.max_columns", 20)
 
 # hydroloom
 
-At its most basic, a river network can be described in a table with one row per flowline (a line representing a segment of river), an `id` for the row, and a `toid` holding the `id` of the flowline it flows to. hydroloom operates on tables like this in R and in Python. Your file probably has other names for the columns. NHDPlusV2 calls the identifier `COMID` and uses `FromNode` and `ToNode` for connectivity. hydroloom reads these as its own `id`, `fromnode` and `tonode`, works on the table as it is, and returns it with the columns named as they were.
+At its most basic, a river network can be described in a table with one row per flowline (a line representing a segment of river), an `id` for the row, and a `toid` holding the `id` of the flowline it flows to. hydroloom operates on tables like this in R and in Python. Your file probably has other names for the columns. NHDPlusV2 calls the identifier `COMID` and uses `FromNode` and `ToNode` for connectivity. hydroloom recognizes these as its `id`, `fromnode` and `tonode`, so its functions run on the table with the file's column names and return it with those names in place.
 
-Preparing a network for a model means adding to that table what the model reads: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet. The New Hope River sample below is read with its NHDPlusV2 column names and gains the downstream flowline (`toid`) and the stream order in two calls. The article [From a file to a model-ready network](workflow.html) goes from the file to the finished table one step at a time.
+Preparing a network for a model means adding to that table what the model reads: the downstream flowline, an upstream-to-downstream order, the main channel each flowline belongs to, its stream order, and its distance to the outlet. The example below reads the New Hope River sample with its NHDPlusV2 column names, then adds the downstream flowline (`toid`) and the stream order (1 for a headwater stream, higher for the larger streams they join to form) in two calls. The article [From a file to a model-ready network](workflow.html) goes from the file to the finished table one step at a time.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -92,11 +92,11 @@ hy_net.pipe(hl.add_toids).pipe(hl.add_streamorder).head(3)
 
 :::
 
-The columns the file came with keep their names, and the two columns hydroloom added arrive under hydroloom's. [Column Names](#column-names) covers a file whose names hydroloom does not recognize.
+The four columns read from the file still have the file's names. The columns hydroloom added (`toid`, `stream_order` and `stream_calculator`) have hydroloom names. [Column Names](#column-names) shows what to do when hydroloom does not recognize a file's names.
 
 hydroloom is for a network that came from somewhere else: a model's own hydrofabric, a local survey, or a dataset with no package that fetches it. NHDPlusV2 and 3DHP can be fetched with these attributes already in place, by hydrogeofetch in R, which calls hydroloom underneath, and by pynhd in Python. The package is intended for developers of workflows and other packages that require low level network and network data manipulation utilities.
 
-A row can stand for a flowline or for a catchment (the land area that drains to that flowline), and both carry the same `id`. The table does not say which it holds. The caller knows, by what the model reads: a routing model reads the length of the flowline, and a runoff model the area of the catchment.
+A row can represent a flowline or a catchment (the land area that drains to that flowline), and the two share an `id`. The table does not record which one a row represents. That follows from what the model reads: a routing model reads the length of the flowline and a runoff model reads the area of the catchment.
 
 Hydroloom is designed to provide general hydrologic network functionality for any hydrographic or hydrologic data. This is accomplished with
 1) the `hy` S3 class,
@@ -105,19 +105,19 @@ Hydroloom is designed to provide general hydrologic network functionality for an
 4) functions to create and add useful network attributes,
 5) and functions to index data to a network of flow network lines and waterbody polygons.
 
-This introduction covers the core flow network topology concepts necessary to use hydroloom effectively. R records which representation a table holds as an S3 class on the table, and Python checks the columns at each call; the article [hydroloom in R and in Python](api_shape.html) describes both.
+This introduction covers the core flow network topology concepts necessary to use hydroloom effectively. R records the representation of a table as an S3 class on the table, and Python checks the columns at each call; the article [hydroloom in R and in Python](api_shape.html) describes both.
 
-Indexing also supports linear referencing against confluences of identified mainstems: a position stated as a signed distance along a mainstem from one of its confluences resolves on any representation carrying both mainstems. The [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html) walks `get_confluences()`, `add_hydro_location_distance()`, `index_hydro_location_distance()`, and `get_subpath()` on a point that moves between NHDPlusV2 and 3DHP.
+Indexing also supports linear referencing against confluences of identified mainstems: a position stated as a signed distance along a mainstem from one of its confluences resolves on any representation that has both mainstems. The [distances from confluences along mainstems article](https://doi-usgs.github.io/hydroloom/articles/mainstem_referencing.html) uses `get_confluences()`, `add_hydro_location_distance()`, `index_hydro_location_distance()`, and `get_subpath()` on a point that moves between NHDPlusV2 and 3DHP.
 
 For the latest development and to open issues, please visit the [package github repository.](https://github.com/DOI-USGS/hydroloom)
 
 # Column Names
 
-Every hydroloom function finds the columns it reads by a list of known names, so a table can stay in the names of its source. The list holds hydroloom's own names and, for each, the names that published datasets use for the same thing: `COMID` and `featureid` for `id`, `LENGTHKM` for `length_km`, `ToCOMID` for `toid`. Matching ignores case. A function returns the table under the names it arrived with, and a column the function adds has a hydroloom name, since the source has no name for it. `hydroloom_name_definitions` in R and `name_definitions()` in Python give the hydroloom names with their definitions.
+hydroloom finds the columns a function reads from a list of known names, which is why a table can keep the column names of its source. The list has each hydroloom name with the names that published datasets use for the same attribute: `COMID` and `featureid` for `id`, `LENGTHKM` for `length_km`, `ToCOMID` for `toid`. Upper and lower case are treated as the same, so `comid` matches too. `hydroloom_name_definitions` in R and `name_definitions()` in Python give the hydroloom names with their definitions.
 
-## Names of your own
+## Registering names
 
-A table from a local survey or from a model's own files can have names that are not in the list. The table below holds three flowlines, two that meet and flow to the third, with an identifier called `FlowlineID`, a downstream identifier called `Next_ID`, and a length called `Len`. hydroloom recognizes none of the three, and a function given the table stops with an error.
+A table from a local survey or a model's own files may use names that are not in the list. The table below has three flowlines (1 and 2 meet and flow to 3) with an identifier called `FlowlineID`, a downstream identifier called `Next_ID`, and a length called `Len`. hydroloom does not recognize these names, so `add_streamorder()` stops with an error.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -148,7 +148,7 @@ hl.add_streamorder(mine)
 
 :::
 
-`hydroloom_names()` in R and `register_names()` in Python add names to the list. Each entry pairs a column name of yours with the hydroloom name it stands for.
+`hydroloom_names()` in R and `register_names()` in Python add names to the list. You give each of your column names with the hydroloom name it corresponds to.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -167,7 +167,7 @@ hl.register_names({"FlowlineID": "id", "Next_ID": "toid", "Len": "length_km"})
 
 :::
 
-Every function now reads the table, and it comes back under `FlowlineID`, `Next_ID` and `Len` with the added columns beside them.
+With the names registered, the call that stopped above runs. The result has `FlowlineID`, `Next_ID` and `Len` as they were, next to the columns hydroloom added.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -188,11 +188,11 @@ mine.pipe(hl.add_streamorder).pipe(hl.add_pathlength)
 
 :::
 
-The names stay registered until the session ends, so a project that reads one source often makes the call once, in a startup file or at the top of a script. In Python, `register_names()` also works in a `with` statement, and the names are then known only inside it.
+Registration is session-wide. The names last until the session ends, and any later table with a column called `Len` is read as having a length. In practice, a project that reads one source registers its names once, in a startup file or at the top of a script. In Python, `register_names()` can also be used in a `with` statement, which limits the names to that block.
 
 ## Working in hydroloom names
 
-Code of your own that reads the table, a routing model for instance, can be easier to write against one set of names than against each source's. `hy()` in R and `as_hy()` in Python rename every column hydroloom recognizes to its hydroloom name, so that code written for `id`, `toid` and `length_km` runs on a table from any source. hydroloom's own functions do the same renaming on entry and undo it on return, which is why the calls above did not need it.
+If you write code that reads the table (a routing model, for instance), one set of names is easier to write for than a different set for each source. `hy()` in R and `as_hy()` in Python rename the columns hydroloom recognizes to their hydroloom names, so code written for `id`, `toid` and `length_km` runs on a table from any source. hydroloom's functions do this renaming internally and reverse it before they return, so the calls above did not need `hy()` or `as_hy()`.
 
 ::: {.tabset}
 <h6 hidden></h6>
@@ -217,7 +217,7 @@ list(x.columns)
 
 :::
 
-`hy_reverse()` gives a renamed table its source names back. In R the source names are kept on the table. In Python they are not, and `hy_reverse()` is told which source to rename to; [hydroloom in R and in Python](api_shape.html#source-names-are-kept-for-one-call-in-python) shows both. `align_names()` renames the columns and does nothing else: `hy()` and `as_hy()` also check the identifiers and fill in a missing `toid`.
+`hy_reverse()` restores the source names. R stores them on the table as an attribute, so `hy_reverse()` needs only the table. Python does not store them, so you give `hy_reverse()` the source to rename to; [hydroloom in R and in Python](api_shape.html#source-names-are-kept-for-one-call-in-python) shows both. `align_names()` does the renaming alone, where `hy()` and `as_hy()` also set identifier and flag types and fill a missing `toid`.
 
 ```{r names_reset, include=FALSE}
 # back to the names hydroloom loads with, for the rest of the article
@@ -248,12 +248,12 @@ each captured by an S3 subclass of `hy`:
   `downmain`. Required by `navigate_network_dfs()` for branching
   navigation. See `?hy_flownetwork`.
 
-`hy()` inspects the columns present in a data.frame and stamps the
+`hy()` inspects the columns present in a data.frame and sets the
 appropriate subclass automatically. `hy_capabilities()` reports which
 hydroloom functions are callable on a given object; it is demonstrated
 at each pipeline stage in the [network navigation
 article](https://doi-usgs.github.io/hydroloom/articles/network_navigation.html).
-The non-dendritic divergence case study lives in the [non-dendritic
+The non-dendritic divergence case study is in the [non-dendritic
 networks article](https://doi-usgs.github.io/hydroloom/articles/non-dendritic.html).
 
 ```{r representation_map, echo=FALSE, eval=TRUE, fig.width=9, fig.height=6.2, out.width="100%", fig.cap="The four representations, the functions that convert one to another, and under each the functions that run on it. A function that also runs on a table with no topology, or on no network at all, is left out."}
@@ -443,7 +443,7 @@ In this example of an edge list topology and a node topology for the same system
 :::
 :::
 
-The same five-edge network can be stamped as each of the three
+The same five-edge network can be classed as each of the three
 representations by constructing a data.frame with the appropriate
 columns and passing it to `hy()`. `hy()` chooses the subclass based on
 which columns are present and whether `id` is unique.

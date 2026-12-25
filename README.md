@@ -28,8 +28,9 @@ the three rows below, flowlines 1 and 2 meet and flow to 3, the outlet.
 `hydroloom` operates on tables like this in R and in Python. Your file
 probably has other names for the columns. NHDPlusV2 calls the identifier
 `COMID` and uses `FromNode` and `ToNode` for connectivity. `hydroloom`
-reads these as its own `id`, `fromnode` and `tonode`, works on the table
-as it is, and returns it with the columns named as they were.
+recognizes these as its `id`, `fromnode` and `tonode`, so its functions
+run on the table with the file’s column names and return it with those
+names in place.
 
 Preparing a network for a model means adding to the table what the model
 reads: the downstream flowline, an upstream-to-downstream order, the
@@ -40,7 +41,8 @@ does that one step at a time.
 
 The sample network that ships with the package has NHDPlusV2 column
 names. Two calls add the downstream flowline (`toid`) and the stream
-order to it, in R:
+order (1 for a headwater stream, higher for the larger streams they join
+to form) to it, in R:
 
 ``` r
 library(hydroloom)
@@ -75,8 +77,9 @@ list(net.columns)
 #> ['COMID', 'FromNode', 'ToNode', 'Divergence', 'toid', 'stream_order', 'stream_calculator', 'geometry']
 ```
 
-The columns the file came with keep their names, and the columns
-`hydroloom` added arrive under its own.
+The four columns read from the file still have the file’s names. The
+columns `hydroloom` added (`toid`, `stream_order` and
+`stream_calculator`) have `hydroloom` names.
 
 `hydroloom` is for a network that came from somewhere else: a model’s
 own hydrofabric, a local survey, or a dataset with no package that
