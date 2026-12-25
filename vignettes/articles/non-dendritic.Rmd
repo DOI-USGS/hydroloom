@@ -39,13 +39,13 @@ warnings.simplefilter("ignore")
 
 # Introduction
 
-Whether this article applies to a network takes one call. `is_dendritic()` returns `TRUE` for a network where no flowline is the minor path of a divergence (a place where a river splits) and no `id` has more than one row, and a network for which it does can skip the rest of the article. It returns `FALSE` for the New Hope River sample used below.
+One call tells you whether this article applies to your network. `is_dendritic()` returns `TRUE` for a network where no flowline is the minor path of a divergence (a place where a river splits) and no `id` has more than one row. If it does, you can skip the rest of the article. It returns `FALSE` for the New Hope River sample used below.
 
 `vignette("hydroloom")` and the [topological sort based network attributes article](https://doi-usgs.github.io/hydroloom/articles/advanced_network.html) cover the basics of network topology representation and the attributes that build on a strictly dendritic network. This vignette extends those topics to the `hydroloom` functionality that supports non-dendritic networks.
 
 The term "non-dendritic" refers to any network that does not follow a dendritic flow pattern. Typically that means one or more flowlines diverting from a primary flow path. Non-dendritic can also refer to endorheic basins nested within an otherwise dendritic basin — but this article addresses the diverted-flowline case.
 
-The terms "diversion" and "divergence" are used in similar contexts but carry distinct meanings. A **diversion is a diverted flowline** (waterbody), whereas a **divergence is where the network diverges**. "Diversion" is often associated with anthropogenic features, but a diversion can also be a naturally occurring diverted flow.
+The terms "diversion" and "divergence" are used in similar contexts but have distinct meanings. A diversion is a diverted flowline (waterbody), whereas a divergence is where the network diverges. "Diversion" is often associated with anthropogenic features, but a diversion can also be a naturally occurring diverted flow.
 
 # Non-dendritic topology attributes
 
